@@ -13,6 +13,10 @@ import { ChatWindow } from "./ChatWindow";
 import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolbar-feed";
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
+import { HomeEntry } from "@/features/home/HomeEntry";
+import { HomeToolbar } from "@/features/home/HomeBanner";
+import { HomeSurface } from "@/features/home/HomeView";
+import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
 import { useNoModelsAvailable } from "./ModelOnboarding";
 import { showsProjectPlaceholder } from "@/lib/model-onboarding";
 import type { ChatScrollPosition } from "@/lib/chat-scroll-position";
@@ -143,6 +147,8 @@ export function AppShell() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [initialNavigation, setInitialNavigation] = useState(() => getInitialNavigation(searchParams));
+  const home = useHome();
+  const closeHome = home.close;
   // Keep the system-theme subscription mounted for the lifetime of the app.
   useTheme();
   // Restore fonts even when Settings and the chat composer have not been opened.
@@ -1278,6 +1284,7 @@ export function AppShell() {
         tag,
         onClick: () => {
           window.focus();
+          closeHome();
           if (targetSession) handleSelectSession(targetSession);
         },
       });
@@ -1294,7 +1301,7 @@ export function AppShell() {
         }
       });
     }
-  }, [handleSelectSession, locale, notificationPreferences]);
+  }, [closeHome, handleSelectSession, locale, notificationPreferences]);
 
   const handleAgentEnd = useCallback((end: AgentEndInfo) => {
     // The sidebar's reload merges the selected session's new row into it
@@ -1944,13 +1951,37 @@ export function AppShell() {
     return () => observer.disconnect();
   }, [windowTitle]);
 
+  const homeActions = useHomeWorkspaceActions(closeHome, handleSelectSession, handleSelectSideChat, handleNewSession);
+  const openHome = () => {
+    noteSessionNavigation();
+    setActiveTopPanel(null);
+    setMobileToolbarMoreOpen(false);
+    if (isMobile) {
+      setSidebarOpen(false);
+      setRightPanelOpen(false);
+    }
+    home.show();
+  };
+  const openHomeSearch = () => {
+    // The shared search input must become visible while the click can still
+    // focus the keyboard on mobile.
+    flushSync(() => {
+      if (!sidebarOpen) handleSidebarToggle();
+      sidebarControlRef.current?.openSessionSearch();
+    });
+  };
+
   const sidebarContent = (
     <>
       <SessionSidebar
-        selectedSessionId={selectedSession?.id ?? null}
-        onSelectSession={handleSelectSession}
-        onSelectSideChat={handleSelectSideChat}
-        onNewSession={handleNewSession}
+        selectedSessionId={home.open ? null : (selectedSession?.id ?? null)}
+        mountedSessionId={selectedSession?.id ?? null}
+        {...homeActions}
+        home={{
+          open: home.open,
+          onCatalog: home.setCatalog,
+          renderEntry: (fitHeader) => <HomeEntry active={home.open} onOpen={openHome} onWidthChange={fitHeader} />,
+        }}
         controlRef={sidebarControlRef}
         onNewSessionContextChange={handleSidebarNewSessionContext}
         visible={sidebarOpen}
@@ -2803,7 +2834,8 @@ export function AppShell() {
               </svg>
             )}
           </button>
-          {isMobile && (
+          {home.open && <HomeToolbar onReturn={closeHome} />}
+          {isMobile && !home.open && (
             <div
               ref={mobileToolbarRef}
               data-mobile-toolbar="true"
@@ -2885,7 +2917,7 @@ export function AppShell() {
             </div>
           )}
           {!isMobile && (
-            <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
+            !home.open && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
               {renderChatToolbarActions(false)}
               {renderTopBarSessionTitle()}
@@ -2903,7 +2935,7 @@ export function AppShell() {
               locked={branchSwitchLocked}
               inline
               containerRef={topBarRef}
-              open={activeTopPanel === "branches"}
+              open={!home.open && activeTopPanel === "branches"}
               hasSession={showChat}
             />
           )}
@@ -3168,7 +3200,7 @@ export function AppShell() {
           )}
 
         </div>
-        {agentStripMembers && activeSessionFamily && selectedSession && (
+        {!home.open && agentStripMembers && activeSessionFamily && selectedSession && (
           // Hidden, not removed, under the open switcher: a press outside closes that on pointerdown,
           // and a strip coming back into the layout then moved the chat away from under the press.
           <div ref={agentStripRef} style={{ visibility: activeTopPanel === "agents" ? "hidden" : undefined }}>
@@ -3183,11 +3215,16 @@ export function AppShell() {
             />
           </div>
         )}
-        {isMobile && renderProjectTrustWarning(true)}
+        {isMobile && !home.open && renderProjectTrustWarning(true)}
         </div>
 
         {/* Chat content */}
         <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+          <HomeSurface open={home.open} catalog={home.catalog} freshCwd={selectedSession ? null : effectiveNewSessionCwd}
+            onOpenSession={openSessionInPage} onNewSession={startNewSessionHere}
+            onPickFolder={(opener, onPicked) => sidebarControlRef.current?.openFolderForNewSession(onPicked, opener)}
+            onSearch={openHomeSearch} onPinProject={(request) => sidebarControlRef.current?.pinHomeProject(request) ?? Promise.resolve(false)}
+            onReturn={closeHome}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
@@ -3293,6 +3330,7 @@ export function AppShell() {
               </div>
             )
           ) : null}
+          </HomeSurface>
         </div>
       </div>
 

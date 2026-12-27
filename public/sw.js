@@ -151,10 +151,18 @@ async function focusOrOpenWindow(targetUrl) {
 
   for (const client of candidates) {
     try {
-      const targetClient = client.url === targetUrl
-        ? client
-        : (await client.navigate(targetUrl)) ?? client;
+      const reused = client.url === targetUrl;
+      const targetClient = reused ? client : (await client.navigate(targetUrl)) ?? client;
       await targetClient.focus();
+      if (reused) {
+        // This window was focused without a navigation. Give it the same
+        // explicit intent without resending the URL or notification contents.
+        try {
+          targetClient.postMessage({ type: "notification-navigation" });
+        } catch {
+          // The existing focus already succeeded; messaging is optional.
+        }
+      }
       return;
     } catch {
       // The window may have closed between matchAll and focus; try the next one.
