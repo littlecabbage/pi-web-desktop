@@ -21,11 +21,10 @@ export async function showSidebarFiles(page) {
   await files.locator(".sidebar-files-body").waitFor({ state: "visible" });
 }
 
-/** The sessions panel is a named region in the stacked layout and a tab panel otherwise. */
+/** Shows the session rows: the Sessions tab, or nothing to do below the files. */
 export async function showSidebarSessions(page) {
   const tab = page.getByRole("tab", { name: "Sessions", exact: true });
-  const region = page.getByRole("region", { name: "Sessions", exact: true });
-  await tab.or(region).waitFor();
+  await tab.or(page.locator(".sidebar-brand")).first().waitFor();
   if (await tab.count() && await tab.getAttribute("aria-selected") !== "true") await tab.click();
   await page.locator("#session-sidebar-panel-sessions").waitFor({ state: "visible" });
 }
