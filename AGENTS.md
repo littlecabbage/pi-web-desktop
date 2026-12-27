@@ -31,6 +31,15 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 
 Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the lookbehind rule in `eslint.config.mjs`), pinned pi packages (`lib/pi-packages.test.mjs`), status colors (`app/status-color-contrast.test.mjs`), and the paths these notes name (`lib/agent-docs.test.mjs`).
 
+## Fork features
+
+Keep future upstream merges small by isolating each fork feature.
+
+- Put feature components, hooks, state, data transforms and tests in `features/<name>/`. Scope styles with CSS Modules. Ensure the test runner discovers the feature tests.
+- Reuse upstream data, APIs and callbacks through a small interface. Keep feature decisions inside the module and avoid duplicating session, draft, navigation or file management logic.
+- Limit upstream edits to mounting the feature and passing data and actions. Preserve existing behavior outside the feature. When deeper changes are necessary, explain why and cover the affected paths with regression tests.
+- When committing, separate the feature implementation from its upstream integration so each can be reviewed and rebased independently. After syncing upstream, verify both the feature and the original flows at the integration points.
+
 ---
 
 ## Topic Notes
