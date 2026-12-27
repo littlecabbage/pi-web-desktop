@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { ClockIcon, FolderIcon, SearchIcon } from "@/components/SidebarIcons";
 import { useI18n } from "@/hooks/useI18n";
-import piIcon from "@/public/icons/icon-192.png";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
 
@@ -38,7 +37,7 @@ export function HomeBanner({ onSearch, onOpenFolder }: { onSearch: () => void; o
   return (
     <div className={styles.banner}>
       <div className={styles.brand}>
-        <Image className={styles.brandIcon} src={piIcon} alt="" width={64} height={64} unoptimized />
+        <Image className={styles.brandIcon} src="/icons/icon-192.png" alt="" width={64} height={64} unoptimized />
         <div className={styles.brandText}>
           <svg className={styles.wordmark} viewBox="0 0 32 7" role="img" aria-label="Pi Web" shapeRendering="crispEdges">
             <path fill="currentColor" d="M0 0h4v1h-4zM6 0h5v1h-5zM15 0h1v1h-1zM19 0h1v1h-1zM21 0h5v1h-5zM27 0h4v1h-4zM0 1h1v1h-1zM4 1h1v1h-1zM8 1h1v1h-1zM15 1h1v1h-1zM19 1h1v1h-1zM21 1h1v1h-1zM27 1h1v1h-1zM31 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM8 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM21 2h1v1h-1zM27 2h1v1h-1zM31 2h1v1h-1zM0 3h4v1h-4zM8 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM21 3h4v1h-4zM27 3h4v1h-4zM0 4h1v1h-1zM8 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM21 4h1v1h-1zM27 4h1v1h-1zM31 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM27 5h1v1h-1zM31 5h1v1h-1zM0 6h1v1h-1zM6 6h5v1h-5zM16 6h1v1h-1zM18 6h1v1h-1zM21 6h5v1h-5zM27 6h4v1h-4z"/>
