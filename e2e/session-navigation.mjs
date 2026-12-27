@@ -184,12 +184,14 @@ export async function checkSessionNavigation({ browser, base, artifacts, a, b, a
     // Each tab keeps its own session through a reload, and an explicit
     // ?session= wins over the other tab's memory. The original tab reloads
     // last, so the shared workspace memory names A; the new tab's own memory
-    // still brings B back on a bare URL.
+    // still brings B back behind Home on a bare URL.
     await tab.reload({ waitUntil: "domcontentloaded" });
     await expectShows(tab, b.id);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expectShows(page, a.id);
     await tab.goto(`${base}/`, { waitUntil: "domcontentloaded" });
+    await tab.getByRole("heading", { name: "Home", level: 1, exact: true }).waitFor();
+    await tab.getByRole("button", { name: "Back to workspace", exact: true }).click();
     await expectShows(tab, b.id);
     await expectShows(page, a.id);
     await tab.close();
