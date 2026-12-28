@@ -4,7 +4,7 @@
 
 Merging a PR into `dev-zengzihui` starts [Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml), including for documentation changes. A direct branch push or a PR closed without merging does not publish a release. Platform checks on open PRs and manual platform runs only build artifacts.
 
-1. The read-only package job fetches the base branch, verifies that the merge commit belongs to its history, and checks out that exact commit. It builds the web app once on Linux with Node.js 24 and runs `npm pack`.
+1. On a push to `dev-zengzihui`, the read-only source job looks up merged PRs associated with the pushed commit. Only a match on the exact merge SHA, base repository and branch enables the build. The package job checks out that SHA, builds the web app once on Linux with Node.js 24 and runs `npm pack`.
 2. The macOS and Windows jobs use the same `pi-web.tgz` and packaging files. Each builds arm64 and x64. The Windows runner starts the x64 app and checks its behavior.
 3. After both jobs pass, the release job uploads all five files to a draft and publishes it. Only this job has `contents: write`. It uses the built-in `GITHUB_TOKEN`. The tag it creates does not start the separate npm and GHCR workflow. No npm account or extra token is needed for a merge release.
 

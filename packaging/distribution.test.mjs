@@ -16,21 +16,52 @@ const assets = ["pi-web.tgz", ...["macos", "windows"].flatMap((os) =>
 
 test("only merged PRs to dev-zengzihui and explicit version tags build releases", () => {
   assert.deepEqual(desktop.on, {
-    pull_request_target: { branches: ["dev-zengzihui"], types: ["closed"] },
-    push: { tags: ["v*"] },
+    push: { branches: ["dev-zengzihui"], tags: ["v*"] },
   });
   assert.deepEqual(workflow("publish").on, { push: { tags: ["v*"] } });
   assert.deepEqual(desktop.permissions, { contents: "read" });
   const job = desktop.jobs.package;
-  assert.equal(job.if, "github.event_name == 'push' || github.event.pull_request.merged == true");
-  const [checkout, pin] = job.steps;
-  assert.match(checkout.with.ref, /refs\/heads\/dev-zengzihui/);
+  assert.equal(desktop.jobs.source.if, "github.event.deleted == false");
+  assert.equal(job.needs, "source");
+  assert.equal(job.if, "github.ref_type == 'tag' || needs.source.outputs.pr != ''");
+  assert.equal(job.outputs.pr, "${{ needs.source.outputs.pr }}");
+  assert.equal(desktop.jobs.release.steps.at(-1).env.PR_NUMBER, "${{ needs.package.outputs.pr }}");
+  const [checkout] = job.steps;
+  assert.equal(checkout.with.ref, "${{ github.sha }}");
   assert.equal(checkout.with["fetch-depth"], 0);
   assert.equal(checkout.with["persist-credentials"], false);
-  assert.equal(pin.env.MERGE_SHA, "${{ github.event.pull_request.merge_commit_sha }}");
-  assert.match(pin.run, /git merge-base --is-ancestor "\$MERGE_SHA" HEAD\s+git checkout --detach "\$MERGE_SHA"/);
   assert.match(job.steps.find((s) => s.id === "version").run, /git rev-list --first-parent --count HEAD/);
   assert.doesNotMatch(JSON.stringify(desktop), /pull_request\.head|npm publish/);
+});
+
+test("only the exact merged commit, repository and branch enable a push release", { skip: process.platform === "win32" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pi-web-source-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const output = join(dir, "output");
+  const [step] = desktop.jobs.source.steps;
+  assert.equal(step.if, "github.ref_type == 'branch'");
+  assert.match(step.run, /select\(\.merged_at\)/);
+  const sha = "b".repeat(40);
+  const stub = `
+    sleep() { :; }
+    gh() { echo "$PULLS"; }
+  `;
+  for (const [pulls, expected] of [
+    ["", ""],
+    [`4 ${"a".repeat(40)} owner/repo dev-zengzihui`, ""],
+    [`4 ${sha} other/repo dev-zengzihui`, ""],
+    [`4 ${sha} owner/repo main`, ""],
+    [`4 ${sha} owner/repo main\n5 ${sha} owner/repo dev-zengzihui`, "pr=5"],
+  ]) {
+    writeFileSync(output, "");
+    const result = spawnSync("bash", ["--norc", "-c", stub + step.run], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, GITHUB_SHA: sha, PULLS: pulls, GITHUB_OUTPUT: output,
+        GITHUB_REPOSITORY: "owner/repo", GITHUB_REF_NAME: "dev-zengzihui" },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(output, "utf8").trim(), expected);
+  }
 });
 
 test("all four desktop builds use the published tarball and its packaging sources", () => {
@@ -91,7 +122,7 @@ function publish(t, options = {}) {
     cwd: dir, encoding: "utf8",
     env: {
       PATH: process.env.PATH, GH_REPO: "test/repo", PR_NUMBER: "42", COMMIT: "a".repeat(40),
-      GITHUB_EVENT_NAME: "pull_request_target", VERSION: "0.25.10", LATEST: "", DRAFT: "",
+      GITHUB_REF_TYPE: "branch", VERSION: "0.25.10", LATEST: "", DRAFT: "",
       FAIL_UPLOAD: "", TAG_SHA: "", ...options.env,
     },
   });
@@ -116,7 +147,7 @@ test("failed or incomplete uploads never publish and retries preserve newer rele
   assert.doesNotMatch(resumed, /release create/);
   assert.match(resumed, /--draft=false --latest=false/);
   assert.doesNotMatch(publish(t, { env: { DRAFT: "false" } }), /release (create|upload|edit)/);
-  assert.doesNotMatch(publish(t, { env: { GITHUB_EVENT_NAME: "push" } }), /release edit/);
+  assert.doesNotMatch(publish(t, { env: { GITHUB_REF_TYPE: "tag" } }), /release edit/);
 });
 
 test("all install guides and site downloads use the same release assets", () => {
