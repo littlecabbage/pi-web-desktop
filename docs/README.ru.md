@@ -4,9 +4,9 @@
 
 Локальный браузерный интерфейс для [pi coding agent](https://github.com/earendil-works/pi). Pi Web использует те же локальные настройки и файлы сессий, что и pi, поэтому в браузере можно находить и продолжать диалоги, запускать агента, настраивать модели и ресурсы, а также просматривать файлы проекта.
 
-<a href="https://agegr.github.io/pi-web/"><img src="https://raw.githubusercontent.com/agegr/pi-web/main/docs/website.svg" height="56" alt="Pi Web website: agegr.github.io/pi-web"></a>
+[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · Исходный проект [agegr/pi-web](https://github.com/agegr/pi-web)
 
-![Pi Web показывает сессию pi со структурированным Markdown, вызовами инструментов и навигацией по проекту](https://raw.githubusercontent.com/agegr/pi-web/main/docs/screenshot2.png)
+![Pi Web показывает сессию pi со структурированным Markdown, вызовами инструментов и навигацией по проекту](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
 
 ## Возможности
 
@@ -22,42 +22,47 @@
 
 ### Настольное приложение
 
+Сборки каждого PR после слияния с `dev-zengzihui` доступны в разделе **Artifacts** соответствующего запуска [Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml). Ссылки в таблице заработают после публикации первого релиза с настольными приложениями.
+
 | | Скачать | Требования |
 | --- | --- | --- |
-| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 или новее |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 или 11 |
+| **Mac** | [Apple silicon](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 или новее |
+| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 или 11 |
 
 - **Mac**: откройте zip, перетащите **Pi Web** в «Программы» и откройте. При первом запуске один раз нажмите **Всё равно открыть** в «Системные настройки» → «Конфиденциальность и безопасность». Подробнее в [Pi Web for Mac](./macos-app.md).
 - **Windows**: распакуйте zip в постоянную папку (не в Program Files) и запустите **Pi Web.exe**. Если SmartScreen сообщит «Система Windows защитила ваш компьютер», один раз нажмите **Подробнее**, затем **Выполнить в любом случае**. Подробнее в [Pi Web for Windows](./windows-app.md).
 
-### Из npm
+### Установка из GitHub Releases с помощью npm
 
-Pi Web требуется Node.js 22.19.0 или новее. Проверьте версию командой `node --version`, затем выполните:
+Требуется Node.js 22.19.0 или новее. Аккаунт npm не нужен. Этот форк и исходный пакет устанавливают одну и ту же команду `pi-web`, поэтому устанавливайте глобально только один из них.
+
+После слияния PR и успешной сборки для обеих платформ в одном релизе публикуются четыре ZIP-архива и `pi-web.tgz`. Можно также скачать `pi-web-npm` из раздела **Artifacts** [сборки Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml), распаковать ZIP и выполнить в этой папке `npm install -g ./pi-web.tgz`.
+
+Когда в [последнем релизе](https://github.com/littlecabbage/pi-web/releases/latest) появится `pi-web.tgz`, установите и запустите Pi Web следующими командами.
 
 ```bash
-npx @agegr/pi-web@latest
+npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+pi-web
+```
+
+Чтобы попробовать эту же версию без глобальной установки, используйте `npx`.
+
+```bash
+npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
 ```
 
 Если браузер не открылся, перейдите на [http://127.0.0.1:30141](http://127.0.0.1:30141).
 
-Чтобы установить команду `pi-web` глобально:
-
-```bash
-npm install -g @agegr/pi-web@latest
-pi-web
-```
-
-Команды:
+#### Управление глобальной установкой
 
 ```bash
 pi-web version          # вывести установленную версию
 pi-web status           # список запущенных серверов
 pi-web stop [--port N]  # остановить запущенный сервер
 pi-web open [--port N]  # открыть запущенный сервер в браузере
-pi-web update [--check] # обновить глобальную установку npm
 ```
 
-Для обновления выполните `pi-web stop`, затем `pi-web update`. Для удаления выполните `npm uninstall -g @agegr/pi-web`.
+Для обновления выполните `pi-web stop`, затем повторите команды установки из GitHub и запуска, приведённые выше. Команда `pi-web update` пока проверяет обновления в реестре npm. Для удаления выполните `npm uninstall -g @littlecabbage/pi-web`.
 
 ## Настройка
 
@@ -88,7 +93,7 @@ PI_WEB_APP_NAME='Work Pi' pi-web
 
 ### Удалённый доступ
 
-Любой, кто может открыть Pi Web, может через агента выполнять команды на вашем компьютере. В настольном приложении выберите в его меню **Разрешить доступ с других устройств** и задайте пароль. При запуске из npm привязывайтесь к адресу, отличному от loopback, только с длинным случайным паролем и только в доверенной сети:
+Любой, кто может открыть Pi Web, может через агента выполнять команды на вашем компьютере. В настольном приложении выберите в его меню **Разрешить доступ с других устройств** и задайте пароль. При запуске из командной строки привязывайтесь к адресу, отличному от loopback, только с длинным случайным паролем и только в доверенной сети:
 
 ```bash
 PI_WEB_PASSWORD='длинный-случайный-пароль' pi-web --hostname 0.0.0.0
@@ -100,7 +105,7 @@ PI_WEB_PASSWORD='длинный-случайный-пароль' pi-web --hostna
 
 ### Docker
 
-Каждый релиз публикует образ в `ghcr.io/agegr/pi-web`; см. [Running Pi Web in Docker](./docker.md).
+Каждый релиз публикует образ в `ghcr.io/littlecabbage/pi-web`; см. [Running Pi Web in Docker](./docker.md).
 
 ### HTTP-прокси
 
@@ -112,7 +117,7 @@ PI_WEB_PASSWORD='длинный-случайный-пароль' pi-web --hostna
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 В Windows PowerShell:
@@ -121,7 +126,7 @@ npx @agegr/pi-web@latest
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 ## Примечания

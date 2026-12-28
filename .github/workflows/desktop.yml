@@ -1,0 +1,162 @@
+name: Desktop
+
+on:
+  # Use the base repository's token even for a merged PR from a fork.
+  pull_request_target:
+    branches: [dev-zengzihui]
+    types: [closed]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.event_name == 'push' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      # Only fetch the trusted base branch or a pushed version tag. Never run
+      # the PR head. A later merge may already have advanced the base branch.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && 'refs/heads/dev-zengzihui' || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin the merged commit
+        if: github.event_name == 'pull_request_target'
+        env:
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          [[ "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$MERGE_SHA" HEAD
+          git checkout --detach "$MERGE_SHA"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set the desktop and npm version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            # Both native updaters compare numeric components. First-parent
+            # height follows merge order, even on retries and rebased PRs.
+            version="${version%.*}.$(git rev-list --first-parent --count HEAD)"
+            npm version "$version" --no-git-tag-version --ignore-scripts --allow-same-version
+          elif [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Tag must match package.json version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm run build
+      - name: Pack Pi Web once for both platforms
+        run: |
+          tarball=$(npm pack --silent)
+          mv "$tarball" pi-web.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-npm
+          path: pi-web.tgz
+          if-no-files-found: error
+          overwrite: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-sources
+          path: |
+            package.json
+            package-lock.json
+            packaging/
+            public/icons/icon-512.png
+          if-no-files-found: error
+          overwrite: true
+
+  macos:
+    needs: package
+    uses: ./.github/workflows/macos-app.yml
+    with:
+      use-package: true
+
+  windows:
+    needs: package
+    uses: ./.github/workflows/windows-app.yml
+    with:
+      use-package: true
+
+  release:
+    needs: [package, macos, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    # Only serialize publication. Keep all waiting releases when builds finish together.
+    concurrency:
+      group: desktop-releases
+      queue: max
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pi-web-*
+          merge-multiple: true
+      - name: Publish all five assets together
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+          COMMIT: ${{ needs.package.outputs.commit }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          assets=(pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip)
+          for file in "${assets[@]}"; do
+            [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
+          done
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          title="Pi Web $tag"
+          notes="Built from $COMMIT."
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
+            notes="Merged #$PR_NUMBER into dev-zengzihui ($COMMIT)."
+            # GitHub ignores --target if a tag already exists.
+            ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
+              --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
+            [[ -z "$ref" || "$ref" == "$COMMIT" ]] || { echo "::error::$tag points elsewhere"; exit 1; }
+          fi
+
+          # Resume an interrupted draft, but never rewrite a published release.
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.targetCommitish, .isDraft] | @tsv'); then
+            read -r target draft <<< "$release"
+            if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+              [[ "$target" == "$COMMIT" ]] || { echo "::error::Unexpected target for $tag"; exit 1; }
+            fi
+            if [[ "$draft" == false ]]; then
+              echo "$tag is already published"
+              exit 0
+            fi
+            [[ "$draft" == true ]]
+          else
+            gh release create "$tag" --draft --target "$COMMIT" --title "$title" --notes "$notes"
+          fi
+          gh release upload "$tag" "${assets[@]}" --clobber
+
+          # A manually pushed version tag still leaves a draft for release notes.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            latest=$(gh api graphql -F owner='{owner}' -F repo='{repo}' \
+              -f query='query($owner:String!, $repo:String!) {
+                repository(owner:$owner, name:$repo) { latestRelease { tagName } }
+              }' --jq '.data.repository.latestRelease.tagName // ""')
+            promote=true
+            if [[ -n "$latest" ]] && [[ $(printf '%s\n' "$tag" "$latest" | sort -V | tail -1) != "$tag" ]]; then
+              promote=false
+            fi
+            gh release edit "$tag" --draft=false --latest="$promote"
+          fi

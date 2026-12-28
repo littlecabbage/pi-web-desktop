@@ -1,7 +1,7 @@
 // The page is static English; this script picks the language, points the main
 // button at the zip for this computer, and shows the latest release's version.
 
-const REPO = "agegr/pi-web";
+const REPO = "littlecabbage/pi-web";
 const ZIP_URL = (zip) => `https://github.com/${REPO}/releases/latest/download/Pi-Web-${zip}.zip`;
 const LANG_KEY = "pi-web-site-lang";
 
@@ -62,8 +62,8 @@ const STRINGS = {
     "guide.win": "Windows 版说明",
     "npm.title": "Linux 和服务器",
     "npm.req": "Node.js 22.19 或更高",
-    "npm.global": "或安装 <code>pi-web</code> 命令：<code>npm install -g @agegr/pi-web@latest</code>",
-    "npm.docker": "Docker：<code>ghcr.io/agegr/pi-web</code>",
+    "npm.global": "或安装 <code>pi-web</code> 命令：<code>npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz</code>",
+    "npm.docker": "Docker：<code>ghcr.io/littlecabbage/pi-web</code>",
     "guide.readme": "中文 README",
     copy: "复制",
     copied: "已复制",

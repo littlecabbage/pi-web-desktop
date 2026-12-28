@@ -7,8 +7,8 @@ Windows 版 Pi Web 会启动 Pi Web 服务，并在浏览器中打开 Pi Web。
 ## 安装
 
 1. 下载适合你的电脑的 zip：
-   - [x64（大多数电脑）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
-   - [Arm64（骁龙等 Arm 电脑）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
+   - [x64（大多数电脑）](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
+   - [Arm64（骁龙等 Arm 电脑）](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
 
    不确定是哪种？打开 设置 → 系统 → 系统信息：**系统类型**会写明 x64 或 ARM。
 2. 右键点击 zip → **全部解压缩…**，解压到一个长期保留的文件夹，例如你的用户文件夹。不要放在 Program Files 下：Pi Web 需要在自己的文件夹里写入文件。zip 里有几千个小文件，Windows 自带的解压要花几分钟；装了 [7-Zip](https://www.7-zip.org/) 的话用它解压会快很多。
@@ -47,7 +47,7 @@ Windows 版 Pi Web 读写的 `%USERPROFILE%\.pi\agent` 和 `pi` 命令行、npm 
 
 有新版本发布时，托盘图标上会出现一个红点，菜单里的**检查更新…**会变成**下载 Pi Web <版本>…**。打开一次菜单红点就会消失，这一项会一直留到你更新为止。选择下载会在浏览器中下载新的 zip。然后退出 Pi Web，把 zip 解压覆盖到原来的 Pi Web 文件夹：Windows 会锁住正在运行的程序的文件，所以应用不会自己替换自己。
 
-Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上检查，就选**检查更新…**。它上面的版本号会打开[发布页面](https://github.com/agegr/pi-web/releases)，可以查看每个版本的更新内容。
+Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上检查，就选**检查更新…**。它上面的版本号会打开[发布页面](https://github.com/littlecabbage/pi-web/releases)，可以查看每个版本的更新内容。
 
 ## 文件
 

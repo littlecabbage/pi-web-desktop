@@ -7,8 +7,8 @@ Pi Web.app starts the Pi Web server and opens Pi Web in your browser.
 ## Install
 
 1. Download the zip for your Mac:
-   - [Apple silicon (M1 and later)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
-   - [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
+   - [Apple silicon (M1 and later)](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
+   - [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
 
    Not sure which? Apple menu → About This Mac: **Chip** means Apple silicon, **Processor** means Intel.
 2. Open the zip and drag **Pi Web** into **Applications**.
@@ -53,7 +53,7 @@ Anyone on that network who has the password can run commands on this Mac, and th
 
 When a new version is released, a red dot appears on the π in the menu bar, and **Check for Updates…** in the π menu becomes **Update to <version>…**. The dot goes once you open the menu; the item stays until you update. Updating downloads the new app, checks it, restarts Pi Web (running sessions stop) and keeps the pages you have open. The app must be in a folder you can write to, such as Applications: one opened straight from Downloads cannot replace itself, and says so.
 
-Pi Web looks for a new version when it starts and once a day; **Check for Updates…** looks right away. The version above it opens the [releases page](https://github.com/agegr/pi-web/releases), with what changed in each version.
+Pi Web looks for a new version when it starts and once a day; **Check for Updates…** looks right away. The version above it opens the [releases page](https://github.com/littlecabbage/pi-web/releases), with what changed in each version.
 
 ## Files
 

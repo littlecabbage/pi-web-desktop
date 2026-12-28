@@ -1,16 +1,19 @@
 {
-  "name": "@agegr/pi-web",
+  "name": "@littlecabbage/pi-web",
   "version": "0.25.0",
-  "description": "Web UI for the pi coding agent",
-  "homepage": "https://agegr.github.io/pi-web/",
+  "description": "Web UI for the pi coding agent (littlecabbage fork of agegr/pi-web)",
+  "homepage": "https://github.com/littlecabbage/pi-web",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/agegr/pi-web.git"
+    "url": "git+https://github.com/littlecabbage/pi-web.git"
   },
   "bugs": {
-    "url": "https://github.com/agegr/pi-web/issues"
+    "url": "https://github.com/littlecabbage/pi-web/issues"
   },
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.19.0"
   },

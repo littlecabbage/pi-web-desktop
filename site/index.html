@@ -22,7 +22,7 @@
       <nav>
         <a href="demo/" data-i18n="nav.demo">Demo</a>
         <a href="#install" data-i18n="nav.install">Install</a>
-        <a href="https://github.com/agegr/pi-web">GitHub</a>
+        <a href="https://github.com/littlecabbage/pi-web">GitHub</a>
         <button type="button" class="lang" id="lang-toggle" hidden>中文</button>
       </nav>
     </div>
@@ -31,7 +31,7 @@
   <main>
     <section class="wrap hero">
       <div class="hero-text">
-        <a class="chip" id="release-pill" href="https://github.com/agegr/pi-web/releases/latest" hidden>
+        <a class="chip" id="release-pill" href="https://github.com/littlecabbage/pi-web/releases/latest" hidden>
           <i aria-hidden="true"></i><span id="release-text"></span>
         </a>
         <h1 data-i18n="hero.title">A browser UI for the pi coding agent</h1>
@@ -116,8 +116,8 @@
           <h3>Mac</h3>
           <p class="req" data-i18n="mac.req">macOS 13.5 or later</p>
           <p class="downloads">
-            <a class="button small" data-zip="macos-arm64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="macos-x64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip">Intel</a>
+            <a class="button small" data-zip="macos-arm64" href="https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
+            <a class="button small" data-zip="macos-x64" href="https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip">Intel</a>
           </p>
           <p class="hint" data-i18n-html="mac.which">Not sure which? Apple menu → About This Mac: <b>Chip</b> means Apple silicon, <b>Processor</b> means Intel.</p>
           <ol class="steps">
@@ -126,15 +126,15 @@
             <li data-i18n-html="mac.s3">In System Settings → Privacy &amp; Security, click <b>Open Anyway</b>, then <b>Open Anyway</b> again.</li>
           </ol>
           <p class="hint" data-i18n="mac.once">Only the first time. Pi Web updates itself after that.</p>
-          <a class="more" href="https://github.com/agegr/pi-web/blob/main/docs/macos-app.md" data-href-zh="https://github.com/agegr/pi-web/blob/main/docs/macos-app.zh-CN.md" data-i18n="guide.mac">Mac guide</a>
+          <a class="more" href="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/docs/macos-app.md" data-href-zh="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/docs/macos-app.zh-CN.md" data-i18n="guide.mac">Mac guide</a>
         </article>
 
         <article class="card" id="install-windows">
           <h3>Windows</h3>
           <p class="req" data-i18n="win.req">Windows 10 or 11</p>
           <p class="downloads">
-            <a class="button small" data-zip="windows-x64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip">x64</a>
-            <a class="button small" data-zip="windows-arm64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip">Arm64</a>
+            <a class="button small" data-zip="windows-x64" href="https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip">x64</a>
+            <a class="button small" data-zip="windows-arm64" href="https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip">Arm64</a>
           </p>
           <p class="hint" data-i18n-html="win.which">Not sure which? Settings → System → About: <b>System type</b> says x64 or ARM.</p>
           <ol class="steps">
@@ -143,19 +143,19 @@
             <li data-i18n-html="win.s3">If SmartScreen says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.</li>
           </ol>
           <p class="hint" data-i18n-html="win.bash">pi runs commands with Bash: install <a href="https://git-scm.com/download/win">Git for Windows</a>, or turn on PowerShell in Settings → General.</p>
-          <a class="more" href="https://github.com/agegr/pi-web/blob/main/docs/windows-app.md" data-href-zh="https://github.com/agegr/pi-web/blob/main/docs/windows-app.zh-CN.md" data-i18n="guide.win">Windows guide</a>
+          <a class="more" href="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/docs/windows-app.md" data-href-zh="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/docs/windows-app.zh-CN.md" data-i18n="guide.win">Windows guide</a>
         </article>
 
         <article class="card" id="install-npm">
           <h3 data-i18n="npm.title">Linux and servers</h3>
           <p class="req" data-i18n="npm.req">Node.js 22.19 or later</p>
           <div class="command">
-            <code><span class="prompt" aria-hidden="true">$ </span>npx @agegr/pi-web@latest</code>
-            <button type="button" class="copy" data-copy="npx @agegr/pi-web@latest" data-i18n="copy">Copy</button>
+            <code><span class="prompt" aria-hidden="true">$ </span>npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz</code>
+            <button type="button" class="copy" data-copy="npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz" data-i18n="copy">Copy</button>
           </div>
-          <p class="hint" data-i18n-html="npm.global">Or install the <code>pi-web</code> command: <code>npm install -g @agegr/pi-web@latest</code></p>
-          <p class="hint" data-i18n-html="npm.docker">Docker: <code>ghcr.io/agegr/pi-web</code></p>
-          <a class="more" href="https://github.com/agegr/pi-web#readme" data-href-zh="https://github.com/agegr/pi-web/blob/main/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
+          <p class="hint" data-i18n-html="npm.global">Or install the <code>pi-web</code> command: <code>npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz</code></p>
+          <p class="hint" data-i18n-html="npm.docker">Docker: <code>ghcr.io/littlecabbage/pi-web</code></p>
+          <a class="more" href="https://github.com/littlecabbage/pi-web#readme" data-href-zh="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
         </article>
       </div>
     </section>
@@ -164,8 +164,8 @@
   <footer>
     <div class="wrap footer-inner">
       <span data-i18n-html="footer.pi">Built on <a href="https://github.com/earendil-works/pi">pi</a>.</span>
-      <a href="https://github.com/agegr/pi-web/releases" data-i18n="footer.releases">Releases</a>
-      <a href="https://github.com/agegr/pi-web/blob/main/LICENSE" data-i18n="footer.license">MIT License</a>
+      <a href="https://github.com/littlecabbage/pi-web/releases" data-i18n="footer.releases">Releases</a>
+      <a href="https://github.com/littlecabbage/pi-web/blob/dev-zengzihui/LICENSE" data-i18n="footer.license">MIT License</a>
     </div>
   </footer>
 </body>

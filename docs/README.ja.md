@@ -4,9 +4,9 @@
 
 [pi コーディングエージェント](https://github.com/earendil-works/pi) のローカルブラウザー UI です。Pi Web は pi と同じローカル設定とセッションファイルを使用し、ブラウザーから会話の検索と再開、エージェントの実行、モデルやリソースの設定、プロジェクトファイルの確認を行えます。
 
-<a href="https://agegr.github.io/pi-web/"><img src="https://raw.githubusercontent.com/agegr/pi-web/main/docs/website.svg" height="56" alt="Pi Web website: agegr.github.io/pi-web"></a>
+[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · フォーク元 [agegr/pi-web](https://github.com/agegr/pi-web)
 
-![構造化された Markdown、ツール呼び出し、プロジェクトナビゲーションとともに pi セッションを表示する Pi Web](https://raw.githubusercontent.com/agegr/pi-web/main/docs/screenshot2.png)
+![構造化された Markdown、ツール呼び出し、プロジェクトナビゲーションとともに pi セッションを表示する Pi Web](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
 
 ## 機能
 
@@ -22,42 +22,47 @@
 
 ### デスクトップアプリ
 
+`dev-zengzihui` にマージされた各 PR のビルドは [Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml) の **Artifacts** からダウンロードできます。下のリンクはデスクトップ版を含む最初の正式リリースの公開後に利用できます。
+
 | | ダウンロード | 動作環境 |
 | --- | --- | --- |
-| **Mac** | [Apple シリコン](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 以降 |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 または 11 |
+| **Mac** | [Apple シリコン](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 以降 |
+| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 または 11 |
 
 - **Mac**：zip を開き、**Pi Web** を「アプリケーション」にドラッグして開きます。初回は「システム設定」→「プライバシーとセキュリティ」で**このまま開く**を一度クリックします。詳しくは [Pi Web for Mac](./macos-app.md) を参照してください。
 - **Windows**：zip を残しておくフォルダー（Program Files 以外）に展開し、**Pi Web.exe** を実行します。SmartScreen に「Windows によって PC が保護されました」と表示されたら、**詳細情報**、**実行**の順に一度クリックします。詳しくは [Pi Web for Windows](./windows-app.md) を参照してください。
 
-### npm から
+### npm で GitHub Releases からインストール
 
-Pi Web には Node.js 22.19.0 以降が必要です。`node --version` でバージョンを確認してから、次を実行します：
+Node.js 22.19.0 以降が必要です。npm アカウントは不要です。このフォークと元のパッケージはどちらも `pi-web` コマンドを使うため、グローバルにインストールするのは片方だけにしてください。
+
+PR のマージ後、両方のプラットフォームのビルドが成功すると、デスクトップ版の ZIP 4 個と `pi-web.tgz` が一緒に公開されます。[Desktop ビルド](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml) の **Artifacts** から `pi-web-npm` をダウンロードし、ZIP を展開したフォルダーで `npm install -g ./pi-web.tgz` を実行することもできます。
+
+[最新のリリース](https://github.com/littlecabbage/pi-web/releases/latest) に `pi-web.tgz` が含まれるようになったら、次のコマンドでインストールして起動できます。
 
 ```bash
-npx @agegr/pi-web@latest
+npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+pi-web
+```
+
+グローバルにインストールせずに同じバージョンを試すには、`npx` を使います。
+
+```bash
+npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
 ```
 
 ブラウザーが開かない場合は [http://127.0.0.1:30141](http://127.0.0.1:30141) にアクセスしてください。
 
-`pi-web` コマンドをグローバルにインストールする場合：
-
-```bash
-npm install -g @agegr/pi-web@latest
-pi-web
-```
-
-コマンド：
+#### グローバルにインストールした Pi Web の管理
 
 ```bash
 pi-web version          # インストール済みのバージョンを表示
 pi-web status           # 実行中のサーバーを一覧表示
 pi-web stop [--port N]  # 実行中のサーバーを停止
 pi-web open [--port N]  # 実行中のサーバーをブラウザーで開く
-pi-web update [--check] # グローバル npm インストールを更新
 ```
 
-更新時は `pi-web stop` を実行してから `pi-web update` を実行します。アンインストールするには `npm uninstall -g @agegr/pi-web` を実行します。
+更新するには、`pi-web stop` を実行してから、上記の GitHub からのインストールと起動のコマンドをもう一度実行します。`pi-web update` は現在も npm レジストリを参照します。アンインストールするには `npm uninstall -g @littlecabbage/pi-web` を実行します。
 
 ## 設定
 
@@ -88,7 +93,7 @@ PI_WEB_APP_NAME='Work Pi' pi-web
 
 ### リモートアクセス
 
-Pi Web にアクセスできる人は、エージェントを通じてこのコンピューターでコマンドを実行できます。デスクトップアプリでは、メニューの **Allow Access from Other Devices** を選んでパスワードを設定します。npm から実行する場合は、十分に長いランダムなパスワードを設定し、信頼できるネットワークでのみループバック以外のアドレスにバインドしてください：
+Pi Web にアクセスできる人は、エージェントを通じてこのコンピューターでコマンドを実行できます。デスクトップアプリでは、メニューの **Allow Access from Other Devices** を選んでパスワードを設定します。コマンドラインから実行する場合は、十分に長いランダムなパスワードを設定し、信頼できるネットワークでのみループバック以外のアドレスにバインドしてください：
 
 ```bash
 PI_WEB_PASSWORD='十分に長いランダムなパスワード' pi-web --hostname 0.0.0.0
@@ -100,7 +105,7 @@ PI_WEB_PASSWORD='十分に長いランダムなパスワード' pi-web --hostnam
 
 ### Docker
 
-リリースごとに `ghcr.io/agegr/pi-web` へイメージを公開しています。[Running Pi Web in Docker](./docker.md) を参照してください。
+リリースごとに `ghcr.io/littlecabbage/pi-web` へイメージを公開しています。[Running Pi Web in Docker](./docker.md) を参照してください。
 
 ### HTTP プロキシ
 
@@ -112,7 +117,7 @@ macOS または Linux：
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 Windows PowerShell：
@@ -121,7 +126,7 @@ Windows PowerShell：
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 ## 注意事項

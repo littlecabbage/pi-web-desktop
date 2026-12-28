@@ -1,15 +1,13 @@
 name: Windows App
 
-# Builds Pi Web for Windows (packaging/windows) for x64 and arm64 from the
-# tagged commit's own build, tests the x64 zip on the runner, and
-# attaches the zips to the tag's GitHub Release, which it creates as a draft
-# when missing (docs/release.md, step 5), as the macOS App workflow does.
-# Pull requests that touch the app, and manual runs, only build the zips as
-# workflow artifacts.
-
+# desktop.yml calls this workflow for merged PRs and release tags.
+# Packaging PRs and manual runs can still build this platform on its own.
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      use-package:
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "packaging/windows/**"
@@ -24,7 +22,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-app-${{ github.ref }}
+  # Merged PRs share a base ref. Give each its own group so none get dropped.
+  group: windows-app-${{ github.event.pull_request.merged && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -34,31 +33,39 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      PI_WEB_TARBALL: pi-web.tgz
     steps:
       - uses: actions/checkout@v7
+        if: ${{ !inputs.use-package }}
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: inputs.use-package
+        with:
+          name: desktop-sources
+      - uses: actions/download-artifact@v8
+        if: inputs.use-package
+        with:
+          name: pi-web-npm
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - name: Check the tag matches package.json
-        if: github.ref_type == 'tag'
+      - name: Build a local tarball for standalone checks
+        if: ${{ !inputs.use-package }}
+        shell: bash
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
-            exit 1
-          fi
-
-      - run: npm ci
-      - run: npm run build
-      - name: Pack
-        run: echo "TARBALL=$PWD/$(npm pack --silent | tail -1)" >> "$GITHUB_ENV"
+          npm ci
+          npm run build
+          tarball=$(npm pack --silent)
+          mv "$tarball" "$PI_WEB_TARBALL"
 
       - name: Build Pi Web (x64)
-        run: ARCH=x64 REQUIRE_LAUNCHER=1 PI_WEB_TARBALL="$TARBALL" packaging/windows/build-app.sh
+        run: ARCH=x64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
       - name: Build Pi Web (arm64)
-        run: ARCH=arm64 REQUIRE_LAUNCHER=1 PI_WEB_TARBALL="$TARBALL" packaging/windows/build-app.sh
+        run: ARCH=arm64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
 
       # Unzip it as a user would and start it, three times:
       # 1. it serves the page, notices a newer release in a local feed (its
@@ -179,33 +186,10 @@ jobs:
           name: pi-web-windows-x64
           path: packaging/windows/out/Pi-Web-windows-x64.zip
           if-no-files-found: error
+          overwrite: true
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-windows-arm64
           path: packaging/windows/out/Pi-Web-windows-arm64.zip
           if-no-files-found: error
-
-  release:
-    # A pushed tag only: a manual run on a tag builds, and must not replace
-    # the zips a published release already serves.
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: pi-web-windows-*
-          merge-multiple: true
-      - name: Attach to the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          # The macOS App workflow may create the draft at the same moment.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
-            || gh release view "$GITHUB_REF_NAME" >/dev/null
-          gh release upload "$GITHUB_REF_NAME" Pi-Web-windows-*.zip --clobber
+          overwrite: true

@@ -14,7 +14,7 @@ import AppKit
 
 let appName = "Pi Web"
 let defaultPort = "30141"
-let releasesURL = URL(string: "https://github.com/agegr/pi-web/releases")!
+let releasesURL = URL(string: "https://github.com/littlecabbage/pi-web/releases")!
 
 /// Text in the user's macOS language, from the bundle's <lang>.lproj/Localizable.strings
 /// (the languages of Pi Web's own interface). The app name is never translated.
@@ -154,8 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let marker = target.appendingPathComponent(".complete")
         // A cleaner may have emptied the cache in part: the copy is whole only
         // with its marker and what the server starts from.
-        let needed = ["exit-with-app.cjs", "app/node_modules/@agegr/pi-web/bin/pi-web.js",
-                      "app/node_modules/@agegr/pi-web/.next/BUILD_ID"]
+        let needed = ["exit-with-app.cjs", "app/node_modules/@littlecabbage/pi-web/bin/pi-web.js",
+                      "app/node_modules/@littlecabbage/pi-web/.next/BUILD_ID"]
         if fm.fileExists(atPath: marker.path),
            fm.isExecutableFile(atPath: target.appendingPathComponent("node/bin/node").path),
            needed.allSatisfy({ fm.fileExists(atPath: target.appendingPathComponent($0).path) }) {
@@ -209,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         process.executableURL = runtime.appendingPathComponent("node/bin/node")
         process.arguments = [
             "-r", runtime.appendingPathComponent("exit-with-app.cjs").path,
-            runtime.appendingPathComponent("app/node_modules/@agegr/pi-web/bin/pi-web.js").path,
+            runtime.appendingPathComponent("app/node_modules/@littlecabbage/pi-web/bin/pi-web.js").path,
             // The page this app opens, and the port check before it, use this
             // one, whatever PORT the user's shell sets.
             "--port", port,
@@ -261,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         // Nor does it listen on the network when pi-web cannot replace the
         // preview secret its npm package ships with (bin/rotate-preview-secrets.js):
         // anyone who knows that one gets past the password.
-        let next = runtime.appendingPathComponent("app/node_modules/@agegr/pi-web/.next")
+        let next = runtime.appendingPathComponent("app/node_modules/@littlecabbage/pi-web/.next")
         if RemoteAccess.enabled, let password = RemoteAccess.password, Self.canWrite(next) {
             env["PI_WEB_HOSTNAME"] = "0.0.0.0"
             env["PI_WEB_PASSWORD"] = password
