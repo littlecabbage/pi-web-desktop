@@ -95,8 +95,7 @@ export function resolveTitleThinkingLevel(model: Model<Api>): ThinkingLevel {
  * one ceiling for thinking and text together, so a small cap is spent on
  * thinking and no title comes back (#2145).
  */
-export function buildTitleRequest(source: Agent, transcript: string): TitleRequest {
-  const model = source.state.model;
+export function buildTitleRequest(source: Agent, transcript: string, model = source.state.model): TitleRequest {
   const thinkingLevel = resolveTitleThinkingLevel(model);
   return {
     model,
@@ -301,7 +300,7 @@ function titleFromAssistant(message: AssistantMessage): GeneratedSessionTitle {
   };
 }
 
-export async function generateSessionTitle(source: AgentSession): Promise<GeneratedSessionTitle> {
+export async function generateSessionTitle(source: AgentSession, titleModel?: Model<Api>): Promise<GeneratedSessionTitle> {
   const sourceAgent = source.agent;
   // Snapshot whatever the session holds right now. The transcript is plain
   // text the model reads once, so a turn still in flight only means the
@@ -311,7 +310,7 @@ export async function generateSessionTitle(source: AgentSession): Promise<Genera
     throw new Error("The session has no usable text to name");
   }
 
-  const { model, context, options } = buildTitleRequest(sourceAgent, transcript);
+  const { model, context, options } = buildTitleRequest(sourceAgent, transcript, titleModel);
   const apiKey = await sourceAgent.getApiKey?.(model.provider);
   const controller = new AbortController();
   const requestOptions: SimpleStreamOptions = {
