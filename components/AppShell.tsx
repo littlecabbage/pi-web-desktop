@@ -14,7 +14,8 @@ import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolb
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
-import { machineRailWidth, MachineSidebar } from "@/features/machines/MachineSidebar";
+import { machineRailWidth, MachineProvider } from "@/features/machines/MachineProvider";
+import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
 import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
@@ -2753,6 +2754,7 @@ export function AppShell() {
 
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
+    <MachineProvider>
     <div style={{
       display: "flex",
       width: "100%",
@@ -3545,6 +3547,7 @@ export function AppShell() {
         onStatus={setProjectTrust}
       />
     )}
+    </MachineProvider>
     </OpenSessionContext.Provider>
   );
 }

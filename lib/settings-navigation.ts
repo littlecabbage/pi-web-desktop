@@ -7,6 +7,7 @@ export const SETTINGS_SECTION_VALUES = [
   "agents",
   "plugins",
   "mcp",
+  "machines",
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTION_VALUES)[number];
@@ -63,7 +64,7 @@ function readState(storage: StorageLike): SettingsNavigationState {
 }
 
 function selectionKey(section: SettingsDetailSection, cwd?: string | null): string | null {
-  if (section === "models") return section;
+  if (section === "models" || section === "machines") return section;
   if (cwd) return JSON.stringify([section, cwd]);
   // MCP works without a project; its selection then lives under the bare name,
   // which no project key (always an array) can collide with.
@@ -116,16 +117,17 @@ export function getLastSettingsSelection(
 
 export function setLastSettingsSelection(
   section: SettingsDetailSection,
-  value: string,
+  value: string | null,
   cwd?: string | null,
   storage: StorageLike | null = getBrowserStorage(),
 ): void {
-  if (!storage || !value) return;
+  if (!storage || value === "") return;
   const key = selectionKey(section, cwd);
   if (!key) return;
   try {
     const state = readState(storage);
-    state.selections = { ...state.selections, [key]: value };
+    if (value === null) delete state.selections?.[key];
+    else state.selections = { ...state.selections, [key]: value };
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Browser storage is best-effort.

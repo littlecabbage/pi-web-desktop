@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { machineCopy } from "@/features/machines/copy";
+import { machineRailWidth } from "@/features/machines/MachineProvider";
+import { MachineSettings } from "@/features/machines/MachineSettings";
 import { useBackToClose } from "@/hooks/useBackToClose";
 import { dropPageEntries } from "@/lib/back-entries";
 import { useI18n } from "@/hooks/useI18n";
@@ -748,7 +751,9 @@ export function SettingsPanel({
   onOpenTrustDialog,
   onProjectTrustChanged,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const showMachines = machineRailWidth() > 0;
+  if (!showMachines && initialSection === "machines") initialSection = "general";
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [mountedSections, setMountedSections] = useState<ReadonlySet<SettingsSection>>(
     () => new Set([section]),
@@ -761,6 +766,7 @@ export function SettingsPanel({
     { id: "agents", label: t("common.agents") },
     { id: "plugins", label: t("common.plugins") },
     { id: "mcp", label: t("settings.mcp") },
+    ...(showMachines ? [{ id: "machines" as const, label: machineCopy[locale].manage }] : []),
   ] as const).map((item) => ({ ...item, requiresProject: settingsSectionRequiresProject(item.id) }));
   const sectionRequiresProject = settingsSectionRequiresProject(section);
   const isPhone = useIsMobile();
@@ -775,6 +781,7 @@ export function SettingsPanel({
     if (dirty) dirtySectionsRef.current.add(section);
     else dirtySectionsRef.current.delete(section);
   }, []);
+  const reportMachinesDirty = useCallback((dirty: boolean) => reportDirty("machines", dirty), [reportDirty]);
   const reportModelsDirty = useCallback((dirty: boolean) => reportDirty("models", dirty), [reportDirty]);
   const reportAgentsDirty = useCallback((dirty: boolean) => reportDirty("agents", dirty), [reportDirty]);
   const shownPhoneLevelRef = useRef(phone.level);
@@ -962,6 +969,7 @@ export function SettingsPanel({
           {cwd && sectionHost("plugins", <PluginsConfig embedded key={cwd} cwd={cwd} sessionId={sessionId} trust={projectTrust} onClose={onClose} onReloaded={onSessionReloaded} />)}
           {/* No project needed: the global mcp.json is listed alone, and a project adds its group. */}
           {sectionHost("mcp", <McpConfig embedded key={cwd ?? ""} cwd={cwd} trust={projectTrust} onTrustProject={onOpenTrustDialog} onProjectTrustChanged={onProjectTrustChanged} onClose={onClose} />)}
+          {sectionHost("machines", <MachineSettings active={section === "machines"} onDirtyChange={reportMachinesDirty} />)}
           </ConfigDetailNavigationContext.Provider>
         </main>
       </div>
