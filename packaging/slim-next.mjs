@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { stripTypeScriptTypes } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import pkg from "../package.json" with { type: "json" };
 
 // `next start` compiles a next.config.ts with @next/swc (90 MB), and downloads
 // it from npm on first start when it is missing. Node's own type stripping is
@@ -53,7 +54,7 @@ function matching(dir, test) {
 }
 
 export async function slimNext(mods) {
-  const app = join(mods, "@agegr/pi-web");
+  const app = join(mods, pkg.name);
   const config = await writeNextConfigMjs(app);
   const compiled = join(mods, "next/dist/compiled");
 

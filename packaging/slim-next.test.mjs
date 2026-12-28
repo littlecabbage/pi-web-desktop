@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import pkg from "../package.json" with { type: "json" };
 import { slimNext, writeNextConfigMjs } from "./slim-next.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
@@ -18,7 +19,7 @@ function touch(path, text = "") {
 
 function nodeModules(name, serverChunk) {
   const mods = join(root, name, "node_modules");
-  const app = join(mods, "@agegr/pi-web");
+  const app = join(mods, pkg.name);
   mkdirSync(app, { recursive: true });
   copyFileSync(join(repo, "next.config.ts"), join(app, "next.config.ts"));
   copyFileSync(join(repo, "package.json"), join(app, "package.json"));
@@ -74,7 +75,7 @@ test("only what next start does not load goes", async () => {
     "@next/env/index.js",
     "next/dist/compiled/next-server/app-page.runtime.prod.js",
     "next/dist/compiled/react-dom/index.js",
-    "@agegr/pi-web/next.config.mjs",
+    `${pkg.name}/next.config.mjs`,
   ];
   for (const path of gone) assert.equal(existsSync(join(mods, path)), false, path);
   for (const path of kept) assert.equal(existsSync(join(mods, path)), true, path);
@@ -102,5 +103,5 @@ test("run through a symlinked path, the command still slims", () => {
   execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", join(link, "slim-next.mjs"), mods]);
 
   assert.equal(existsSync(join(mods, "@next/swc-darwin-arm64")), false);
-  assert.equal(existsSync(join(mods, "@agegr/pi-web/next.config.mjs")), true);
+  assert.equal(existsSync(join(mods, `${pkg.name}/next.config.mjs`)), true);
 });
