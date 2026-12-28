@@ -1,0 +1,68 @@
+.icon {
+  flex: none;
+  background: currentColor;
+  mask: url("./personalization.svg") center / contain no-repeat;
+}
+
+/* Allow longer translations to fit the normally fixed-width settings tab. */
+:global(.settings-section-tab):has(.icon) {
+  min-width: max-content;
+  padding-inline: 6px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+  align-items: center;
+  padding-top: 5px;
+}
+
+.description { position: relative; }
+.description p { margin: 0; }
+.label { display: flex; align-items: center; gap: 2px; font-weight: 500; }
+
+.info {
+  display: grid;
+  place-items: center;
+  padding: 3px 4px;
+  color: var(--text-muted);
+  cursor: help;
+}
+
+.info:hover, .info:focus-visible { color: var(--text); }
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 10px);
+  width: 266px;
+  padding: 9px 12px;
+  line-height: 1.5;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 26%);
+  pointer-events: none;
+}
+
+.tooltip span {
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%) rotate(45deg);
+  border: inherit;
+  border-width: 1px 0 0 1px;
+  background: inherit;
+}
+
+@media (max-width: 520px) {
+  /* Expand below the field so a tap never moves the control under the finger. */
+  .row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .description { display: contents; }
+  .description p { margin-bottom: 10px; }
+  .info { padding: 9px; }
+  .tooltip { position: static; order: 1; width: 100%; margin-top: 10px; }
+  .tooltip span { display: none; }
+}
