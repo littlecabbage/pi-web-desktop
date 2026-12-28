@@ -14,6 +14,8 @@ import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolb
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
+import { machineRailWidth, MachineProvider } from "@/features/machines/MachineProvider";
+import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
 import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
@@ -339,7 +341,8 @@ export function AppShell() {
   const [mobileToolbarMoreOpen, setMobileToolbarMoreOpen] = useState(false);
   const [mobileMinimapOpen, setMobileMinimapOpen] = useState(false);
   const moreControlsLabel = mobileToolbarMoreOpen ? translate("chat.close") : translate("chat.moreControls");
-  const sidebarWidthRef = useRef(SIDEBAR_DEFAULT_WIDTH);
+  const defaultSidebarWidth = SIDEBAR_DEFAULT_WIDTH + machineRailWidth();
+  const sidebarWidthRef = useRef(defaultSidebarWidth);
   const rightPanelWidthRef = useRef(RIGHT_PANEL_FALLBACK_WIDTH);
   const getResponsiveRightPanelWidth = useCallback(
     () => typeof window === "undefined"
@@ -370,7 +373,7 @@ export function AppShell() {
   const sidebarResizer = useResizablePanel({
     ariaLabel: translate("layout.resizeSidebar"),
     cssVariable: "--sidebar-width",
-    defaultWidth: SIDEBAR_DEFAULT_WIDTH,
+    defaultWidth: defaultSidebarWidth,
     getMaxWidth: getResponsiveSidebarMaxWidth,
     growthDirection: "right",
     maxWidth: SIDEBAR_MAX_WIDTH,
@@ -2745,6 +2748,7 @@ export function AppShell() {
 
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
+    <MachineProvider>
     <div style={{
       display: "flex",
       width: "100%",
@@ -2787,7 +2791,9 @@ export function AppShell() {
           zIndex: 200,
         } as React.CSSProperties}
       >
-        {sidebarContent}
+        <MachineSidebar width={sidebarResizer.width} onHome={openHome}>
+          {sidebarContent}
+        </MachineSidebar>
       </div>
       {sidebarOpen && (
         <div
@@ -3535,6 +3541,7 @@ export function AppShell() {
         onStatus={setProjectTrust}
       />
     )}
+    </MachineProvider>
     </OpenSessionContext.Provider>
   );
 }

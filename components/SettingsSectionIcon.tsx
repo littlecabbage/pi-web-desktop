@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/features/machines/MachineIcon";
 import type { SettingsSection } from "@/lib/settings-navigation";
 import styles from "@/features/session-title-model/settings.module.css";
 
@@ -17,6 +18,7 @@ export function SettingsSectionIcon({ section, size = 16, strokeWidth = 1.8 }: {
     className: "settings-section-icon",
   };
 
+  if (section === "machines") return <Glyph name="remote" size={size} />;
   if (section === "general") return <svg {...common}><path d="M20 7h-9M14 17H5" /><circle cx="7" cy="7" r="3" /><circle cx="17" cy="17" r="3" /></svg>;
   if (section === "personalization") return <span aria-hidden="true" className={styles.icon} style={{ width: size, height: size }} />;
   if (section === "models") return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" /></svg>;
