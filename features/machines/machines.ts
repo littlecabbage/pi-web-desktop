@@ -16,14 +16,39 @@ export const blankMachine: Machine = { name: "", address: "", icon: "server", mo
 // Store origins only. In particular, a login URL, credentials and query tokens
 // must never be persisted or used as the source of a frame.
 export function machineOrigin(input: string): string | null {
-  const value = input.trim();
-  if (!/^https?:\/\/[^\s/?#@\\]+\/?$/i.test(value)) return null;
+  const match = /^(https?:\/\/)?(?:\[[\da-f:.]+\]|[^:\s/?#@\\]+)(?::\d+)?\/?$/i.exec(input.trim());
+  if (!match) return null;
   try {
-    const url = new URL(value);
+    const [address, scheme] = match;
+    const url = new URL(scheme ? address : "http://" + address);
+    // URL accepts punctuation and empty DNS labels. Catch those locally
+    // instead of reporting a connection failure for a malformed host.
+    const host = url.hostname.replace(/\.$/, "");
+    if (!host.startsWith("[") && !/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/i.test(host)) return null;
+    if (url.port === "0") return null;
     return url.origin;
   } catch {
     return null;
   }
+}
+
+// Only suggest a clean origin. Never repeat a pasted login, token or path
+// in the hint, or send a request until the corrected value is tested.
+export function suggestedOrigin(input: string): string | null {
+  const parts = /^(https?:\/\/)?([^/?#@\\\s]+)\/[^?#\\]+$/i.exec(input.trim());
+  return parts ? machineOrigin((parts[1] ?? "") + parts[2]) : null;
+}
+
+export function moveMachine(machines: Machine[], from: number, to: number) {
+  if (from === to || !machines[from] || !machines[to]) return machines;
+  const next = machines.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+export function sameMachines(left: Machine[], right: Machine[]) {
+  return left.length === right.length && left.every((item, index) => !machineDirty(item, right[index]));
 }
 
 // Alias problems are reported by machine-label.ts; old records with a bad alias

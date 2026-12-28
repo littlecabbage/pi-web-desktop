@@ -1,41 +1,51 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useConfigDetailNavigation } from "@/components/SettingsUi";
+import { useI18n } from "@/hooks/useI18n";
+import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settings-navigation";
 import { ConnectionCheck, healthLabel, shortLabel } from "./ConnectionCheck";
-import { HEARTBEAT_MS, type Health, type Measurement } from "./health";
+import { HEARTBEAT_MS, type Measurement } from "./health";
 import { Dialog } from "./Dialog";
-import { blankMachine, icons, machineDirty, machineError, machineOrigin, type Machine } from "./machines";
+import { blankMachine, icons, machineDirty, machineError, machineOrigin, sameMachines, type Machine } from "./machines";
 import { aliasIssue, machineLabel } from "./machine-label";
 import { Glyph, MachineIcon } from "./MachineIcon";
-import type { MachineCopy } from "./copy";
+import { MachineOrder } from "./MachineOrder";
+import { useMachines } from "./MachineProvider";
+import { machineCopy } from "./copy";
 import styles from "./machines.module.css";
 
-interface Props {
-  copy: MachineCopy;
-  results: Health;
-  recheck: (address: string) => void;
-  machines: Machine[];
-  initial: Machine | null;
-  close: () => void;
-  onLocal: () => void;
-  commit: (next: Machine[]) => boolean;
+function selectedMachine(items: Machine[], address: string | null): Machine | null {
+  return items.find((item) => item.address === address) ?? items[0] ?? null;
 }
 
-export function MachineSettings({ machines, initial, copy, close, onLocal, commit, results, recheck }: Props) {
-  const [editing, setEditing] = useState(initial);
-  const [draft, setDraft] = useState(initial ?? blankMachine);
-  const [error, setError] = useState<ReturnType<typeof machineError> | "failed">(null);
+interface Props {
+  active: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+}
+
+export function MachineSettings({ active, onDirtyChange }: Props) {
+  const { machines, results, recheck, commit } = useMachines();
+  const { locale } = useI18n();
+  const copy = machineCopy[locale];
+  const { detailOpen, openDetail, closeDetail, reportDetailTitle } = useConfigDetailNavigation();
+  const [base, setBase] = useState(machines);
+  const [editing, setEditing] = useState(() => selectedMachine(machines, getLastSettingsSelection("machines")));
+  const [draft, setDraft] = useState(editing ?? blankMachine);
+  const [order, setOrder] = useState<Machine[] | null>(null);
+  const [error, setError] = useState<ReturnType<typeof machineError> | "failed" | "changed">(null);
+  const saveError = error === "failed" || error === "changed" ? copy[error] : null;
   const [confirm, setConfirm] = useState<{ action: "discard" | "remove"; proceed: () => void } | null>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const aliasField = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [composing, setComposing] = useState(false);
   const addressField = useRef<HTMLInputElement>(null);
-  const local = results[location.origin];
+  const addressHintId = useId();
   const address = machineOrigin(draft.address);
   const isSaved = address === location.origin || machines.some((item) => item.address === address);
-  const dirty = machineDirty(draft, editing ?? blankMachine);
-  const others = machines.filter((item) => item !== editing);
+  const dirty = order ? !sameMachines(order, base) : machineDirty(draft, editing ?? blankMachine);
+  const others = base.filter((item) => item !== editing);
   const issue = composing ? null : aliasIssue(draft, others, copy.local);
   const invalidAlias = issue?.kind === "duplicate" || issue?.kind === "invalid";
   const aliasHint = issue && issue.kind !== "invalid"
@@ -45,35 +55,80 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
   const reading = isSaved && address ? results[address] ?? "checking" : manual;
   const measurement = reading === "checking" ? undefined : reading;
 
-  const heartbeat = (
-    <div className={styles.heartbeat} title={copy.probeHint}>
-      <Glyph name="pulse" />{copy.heartbeat.replace("{s}", String(HEARTBEAT_MS / 1000))}
-    </div>
-  );
+  const title = order ? copy.sortTitle : editing?.name ?? copy.add;
+  useLayoutEffect(() => {
+    if (active && detailOpen) reportDetailTitle(title);
+  }, [active, detailOpen, reportDetailTitle, title]);
+
+  useLayoutEffect(() => {
+    onDirtyChange(dirty);
+    return () => onDirtyChange(false);
+  }, [dirty, onDirtyChange]);
+
+  function reset(items: Machine[], item: Machine | null) {
+    setBase(items);
+    setOrder(null);
+    setEditing(item);
+    setDraft(item ?? blankMachine);
+    setManual(undefined);
+    setError(null);
+    setComposing(false);
+  }
+
+  // Adopt other tabs' changes only when there is no unsaved edit.
+  if (base !== machines && !dirty) {
+    reset(machines, selectedMachine(machines, editing?.address ?? null));
+  }
 
   function leave(proceed: () => void) {
     if (dirty) setConfirm({ action: "discard", proceed });
     else proceed();
   }
+
   function select(item: Machine | null) {
-    if (item === editing) return;
+    if (!order && item === editing) {
+      openDetail();
+      return;
+    }
     leave(() => {
-      setManual(undefined);
-      setEditing(item);
-      setDraft(item ?? blankMachine);
-      setError(null);
-      nameField.current?.focus();
+      reset(machines, item);
+      if (item) setLastSettingsSelection("machines", item.address);
+      openDetail();
     });
   }
+
+  function sort() {
+    if (order) return openDetail();
+    leave(() => {
+      reset(machines, selectedMachine(machines, editing?.address ?? null));
+      setOrder(machines);
+      openDetail();
+    });
+  }
+
+  function cancel() {
+    reset(machines, selectedMachine(machines, editing?.address ?? null));
+    closeDetail();
+  }
+
   function update(fields: Partial<Machine>) {
     if (fields.address !== undefined && machineOrigin(fields.address) !== address) setManual(undefined);
     setDraft({ ...draft, ...fields });
-    setError(null);
+    if (fields.address !== undefined || (error !== "invalid" && error !== "duplicate")) setError(null);
   }
-  function persist(next: Machine[]) {
-    if (commit(next)) close();
-    else setError("failed");
+
+  function persist(next: Machine[], selected: string | null = editing?.address ?? null) {
+    const saved = commit(base, next);
+    if (typeof saved === "string") {
+      setError(saved);
+      return;
+    }
+    const item = selectedMachine(saved, selected);
+    reset(saved, item);
+    setLastSettingsSelection("machines", item?.address ?? null);
+    closeDetail();
   }
+
   function save() {
     if (composing) return;
     const problem = machineError(draft, others, location.origin);
@@ -86,44 +141,41 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
       (problem === "missingName" ? nameField : addressField).current?.focus();
       return;
     }
-    persist(editing ? machines.map((item) => item === editing ? draft : item) : [...machines, draft]);
-  }
-  function cancel() {
-    if (confirm) setConfirm(null);
-    else leave(close);
+    persist(editing ? base.map((item) => item === editing ? draft : item) : [...base, draft], address);
   }
 
   return (
-    <Dialog label={copy.manage} onCancel={cancel} className={styles.settings}>
-      <header className={styles.header}>
-        <h1>{copy.manage}</h1>
-        <button className={styles.round} type="button" aria-label={copy.close} onClick={cancel}><Glyph name="close" size={19} /></button>
-      </header>
-      <div className={styles.panels}>
-        <nav className={styles.index} aria-label={copy.title}>
-          <button className={styles.addRow} aria-label={copy.add} type="button" aria-current={!editing ? "page" : undefined} onClick={() => select(null)}>
-            <Glyph name="plus" size={18} /><span>{copy.add}</span>
+    <div className={styles.settings} data-detail={detailOpen} data-sorting={!!order}>
+      <nav className={styles.index} aria-label={copy.manage}>
+        <div className={styles.tools}>
+          <button className={styles.addRow} type="button" onClick={() => select(null)} aria-current={!editing && !order ? "page" : undefined}>
+            <Glyph name="plus" size={18} />{copy.add}
           </button>
-          <div className={styles.machines}>
-            <button type="button" onClick={() => leave(onLocal)} title={copy.back + " · " + healthLabel(copy, local)}>
-              <MachineIcon icon="laptop" state={local?.state ?? "checking"} />
-              <span><b>{copy.local}</b><small dir="ltr">{location.host}</small></span>
-              <small data-state={local?.state}>{shortLabel(copy, local)}</small>
+          <button className={styles.addRow} type="button" onClick={sort} disabled={machines.length < 2 && !order}>
+            <Glyph name="sort" />{copy.sort}
+          </button>
+        </div>
+        <div className={styles.listHeading}>{copy.manage}<span>{machines.length}</span></div>
+        <div className={styles.machines}>
+          {machines.map((item) => (
+            <button key={item.address} type="button" aria-current={editing?.address === item.address && !order ? "page" : undefined}
+              onClick={() => select(item)} aria-label={item.name + " · " + item.address + " · " + healthLabel(copy, results[item.address])}
+              title={item.name + " · " + item.address}>
+              <MachineIcon icon={item.icon} state={results[item.address]?.state ?? "checking"} />
+              <span><b dir="auto">{item.name}</b><small dir="ltr">{new URL(item.address).host}</small></span>
+              <small data-state={results[item.address]?.state}>{shortLabel(copy, results[item.address])}</small>
             </button>
-            {machines.map((item) => (
-              <button key={item.address} type="button" aria-current={editing === item ? "page" : undefined} onClick={() => select(item)}
-                aria-label={item.name + " · " + item.address + " · " + healthLabel(copy, results[item.address])}
-                title={item.name + " · " + item.address}>
-                <MachineIcon icon={item.icon} state={results[item.address]?.state ?? "checking"} />
-                <span><b dir="auto" className={styles.fullName}>{item.name}</b>
-                  <b dir="auto" className={styles.compactName}>{machineLabel(item)}</b><small dir="ltr">{new URL(item.address).host}</small></span>
-                <small data-state={results[item.address]?.state}>{shortLabel(copy, results[item.address])}</small>
-              </button>
-            ))}
-          </div>
-          {heartbeat}
-        </nav>
-        <form className={styles.form} onSubmit={(e) => { e.preventDefault(); save(); }} autoComplete="off" noValidate>
+          ))}
+        </div>
+        <div className={styles.heartbeat} title={copy.probeHint}>
+          <Glyph name="pulse" />{copy.heartbeat.replace("{s}", String(HEARTBEAT_MS / 1000))}
+        </div>
+      </nav>
+      {order ? (
+        <MachineOrder copy={copy} order={order} results={results} onChange={setOrder} error={saveError}
+          dirty={dirty} onCancel={cancel} onSave={() => persist(order)} />
+      ) : (
+        <form className={styles.form} key={editing?.address ?? "add"} onSubmit={(e) => { e.preventDefault(); save(); }} autoComplete="off" noValidate>
           <div className={styles.fields}>
             <h2>{editing ? copy.edit : copy.add}</h2>
             <div className={styles.names}>
@@ -161,12 +213,16 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
             <div className={styles.addressField}>
               <label>
                 {copy.address}
-                <input ref={addressField} type="url" dir="ltr" inputMode="url" required spellCheck={false}
-                  placeholder="https://dev.example.com" value={draft.address}
-                  aria-invalid={error === "invalid" || error === "duplicate"} onChange={(e) => update({ address: e.target.value })} />
+                <input ref={addressField} type="text" dir="ltr" inputMode="url" required spellCheck={false}
+                  placeholder="dev.example.com:30141" value={draft.address}
+                  aria-invalid={error === "invalid" || error === "duplicate"}
+                  aria-describedby={error === "invalid" || error === "duplicate" ? addressHintId : undefined} onChange={(e) => update({ address: e.target.value })} />
               </label>
-              {(error === "invalid" || error === "duplicate") && <p role="alert">{copy[error]}</p>}
-              <ConnectionCheck key={address} address={address} saved={isSaved} reading={reading} onDraft={setManual}
+              {error === "duplicate" && <p role="alert" id={addressHintId}>{copy.duplicate}</p>}
+              <ConnectionCheck key={address} address={address} input={draft.address} saved={isSaved}
+                invalid={error === "invalid"} hintId={addressHintId} reading={reading} onDraft={setManual}
+                onInvalid={() => { setError("invalid"); addressField.current?.focus(); }}
+                onCorrect={(value) => { update({ address: value }); addressField.current?.focus(); }}
                 recheck={recheck} copy={copy} />
             </div>
             <fieldset>
@@ -175,7 +231,8 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
                 {icons.map((icon) => (
                   <label key={icon} title={copy[icon]}>
                     <input type="radio" name="icon" aria-label={copy[icon]} checked={draft.icon === icon} onChange={() => update({ icon })} />
-                    <MachineIcon icon={icon} />
+                    <MachineIcon icon={icon} /><span>{copy[icon]}</span>
+                    {draft.icon === icon && <Glyph name="check" size={14} />}
                   </label>
                 ))}
               </div>
@@ -194,21 +251,20 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
               {draft.mode === "embed" && <p>{copy.hint}</p>}
             </fieldset>
             <div className={styles.notes}>
-              {heartbeat}
               <p className={styles.storage}><Glyph name="shield" size={15} />{copy.storage}</p>
             </div>
           </div>
-          {error === "failed" && <p role="alert">{copy.failed}</p>}
+          {saveError && <p role="alert">{saveError}</p>}
           <footer className={styles.actions}>
             {editing && <button type="button" className={styles.danger}
-              onClick={() => setConfirm({ action: "remove", proceed: () => persist(machines.filter((item) => item !== editing)) })}>
+              onClick={() => setConfirm({ action: "remove", proceed: () => persist(base.filter((item) => item !== editing)) })}>
               <Glyph name="trash" />{copy.remove}
             </button>}
-            <button type="button" onClick={cancel}>{copy.cancel}</button>
-            <button type="submit" className={styles.primary} disabled={!!editing && !dirty}>{copy.save}</button>
+            <button type="button" onClick={() => leave(cancel)}>{copy.cancel}</button>
+            <button type="submit" className={styles.primary} disabled={(!!editing && !dirty) || error === "invalid" || reading === "checking"}>{copy.save}</button>
           </footer>
         </form>
-      </div>
+      )}
       {confirm && (
         <Dialog className={styles.confirm} label={confirm.action === "remove" ? copy.removePrompt : copy.discard} onCancel={() => setConfirm(null)}>
           <h2>{confirm.action === "remove" ? copy.removePrompt : copy.discard}</h2>
@@ -220,6 +276,6 @@ export function MachineSettings({ machines, initial, copy, close, onLocal, commi
           </footer>
         </Dialog>
       )}
-    </Dialog>
+    </div>
   );
 }

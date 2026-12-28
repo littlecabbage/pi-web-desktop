@@ -5,23 +5,14 @@ import { createPortal } from "react-dom";
 import { machineLabel } from "./machine-label";
 import { useMachineDetails } from "./useMachineDetails";
 import { useI18n } from "@/hooks/useI18n";
-import { getBrowserStorage } from "@/lib/browser-storage";
+import { machineRailWidth, useMachines } from "./MachineProvider";
 import { machineCopy, type MachineCopy } from "./copy";
 import { healthLabel, shortLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
-import { useMachineHealth } from "./useMachineHealth";
 import { Dialog } from "./Dialog";
 import { MachineIcon, Glyph, StatusMark } from "./MachineIcon";
-import { MachineSettings } from "./MachineSettings";
-import { MACHINE_KEY, readMachines, storeMachines, type Machine } from "./machines";
+import type { Machine } from "./machines";
 import styles from "./machines.module.css";
-
-const MACHINE_RAIL_WIDTH = 60;
-
-// A Pi Web shown inside another Pi Web already has the parent's machine rail.
-export function machineRailWidth() {
-  return typeof window !== "undefined" && window.self === window.top ? MACHINE_RAIL_WIDTH : 0;
-}
 
 interface RailProps {
   machines: Machine[];
@@ -30,10 +21,9 @@ interface RailProps {
   copy: MachineCopy;
   onLocal: () => void;
   onOpen: (machine: Machine) => void;
-  onSettings: (item: Machine | null) => void;
 }
 
-function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onSettings }: RailProps) {
+function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: RailProps) {
   const local: Machine = { address: location.origin, name: copy.local, icon: "laptop", mode: "embed" };
   const items = [local, ...machines];
   const details = useMachineDetails();
@@ -43,9 +33,6 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onSet
   const result = target && results[target.address];
   return (
     <nav className={styles.rail} aria-label={copy.title}>
-      <button type="button" className={styles.manage} title={copy.manage} aria-label={copy.manage} onClick={() => onSettings(selected ?? machines[0] ?? null)}>
-        <Glyph name="settings" size={20} />
-      </button>
       <div className={styles.shortcuts}>
         {items.map((machine) => {
           const { address, name, mode } = machine;
@@ -70,9 +57,6 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onSet
                 onClick={machine === local ? onLocal : () => onOpen(machine)}>{label}</button>;
         })}
       </div>
-      <button type="button" className={styles.plus} title={copy.add} aria-label={copy.add} onClick={() => onSettings(null)}>
-        <Glyph name="plus" size={20} />
-      </button>
       {active && target && createPortal(
         <div ref={details.card} role="tooltip" id={tipId} className={styles.details}
           onPointerEnter={details.onCardEnter} onPointerLeave={details.onCardLeave}>
@@ -101,42 +85,25 @@ export function MachineSidebar({ children, width, onHome }: {
 }) {
   const { locale } = useI18n();
   const copy = machineCopy[locale];
-  const standalone = machineRailWidth() > 0;
-  const [machines, setMachines] = useState(() => standalone ? readMachines(getBrowserStorage(), location.origin) : []);
+  const railWidth = machineRailWidth();
+  const { machines, results, recheck } = useMachines();
   const [active, setActive] = useState<string | null>(null);
-  const [editor, setEditor] = useState<{ item: Machine | null } | null>(null);
   const selected = machines.find((machine) => machine.address === active && machine.mode === "embed");
-  const { results, recheck } = useMachineHealth(machines, standalone);
   const activeResult = selected && results[selected.address];
   const goLocal = () => setActive(null);
 
   useEffect(() => {
-    if (!standalone || editor) return;
-    const sync = () => {
-      const next = readMachines(getBrowserStorage(), location.origin);
-      setMachines(next);
-      setActive((current) => next.some((machine) => machine.address === current && machine.mode === "embed") ? current : null);
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (!event.key || event.key === MACHINE_KEY) sync();
-    };
-    sync();
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [editor, standalone]);
+    if (!selected) setActive(null);
+  }, [selected]);
 
-  if (!standalone) return children;
+  if (!railWidth) return children;
 
-  function commit(next: Machine[]) {
-    return storeMachines(getBrowserStorage(), next);
-  }
   const railProps = {
     machines, copy, results, onOpen: (machine: Machine) => setActive(machine.address),
-    onSettings: (item: Machine | null) => setEditor({ item }),
   };
 
   return (
-    <div className={styles.split} data-narrow={width < MACHINE_RAIL_WIDTH + 190}>
+    <div className={styles.split} data-narrow={width < railWidth + 190}>
       <MachineRail {...railProps} onLocal={onHome} />
       <div className={styles.original}>{children}</div>
       {selected && (
@@ -163,10 +130,6 @@ export function MachineSidebar({ children, width, onHome }: {
                   sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox" />}
           </div>
         </Dialog>
-      )}
-      {editor && (
-        <MachineSettings copy={copy} results={results} recheck={recheck} initial={editor.item} machines={machines} commit={commit} close={() => setEditor(null)}
-          onLocal={() => { setEditor(null); goLocal(); }} />
       )}
     </div>
   );

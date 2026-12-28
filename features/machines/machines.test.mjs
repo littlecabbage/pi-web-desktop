@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines } = await jiti.import("./machines.ts");
+const { blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines, suggestedOrigin, moveMachine, sameMachines } = await jiti.import("./machines.ts");
 
 const local = "http://127.0.0.1:30141";
 const dev = { ...blankMachine, name: "开发机", address: "https://dev.example.com" };
@@ -18,10 +18,26 @@ test("Pi Web origins support named hosts, loopback tunnels and IPv6", () => {
   assert.equal(machineOrigin("http://[::1]:30142"), "http://[::1]:30142");
 });
 
+test("addresses without a scheme default to HTTP for testing and storage", () => {
+  const draft = { ...dev, address: " 100.95.231.24:30141/ " };
+  const saved = { ...dev, address: "http://100.95.231.24:30141" };
+  assert.equal(machineOrigin(draft.address), saved.address);
+  assert.equal(machineOrigin("DEV.Example.com"), "http://dev.example.com");
+  assert.equal(machineOrigin("dev:30141"), "http://dev:30141");
+  assert.equal(machineOrigin("开发机.local:30141"), new URL("http://开发机.local:30141").origin);
+  assert.equal(machineOrigin("dev_box.lan."), "http://dev_box.lan.");
+  assert.equal(machineOrigin("[::1]:30142"), "http://[::1]:30142");
+  assert.equal(machineError(draft, [saved], local), "duplicate");
+  const { values, storage } = storageOf();
+  assert.equal(storeMachines(storage, [draft]), true);
+  assert.deepEqual(JSON.parse(values.get(MACHINE_KEY)), [saved]);
+});
+
 test("only an origin can become a shortcut", () => {
-  for (const url of ["", "dev:30141", "javascript:alert(1)", "data:text/html,test", "file:///test",
+  for (const url of ["", "https:", "javascript:alert(1)", "data:text/html,test", "file:///test",
     "//dev", "https://user:password@dev", "https://@dev", "https://dev:70000",
-    "http://dev/?token=test", "https://dev#token", "https://dev/login", "https://dev\\test"]) {
+    "http://dev/?token=test", "https://dev#token", "https://dev/login", "https://dev\\test",
+    "dev:70000", "dev:0", ".", "bad..host", "!!!", "user:password@dev", "dev:30141/?token=test", "dev:30141/login"]) {
     assert.equal(machineOrigin(url), null, url);
   }
 });
@@ -29,6 +45,7 @@ test("only an origin can become a shortcut", () => {
 test("reject blank names, self, and duplicates after URL normalization", () => {
   assert.equal(machineError({ ...dev, name: "  " }, [], local), "missingName");
   assert.equal(machineError({ ...dev, address: local + "/" }, [], local), "duplicate");
+  assert.equal(machineError({ ...dev, address: "127.0.0.1:30141" }, [], local), "duplicate");
   assert.equal(machineError({ ...dev, address: "https://Dev.example.com:443/" }, [dev], local), "duplicate");
   assert.equal(machineError({ ...dev, name: "new" }, [], local), null);
 });
@@ -115,4 +132,45 @@ test("blocked or corrupt storage never takes down the sidebar", () => {
   assert.deepEqual(readMachines({ getItem: () => "{" }, local), []);
   assert.equal(storeMachines({ setItem: denied }, [dev]), false);
   assert.equal(storeMachines(null, [dev]), false);
+});
+
+test("address corrections strip paths only and never echo a login or query", () => {
+  assert.equal(suggestedOrigin(" https://DEV.example.com:443/chat "), dev.address);
+  assert.equal(suggestedOrigin("host:30141/app/chat"), "http://host:30141");
+  assert.equal(suggestedOrigin("[::1]:30141/chat"), "http://[::1]:30141");
+  for (const value of ["", "http://", "http://user:pass@host/chat", "https://dev/chat?token=test",
+    "https://dev/#token", "file:///tmp", "ftp://dev/path", "host:99999/chat", "//host/path"]) {
+    assert.equal(suggestedOrigin(value), null, value);
+  }
+});
+
+test("sort previews are reversible, preserve all fields, and persist only the remote order", () => {
+  const { storage } = storageOf();
+  const second = { ...dev, name: "二号", address: "https://two.example.com", mode: "tab", alias: "二" };
+  const third = { ...dev, name: "三号", address: "https://three.example.com" };
+  const original = [dev, second, third];
+  storeMachines(storage, original);
+  const preview = moveMachine(original, 2, 0);
+  assert.deepEqual(preview, [third, dev, second]);
+  assert.deepEqual(readMachines(storage, local), original);
+  assert.equal(sameMachines(preview, original), false);
+  assert.equal(sameMachines(moveMachine(preview, 0, 2), original), true);
+  assert.equal(moveMachine(preview, 0, -1), preview);
+  assert.equal(moveMachine(preview, 2, 3), preview);
+  assert.equal(storeMachines(storage, preview), true);
+  assert.deepEqual(readMachines(storage, local), preview);
+  assert.equal(sameMachines(preview, [{ ...third, name: "改名" }, dev, second]), false);
+  assert.equal(sameMachines(preview, [third, dev]), false);
+});
+
+test("remote machine settings and selection follow the browser across projects", async () => {
+  const nav = await jiti.import("../../lib/settings-navigation.ts");
+  const { storage } = storageOf();
+  assert.equal(nav.settingsSectionRequiresProject("machines"), false);
+  nav.setLastSettingsSection("machines", storage);
+  assert.equal(nav.getLastSettingsSection(null, storage), "machines");
+  nav.setLastSettingsSelection("machines", dev.address, "/one", storage);
+  assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), dev.address);
+  nav.setLastSettingsSelection("machines", null, null, storage);
+  assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), null);
 });

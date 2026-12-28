@@ -5,8 +5,8 @@ import { watchMachines, type Health } from "./health";
 export function useMachineHealth(machines: Machine[], enabled: boolean) {
   const [results, setResults] = useState<Health>({});
   const watcher = useRef<ReturnType<typeof watchMachines> | null>(null);
-  // Re-reading storage when a dialog closes needn't restart the heartbeat.
-  const targets = enabled ? [location.origin, ...machines.map((item) => item.address)].join("\n") : "";
+  // Changing sidebar order or labels does not change the heartbeat targets.
+  const targets = enabled ? [location.origin, ...machines.map((item) => item.address).sort()].join("\n") : "";
   useEffect(() => {
     if (!targets) return;
     const addresses = targets.split("\n");
