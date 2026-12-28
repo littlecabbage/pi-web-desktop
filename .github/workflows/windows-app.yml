@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   # Merged PRs share a base ref. Give each its own group so none get dropped.
-  group: windows-app-${{ github.event.pull_request.merged && github.run_id || github.ref }}
+  group: windows-app-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
