@@ -25,7 +25,7 @@ test("the page offers exactly the zips the app workflows attach to a release", (
   const built = ["macos", "windows"].flatMap((os) => ["arm64", "x64"].map((arch) => `${os}-${arch}`));
   assert.deepEqual(built.sort(), [...released].sort());
   for (const [, zip, href] of html.matchAll(/data-zip="([^"]+)" href="([^"]+)"/g)) {
-    assert.equal(href, `https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-${zip}.zip`);
+    assert.equal(href, `https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-${zip}.zip`);
   }
 });
 

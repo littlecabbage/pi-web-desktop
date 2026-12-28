@@ -4,11 +4,11 @@
 
 [pi 编程智能体](https://github.com/earendil-works/pi)的本地浏览器界面。Pi Web 与 pi 共用本机配置和会话文件，可在浏览器中查找和继续对话、运行智能体、配置模型与资源，并查看项目文件。
 
-<a href="https://agegr.github.io/pi-web/"><img src="https://raw.githubusercontent.com/agegr/pi-web/main/docs/website.svg" height="56" alt="Pi Web website: agegr.github.io/pi-web"></a>
+[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · 上游项目 [agegr/pi-web](https://github.com/agegr/pi-web)
 
-中文微信群：请查看 [GitHub Discussions 帖子](https://github.com/agegr/pi-web/discussions/271)。
+上游项目中文微信群：请查看 [GitHub Discussions 帖子](https://github.com/agegr/pi-web/discussions/271)。
 
-![Pi Web 展示包含结构化 Markdown、工具调用和项目导航的 pi 会话](https://raw.githubusercontent.com/agegr/pi-web/main/docs/screenshot2.png)
+![Pi Web 展示包含结构化 Markdown、工具调用和项目导航的 pi 会话](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
 
 ## 功能
 
@@ -24,42 +24,47 @@
 
 ### 桌面版
 
+每个合入 `dev-zengzihui` 的 PR 都会触发 [Desktop 构建](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml)。在对应构建的 **Artifacts** 中按系统和架构下载。下表的下载链接在首个包含桌面安装包的正式版发布后生效。
+
 | | 下载 | 系统要求 |
 | --- | --- | --- |
-| **Mac** | [Apple 芯片](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 或更高 |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 或 11 |
+| **Mac** | [Apple 芯片](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 或更高 |
+| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 或 11 |
 
 - **Mac**：打开 zip，把 **Pi Web** 拖进“应用程序”后打开。第一次打开时，到 系统设置 → 隐私与安全性 点一次**仍要打开**。详见 [Mac 版 Pi Web](./macos-app.zh-CN.md)。
 - **Windows**：把 zip 解压到一个长期存放的文件夹（不要放在 Program Files），运行 **Pi Web.exe**。如果 SmartScreen 提示“Windows 已保护你的电脑”，点**更多信息**，再点**仍要运行**，只需一次。详见 [Windows 版 Pi Web](./windows-app.zh-CN.md)。
 
-### 通过 npm
+### 用 npm 从 GitHub Releases 安装
 
-Pi Web 要求 Node.js 22.19.0 或更高版本。先用 `node --version` 检查版本，然后运行：
+需要 Node.js 22.19.0 或更高版本，无需 npm 账号。这个分支和上游都提供 `pi-web` 命令，建议只全局安装其中一个。
+
+每次 PR 合入后，两个平台构建成功才会一起发布四个桌面压缩包和 `pi-web.tgz`。也可在 [Desktop 构建](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml)的 **Artifacts** 中下载 `pi-web-npm`，解压 ZIP 后在该目录运行 `npm install -g ./pi-web.tgz`。
+
+当[最新正式版](https://github.com/littlecabbage/pi-web/releases/latest)提供 `pi-web.tgz` 后，可直接运行以下命令安装并启动 Pi Web。
 
 ```bash
-npx @agegr/pi-web@latest
+npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+pi-web
+```
+
+如果只想试用，可以用 `npx` 启动同一版本，无需全局安装。
+
+```bash
+npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
 ```
 
 如果没有自动打开浏览器，请访问 [http://127.0.0.1:30141](http://127.0.0.1:30141)。
 
-如需全局安装 `pi-web` 命令：
-
-```bash
-npm install -g @agegr/pi-web@latest
-pi-web
-```
-
-命令：
+#### 管理全局安装的 Pi Web
 
 ```bash
 pi-web version          # 打印已安装的版本
 pi-web status           # 列出正在运行的服务
 pi-web stop [--port N]  # 停止正在运行的服务
 pi-web open [--port N]  # 在浏览器中打开正在运行的服务
-pi-web update [--check] # 更新全局 npm 安装
 ```
 
-更新时先运行 `pi-web stop`，再运行 `pi-web update`。卸载时运行 `npm uninstall -g @agegr/pi-web`。
+更新时先运行 `pi-web stop`，再重新执行上面的 GitHub 安装和启动命令。`pi-web update` 目前仍从 npm 仓库检查更新。卸载时运行 `npm uninstall -g @littlecabbage/pi-web`。
 
 ## 配置
 
@@ -90,7 +95,7 @@ PI_WEB_APP_NAME='工作 Pi' pi-web
 
 ### 远程访问
 
-能访问 Pi Web 的人，都能通过智能体在你的电脑上执行命令。桌面版在菜单里选**允许其他设备访问**并设置密码即可。通过 npm 运行时，只有设置了足够长的随机密码、并且在可信网络中，才监听非回环地址：
+能访问 Pi Web 的人，都能通过智能体在你的电脑上执行命令。桌面版在菜单里选**允许其他设备访问**并设置密码即可。通过命令行运行时，只有设置了足够长的随机密码、并且在可信网络中，才监听非回环地址：
 
 ```bash
 PI_WEB_PASSWORD='足够长的随机密码' pi-web --hostname 0.0.0.0
@@ -102,7 +107,7 @@ PI_WEB_PASSWORD='足够长的随机密码' pi-web --hostname 0.0.0.0
 
 ### Docker
 
-每个版本都会向 `ghcr.io/agegr/pi-web` 发布镜像，见 [Running Pi Web in Docker](./docker.md)。
+每个版本都会向 `ghcr.io/littlecabbage/pi-web` 发布镜像，见 [Running Pi Web in Docker](./docker.md)。
 
 ### HTTP 代理
 
@@ -114,7 +119,7 @@ macOS 或 Linux：
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 Windows PowerShell：
@@ -123,7 +128,7 @@ Windows PowerShell：
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 ## 注意事项

@@ -1,4 +1,12 @@
 const STABLE_VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
+const REPOSITORY = "littlecabbage/pi-web";
+export const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
+
+export function releaseVersion(tag: unknown): string | null {
+  if (typeof tag !== "string" || !tag.startsWith("v")) return null;
+  const version = tag.slice(1);
+  return parseStableVersion(version) ? version : null;
+}
 
 function parseStableVersion(version: string): [number, number, number] | null {
   const match = STABLE_VERSION_PATTERN.exec(version);
@@ -24,5 +32,5 @@ export function isNewerStableVersion(candidate: string, current: string): boolea
 
 export function getPiWebReleaseUrl(version: string): string | null {
   if (!parseStableVersion(version)) return null;
-  return `https://github.com/agegr/pi-web/releases/tag/v${version}`;
+  return `https://github.com/${REPOSITORY}/releases/tag/v${version}`;
 }

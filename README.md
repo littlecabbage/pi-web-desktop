@@ -4,9 +4,9 @@
 
 Local browser UI for the [pi coding agent](https://github.com/earendil-works/pi). Pi Web uses the same local configuration and session files as pi, so you can browse and resume conversations, run agent turns, configure models and resources, and inspect project files from a browser.
 
-<a href="https://agegr.github.io/pi-web/"><img src="https://raw.githubusercontent.com/agegr/pi-web/main/docs/website.svg" height="56" alt="Pi Web website: agegr.github.io/pi-web"></a>
+[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · Fork of [agegr/pi-web](https://github.com/agegr/pi-web)
 
-![Pi Web displaying a pi session with structured Markdown, tool calls, and project navigation](https://raw.githubusercontent.com/agegr/pi-web/main/docs/screenshot2.png)
+![Pi Web displaying a pi session with structured Markdown, tool calls, and project navigation](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
 
 ## Features
 
@@ -22,42 +22,47 @@ Local browser UI for the [pi coding agent](https://github.com/earendil-works/pi)
 
 ### Desktop App
 
+For builds from each PR merged into `dev-zengzihui`, open the matching [Desktop run](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml) and download the artifact for your platform. The links below work once the first release with desktop downloads is published.
+
 | | Download | Requires |
 | --- | --- | --- |
-| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 or later |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 or 11 |
+| **Mac** | [Apple silicon](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 or later |
+| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 or 11 |
 
 - **Mac**: open the zip, drag **Pi Web** into Applications and open it. The first time, click **Open Anyway** in System Settings → Privacy & Security. See [Pi Web for Mac](./docs/macos-app.md).
 - **Windows**: extract the zip to a folder you keep (not Program Files) and run **Pi Web.exe**. If SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**, once. See [Pi Web for Windows](./docs/windows-app.md).
 
-### From npm
+### Install from GitHub Releases with npm
 
-Pi Web requires Node.js 22.19.0 or newer. Check your version with `node --version`, then run:
+Use Node.js 22.19.0 or later. You don’t need an npm account. This fork and the upstream package both install the `pi-web` command, so keep only one installed globally.
+
+Each merged PR publishes the five downloads together once both desktop builds pass. You can also download `pi-web-npm` from the [Desktop run](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml), extract the ZIP and run `npm install -g ./pi-web.tgz` in that folder.
+
+Once the [latest release](https://github.com/littlecabbage/pi-web/releases/latest) includes `pi-web.tgz`, install and start Pi Web with these commands.
 
 ```bash
-npx @agegr/pi-web@latest
+npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+pi-web
+```
+
+Use `npx` to try the same release without installing it globally.
+
+```bash
+npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
 ```
 
 If no browser opens, go to [http://127.0.0.1:30141](http://127.0.0.1:30141).
 
-To install the `pi-web` command globally:
-
-```bash
-npm install -g @agegr/pi-web@latest
-pi-web
-```
-
-Commands:
+#### Manage a global installation
 
 ```bash
 pi-web version          # print the installed version
 pi-web status           # list running servers
 pi-web stop [--port N]  # stop a running server
 pi-web open [--port N]  # open a running server in the browser
-pi-web update [--check] # update a global npm install
 ```
 
-To update, run `pi-web stop`, then `pi-web update`. To uninstall, run `npm uninstall -g @agegr/pi-web`.
+To update, run `pi-web stop`, then repeat the GitHub install and start commands above. `pi-web update` still checks the npm registry. To uninstall, run `npm uninstall -g @littlecabbage/pi-web`.
 
 ## Configuration
 
@@ -88,7 +93,7 @@ PI_WEB_APP_NAME='Work Pi' pi-web
 
 ### Remote Access
 
-Anyone who can reach Pi Web can run commands on your computer through the agent. In the desktop app, choose **Allow Access from Other Devices** in its menu and set a password. From npm, bind to a non-loopback address only with a long random password, and only on a network you trust:
+Anyone who can reach Pi Web can run commands on your computer through the agent. In the desktop app, choose **Allow Access from Other Devices** in its menu and set a password. With the CLI, bind to a non-loopback address only with a long random password, and only on a network you trust:
 
 ```bash
 PI_WEB_PASSWORD='a-long-random-password' pi-web --hostname 0.0.0.0
@@ -100,7 +105,7 @@ Over plain HTTP the browser opens at most six connections, so many open chats, t
 
 ### Docker
 
-Each release publishes an image to `ghcr.io/agegr/pi-web`. See [Running Pi Web in Docker](./docs/docker.md).
+Each release publishes an image to `ghcr.io/littlecabbage/pi-web`. See [Running Pi Web in Docker](./docs/docker.md).
 
 ### HTTP Proxy
 
@@ -112,7 +117,7 @@ On macOS or Linux:
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 On Windows PowerShell:
@@ -121,7 +126,7 @@ On Windows PowerShell:
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-npx @agegr/pi-web@latest
+pi-web
 ```
 
 ## Notes

@@ -7,8 +7,8 @@ Pi Web.app 会启动 Pi Web 服务，并在浏览器中打开 Pi Web。
 ## 安装
 
 1. 下载适合你的 Mac 的 zip：
-   - [Apple 芯片（M1 及更新）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
-   - [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
+   - [Apple 芯片（M1 及更新）](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
+   - [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
 
    不确定是哪种？打开苹果菜单 → 关于本机：显示**芯片**的是 Apple 芯片，显示**处理器**的是 Intel。
 2. 打开 zip，把 **Pi Web** 拖到**应用程序**文件夹。
@@ -53,7 +53,7 @@ Agent 和终端运行的命令使用与“终端”App 里的 shell 相同的环
 
 有新版本发布时，菜单栏的 π 上会出现一个红点，π 菜单里的**检查更新…**会变成**更新到 <版本>…**。打开一次菜单红点就会消失，这一项会一直留到你更新为止。更新会下载新版 App 并校验，然后重启 Pi Web（正在运行的会话会停止），已经打开的页面会保留。App 需要放在你有写入权限的文件夹里，例如“应用程序”：直接在“下载”文件夹中打开的 App 无法替换自己，会提示你先移动。
 
-Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上检查，就选**检查更新…**。它上面的版本号会打开[发布页面](https://github.com/agegr/pi-web/releases)，可以查看每个版本的更新内容。
+Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上检查，就选**检查更新…**。它上面的版本号会打开[发布页面](https://github.com/littlecabbage/pi-web/releases)，可以查看每个版本的更新内容。
 
 ## 文件
 

@@ -7,8 +7,8 @@ Pi Web for Windows starts the Pi Web server and opens Pi Web in your browser.
 ## Install
 
 1. Download the zip for your PC:
-   - [x64 (most PCs)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
-   - [Arm64 (Snapdragon and other Arm PCs)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
+   - [x64 (most PCs)](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
+   - [Arm64 (Snapdragon and other Arm PCs)](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
 
    Not sure which? Settings → System → About: **System type** says x64 or ARM.
 2. Right-click the zip → **Extract All…**, and extract it to a folder you keep, such as your user folder. Not Program Files: Pi Web writes inside its own folder. The zip holds thousands of small files, which Windows' own extractor takes minutes over; [7-Zip](https://www.7-zip.org/), if you have it, is much faster.
@@ -47,7 +47,7 @@ Anyone on that network who has the password can run commands on this PC, and the
 
 When a new version is released, a red dot appears on the tray icon, and **Check for Updates…** in its menu becomes **Download Pi Web <version>…**. The dot goes once you open the menu; the item stays until you update. Downloading opens the new zip in your browser. Then quit Pi Web and extract the zip over your Pi Web folder: Windows keeps a running app's files locked, so the app does not replace itself.
 
-Pi Web looks for a new version when it starts and once a day; **Check for Updates…** looks right away. The version above it opens the [releases page](https://github.com/agegr/pi-web/releases), with what changed in each version.
+Pi Web looks for a new version when it starts and once a day; **Check for Updates…** looks right away. The version above it opens the [releases page](https://github.com/littlecabbage/pi-web/releases), with what changed in each version.
 
 ## Files
 
