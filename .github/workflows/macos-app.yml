@@ -28,7 +28,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Both hosts cross-compile both architectures. Try the other pool on a
+    # retry if GitHub cannot assign a runner (e.g. run 52122219336).
+    runs-on: ${{ github.run_attempt == 1 && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 30
     env:
       PI_WEB_TARBALL: pi-web.tgz
