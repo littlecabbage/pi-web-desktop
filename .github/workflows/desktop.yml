@@ -94,6 +94,8 @@ jobs:
             package.json
             package-lock.json
             packaging/
+            desktop/
+            public/icons/icon-192.png
             public/icons/icon-512.png
           if-no-files-found: error
           overwrite: true

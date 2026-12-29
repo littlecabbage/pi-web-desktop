@@ -69,7 +69,7 @@ test("the four platform packages use the published tarball and its packaging sou
   const uploads = desktop.jobs.package.steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@"));
   assert.equal(uploads.find((s) => s.with.name === "pi-web-npm").with.path, "pi-web.tgz");
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
-  for (const path of ["package.json", "package-lock.json", "packaging/", "public/icons/icon-512.png"]) {
+  for (const path of ["package.json", "package-lock.json", "packaging/", "desktop/", "public/icons/icon-192.png", "public/icons/icon-512.png"]) {
     assert.ok(sources.includes(path), path);
   }
   for (const os of ["macos", "windows"]) {
@@ -103,21 +103,18 @@ test("the four platform packages use the published tarball and its packaging sou
 test("the standalone macOS apps reuse the matching archives and reach the release job", () => {
   const mac = workflow("macos-app");
   assert.ok(mac.on.pull_request.paths.includes("desktop/**"));
-  const job = mac.jobs.tauri;
-  assert.equal(job.needs, "build");
-  assert.deepEqual(job.strategy.matrix.include, [
-    { arch: "arm64", runner: "macos-15" },
-    { arch: "x64", runner: "macos-15-intel" },
-  ]);
-  const input = job.steps.find((s) => s.uses?.startsWith("actions/download-artifact@"));
-  const output = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
-  assert.equal(input.with.name, "pi-web-macos-${{ matrix.arch }}");
-  assert.equal(output.with.name, "pi-web-desktop-macos-${{ matrix.arch }}");
-  assert.equal(output.with["if-no-files-found"], "error");
-  assert.equal(output.with.overwrite, true);
-  for (const { arch } of job.strategy.matrix.include) {
-    const file = output.with.path.replace("${{ matrix.arch }}", arch);
-    assert.ok(assets.includes(file.replace(/^desktop\/out\//, "")));
+  const steps = mac.jobs.build.steps;
+  for (const arch of ["arm64", "x64"]) {
+    const source = steps.findIndex((s) => s.run === "ARCH=" + arch + " bash packaging/macos/build-app.sh");
+    const build = steps.findIndex((s) => s.run === "bash desktop/package-macos.sh " + arch);
+    const upload = steps.findIndex((s) => s.with?.name === "pi-web-desktop-macos-" + arch);
+    assert.ok(source >= 0 && build > source && upload > build, arch);
+    const output = steps[upload].with;
+    const zip = "Pi-Web-Desktop-macos-" + arch + ".zip";
+    assert.equal(output.path, "desktop/out/" + zip);
+    assert.equal(output["if-no-files-found"], "error");
+    assert.equal(output.overwrite, true);
+    assert.ok(assets.includes(zip));
   }
 });
 

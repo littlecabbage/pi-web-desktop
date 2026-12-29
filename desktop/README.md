@@ -37,7 +37,7 @@ open "desktop/out/Pi Web Desktop.app"
 
 脚本校验输入签名、包名、架构和版本，只复用运行包与图标。安装后不依赖源应用、仓库、开发服务器或系统 Node。此流程不会自动包含工作树中未打包的 Web 改动。Developer ID 签名、公证与应用内更新尚未接入。
 
-GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用本次发布的运行包版本同步 Cargo 清单与锁文件。每种架构解压最终 ZIP 后校验签名、架构和版本，再运行 `smoke.mjs`。
+GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用本次发布的运行包版本同步 Cargo 清单与锁文件。同一台 Mac 交叉编译两种架构，分别解压最终 ZIP 并校验签名、架构和版本。与构建机同架构的版本还会执行 Rust 测试和 `smoke.mjs`。
 
 ## 运行方式与排查
 
