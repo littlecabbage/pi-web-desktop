@@ -49,11 +49,9 @@ namespace PiWBDesktop
         readonly UpdateCheck updates = new UpdateCheck();
         Mutex single;
         NotifyIcon tray;
-        ToolStripMenuItem remoteItem;
         ToolStripMenuItem portItem;
         /// Check for Updates, or once one is found, Download Pi WB Desktop <version>.
         ToolStripMenuItem updateItem;
-        readonly List<ToolStripItem> remoteDetails = new List<ToolStripItem>();
         System.Windows.Forms.Timer updateTimer;
         Icon plainIcon;
         Icon badgedIcon;
@@ -65,10 +63,6 @@ namespace PiWBDesktop
         /// file cannot be read back while this app still writes it.
         readonly Queue<string> logTail = new Queue<string>();
         bool quitting;
-        /// Whether the running server listens on the network: the tray menu
-        /// shows this, not the stored switch, so the user can always turn off
-        /// what runs.
-        bool serverRemote;
 
         string Url { get { return "http://127.0.0.1:" + port; } }
 
@@ -164,30 +158,11 @@ namespace PiWBDesktop
             // The bundled Node comes last: a Node the user installed stays the
             // one their own projects get.
             env["PATH"] = (env["PATH"] ?? "") + ";" + nodeDir;
-            // The tray menu's switch alone decides where the server listens: a
-            // hostname or password inherited under either prefix must not
-            // expose it while the switch is off.
-            // Nor does it listen on the network when pi-wb cannot replace the
-            // preview secret its npm package ships with
-            // (bin/rotate-preview-secrets.js): anyone who knows that one gets
-            // past the password. Here that is a folder unzipped where the user
-            // cannot write.
+            // Ignore legacy network settings and keep the proxy host allow-list.
             env.Remove("PI_WEB_HOSTNAME");
             env.Remove("PI_WEB_PASSWORD");
-            var password = RemoteAccess.Enabled ? RemoteAccess.Password : null;
-            var next = Path.Combine(payload, "app", "node_modules", "@littlecabbage", "pi-wb-desktop", ".next");
-            var refused = password != null && !CanWrite(next);
-            if (refused) password = null;
-            if (password != null)
-            {
-                env["PI_WB_HOSTNAME"] = "0.0.0.0";
-                env["PI_WB_PASSWORD"] = password;
-            }
-            else
-            {
-                env["PI_WB_HOSTNAME"] = "127.0.0.1";
-                env.Remove("PI_WB_PASSWORD");
-            }
+            env.Remove("PI_WB_PASSWORD");
+            env["PI_WB_HOSTNAME"] = "127.0.0.1";
 
             var process = new Process { StartInfo = info, EnableRaisingEvents = true };
             process.OutputDataReceived += (sender, e) => WriteLog(e.Data);
@@ -198,30 +173,6 @@ namespace PiWBDesktop
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             server = process;
-            serverRemote = password != null;
-            if (refused)
-                ui.BeginInvoke(new Action(() => Dialog.Show(L.T("remote.unavailableTitle"),
-                    L.T("remote.unavailableDetail"), L.T("button.ok"))));
-        }
-
-        /// Whether pi-wb can rewrite its prerender manifest here, as it does
-        /// at each start: a file it may create in the folder, and the manifest
-        /// not read-only.
-        static bool CanWrite(string folder)
-        {
-            try
-            {
-                var manifest = Path.Combine(folder, "prerender-manifest.json");
-                if (File.Exists(manifest) && (File.GetAttributes(manifest) & FileAttributes.ReadOnly) != 0) return false;
-                var probe = Path.Combine(folder, ".pi-wb-write-" + Process.GetCurrentProcess().Id);
-                File.WriteAllText(probe, "");
-                File.Delete(probe);
-                return true;
-            }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
-            {
-                return false;
-            }
         }
 
         void WriteLog(string line)
@@ -306,7 +257,6 @@ namespace PiWBDesktop
             }
         }
 
-        /// A new address or password takes effect only in a new server.
         void RestartServer()
         {
             StopServer();
@@ -329,8 +279,6 @@ namespace PiWBDesktop
             open.Font = new Font(open.Font, FontStyle.Bold);
             menu.Items.Add(L.T("menu.showLog"), null, (s, e) => ShowLog());
             menu.Items.Add(new ToolStripSeparator());
-            remoteItem = new ToolStripMenuItem(L.T("remote.menu"), null, (s, e) => ToggleRemoteAccess());
-            menu.Items.Add(remoteItem);
             portItem = new ToolStripMenuItem("", null, (s, e) => ChangePort());
             menu.Items.Add(portItem);
             var loginItem = new ToolStripMenuItem(L.T("login.menu"), null, (s, e) => ToggleLoginItem());
@@ -349,7 +297,6 @@ namespace PiWBDesktop
             {
                 portItem.Text = L.T("port.menu", port);
                 loginItem.Checked = LoginItem.Enabled;
-                RefreshRemoteItems(menu);
                 UpdateSeen();
             };
 
@@ -362,24 +309,6 @@ namespace PiWBDesktop
                 Visible = true,
             };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OpenUrl(); };
-        }
-
-        /// The remote access lines follow the switch and the current network:
-        /// rebuilt each time the menu opens.
-        void RefreshRemoteItems(ContextMenuStrip menu)
-        {
-            foreach (var item in remoteDetails) menu.Items.Remove(item);
-            remoteDetails.Clear();
-            remoteItem.Checked = serverRemote;
-            if (!serverRemote) return;
-            var index = menu.Items.IndexOf(remoteItem);
-            foreach (var address in RemoteAccess.Addresses())
-            {
-                var url = "http://" + address + ":" + port;
-                remoteDetails.Add(new ToolStripMenuItem(L.T("remote.copy", url), null, (s, e) => Clipboard.SetText(url)));
-            }
-            remoteDetails.Add(new ToolStripMenuItem(L.T("remote.changeMenu"), null, (s, e) => ChangePassword()));
-            foreach (var item in remoteDetails) menu.Items.Insert(++index, item);
         }
 
         void OpenUrl()
@@ -404,41 +333,9 @@ namespace PiWBDesktop
             catch (Exception error) { Dialog.Show(L.T("login.failed"), error.Message, L.T("button.ok")); }
         }
 
-        // MARK: Remote access
-
-        void ToggleRemoteAccess()
-        {
-            if (serverRemote)
-            {
-                RemoteAccess.Enabled = false;
-                RestartServer();
-                return;
-            }
-            if (RemoteAccess.Password == null)
-            {
-                var password = PasswordDialog.Ask(L.T("remote.title"), L.T("remote.detail"), L.T("remote.turnOn"));
-                if (password == null) return;
-                RemoteAccess.Password = password;
-            }
-            else if (Dialog.Show(L.T("remote.title"), L.T("remote.detail"), L.T("remote.turnOn"), L.T("button.cancel")) != 0)
-            {
-                return;
-            }
-            RemoteAccess.Enabled = true;
-            RestartServer();
-        }
-
-        void ChangePassword()
-        {
-            var password = PasswordDialog.Ask(L.T("remote.changeTitle"), L.T("remote.changeDetail"), L.T("remote.changeButton"));
-            if (password == null) return;
-            RemoteAccess.Password = password;
-            RestartServer();
-        }
-
         void ChangePort()
         {
-            var chosen = PortDialog.Ask(L.T("port.title"), L.T("port.detail"), L.T("remote.changeButton"), port, port);
+            var chosen = PortDialog.Ask(L.T("port.title"), L.T("port.detail"), L.T("port.changeButton"), port, port);
             if (chosen == null || chosen == port) return;
             Port.Stored = chosen;
             port = chosen;
@@ -741,23 +638,12 @@ namespace PiWBDesktop
             }
             layout.Controls.Add(row);
         }
-
-        /// Grey text in an empty box (the Win32 cue banner).
-        public static void Cue(TextBox box, string text)
-        {
-            box.HandleCreated += (s, e) => Native.SendMessage(box.Handle, Native.EM_SETCUEBANNER, (IntPtr)1, text);
-        }
     }
 
     static class Native
     {
-        public const int EM_SETCUEBANNER = 0x1501;
-
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool DestroyIcon(IntPtr icon);
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        public static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, string lParam);
 
         public const int JobObjectExtendedLimitInformation = 9;
         public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;

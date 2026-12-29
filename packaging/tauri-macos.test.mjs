@@ -9,11 +9,11 @@ import desktop from "../desktop/bootstrap.cjs";
 test("the login shell cannot override the private server or its SDK directory", () => {
   const env = { PI_CODING_AGENT_DIR: "/isolated" };
   const shell = {
-    PORT: "7777", HOSTNAME: "external", NODE_OPTIONS: "-r bad", PI_DESKTOP_SESSION: "external",
+    PORT: "7777", HOSTNAME: "external", NODE_OPTIONS: "-r bad", PI_DESKTOP_NODE: "external",
     HOME: "/external", PI_CODING_AGENT_DIR: "/external", PATH: "/tools", LANG: "en_US.UTF-8",
   };
   for (const prefix of ["PI_WEB_", "PI_WB_"]) {
-    for (const key of ["HOSTNAME", "PASSWORD", "DESKTOP_PORT", "PORT", "APP_PID", "ALLOWED_HOSTS", "NO_OPEN"]) {
+    for (const key of ["HOSTNAME", "DESKTOP_PORT", "PORT", "APP_PID", "ALLOWED_HOSTS", "NO_OPEN"]) {
       shell[prefix + key] = "external";
     }
   }
@@ -36,29 +36,27 @@ test("the desktop accepts only a fresh matching launch record", () => {
   }
 });
 
-test("desktop authentication rejects redirects, unsuccessful, missing and legacy sessions", async (t) => {
+test("desktop waits for a complete home page without credentials or redirects", async (t) => {
   let calls = 0;
   const server = http.createServer((req, res) => {
-    assert.equal(req.method, "POST");
-    assert.equal(req.url, "/api/web-auth");
-    assert.equal(req.headers.origin, "http://" + req.headers.host);
-    const headers = { "Set-Cookie": "pi_wb_session=v1.999.aabb.ccdd; Path=/; HttpOnly; SameSite=Lax" };
-    if (++calls === 1) res.writeHead(307, { ...headers, Location: "/should-not-follow" });
-    else if (calls === 2) res.writeHead(401, headers);
-    else if (calls === 3) res.writeHead(200);
-    else if (calls === 4) res.writeHead(200, { "Set-Cookie": "pi_web_session=v1.999.aaaa.bbbb; Path=/; HttpOnly" });
-    else res.writeHead(200, headers);
-    res.end();
+    assert.equal(req.method, "GET");
+    assert.equal(req.url, "/");
+    assert.equal(req.headers.cookie, undefined);
+    assert.equal(req.headers.authorization, undefined);
+    if (++calls === 1) res.writeHead(307, { Location: "/should-not-follow" });
+    else if (calls === 2) res.writeHead(503);
+    else if (calls === 3) res.writeHead(200, { "Content-Length": "200" });
+    res.end("<html></html>");
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const { port } = server.address();
-  for (let i = 0; i < 4; i++) {
-    await assert.rejects(desktop.authenticate(port, "example"), /Desktop sign-in failed/);
-  }
-  assert.equal(await desktop.authenticate(port, "example"), "v1.999.aabb.ccdd");
-  assert.equal(calls, 5);
+  await assert.rejects(desktop.waitForHome(port), /Desktop home unavailable \(307\)/);
+  await assert.rejects(desktop.waitForHome(port), /Desktop home unavailable \(503\)/);
+  await assert.rejects(desktop.waitForHome(port));
+  await desktop.waitForHome(port);
+  assert.equal(calls, 4);
 });
 
 test("desktop links preserve internal navigation and explicit downloads", () => {

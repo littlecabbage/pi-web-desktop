@@ -26,9 +26,6 @@ func L(_ key: String, _ args: String...) -> String {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private var server: Process?
     private var runtimeURL: URL?
-    /// Whether the running server listens on the network: the π menu shows
-    /// this, not the stored switch, so the user can always turn off what runs.
-    private var serverRemote = false
     private var afterStop: (() -> Void)?
     private var statusItem: NSStatusItem?
     /// Check for Updates, or once one is found, Update to <version>.
@@ -37,12 +34,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// From Update to the new app's start: one update at a time, and no
     /// server restart from the π menu in between.
     private var updating = false
-    private var remoteItem: NSMenuItem?
     private var portItem: NSMenuItem?
     private var loginItem: NSMenuItem?
     /// Opened by macOS at login: the first server start opens no page.
     private var openedAtLogin = false
-    private static let remoteDetailTag = 7
     private let updater = Updater()
     private var quitting = false
     private var port = defaultPort
@@ -101,10 +96,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc private func changePort() {
-        guard let chosen = askPort(L("port.title"), L("port.detail"), L("remote.changeButton"), port), chosen != port else { return }
+        guard let chosen = askPort(L("port.title"), L("port.detail"), L("port.changeButton"), port), chosen != port else { return }
         Port.stored = chosen
         port = chosen
-        restartServer(opensPage: true)
+        guard let runtime = runtimeURL else { return }
+        stopServer {
+            do { try self.startServer(runtime: runtime, opensPage: true) } catch { self.fail(error.localizedDescription) }
+        }
     }
 
     /// A port the server can take, or the current one unchanged.
@@ -191,8 +189,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// `opensPage`: at a new address the open pages are gone, so pi-web.js opens
     /// one even in an app that an update started with PI_WB_NO_OPEN (relaunch).
     private func startServer(runtime: URL, opensPage: Bool = false) throws {
-        let env = serverEnvironment(runtime: runtime)
-
         let logs = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Logs").appendingPathComponent(appName)
         try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
@@ -210,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             "--port", port,
         ]
         process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-        var serverEnv = env
+        var serverEnv = serverEnvironment(runtime: runtime)
         serverEnv.removeValue(forKey: "PI_WEB_APP_PID")
         serverEnv["PI_WB_APP_PID"] = String(getpid())  // read by exit-with-app.cjs
         if opensPage {
@@ -227,10 +223,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         try process.run()
         server = process
-        serverRemote = env["PI_WB_HOSTNAME"] == "0.0.0.0"
-        if RemoteAccess.enabled && !serverRemote {
-            DispatchQueue.main.async { self.notice(L("remote.unavailableTitle"), L("remote.unavailableDetail")) }
-        }
         if runtimeURL == nil {
             updater.onAvailable = { [weak self] update in self?.updateAvailable(update) }
             // At login the network may not be up yet, and a failed check
@@ -254,36 +246,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         env["PATH"] = (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin") + ":" + node.deletingLastPathComponent().path
         if env["LANG"] == nil { env["LANG"] = "en_US.UTF-8" }
-        // The π menu's switch alone decides where the server listens: a
-        // hostname or password inherited under either prefix (launchctl
-        // setenv, open --env) must not expose it while the switch is off.
-        // Nor does it listen on the network when pi-wb cannot replace the
-        // preview secret its npm package ships with (bin/rotate-preview-secrets.js):
-        // anyone who knows that one gets past the password.
+        // Never let old settings or the login shell expose the local service.
+        // Keep the proxy host allow-list independent of the listening address.
         env.removeValue(forKey: "PI_WEB_HOSTNAME")
         env.removeValue(forKey: "PI_WEB_PASSWORD")
-        let next = runtime.appendingPathComponent("app/node_modules/@littlecabbage/pi-wb-desktop/.next")
-        if RemoteAccess.enabled, let password = RemoteAccess.password, Self.canWrite(next) {
-            env["PI_WB_HOSTNAME"] = "0.0.0.0"
-            env["PI_WB_PASSWORD"] = password
-        } else {
-            env["PI_WB_HOSTNAME"] = "127.0.0.1"
-            env.removeValue(forKey: "PI_WB_PASSWORD")
-        }
+        env.removeValue(forKey: "PI_WB_PASSWORD")
+        env["PI_WB_HOSTNAME"] = "127.0.0.1"
         return env
-    }
-
-    /// Whether pi-wb can rewrite its prerender manifest here, as it does at
-    /// each start: a file it may create in the folder, and the manifest open
-    /// to writing.
-    private static func canWrite(_ folder: URL) -> Bool {
-        let fm = FileManager.default
-        let manifest = folder.appendingPathComponent("prerender-manifest.json").path
-        if fm.fileExists(atPath: manifest) && !fm.isWritableFile(atPath: manifest) { return false }
-        let probe = folder.appendingPathComponent(".pi-wb-write-\(getpid())")
-        guard fm.createFile(atPath: probe.path, contents: nil) else { return false }
-        try? fm.removeItem(at: probe)
-        return true
     }
 
     /// The environment of an interactive login shell, as Terminal opens one:
@@ -425,7 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         switch item.action {
         case #selector(updateClicked):
             return !updating && !checking
-        case #selector(toggleRemoteAccess), #selector(changePassword), #selector(changePort):
+        case #selector(changePort):
             return !updating
         default:
             return true
@@ -543,7 +512,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         menu.addItem(withTitle: L("menu.open"), action: #selector(openInBrowser), keyEquivalent: "")
         menu.addItem(withTitle: L("menu.showLog"), action: #selector(showLog), keyEquivalent: "")
         menu.addItem(.separator())
-        remoteItem = menu.addItem(withTitle: L("remote.menu"), action: #selector(toggleRemoteAccess), keyEquivalent: "")
         portItem = menu.addItem(withTitle: "", action: #selector(changePort), keyEquivalent: "")
         loginItem = menu.addItem(withTitle: L("login.menu"), action: #selector(toggleLoginItem), keyEquivalent: "")
         menu.addItem(.separator())
@@ -557,29 +525,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         statusItem = item
     }
 
-    /// The remote access lines follow the switch and the current network:
-    /// rebuilt each time the menu opens.
     func menuNeedsUpdate(_ menu: NSMenu) {
         portItem?.title = L("port.menu", port)
         loginItem?.state = LoginItem.enabled ? .on : .off
-        guard let remoteItem else { return }
-        for item in menu.items where item.tag == Self.remoteDetailTag { menu.removeItem(item) }
-        remoteItem.state = serverRemote ? .on : .off
-        guard serverRemote else { return }
-        var index = menu.index(of: remoteItem)
-        for address in RemoteAccess.addresses() {
-            let url = "http://\(address):\(port)"
-            let item = NSMenuItem(title: L("remote.copy", url), action: #selector(copyAddress(_:)), keyEquivalent: "")
-            item.representedObject = url
-            index += 1
-            menu.insertItem(item, at: index)
-        }
-        index += 1
-        menu.insertItem(NSMenuItem(title: L("remote.changeMenu"), action: #selector(changePassword), keyEquivalent: ""), at: index)
-        for item in menu.items[(menu.index(of: remoteItem) + 1)...index] {
-            item.tag = Self.remoteDetailTag
-            item.target = self
-        }
     }
 
     // MARK: Start at login
@@ -592,81 +540,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             try LoginItem.enable()
         } catch {
             notice(L("login.failed"), error.localizedDescription)
-        }
-    }
-
-    // MARK: Remote access
-
-    @objc private func copyAddress(_ sender: NSMenuItem) {
-        guard let url = sender.representedObject as? String else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(url, forType: .string)
-    }
-
-    @objc private func toggleRemoteAccess() {
-        if serverRemote {
-            RemoteAccess.enabled = false
-            return restartServer()
-        }
-        if RemoteAccess.password == nil {
-            guard let password = askPassword(L("remote.title"), L("remote.detail"), L("remote.turnOn")) else { return }
-            do { try RemoteAccess.setPassword(password) } catch { return notice(L("error.title"), error.localizedDescription) }
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.messageText = L("remote.title")
-            alert.informativeText = L("remote.detail")
-            alert.addButton(withTitle: L("remote.turnOn"))
-            alert.addButton(withTitle: L("button.cancel"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-        }
-        RemoteAccess.enabled = true
-        restartServer()
-    }
-
-    @objc private func changePassword() {
-        guard let password = askPassword(L("remote.changeTitle"), L("remote.changeDetail"), L("remote.changeButton")) else { return }
-        do { try RemoteAccess.setPassword(password) } catch { return notice(L("error.title"), error.localizedDescription) }
-        restartServer()
-    }
-
-    /// A password typed twice, at least RemoteAccess.minimumLength long.
-    private func askPassword(_ title: String, _ detail: String, _ button: String) -> String? {
-        var problem: String?
-        while true {
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.messageText = title
-            alert.informativeText = problem.map { detail + "\n\n" + $0 } ?? detail
-            let first = NSSecureTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
-            first.placeholderString = L("remote.password", String(RemoteAccess.minimumLength))
-            let second = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-            second.placeholderString = L("remote.repeat")
-            first.nextKeyView = second
-            let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 54))
-            fields.addSubview(first)
-            fields.addSubview(second)
-            alert.accessoryView = fields
-            alert.addButton(withTitle: button)
-            alert.addButton(withTitle: L("button.cancel"))
-            alert.window.initialFirstResponder = first
-            guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-            let password = first.stringValue
-            if password.count < RemoteAccess.minimumLength {
-                problem = L("remote.tooShort", String(RemoteAccess.minimumLength))
-            } else if password != second.stringValue {
-                problem = L("remote.mismatch")
-            } else {
-                return password
-            }
-        }
-    }
-
-    /// The new address and password take effect only in a new server.
-    private func restartServer(opensPage: Bool = false) {
-        guard let runtime = runtimeURL else { return }
-        stopServer {
-            do { try self.startServer(runtime: runtime, opensPage: opensPage) } catch { self.fail(error.localizedDescription) }
         }
     }
 

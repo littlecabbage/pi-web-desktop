@@ -21,7 +21,7 @@ Unzip your choice, drag the app into **Applications**, then open it. If macOS bl
 
 - **Desktop** (`io.github.littlecabbage.pi-wb-desktop`): the service listens on loopback only. Closing the window with ⌘W hides it; click the Dock icon to return. ⌘Q quits and stops its service. Finish tasks first.
 - **Menu** (`io.github.littlecabbage.pi-wb-menu`): use the menu bar icon to reopen the page, inspect the server log, change the port or quit. Closing the tab does not stop the server. The default port, 30141, is also the CLI default.
-- For access from other devices, see [remote access](../README.md#remote-access). A password does not encrypt HTTP. Do not expose the agent to the public internet.
+- Both apps listen only on `127.0.0.1`. Menu ignores the old network sharing setting. To reach Menu from another device, follow the [remote access guide](../README.md#remote-access) and restrict Tailscale Serve to trusted devices. Anyone who can reach the page can run commands on this Mac.
 
 ## Switch, update or roll back
 
@@ -29,6 +29,6 @@ For browser data across origins, the old app cannot export. Stop it, then open t
 
 Keep the previous app and a private backup of pi's data. Finish tasks, disable the old login item and quit Pi Web (or use `pi-web stop` for the old CLI). Install the new app separately. Both editions use pi's existing `~/.pi/agent` or `PI_CODING_AGENT_DIR`. Never edit a session in two services at once.
 
-Sign in again if needed. Browser drafts, site preferences and launcher settings are not part of pi's session files; do not assume they move to a different app or port. Check remote access and login items separately.
+Browser drafts, site preferences and launcher settings are stored separately from pi's sessions. Check them and your login items after switching apps or ports.
 
 To update, quit and replace the **same edition** with its published ZIP. To roll back, quit the new app and reopen the saved version. To uninstall, remove only the app; keep the shared pi directory. See [CLI migration](../README.md#migrating-from-pi-web-and-rolling-back) and the [release checklist](./release.md).

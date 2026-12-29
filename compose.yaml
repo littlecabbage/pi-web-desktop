@@ -9,11 +9,11 @@ services:
       PI_WB_HOSTNAME: 0.0.0.0
       PI_WB_NO_OPEN: "1"
       PI_CODING_AGENT_DIR: /home/node/.pi/agent
-      PI_WB_PASSWORD: ${PI_WB_PASSWORD:-${PI_WEB_PASSWORD:?Set PI_WB_PASSWORD in .env}}
       PI_WB_ALLOWED_HOSTS: ${PI_WB_ALLOWED_HOSTS-${PI_WEB_ALLOWED_HOSTS:-}}
       PI_WB_FRAME_ANCESTORS: ${PI_WB_FRAME_ANCESTORS-${PI_WEB_FRAME_ANCESTORS:-}}
       PI_WB_SKIP_VERSION_CHECK: "1"
     ports:
+      # Only the container listens on all interfaces. Keep the host port local.
       - "127.0.0.1:${PI_WB_PORT:-${PI_WEB_PORT:-30141}}:30141"
     volumes:
       - pi-agent-data:/home/node/.pi/agent

@@ -2,7 +2,7 @@ use anyhow::{bail, ensure, Context, Result};
 use std::{
     env,
     fs::{self, File, OpenOptions},
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, Write},
     net::TcpListener,
     os::unix::fs::{DirBuilderExt, OpenOptionsExt},
     path::{Path, PathBuf},
@@ -125,12 +125,18 @@ fn host_option(name: &str) -> bool {
 pub struct Server {
     child: Mutex<Option<Child>>,
     pub quitting: AtomicBool,
-    pub signed_out: AtomicBool,
+}
+
+fn wait_for_ready(reader: &mut impl BufRead, port: u16) -> bool {
+    let marker = format!("PI_DESKTOP_READY={port}");
+    reader
+        .lines()
+        .map_while(Result::ok)
+        .any(|line| line == marker)
 }
 
 impl Server {
-    pub fn start(&self, app: &AppHandle) -> Result<(u16, String)> {
-        self.signed_out.store(false, Ordering::Release);
+    pub fn start(&self, app: &AppHandle) -> Result<u16> {
         let dir = runtime(app).context("准备本地运行环境失败")?;
         let port = available_port(DEFAULT_PORT)?;
         let mut command = Command::new(dir.join(NODE));
@@ -166,39 +172,25 @@ impl Server {
             *slot = Some(child);
             stdout
         };
-        // Keep draining stdout after sign-in. Never log the private session.
+        // Next prints "Ready" before serving pages. Wait for bootstrap's own
+        // signal for this port, then keep draining the child pipe.
         let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
             let mut reader = BufReader::new(stdout);
-            for line in reader.by_ref().lines().map_while(Result::ok) {
-                if let Some(value) = line.strip_prefix("PI_DESKTOP_SESSION=") {
-                    let _ = tx.send(value.to_owned());
-                    break;
-                }
+            if wait_for_ready(&mut reader, port) {
+                let _ = tx.send(());
             }
             drop(tx);
             let _ = std::io::copy(&mut reader, &mut std::io::sink());
         });
-        let token = rx
-            .recv_timeout(Duration::from_secs(55))
-            .context("本地服务未能完成认证")?;
-        ensure!(
-            token.starts_with("v1.")
-                && token.len() < 256
-                && token
-                    .bytes()
-                    .all(|b| b.is_ascii_hexdigit() || b == b'.' || b == b'v'),
-            "会话格式错误"
-        );
-        Ok((port, token))
+        rx.recv_timeout(Duration::from_secs(55))
+            .context("本地服务未能就绪")?;
+        Ok(port)
     }
 
     pub fn monitor(&self) -> Result<()> {
         while !self.quitting.load(Ordering::Acquire) {
             thread::sleep(Duration::from_millis(500));
-            if self.signed_out.load(Ordering::Acquire) {
-                bail!("已退出本地会话。选择重试以重新登录。");
-            }
             if let Some(child) = self.child.lock().unwrap().as_mut() {
                 if let Some(status) = child.try_wait()? {
                     bail!("本地服务已退出 ({status})");
@@ -239,20 +231,14 @@ mod tests {
     #[test]
     fn private_server_ignores_both_host_namespaces_but_keeps_sdk_settings() {
         for prefix in ["PI_WB_", "PI_WEB_"] {
-            for key in [
-                "PASSWORD",
-                "HOSTNAME",
-                "DESKTOP_PORT",
-                "APP_PID",
-                "ALLOWED_HOSTS",
-            ] {
+            for key in ["HOSTNAME", "DESKTOP_PORT", "APP_PID", "ALLOWED_HOSTS"] {
                 assert!(host_option(&format!("{prefix}{key}")));
             }
         }
         for name in [
             "PORT",
             "HOSTNAME",
-            "PI_DESKTOP_SESSION",
+            "PI_DESKTOP_NODE",
             "NODE_OPTIONS",
             "NODE_PATH",
         ] {
@@ -261,6 +247,15 @@ mod tests {
         for name in ["PI_CODING_AGENT_DIR", "PATH", "HOME"] {
             assert!(!host_option(name));
         }
+    }
+
+    #[test]
+    fn only_the_bootstrap_marker_for_this_port_opens_the_window() {
+        let mut unrelated = &b"Ready\nPI_DESKTOP_READY=30143\nPI_DESKTOP_READY=301420\n"[..];
+        assert!(!wait_for_ready(&mut unrelated, 30142));
+        let mut ready = &b"Ready\nPI_DESKTOP_READY=30142\nmore output\n"[..];
+        assert!(wait_for_ready(&mut ready, 30142));
+        assert_eq!(ready, b"more output\n");
     }
 
     #[test]

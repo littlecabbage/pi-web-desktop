@@ -74,11 +74,9 @@ jobs:
       #    the tray icon's red dot is the whole notice), and when the launcher
       #    is ended the hard way (as Task Manager does) its job takes node.exe
       #    and next-server with it;
-      # 2. with access from other devices on (stored as the app stores it),
-      #    it listens on every interface and asks the LAN address for the
-      #    password. The port chosen in the menu (stored too) wins over PORT.
-      #    It is started as at login, and its Start at Login entry, left with
-      #    another folder's path, follows it to this one.
+      # 2. on a login launch, a stale network setting and inherited bind
+      #    addresses cannot expose the service. The stored port wins over
+      #    PORT and the startup entry follows the app to its new folder.
       - name: Start the x64 app
         shell: powershell
         run: |
@@ -98,7 +96,7 @@ jobs:
 
           function Wait-Page($url) {
             for ($i = 0; $i -lt 120; $i++) {
-              try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $url).StatusCode -eq 200) { return $i } } catch { Start-Sleep -Seconds 1 }
+              try { if ((Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 2 $url).StatusCode -eq 200) { return $i } } catch { Start-Sleep -Seconds 1 }
             }
             if (Test-Path $log) { Get-Content $log }
             throw "no answer on $url"
@@ -147,11 +145,10 @@ jobs:
           Stop-Process -Id $server.Id -Force
           Remove-Item Env:PI_WB_UPDATE_URL
 
-          # 2. Access from other devices.
-          $password = "ci-remote-password"
-          # Store the fixture with the built launcher's own DPAPI settings.
-          $remote = [Reflection.Assembly]::LoadFrom($exe).GetTypes() | Where-Object { $_.Name -eq "RemoteAccess" }
-          $remote.GetProperty("Password").SetValue($null, $password, $null)
+          # 2. An upgrade must keep even a previously shared app on loopback.
+          $env:PI_WB_HOSTNAME = "0.0.0.0"
+          $env:PI_WEB_HOSTNAME = "0.0.0.0"
+          $env:PI_WB_ALLOWED_HOSTS = "desktop.example.test"
           New-Item -Path "HKCU:\Software\Pi WB Desktop" -Force | Out-Null
           Set-ItemProperty -Path "HKCU:\Software\Pi WB Desktop" -Name RemoteAccess -Value 1 -Type DWord
           $port = 30198
@@ -160,28 +157,18 @@ jobs:
           if (-not (Test-Path $run)) { New-Item -Path $run | Out-Null }
           Set-ItemProperty -Path $run -Name "Pi WB Desktop" -Value '"C:\moved\Pi WB Desktop.exe" --login'
           $app = Start-Process -FilePath $exe -ArgumentList "--login" -PassThru
-          $null = Wait-Page "http://127.0.0.1:$port/login"
+          $null = Wait-Page "http://127.0.0.1:$port/"
           $entry = (Get-ItemProperty -Path $run)."Pi WB Desktop"
           "starts at login: $entry"
           if ($entry -ne "`"$exe`" --login") { throw "the login entry did not follow the app" }
           $listen = @(Get-NetTCPConnection -LocalPort $port -State Listen | ForEach-Object { $_.LocalAddress })
           "listening on: $($listen -join ', ')"
-          if ($listen -notcontains "0.0.0.0") { throw "not listening on every interface" }
-          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.AddressState -eq "Preferred" } | Select-Object -First 1).IPAddress
-          $url = "http://${ip}:$port"
-          $page = & curl.exe -s -o NUL -w "%{http_code} %{redirect_url}" "$url/"
-          "GET $url/ -> $page"
-          if ($page -notlike "307 *login*") { throw "the LAN address did not ask for the password" }
-          $body = Join-Path $env:RUNNER_TEMP "login.json"
-          Set-Content $body '{"password":"nope-nope-nope"}' -NoNewline
-          $wrong = & curl.exe -s -o NUL -w "%{http_code}" -H "Content-Type: application/json" -H "Origin: $url" --data "@$body" "$url/api/web-auth"
-          Set-Content $body "{`"password`":`"$password`"}" -NoNewline
-          Start-Sleep -Seconds 2
-          $headers = Join-Path $env:RUNNER_TEMP "login-headers.txt"
-          $right = & curl.exe -s -o NUL -D $headers -w "%{http_code}" -H "Content-Type: application/json" -H "Origin: $url" --data "@$body" "$url/api/web-auth"
-          "wrong password -> $wrong, right password -> $right"
-          if ($wrong -ne "401" -or $right -ne "200") { throw "the password check did not hold" }
-          if (-not (Select-String -Path $headers -Pattern "^Set-Cookie: pi_wb_session=" -Quiet)) { throw "missing session cookie" }
+          if ($listen.Count -ne 1 -or $listen[0] -ne "127.0.0.1") { throw "not listening on loopback only" }
+          # A private proxy can still forward its configured Host header.
+          $url = "http://127.0.0.1:$port/"
+          $allowed = & curl.exe -s -o NUL -w "%{http_code}" -H "Host: desktop.example.test" $url
+          $denied = & curl.exe -s -o NUL -w "%{http_code}" -H "Host: other.example.test" $url
+          if ($allowed -ne "200" -or $denied -ne "403") { throw "unexpected proxy host results: $allowed / $denied" }
           Stop-App $app
 
       # One artifact per architecture, so a tester downloads only the one

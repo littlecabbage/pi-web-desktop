@@ -1,18 +1,17 @@
 mod server;
 
-use anyhow::{ensure, Result};
+use anyhow::Result;
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use server::{log, Server};
 use std::{fs, process::Command, sync::atomic::Ordering, thread};
 use tauri::{
     menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder},
     tray::TrayIconBuilder,
-    webview::{Cookie, DownloadEvent, NewWindowResponse, PageLoadEvent},
+    webview::{DownloadEvent, NewWindowResponse, PageLoadEvent},
     AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 const TITLE: &str = "Pi WB Desktop";
-const SESSION_COOKIE: &str = "pi_wb_session";
 
 fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let new = MenuItemBuilder::with_id("new", "新建会话")
@@ -99,88 +98,58 @@ fn web_link(url: &Url) -> bool {
         && url.password().is_none()
 }
 
-fn open_window(app: &AppHandle, port: u16, token: String) -> Result<()> {
+fn open_window(app: &AppHandle, port: u16) -> Result<()> {
     let home = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
     let origin = home.origin();
     let page_origin = origin.clone();
     let [width, height] = saved_size(app).unwrap_or([1300, 840]);
-    let window =
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::External("about:blank".parse()?))
-            .title(TITLE)
-            .visible(false)
-            .inner_size(width.into(), height.into())
-            .min_inner_size(850., 540.)
-            .prevent_overflow()
-            .center()
-            .disable_drag_drop_handler()
-            // Navigation callbacks also see iframe requests (machines and previews).
-            // Only this main-frame script handles external links, without native IPC.
-            .initialization_script(format!(
-                "if (location.origin === '{}') {{ {} }}",
-                origin.ascii_serialization(),
-                include_str!("../../window.js")
-            ))
-            .on_navigation(|url| matches!(url.scheme(), "about" | "blob" | "data") || web_link(url))
-            .on_download(|_, event| {
-                if let DownloadEvent::Requested { destination, .. } = event {
-                    let Some(name) = destination.file_name() else {
-                        return false;
-                    };
-                    let Some(file) = rfd::FileDialog::new()
-                        .set_file_name(name.to_string_lossy())
-                        .save_file()
-                    else {
-                        return false;
-                    };
-                    *destination = file;
-                }
-                true
-            })
-            .on_new_window(move |url, _| {
-                if web_link(&url) && url.origin() != origin {
-                    thread::spawn(move || {
-                        let _ = Command::new("/usr/bin/open")
-                            .args(["-a", "Google Chrome", "--", url.as_str()])
-                            .status();
-                    });
-                }
-                NewWindowResponse::Deny
-            })
-            .on_page_load(move |window, event| {
-                if event.event() == PageLoadEvent::Finished && event.url().origin() == page_origin {
-                    let status = match event.url().path() {
-                        "/" => "Main page loaded",
-                        "/login" => {
-                            // Only the launcher knows the password. On explicit logout or
-                            // expiry, offer a fresh session instead of a password prompt.
-                            window
-                                .state::<Server>()
-                                .signed_out
-                                .store(true, Ordering::Release);
-                            "Local session ended"
-                        }
-                        _ => "Page loaded",
-                    };
-                    log(window.app_handle(), status);
-                }
-            })
-            .build()?;
-    // Install the session in WKWebView's cookie store before the first request.
-    let cookie = Cookie::build((SESSION_COOKIE, token.clone()))
-        .domain("127.0.0.1")
-        .path("/")
-        .http_only(true)
-        .build();
-    window.set_cookie(cookie)?;
-    // cookies_for_url uses Url::domain(), which is None for an IP literal.
-    ensure!(
-        window.cookies()?.iter().any(|c| c.name() == SESSION_COOKIE
-            && c.domain() == Some("127.0.0.1")
-            && c.value() == token
-            && c.http_only() == Some(true)),
-        "无法建立 WebKit 私有会话"
-    );
-    window.navigate(home)?;
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(home))
+        .title(TITLE)
+        .visible(false)
+        .inner_size(width.into(), height.into())
+        .min_inner_size(850., 540.)
+        .prevent_overflow()
+        .center()
+        .disable_drag_drop_handler()
+        // Navigation callbacks also see iframe requests (machines and previews).
+        // Only this main-frame script handles external links, without native IPC.
+        .initialization_script(format!(
+            "if (location.origin === '{}') {{ {} }}",
+            origin.ascii_serialization(),
+            include_str!("../../window.js")
+        ))
+        .on_navigation(|url| matches!(url.scheme(), "about" | "blob" | "data") || web_link(url))
+        .on_download(|_, event| {
+            if let DownloadEvent::Requested { destination, .. } = event {
+                let Some(name) = destination.file_name() else {
+                    return false;
+                };
+                let Some(file) = rfd::FileDialog::new()
+                    .set_file_name(name.to_string_lossy())
+                    .save_file()
+                else {
+                    return false;
+                };
+                *destination = file;
+            }
+            true
+        })
+        .on_new_window(move |url, _| {
+            if web_link(&url) && url.origin() != origin {
+                thread::spawn(move || {
+                    let _ = Command::new("/usr/bin/open")
+                        .args(["-a", "Google Chrome", "--", url.as_str()])
+                        .status();
+                });
+            }
+            NewWindowResponse::Deny
+        })
+        .on_page_load(move |window, event| {
+            if event.event() == PageLoadEvent::Finished && event.url().origin() == page_origin {
+                log(window.app_handle(), "Page loaded");
+            }
+        })
+        .build()?;
     show(app);
     Ok(())
 }
@@ -190,7 +159,7 @@ fn supervise(app: AppHandle) {
     loop {
         let result = server
             .start(&app)
-            .and_then(|(port, token)| open_window(&app, port, token))
+            .and_then(|port| open_window(&app, port))
             .and_then(|_| {
                 if let Some(tray) = app.tray_by_id("desktop") {
                     let _ = tray.set_title(Some("π"));

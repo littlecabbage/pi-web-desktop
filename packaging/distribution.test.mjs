@@ -65,7 +65,7 @@ test("the macOS Desktop packaging gate runs after the matching Menu build", () =
   }
 });
 
-test("both Windows launchers are mandatory and x64 startup, update and LAN checks gate upload", () => {
+test("both Windows launchers are mandatory and x64 startup, update and loopback checks gate upload", () => {
   const { steps } = workflow("windows-app").jobs.build;
   const smoke = steps.findIndex((s) => s.shell === "powershell");
   for (const arch of arches) {
@@ -75,9 +75,19 @@ test("both Windows launchers are mandatory and x64 startup, update and LAN check
   }
   const { run } = steps[smoke];
   for (const text of ["Pi WB Desktop\\Pi WB Desktop.exe", "@littlecabbage\\pi-wb-desktop\\bin\\pi-web.js",
-    "PI_WB_UPDATE_URL", "PI_WB_NO_OPEN", "Pi-WB-Desktop-windows-x64.zip", "Stop-App $app", "401", "200", "pi_wb_session="]) {
+    "PI_WB_UPDATE_URL", "PI_WB_NO_OPEN", "Pi-WB-Desktop-windows-x64.zip", "Stop-App $app",
+    "-Name RemoteAccess -Value 1", 'Wait-Page "http://127.0.0.1:$port/"', "Get-NetTCPConnection",
+    '$listen.Count -ne 1 -or $listen[0] -ne "127.0.0.1"', '$allowed -ne "200" -or $denied -ne "403"']) {
     assert.ok(run.includes(text), text);
   }
+});
+
+test("Compose serves the container through host loopback without requiring a web password", () => {
+  const compose = read("compose.yaml");
+  const service = load(compose).services["pi-wb-desktop"];
+  assert.equal(service.environment.PI_WB_HOSTNAME, "0.0.0.0");
+  assert.deepEqual(service.ports, ["127.0.0.1:${PI_WB_PORT:-${PI_WEB_PORT:-30141}}:30141"]);
+  assert.doesNotMatch(compose + read(".env.example"), /PI_(?:WB|WEB)_PASSWORD/);
 });
 
 test("macOS architecture checks pass the file before Xcode's variadic -verify_arch", () => {

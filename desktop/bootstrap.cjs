@@ -4,14 +4,12 @@
 // Preload in the pi-wb launcher only. Keep the regular launcher in charge of
 // Next, preview-secret rotation, run records, signal forwarding and IPC.
 const { execFileSync } = require("node:child_process");
-const { randomBytes } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 
 const host = "127.0.0.1";
-const sessionCookie = "pi_wb_session=";
 
 function mergeLoginEnvironment(target, env) {
   for (const [key, value] of Object.entries(env)) {
@@ -22,8 +20,7 @@ function mergeLoginEnvironment(target, env) {
 }
 
 function loginEnvironment() {
-  // Finder launches with a minimal PATH. Load the same shell environment as
-  // Terminal, without passing the desktop password to login scripts.
+  // Finder launches with a minimal PATH. Load the tool paths from the login shell.
   const marker = "__PI_WB_DESKTOP_ENV__";
   try {
     const output = execFileSync(process.env.SHELL || "/bin/zsh", [
@@ -70,25 +67,22 @@ async function waitForServer(port, startedAt) {
   throw new Error("Timed out waiting for Pi WB Desktop");
 }
 
-function authenticate(port, password) {
+function waitForHome(port) {
   return new Promise((resolve, reject) => {
-    // Direct connection, no redirects or environment proxy.
-    const req = http.request({
-      host, port, path: "/api/web-auth", method: "POST", agent: false,
-      headers: { "Content-Type": "application/json", Origin: "http://" + host + ":" + port },
+    // Next's "Ready" predates the first render. Wait for the whole page from
+    // the verified loopback listener without following redirects or using a proxy.
+    const req = http.get({
+      host, port, path: "/", agent: false,
       signal: AbortSignal.timeout(10000),
     }, (res) => {
+      res.on("error", reject);
+      res.on("end", () => {
+        if (res.statusCode === 200 && res.complete) resolve();
+        else reject(new Error("Desktop home unavailable (" + res.statusCode + ")"));
+      });
       res.resume();
-      const cookie = res.headers["set-cookie"]?.find((s) => s.startsWith(sessionCookie));
-      const value = cookie?.split(";")[0].slice(sessionCookie.length);
-      if (res.statusCode !== 200 || !/^v1\.\d+\.[a-f0-9]+\.[a-f0-9]+$/.test(value || "")) {
-        reject(new Error("Desktop sign-in failed (" + res.statusCode + ")"));
-      } else {
-        resolve(value);
-      }
     });
     req.on("error", reject);
-    req.end(JSON.stringify({ password }));
   });
 }
 
@@ -98,11 +92,9 @@ async function bootstrap(port) {
   loginEnvironment();
   process.env.PI_WB_HOSTNAME = host;
   process.env.PI_WB_NO_OPEN = "1";
-  process.env.PI_WB_PASSWORD = randomBytes(32).toString("hex");
   await waitForServer(port, Date.now());
-  const token = await authenticate(port, process.env.PI_WB_PASSWORD);
-  // stdout is a private pipe, never written to a file or forwarded to a terminal.
-  process.stdout.write("\nPI_DESKTOP_SESSION=" + token + "\n");
+  await waitForHome(port);
+  process.stdout.write("\nPI_DESKTOP_READY=" + port + "\n");
 }
 
 const desktopPort = process.env.PI_WB_DESKTOP_PORT ?? process.env.PI_WEB_DESKTOP_PORT;
@@ -113,4 +105,4 @@ if (desktopPort) {
   });
 }
 
-module.exports = { matchesLauncher, authenticate, mergeLoginEnvironment };
+module.exports = { matchesLauncher, waitForHome, mergeLoginEnvironment };

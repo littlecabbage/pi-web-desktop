@@ -24,13 +24,13 @@ async function freePort() {
   return port;
 }
 
-async function signIn(child) {
+async function waitForReady(child, port) {
   const lines = createInterface({ input: child.stdout });
   try {
     for await (const line of lines) {
-      if (line.startsWith("PI_DESKTOP_SESSION=")) return line.split("=")[1];
+      if (line === "PI_DESKTOP_READY=" + port) return;
     }
-    throw new Error("Launcher exited before authentication");
+    throw new Error("Launcher exited before the home page was ready");
   } finally {
     lines.close();
     child.stdout.resume();
@@ -56,27 +56,23 @@ async function check() {
     },
   });
   const timeout = setTimeout(() => launcher.kill(), 55000);
-  const token = await signIn(launcher).finally(() => clearTimeout(timeout));
+  await waitForReady(launcher, port).finally(() => clearTimeout(timeout));
   const request = async (url, body, method = body ? "POST" : "GET") => {
     const response = await fetch(origin + url, {
       method, redirect: "manual", signal: AbortSignal.timeout(16000),
-      headers: { cookie: "pi_wb_session=" + token, origin, "content-type": "application/json" },
+      headers: { origin, "content-type": "application/json" },
       body: body && JSON.stringify(body),
     });
     assert.equal(response.status, 200, method + " " + url + " returned " + response.status);
     return response;
   };
   assert.ok(fs.existsSync(path.join(temp, "agent", "pi-wb-run", launcher.pid + ".json")));
-  assert.equal((await fetch(origin + "/api/sessions")).status, 401);
-  assert.equal((await fetch(origin + "/api/sessions", {
-    headers: { cookie: "pi_web_session=" + token },
-  })).status, 401);
-  const status = await (await request("/api/web-auth")).json();
-  assert.deepEqual(status, { enabled: true, authenticated: true });
-  assert.match(await (await request("/")).text(), /Pi WB Desktop/);
+  const home = await request("/");
+  assert.equal(home.headers.has("set-cookie"), false);
+  assert.match(await home.text(), /Pi WB Desktop/);
   const { sessions } = await (await request("/api/sessions?summary=1")).json();
   assert.equal(sessions.length, 0);
-  console.log("OK authentication, home, empty isolated session list");
+  console.log("OK direct home access, empty isolated session list");
 
   const session = await (await request("/api/agent/new", { cwd, type: "ensure_session" })).json();
   assert.ok(session.success && session.sessionId);

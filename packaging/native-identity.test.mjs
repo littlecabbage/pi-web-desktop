@@ -37,7 +37,7 @@ test("macOS bundles have separate identities and Tauri reuses only the matching 
   assert.ok(login.includes("requested == id"));
 });
 
-test("Windows data, login, singleton and protected password use only the Desktop identity", () => {
+test("Windows data, login and singleton use only the Desktop identity", () => {
   assert.ok(windows.includes("Pi WB Desktop.exe"));
   assert.ok(windows.includes("Pi-WB-Desktop-windows-$arch.zip"));
   assert.ok(read("packaging/windows/launcher/PiWeb.csproj").includes("<AssemblyName>Pi WB Desktop</AssemblyName>"));
@@ -47,11 +47,10 @@ test("Windows data, login, singleton and protected password use only the Desktop
   assert.ok(support.includes('@"Software\\Pi WB Desktop"'));
   assert.ok(support.includes("LocalApplicationData), TrayApp.AppName"));
   assert.ok(support.includes("key.SetValue(TrayApp.AppName, Command)"));
-  assert.ok(support.includes(`"${desktopId} remote access"`));
   assert.doesNotMatch(tray + support, /agegr|Pi Web/);
 });
 
-test("native launchers discard inherited credentials and check their own release asset", () => {
+test("native launchers check their own release asset", () => {
   const updater = read("packaging/macos/launcher/updater.swift");
   for (const source of [updater, support]) {
     assert.match(source, /"PI_WB_UPDATE_URL"[^;]+\?\? [^;]+"PI_WEB_UPDATE_URL"/);
@@ -59,12 +58,16 @@ test("native launchers discard inherited credentials and check their own release
   }
   assert.ok(updater.includes('"Pi-WB-Menu-macos-\\(appArch).zip"'));
   assert.ok(support.includes('"Pi-WB-Desktop-windows-" + Arch + ".zip"'));
+});
+
+test("Menu and tray always bind loopback and ignore legacy remote access settings", () => {
+  assert.doesNotMatch(swift + tray + support, /RemoteAccess|remote-access-password|PasswordDialog|0\.0\.0\.0/);
   for (const source of [swift, tray]) {
     for (const name of ["PI_WEB_PASSWORD", "PI_WEB_HOSTNAME", "PI_WB_PASSWORD"]) {
       assert.ok(source.includes(`removeValue(forKey: "${name}")`) || source.includes(`Remove("${name}")`), name);
     }
     assert.ok(source.includes('["PI_WB_HOSTNAME"] = "127.0.0.1"'));
-    assert.ok(source.includes('["PI_WB_PASSWORD"] = password'));
+    assert.doesNotMatch(source, /\["PI_W(?:B|EB)_PASSWORD"\]|PI_W(?:B|EB)_ALLOWED_HOSTS/);
   }
 });
 

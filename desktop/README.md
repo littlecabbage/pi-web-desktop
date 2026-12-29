@@ -26,7 +26,7 @@
 
 ## 构建
 
-本地构建面向 macOS 13.5 及以上，使用当前 Mac 的架构和本地签名。需要 Rust、Xcode 命令行工具，以及来自可信来源、架构相同的本仓库菜单栏应用 `Pi WB Menu.app`。运行包版本须与 `desktop/src-tauri/Cargo.toml` 一致。更新运行包时同步修改 Cargo 的包版本及锁文件，核对登录、设置入口与快捷键。
+本地构建面向 macOS 13.5 及以上，使用当前 Mac 的架构和本地签名。需要 Rust、Xcode 命令行工具，以及来自可信来源、架构相同的本仓库菜单栏应用 `Pi WB Menu.app`。运行包版本须与 `desktop/src-tauri/Cargo.toml` 一致。更新运行包时同步修改 Cargo 的包版本及锁文件，核对首页、设置入口与快捷键。
 
 在仓库根目录运行以下命令。可以传入解压后的发布包或 `packaging/macos/build-app.sh` 的输出，参数使用绝对路径。
 
@@ -43,7 +43,8 @@ GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用�
 
 - 首次启动把运行包复制到 `~/Library/Caches/io.github.littlecabbage.pi-wb-desktop/runtime/<payload-id>`，供 Next.js 轮换预览密钥。应用包本身保持只读。
 - 只监听回环地址。优先用 `127.0.0.1:30142`，遇到占用依次探测到 `30162`。端口变动会切换网页存储的来源。
-- 启动器继承交互式登录 Shell 的工具路径，每次启动单独生成访问密码。核对本次启动记录和实际监听进程后，通过现有认证接口换取会话。凭据经私有管道交给 WebKit，写入 HttpOnly Cookie。页面没有获得 Tauri 命令权限。
+- 启动器继承交互式登录 Shell 的工具路径，核对本次启动记录、端口和实际监听进程。首页完整返回后，WebKit 直接打开本地地址。页面没有获得 Tauri 命令权限。
+- 本地服务无需登录。同一台电脑上能访问该端口的其他进程也可以调用接口，包括读写文件和使用终端。请仅在可信的本机环境运行。
 - 退出时只通知应用自己的启动器，后者负责转发信号并回收 Next.js。如应用异常退出，原有的父进程检测与 IPC 断开处理负责收尾。
 - 菜单栏可定位 `~/Library/Logs/io.github.littlecabbage.pi-wb-desktop/server.log`。服务启动失败或异常退出时，可以在提示中重试。退出后可删除对应版本的运行缓存以便下次启动重新复制。
 
@@ -56,4 +57,4 @@ node desktop/smoke.mjs "/Applications/Pi WB Desktop.app"
 codesign --verify --strict "/Applications/Pi WB Desktop.app"
 ```
 
-集成测试从指定应用复制独立运行包，在临时目录验证未登录请求、首页、创建空 Pi 会话、SSE、文件列表与读取、终端输入和输出，不发送模型请求。窗口、快捷键、端口冲突、重复启动及退出需要在 macOS 上实测。
+集成测试从指定应用复制独立运行包，在临时目录验证直接访问首页、创建空 Pi 会话、SSE、文件列表与读取、终端输入和输出，不发送模型请求。窗口、快捷键、端口冲突、重复启动及退出需要在 macOS 上实测。

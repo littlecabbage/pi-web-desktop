@@ -1,19 +1,15 @@
-// The tray app's settings, remote access, update check and password dialog.
+// The tray app's settings, update check and port dialog.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -179,74 +175,6 @@ namespace PiWBDesktop
         }
     }
 
-    /// Access from other devices: the tray menu's switch binds the server to
-    /// every interface (PI_WB_HOSTNAME=0.0.0.0) behind a password the user
-    /// sets (PI_WB_PASSWORD). Never one without the other.
-    ///
-    /// The password is kept encrypted for this Windows user (DPAPI), so only
-    /// their login can read it back, and an app update does not lose it.
-    static class RemoteAccess
-    {
-        /// Short enough to type on a phone; pi-wb throttles wrong passwords
-        /// (lib/auth-throttle.ts), which is what keeps guessing slow.
-        public const int MinimumLength = 8;
-        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("io.github.littlecabbage.pi-wb-desktop remote access");
-
-        static string PasswordPath
-        {
-            get { return Path.Combine(Settings.DataDir, "remote-access-password"); }
-        }
-
-        public static bool Enabled
-        {
-            get { return Settings.Get("RemoteAccess") is int on && on == 1 && Password != null; }
-            set { Settings.Set("RemoteAccess", value ? 1 : 0); }
-        }
-
-        public static string Password
-        {
-            get
-            {
-                try
-                {
-                    var plain = ProtectedData.Unprotect(File.ReadAllBytes(PasswordPath), Entropy, DataProtectionScope.CurrentUser);
-                    var text = Encoding.UTF8.GetString(plain);
-                    return text.Length > 0 ? text : null;
-                }
-                catch (IOException) { return null; }
-                catch (UnauthorizedAccessException) { return null; }
-                catch (CryptographicException) { return null; }
-            }
-            set
-            {
-                Directory.CreateDirectory(Settings.DataDir);
-                File.WriteAllBytes(PasswordPath,
-                    ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
-            }
-        }
-
-        /// The IPv4 addresses other devices can reach, as pi-wb prints them
-        /// under "Reachable at" (bin/network-addresses.js).
-        public static List<string> Addresses()
-        {
-            var found = new List<string>();
-            foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
-            {
-                if (network.OperationalStatus != OperationalStatus.Up
-                    || network.NetworkInterfaceType == NetworkInterfaceType.Loopback
-                    || network.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
-                foreach (var unicast in network.GetIPProperties().UnicastAddresses)
-                {
-                    var address = unicast.Address;
-                    if (address.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(address)) continue;
-                    var text = address.ToString();
-                    if (!found.Contains(text)) found.Add(text);
-                }
-            }
-            return found;
-        }
-    }
-
     sealed class AvailableUpdate
     {
         public string Version;
@@ -384,48 +312,6 @@ namespace PiWBDesktop
                     return Port.Text(number);
                 else
                     problem = L.T("port.unavailable", Port.Text(number));
-            }
-        }
-    }
-
-    /// A password typed twice, at least RemoteAccess.MinimumLength long.
-    static class PasswordDialog
-    {
-        public static string Ask(string title, string detail, string button)
-        {
-            string problem = null;
-            while (true)
-            {
-                string first, second;
-                if (!Show(title, detail, problem, button, out first, out second)) return null;
-                if (first.Length < RemoteAccess.MinimumLength)
-                    problem = L.T("remote.tooShort", RemoteAccess.MinimumLength.ToString(CultureInfo.InvariantCulture));
-                else if (first != second)
-                    problem = L.T("remote.mismatch");
-                else
-                    return first;
-            }
-        }
-
-        static bool Show(string title, string detail, string problem, string button, out string first, out string second)
-        {
-            using (var form = Dialog.NewForm())
-            {
-                var layout = Dialog.NewLayout(form, title, detail);
-                if (problem != null) Dialog.AddProblem(layout, problem);
-                var one = new TextBox { UseSystemPasswordChar = true, Width = 300, Margin = new Padding(0, 12, 0, 0) };
-                var two = new TextBox { UseSystemPasswordChar = true, Width = 300, Margin = new Padding(0, 6, 0, 0) };
-                Dialog.Cue(one, L.T("remote.password", RemoteAccess.MinimumLength.ToString(CultureInfo.InvariantCulture)));
-                Dialog.Cue(two, L.T("remote.repeat"));
-                layout.Controls.Add(one);
-                layout.Controls.Add(two);
-                var ok = false;
-                Dialog.AddButtons(form, layout, new[] { button, L.T("button.cancel") }, index => ok = index == 0);
-                form.ActiveControl = one;
-                form.ShowDialog();
-                first = one.Text;
-                second = two.Text;
-                return ok;
             }
         }
     }
