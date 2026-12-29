@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  const appName = process.env.PI_WEB_APP_NAME?.trim() || "Pi Web";
+  const appName = process.env.PI_WB_APP_NAME?.trim() || process.env.PI_WEB_APP_NAME?.trim() || APP_NAME;
   const manifest: MetadataRoute.Manifest = {
-    id: "/",
+    id: "/pi-wb-desktop",
     name: appName,
     short_name: appName,
     description: "Local web interface for the pi coding agent",

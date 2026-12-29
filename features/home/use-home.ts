@@ -5,8 +5,8 @@ import type { SessionSidebar } from "@/components/SessionSidebar";
 import { getInitialNavigation } from "@/lib/initial-navigation";
 import { listenForNotificationNavigation } from "./notification-navigation";
 import { homeCatalog, type HomeCatalog, type HomeCatalogSource } from "./home-projects";
+import { HOME_KEY, readHome } from "../migration/storage";
 
-const STORAGE_KEY = "pi-web:home";
 // Keep both entry and dismissal across AppShell remounts in the same document.
 const openInDocument = new WeakMap<Window, boolean>();
 
@@ -18,7 +18,7 @@ function initialHomeOpen(): boolean {
   // over that address; a fresh navigation (including after login) uses its link.
   try {
     const [navigation] = window.performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    return navigation?.type === "reload" && window.sessionStorage.getItem(STORAGE_KEY) === window.location.pathname;
+    return navigation?.type === "reload" && readHome(window.sessionStorage, window.location.pathname);
   } catch {
     return false;
   }
@@ -27,8 +27,7 @@ function initialHomeOpen(): boolean {
 function rememberHome(open: boolean) {
   openInDocument.set(window, open);
   try {
-    if (open) window.sessionStorage.setItem(STORAGE_KEY, window.location.pathname);
-    else window.sessionStorage.removeItem(STORAGE_KEY);
+    window.sessionStorage.setItem(HOME_KEY, open ? window.location.pathname : "");
   } catch { /* Same-tab reload recovery is optional. */ }
 }
 

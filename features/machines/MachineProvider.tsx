@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getBrowserStorage } from "@/lib/browser-storage";
+import { getMachineStorage } from "../migration/choices";
 import { MACHINE_KEY, normalizeMachine, readMachines, sameMachines, storeMachines, type Machine } from "./machines";
 import { useMachineHealth } from "./useMachineHealth";
 
@@ -25,20 +25,20 @@ export function useMachines() {
 
 export function MachineProvider({ children }: { children: ReactNode }) {
   const enabled = machineRailWidth() > 0;
-  const [machines, setMachines] = useState(() => enabled ? readMachines(getBrowserStorage(), location.origin) : []);
+  const [machines, setMachines] = useState(() => enabled ? readMachines(getMachineStorage(), location.origin) : []);
   const health = useMachineHealth(machines, enabled);
 
   useEffect(() => {
     if (!enabled) return;
     function sync(event: StorageEvent) {
-      if (!event.key || event.key === MACHINE_KEY) setMachines(readMachines(getBrowserStorage(), location.origin));
+      if (!event.key || event.key === MACHINE_KEY) setMachines(readMachines(getMachineStorage(), location.origin));
     }
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, [enabled]);
 
   function commit(base: Machine[], next: Machine[]) {
-    const storage = getBrowserStorage();
+    const storage = getMachineStorage();
     if (!storage) return "failed";
     // A draft may predate a change in another tab, including a reorder.
     const current = readMachines(storage, location.origin);

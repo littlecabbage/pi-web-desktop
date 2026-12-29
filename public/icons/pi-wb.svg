@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Pi WB Desktop</title>
+  <defs>
+    <linearGradient id="ink" x1="0" x2=".7" y1="0" y2="1">
+      <stop stop-color="#1d5862"/>
+      <stop offset="1" stop-color="#0a2735"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#ink)"/>
+  <path fill="#f4faf8" d="M88 165a42 42 0 0 1 42-42h294v58h-54v81h-61v-81H211v145a54 54 0 0 1-54 54H92v-58h55V181H88z"/>
+  <path fill="#58e2bb" d="M245 254l77 72-77 72-32-34 41-38-41-38zM326 343h97v43h-97z"/>
+</svg>

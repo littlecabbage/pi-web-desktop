@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import lockfile from "proper-lockfile";
+import { seedSessionState, STATE_FILENAME } from "../features/migration/session-state";
 import { writePrivateFileAtomicSync } from "./atomic-file";
 import { serializeByKey } from "./key-serializer";
 import { readRegularFileText } from "./regular-file";
@@ -17,7 +18,7 @@ import { errorCode } from "./errors";
 import { errorMessage } from "./errors";
 
 // The sidebar's pins, archive, project order, project names and read times
-// (`lib/session-ui-state-shared.ts` has the rules) in `pi-web-session-state.json`
+// (`lib/session-ui-state-shared.ts` has the rules) in `pi-wb-session-state.json`
 // beside pi's own files. It holds what the user chose, so unlike the session
 // index it is never rebuilt: writes are serialized in-process, locked against
 // other processes, replaced atomically, and a file that cannot be parsed is
@@ -86,7 +87,7 @@ function copyState(state: SessionUiState): SessionUiState {
 }
 
 export function getSessionUiStatePath(agentDir = getAgentDir()): string {
-  return join(agentDir, "pi-web-session-state.json");
+  return join(agentDir, STATE_FILENAME);
 }
 
 type Parsed = { ok: true; state: SessionUiState; raw: Record<string, unknown> } | { ok: false };
@@ -115,9 +116,11 @@ function loadState(path: string): SessionUiState {
     const code = errorCode(error);
     if (code === "ENOENT" || code === "ENOTDIR") {
       cache().reads.delete(path);
-      return emptySessionUiState();
+      if (!seedSessionState(path, MAX_BYTES)) return emptySessionUiState();
+      stats = statSync(path);
+    } else {
+      throw error;
     }
-    throw error;
   }
   const cached = cache().reads.get(path);
   // An atomic replace gives the file a new inode, so a write within the mtime's granularity is still seen.
@@ -143,7 +146,7 @@ function loadState(path: string): SessionUiState {
   return state;
 }
 
-/** Never throws; missing/corrupt → empty (does not rewrite on read). */
+/** Never throws; a missing file may be seeded once. A corrupt destination always wins over legacy state. */
 export function readSessionUiState(path?: string): SessionUiState {
   try {
     return copyState(loadState(path ?? getSessionUiStatePath()));
@@ -193,7 +196,8 @@ function editState(
     }
     try {
       const lastRevision = cache().revisions.get(path) ?? 0;
-      const text = readRegularFileText(path, MAX_BYTES);
+      let text = readRegularFileText(path, MAX_BYTES);
+      if (text === undefined && seedSessionState(path, MAX_BYTES)) text = readRegularFileText(path, MAX_BYTES);
       let state: SessionUiState;
       const extras: Record<string, unknown> = {};
       let reset = false;

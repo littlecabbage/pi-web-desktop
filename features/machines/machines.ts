@@ -1,6 +1,7 @@
 import { validAlias } from "./machine-label";
+import { MACHINE_KEY } from "../migration/storage";
 
-export const MACHINE_KEY = "pi-web:machines:v1";
+export { MACHINE_KEY };
 export const icons = ["server", "desktop", "cloud", "laptop"] as const;
 
 export interface Machine {

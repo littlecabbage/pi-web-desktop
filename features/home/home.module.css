@@ -190,6 +190,8 @@
   z-index: -1;
   inset: 0;
   background: url("./assets/pi-home-landscape.svg") center bottom / auto 108px no-repeat;
+  /* Keep the landscape behind the gap between the wordmark and buttons. */
+  mask-image: linear-gradient(to right, transparent 285px, black 360px, black calc(100% - 360px), transparent calc(100% - 285px));
   pointer-events: none;
 }
 
@@ -215,8 +217,10 @@
 
 .wordmark {
   display: block;
-  width: 130px;
-  max-width: 100%;
+  font-size: clamp(20px, 2.7cqi, 29px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 }
 
 .versions {
@@ -595,10 +599,6 @@
   .brandIcon {
     width: 50px;
     height: 50px;
-  }
-
-  .wordmark {
-    width: 112px;
   }
 
   .bannerActions {

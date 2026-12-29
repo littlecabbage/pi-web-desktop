@@ -2,7 +2,8 @@ import {
   MAX_ATTACHED_IMAGES,
   isBase64ImageWithinLimits,
 } from "./image-attachments";
-import { getBrowserStorage } from "./browser-storage";
+import { getDraftStorage } from "./browser-storage";
+import { DRAFT_PREFIX as STORAGE_PREFIX, MAX_STORED_DRAFTS, MAX_STORED_DRAFT_LENGTH } from "../features/migration/storage";
 import {
   MAX_SESSION_REFERENCES,
   type SessionReferenceTarget,
@@ -48,16 +49,15 @@ export function newSessionDraftKeyFor(draftId: string, cwd: string): string {
 // One storage key per draft, so a write rewrites only the draft that changed.
 // A fresh composer's draft is stored as its cwd's parked draft: after a reload
 // the next fresh composer there takes it back, as a parked draft is taken.
-const STORAGE_PREFIX = "pi-web:draft:";
 /** Stored drafts kept, the most recently written first. */
-export const MAX_STORED_DRAFTS = 50;
+export { MAX_STORED_DRAFTS };
 /**
  * Longer text stays in memory only, and its older stored copy is removed: a cut
  * prompt would come back looking whole. 20,000 UTF-16 units is pages of typed
  * prompt; 50 such drafts stay near 1M units, about a fifth of the ~5M a browser
  * grants an origin, which pi-web's other stored preferences share.
  */
-export const MAX_STORED_DRAFT_LENGTH = 20_000;
+export { MAX_STORED_DRAFT_LENGTH };
 /** Changed drafts are written at most this often while typing goes on. */
 const STORE_INTERVAL_MS = 300;
 
@@ -97,7 +97,7 @@ function storedCopyOwner(storedKey: string): string {
 function readStoredDraft(key: string): ChatDraft | null {
   if (seededKeys.has(key) || storedDraftKey(key) !== key) return null;
   seededKeys.add(key);
-  const storage = getBrowserStorage();
+  const storage = getDraftStorage();
   if (!storage) return null;
   try {
     const raw = storage.getItem(STORAGE_PREFIX + key);
@@ -168,7 +168,7 @@ export function flushStoredDrafts(): void {
   storeTimer = null;
   const writes = [...pendingStores];
   pendingStores.clear();
-  const storage = getBrowserStorage();
+  const storage = getDraftStorage();
   if (!storage) return;
   for (const [storedKey, key] of writes) writeStoredDraft(storage, storedKey, key);
 }
@@ -179,7 +179,7 @@ function flushWhenHidden(): void {
 
 function scheduleStoredDraft(key: string): void {
   const storedKey = storedDraftKey(key);
-  if (!storedKey || storeHolds.has(key) || !getBrowserStorage()) return;
+  if (!storedKey || storeHolds.has(key) || !getDraftStorage()) return;
   if (storedKey !== key) {
     // A stored copy no key of this page read yet stays reachable as the parked draft.
     readStoredDraft(storedKey);
@@ -203,7 +203,7 @@ function removeStoredDraft(key: string): void {
   if (!storedKey || storedCopyOwner(storedKey) !== key) return;
   pendingStores.delete(storedKey);
   storedOwners.delete(storedKey);
-  const storage = getBrowserStorage();
+  const storage = getDraftStorage();
   if (!storage) return;
   try {
     storage.removeItem(STORAGE_PREFIX + storedKey);
@@ -238,7 +238,7 @@ export function holdStoredDraft(key: string): () => void {
 /** Removes every stored draft (signing out); drafts in this page's memory stay. */
 export function clearStoredDrafts(): void {
   pendingStores.clear();
-  const storage = getBrowserStorage();
+  const storage = getDraftStorage();
   if (!storage) return;
   try {
     storedDraftKeys(storage).forEach((key) => storage.removeItem(key));

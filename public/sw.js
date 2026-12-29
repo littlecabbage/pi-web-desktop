@@ -1,4 +1,4 @@
-const CACHE_PREFIX = "pi-web";
+const CACHE_PREFIX = "pi-wb-desktop";
 const CACHE_VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -30,7 +30,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith(`${CACHE_PREFIX}-`) && key !== STATIC_CACHE)
+            .filter((key) => key.startsWith(`${CACHE_PREFIX}-static-`) && key !== STATIC_CACHE)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -55,7 +55,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS).catch(async () => {
-        const fallback = await caches.match(OFFLINE_URL);
+        const fallback = await caches.match(OFFLINE_URL, { cacheName: STATIC_CACHE });
         return fallback ?? Response.error();
       }),
     );
@@ -189,7 +189,7 @@ async function fetchWithTimeout(request, timeoutMs) {
 }
 
 async function cacheFirst(request, event) {
-  const cached = await caches.match(request);
+  const cached = await caches.match(request, { cacheName: STATIC_CACHE });
   if (cached) return cached;
 
   const response = await fetchWithTimeout(request, ASSET_TIMEOUT_MS);

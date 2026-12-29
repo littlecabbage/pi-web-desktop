@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AboutSettings } from "@/features/about/AboutSettings";
+import { MigrationSettings } from "@/features/migration/MigrationSettings";
 import { machineCopy } from "@/features/machines/copy";
 import { machineRailWidth } from "@/features/machines/MachineProvider";
 import { MachineSettings } from "@/features/machines/MachineSettings";
@@ -640,6 +642,9 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
           })}
         </div>
       </section>
+
+      <MigrationSettings />
+      <AboutSettings />
 
       {webAuthEnabled && (
         <section className="settings-general-section">

@@ -537,7 +537,7 @@ function getIndex(): Map<string, IndexEntry> {
 }
 
 function indexFilePath(agentDir = getAgentDir()): string {
-	return join(agentDir, "pi-web-session-index.json");
+	return join(agentDir, "pi-wb-session-index.json");
 }
 
 /** A persisted resume point, or undefined when it is missing or malformed (the entry stays). */

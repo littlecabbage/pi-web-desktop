@@ -3,8 +3,10 @@ import { useI18n } from "@/hooks/useI18n";
 import { createStoredChoice } from "@/hooks/useStoredChoice";
 import { readJsonBody } from "@/lib/fetch-json";
 import { parseTitleModel, titleRequestOptions } from "./model";
+import { readTitleChoice } from "../migration/choices";
+import { TITLE_KEY } from "../migration/storage";
 
-const choice = createStoredChoice("pi-web:session-title-model", (raw) => raw ?? "", "");
+const choice = createStoredChoice(TITLE_KEY, (raw) => raw ?? readTitleChoice(window.localStorage) ?? "", "");
 
 export function setTitleModel(provider: string, id: string) {
   choice.set(JSON.stringify({ provider, id }));
