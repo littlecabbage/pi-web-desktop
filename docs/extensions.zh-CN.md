@@ -1,11 +1,11 @@
-# 在 Pi Web 里使用 pi 插件
+# 在 Pi WB Desktop 里使用 pi 插件
 
 [English](./extensions.md)
 
-pi 的插件（pi 叫“扩展”或“包”）在 Pi Web 里可以直接用。
+pi 的插件（pi 叫“扩展”或“包”）在 Pi WB Desktop 里可以直接用。
 
-- 不需要“Pi Web 版”，装原版就行。
-- Pi Web 和命令行的 pi 共用同一套插件。一边装了，另一边也有。
+- 不需要“Pi WB Desktop 版”，装原版就行。
+- Pi WB Desktop 和命令行的 pi 共用同一套插件。一边装了，另一边也有。
 - 少数功能只在终端里有效，见[和终端的区别](#和终端的区别)。
 
 ## 安装
@@ -24,7 +24,7 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web 里可以直接用。
 
 ## 带网页卡片的插件
 
-这些插件在 Pi Web 里画成[网页卡片](./integrations.md#web-cards-for-extension-tools-and-commands)，在命令行的 pi 里仍是原来的 TUI。
+这些插件在 Pi WB Desktop 里画成[网页卡片](./integrations.md#web-cards-for-extension-tools-and-commands)，在命令行的 pi 里仍是原来的 TUI。
 
 | 插件 | 显示什么 |
 | --- | --- |
@@ -53,14 +53,14 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web 里可以直接用。
 
 ## 和终端的区别
 
-| 功能 | 在 Pi Web 里 | 怎么办 |
+| 功能 | 在 Pi WB Desktop 里 | 怎么办 |
 | --- | --- | --- |
 | 插件的快捷键 | 无效 | 用插件的 `/` 命令 |
 | 启动参数（`pi --xxx`） | 无法传入 | 用插件提供的命令或环境变量 |
-| 接管终端、打开全屏程序 | 不能用，会报错 | 用 Pi Web 自带的终端 |
+| 接管终端、打开全屏程序 | 不能用，会报错 | 用 Pi WB Desktop 自带的终端 |
 | 界面宽度 | 页眉和小部件固定 92 个字符；页脚按页面宽度绘制；面板按屏幕宽度绘制，最多 92 个字符或所请求的宽度 | 窄屏上页眉和小部件显示不全 |
-| pi 主题 | 无效 | 在 Pi Web 设置里换主题 |
-| 插件自绘的工具、消息样式 | 用 Pi Web 的卡片样式 | 内容不变 |
+| pi 主题 | 无效 | 在 Pi WB Desktop 设置里换主题 |
+| 插件自绘的工具、消息样式 | 用 Pi WB Desktop 的卡片样式 | 内容不变 |
 | 插件往输入框填内容 | 会替换已有文字 | 先把正在写的内容发出去 |
 
 ## 常见问题
@@ -74,13 +74,13 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web 里可以直接用。
 
 **在一个会话里开了功能，其他会话也开了**
 
-这是插件的问题。Pi Web 的所有会话在同一个进程里，有些插件把开关存成了全局的。请向插件作者反馈，并附上[给插件作者](#给插件作者)一节。
+这是插件的问题。Pi WB Desktop 的所有会话在同一个进程里，有些插件把开关存成了全局的。请向插件作者反馈，并附上[给插件作者](#给插件作者)一节。
 
 **过一会儿，插件的状态没了**
 
 会话空闲 10 分钟后休眠，再次使用时重启，插件存在内存里的内容会丢失。聊天记录不会丢。
 
-用环境变量 `PI_WEB_IDLE_TIMEOUT_MS` 调整时间（毫秒），`0` 为不休眠。
+用环境变量 `PI_WB_IDLE_TIMEOUT_MS` 调整时间（毫秒），`0` 为不休眠。
 
 **插件在等我回答，但没看到弹窗**
 
@@ -99,13 +99,13 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web 里可以直接用。
 先在终端的 pi 里做同样的操作。
 
 - 两边都不正常：向插件作者反馈。
-- 只有 Pi Web 不正常：[提交 issue](https://github.com/agegr/pi-web/issues)，写上插件名和两边各自的表现。
+- 只有 Pi WB Desktop 不正常：[提交 issue](https://github.com/littlecabbage/pi-wb-desktop/issues)，写上插件名和两边各自的表现。
 
 ## 给插件作者
 
-Pi Web 运行 pi 的 SDK，不给扩展 API 加任何选项。照下面做，扩展在 pi CLI 和 Pi Web 里都能用。
+Pi WB Desktop 运行 pi 的 SDK，不给扩展 API 加任何选项。照下面做，扩展在 pi CLI 和 Pi WB Desktop 里都能用。
 
-1. 用 `ctx.hasUI` 和 `ctx.mode` 判断环境，不用 `process.stdout.isTTY`。Pi Web 里 `ctx.hasUI` 是 `true`，`ctx.mode` 是 `"tui"`。
+1. 用 `ctx.hasUI` 和 `ctx.mode` 判断环境，不用 `process.stdout.isTTY`。Pi WB Desktop 里 `ctx.hasUI` 是 `true`，`ctx.mode` 是 `"tui"`。
 2. 状态按会话保存。不要放在 `process.env` 或模块级变量里，所有会话共用一个进程。
 3. 用 `ctx.cwd`，不用 `process.cwd()`。
 4. 按 `render()` 传入的 `width` 渲染。
@@ -114,7 +114,7 @@ Pi Web 运行 pi 的 SDK，不给扩展 API 加任何选项。照下面做，扩
 7. 不要调用 `tui.stop()`，不要用阻塞的同步调用。
 8. 会话空闲后会关闭再重启。要保留的状态写进会话。有后台任务时可以[保持会话打开](./integrations.md#extension-session-liveness)。
 
-`ctx.ui` 在 Pi Web 里的表现：
+`ctx.ui` 在 Pi WB Desktop 里的表现：
 
 | 调用 | 表现 |
 | --- | --- |

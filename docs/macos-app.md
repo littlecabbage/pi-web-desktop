@@ -1,73 +1,34 @@
-# Pi Web for Mac
-
-Pi Web.app starts the Pi Web server and opens Pi Web in your browser.
+# Pi WB Desktop for macOS
 
 [简体中文](./macos-app.zh-CN.md)
 
-## Install
+> **0.26.0 is not yet released.** These instructions are for use after publication.
 
-1. Download the zip for your Mac:
-   - [Apple silicon (M1 and later)](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
-   - [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
+## Choose one app
 
-   Not sure which? Apple menu → About This Mac: **Chip** means Apple silicon, **Processor** means Intel.
-2. Open the zip and drag **Pi Web** into **Applications**.
-3. Open Pi Web from Applications.
+**Desktop** runs the local service in its own Tauri window. It includes the runtime and does not require the menu bar app, a separate Node installation or a browser. **Menu** is the transitional launcher for people who prefer to work in their default browser.
 
-The app needs macOS 13.5 or later.
+Use macOS 13.5 or later. In **Apple menu → About This Mac**, check for an Apple chip or an Intel processor. Check [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) first: the links below work only once the corresponding ZIPs have been published.
 
-## The First Launch
+| Edition | Apple silicon | Intel |
+| --- | --- | --- |
+| `Pi WB Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) |
+| `Pi WB Menu.app` · transitional | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
 
-The app is not notarized by Apple, so macOS stops the first launch with a message that Apple could not verify Pi Web. This happens once:
+Unzip your choice, drag the app into **Applications**, then open it. If macOS blocks it, verify the source and the release's signing notes before considering **System Settings → Privacy & Security → Open Anyway**. Do not bypass a warning for an unexpected or damaged download.
 
-1. Click **Done** in that message.
-2. Open **System Settings → Privacy & Security** and scroll to **Security**. Next to the line about Pi Web, click **Open Anyway**.
-3. Click **Open Anyway** again in the next message and enter your password.
+## Using the apps
 
-The button appears for about an hour after the blocked launch; if it is gone, open Pi Web again and repeat. Updates from the app itself skip this step.
+- **Desktop** (`io.github.littlecabbage.pi-wb-desktop`): the service listens on loopback only. Closing the window with ⌘W hides it; click the Dock icon to return. ⌘Q quits and stops its service. Finish tasks first.
+- **Menu** (`io.github.littlecabbage.pi-wb-menu`): use the menu bar icon to reopen the page, inspect the server log, change the port or quit. Closing the tab does not stop the server. The default port, 30141, is also the CLI default.
+- For access from other devices, see [remote access](../README.md#remote-access). A password does not encrypt HTTP. Do not expose the agent to the public internet.
 
-If macOS says Pi Web **is damaged**, the download is incomplete. Download it again.
+## Switch, update or roll back
 
-## Using It
+For browser data across origins, the old app cannot export. Stop it, then open the **new version at the old address** in the original browser profile. Export via **Settings → General → Transfer browser data** and import at the new address using the same settings page.
 
-- Pi Web opens in your default browser. The first start takes up to half a minute, the next ones about a second.
-- The app has no window and no Dock icon. It lives in the menu bar as **π**: Open Pi Web, Show Server Log, Port, Start at Login, the version, Check for Updates, Quit Pi Web. If you installed Pi Web as an app from the browser (PWA), that is the one Pi Web icon in the Dock.
-- Open Pi Web.app again while it runs and it opens the page. This also works when the menu bar hides the π.
-- Quit from the π menu stops the server.
-- If its port is already taken, most often by a Pi Web started with `npx` or `pi-web`, the app offers to open what runs there or to use another port.
-- **Port: 30141…** in the π menu changes the port. Pi Web restarts at the new address; bookmarks, an installed web app (PWA) and what the browser keeps for Pi Web, such as the theme, stay with the old one.
-- **Start at Login** in the π menu starts Pi Web each time you log in, without opening the page: choose Open Pi Web in the π menu when you need it. macOS lists it under System Settings → General → Login Items, where you can turn it off too. After a restart, Pi Web answers only once you have logged in.
-- Menus follow the macOS language: English, Simplified and Traditional Chinese, Korean and Russian.
+Keep the previous app and a private backup of pi's data. Finish tasks, disable the old login item and quit Pi Web (or use `pi-web stop` for the old CLI). Install the new app separately. Both editions use pi's existing `~/.pi/agent` or `PI_CODING_AGENT_DIR`. Never edit a session in two services at once.
 
-Pi Web.app reads and writes the same `~/.pi/agent` as the `pi` CLI and the npm version of Pi Web: sessions, settings, models and plugins are shared.
+Sign in again if needed. Browser drafts, site preferences and launcher settings are not part of pi's session files; do not assume they move to a different app or port. Check remote access and login items separately.
 
-Commands the agent and the terminal run see the same environment as a shell in Terminal: the `PATH` and variables your `~/.zprofile` and `~/.zshrc` set, so tools from Homebrew, nvm or conda and API keys you export there work. The app reads them when the server starts: after editing those files, quit Pi Web from the π menu and open it again. The app's own Node.js comes last in that `PATH`: a Node.js you installed stays the one your projects use.
-
-## Access from Other Devices
-
-To use Pi Web from a phone or tablet on the same Wi-Fi, choose **Allow Access from Other Devices** in the π menu and set a password of at least 8 characters. Pi Web restarts listening on the network; the π menu then copies its address (`http://<this Mac's address>:<port>`) and changes the password. Every browser signs in once with it, this Mac's included. Choose the item again to turn it off.
-
-Anyone on that network who has the password can run commands on this Mac, and the connection is not encrypted: turn it on only on a network you trust, and use a trusted VPN to reach Pi Web from elsewhere. A sleeping Mac does not answer. The password is kept in `~/Library/Application Support/Pi Web/remote-access-password`, readable by your user only.
-
-## Updates
-
-When a new version is released, a red dot appears on the π in the menu bar, and **Check for Updates…** in the π menu becomes **Update to <version>…**. The dot goes once you open the menu; the item stays until you update. Updating downloads the new app, checks it, restarts Pi Web (running sessions stop) and keeps the pages you have open. The app must be in a folder you can write to, such as Applications: one opened straight from Downloads cannot replace itself, and says so.
-
-Pi Web looks for a new version when it starts and once a day; **Check for Updates…** looks right away. The version above it opens the [releases page](https://github.com/littlecabbage/pi-web/releases), with what changed in each version.
-
-## Files
-
-| Path | What |
-| --- | --- |
-| `/Applications/Pi Web.app` | The app |
-| `~/Library/Caches/Pi Web/runtime/` | The server's copy of Node.js and Pi Web, made at the first start of each version. A cache: Time Machine skips it, and the app makes it again if it is gone |
-| `~/Library/Application Support/Pi Web/` | The password for other devices, when you set one |
-| `~/Library/Application Support/Pi Web/remote-access-password` | The password for other devices, when you set one |
-| `~/Library/Logs/Pi Web/server.log` | The last run's server log (π → Show Server Log) |
-| `~/.pi/agent/` | pi's data, shared with the CLI |
-
-To uninstall, quit Pi Web and move the app to the Trash. What stays is small, apart from the runtime copy, a cache that cache cleaners remove too; to remove everything, also delete `~/Library/Caches/Pi Web`, `~/Library/Application Support/Pi Web` and `~/Library/Logs/Pi Web`. Leave `~/.pi/agent` unless you want to remove pi's data too.
-
-## Building It
-
-`packaging/macos/build-app.sh` builds the app and its zip; `.github/workflows/macos-app.yml` runs it for each release. See the script's header for its options.
+To update, quit and replace the **same edition** with its published ZIP. To roll back, quit the new app and reopen the saved version. To uninstall, remove only the app; keep the shared pi directory. See [CLI migration](../README.md#migrating-from-pi-web-and-rolling-back) and the [release checklist](./release.md).

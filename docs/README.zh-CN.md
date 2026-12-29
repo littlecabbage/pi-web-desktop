@@ -1,14 +1,12 @@
-# Pi Web
+# Pi WB Desktop
 
 [English](../README.md) | [日本語](./README.ja.md) | [Русский](./README.ru.md)
 
-[pi 编程智能体](https://github.com/earendil-works/pi)的本地浏览器界面。Pi Web 与 pi 共用本机配置和会话文件，可在浏览器中查找和继续对话、运行智能体、配置模型与资源，并查看项目文件。
+Pi WB Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的本地桌面与浏览器界面。可以继续终端里的会话、查看项目文件和差异、管理模型与扩展。
 
-[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · 上游项目 [agegr/pi-web](https://github.com/agegr/pi-web)
+[littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) 源自 [agegr/pi-web](https://github.com/agegr/pi-web) 的 Pi Web，现作为独立开源项目维护，单独受理问题、管理版本和发布，保留原始 [MIT 许可声明](../LICENSE)。
 
-上游项目中文微信群：请查看 [GitHub Discussions 帖子](https://github.com/agegr/pi-web/discussions/271)。
-
-![Pi Web 展示包含结构化 Markdown、工具调用和项目导航的 pi 会话](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
+![Pi WB Desktop 首页展示最近项目、会话和本机侧栏](./screenshot2.png)
 
 ## 功能
 
@@ -17,97 +15,102 @@
 - **引用其他会话**：在输入框输入 `#`，选一个对话，就能把它的（有长度上限的）记录作为历史上下文带进你的消息。
 - **项目文件工具**：浏览和上传文件、查看 Git Diff，并预览源码、Markdown、图片、音频、PDF 和 DOCX；文件变化后会自动刷新。
 - **Git worktree**：从侧边栏切换 checkout，同时把同一仓库不同 worktree 的会话归在一起。
-- **网页配置**：无需离开 Pi Web，即可管理 Provider 登录和 API Key、模型、模型测试、插件包及技能。
-- **英文、简体中文、繁体中文、韩文和俄文界面**：Pi Web 首次打开时跟随浏览器语言，也可在「设置 → 常规 → 语言」中切换语言。
+- **网页配置**：无需离开 Pi WB Desktop，即可管理 Provider 登录和 API Key、模型、模型测试、插件包及技能。
+- **英文、简体中文、繁体中文、韩文、俄文和阿拉伯文界面**：Pi WB Desktop 首次打开时跟随浏览器语言，也可在「设置 → 常规 → 语言」中切换语言。
 
 ## 快速开始
 
 ### 桌面版
 
-每个合入 `dev-zengzihui` 的 PR 都会触发 [Desktop 构建](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml)。在对应构建的 **Artifacts** 中按系统和架构下载。下表的下载链接在首个包含桌面安装包的正式版发布后生效。
+**0.26.0 尚未发布。** 现在可以使用 Node.js 22.19.0 或更高版本[从源码运行](#开发)。 请先查看 [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases)。**维护者正式发布对应附件后**，下列链接和命令才生效。合入 `main` 只做测试和构建；`v*` 标签只生成候选草稿，不自动发布。
 
 | | 下载 | 系统要求 |
 | --- | --- | --- |
-| **Mac** | [Apple 芯片](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 或更高 |
-| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 或 11 |
+| **Mac · Tauri** | [Apple 芯片](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) | macOS 13.5 或更高 |
+| **Mac · 菜单栏（过渡）** | [Apple 芯片](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 或更高 |
+| **Windows · 托盘** | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) | Windows 10 或 11 |
 
-- **Mac**：打开 zip，把 **Pi Web** 拖进“应用程序”后打开。第一次打开时，到 系统设置 → 隐私与安全性 点一次**仍要打开**。详见 [Mac 版 Pi Web](./macos-app.zh-CN.md)。
-- **Windows**：把 zip 解压到一个长期存放的文件夹（不要放在 Program Files），运行 **Pi Web.exe**。如果 SmartScreen 提示“Windows 已保护你的电脑”，点**更多信息**，再点**仍要运行**，只需一次。详见 [Windows 版 Pi Web](./windows-app.zh-CN.md)。
+- **[Mac](./macos-app.zh-CN.md)**：两个版本任选其一。将 `Pi WB Desktop.app` 拖入“应用程序”，即可使用独立的 Tauri 窗口；过渡版 `Pi WB Menu.app` 从菜单栏打开浏览器，独立版不依赖它。
+- **[Windows](./windows-app.zh-CN.md)**：完整解压到可写目录，运行 `Pi WB Desktop.exe`。这是托盘启动器，打开的是浏览器，不是 Tauri 窗口。
 
-### 用 npm 从 GitHub Releases 安装
+### 从 GitHub Releases 安装 CLI
 
-需要 Node.js 22.19.0 或更高版本，无需 npm 账号。这个分支和上游都提供 `pi-web` 命令，建议只全局安装其中一个。
-
-每次 PR 合入后，两个平台构建成功才会一起发布四个桌面压缩包和 `pi-web.tgz`。也可在 [Desktop 构建](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml)的 **Artifacts** 中下载 `pi-web-npm`，解压 ZIP 后在该目录运行 `npm install -g ./pi-web.tgz`。
-
-当[最新正式版](https://github.com/littlecabbage/pi-web/releases/latest)提供 `pi-web.tgz` 后，可直接运行以下命令安装并启动 Pi Web。
+需要 Node.js 22.19.0 或更高版本。用 npm 安装已发布的压缩包，不要求本项目已上架 npm。
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
-pi-web
+npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+pi-wb
 ```
 
 如果只想试用，可以用 `npx` 启动同一版本，无需全局安装。
 
 ```bash
-npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
 ```
 
 如果没有自动打开浏览器，请访问 [http://127.0.0.1:30141](http://127.0.0.1:30141)。
 
-#### 管理全局安装的 Pi Web
+#### 管理全局安装的 Pi WB Desktop
 
 ```bash
-pi-web version          # 打印已安装的版本
-pi-web status           # 列出正在运行的服务
-pi-web stop [--port N]  # 停止正在运行的服务
-pi-web open [--port N]  # 在浏览器中打开正在运行的服务
+pi-wb version          # 打印已安装的版本
+pi-wb status           # 列出正在运行的服务
+pi-wb stop [--port N]  # 停止正在运行的服务
+pi-wb open [--port N]  # 在浏览器中打开正在运行的服务
 ```
 
-更新时先运行 `pi-web stop`，再重新执行上面的 GitHub 安装和启动命令。`pi-web update` 目前仍从 npm 仓库检查更新。卸载时运行 `npm uninstall -g @littlecabbage/pi-web`。
+更新前先结束任务，运行 `pi-wb stop`，再重复安装命令。卸载用 `npm uninstall -g @littlecabbage/pi-wb-desktop`。只有维护者另外手动发布了所需 npm 版本，才能按包名运行 `npm install -g @littlecabbage/pi-wb-desktop`。
+
+### 从 Pi Web 迁移与回退
+
+1. 保留旧应用或安装包。结束任务，关闭旧版登录自启并退出；旧 CLI 用 `pi-web stop` 停止。切换前安全备份 pi 数据目录。
+2. 在同一账户下沿用 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），无需导入会话。不要让两个服务同时写同一会话。换端口或切到 Tauri 后，浏览器草稿和偏好可能不会带过去。
+3. 新版使用数据目录下的 `pi-wb-run` 记录进程，会话 Cookie 改为 `pi_wb_session`，必要时重新登录。回退时退出新应用或执行 `pi-wb stop`，再用原配置打开旧应用或运行 `pi-web`。保留共用的 pi 数据。
+
+**跨源迁移浏览器数据**：旧应用没有导出功能。停止旧服务后，先让**新版在旧地址运行**（协议、主机名和端口都保持不变），用原浏览器配置打开旧地址，在「设置 → 常规 → 迁移浏览器数据」中导出。再在目标浏览器或桌面窗口打开新地址，从同一设置页导入。请妥善保管导出文件。此步骤与 pi 会话文件无关。
 
 ## 配置
 
-`pi-web` 命令的选项。命令行参数优先于对应的环境变量。
+命令行参数优先。新配置使用 `PI_WB_*`，未设置时兼容对应的 `PI_WEB_*`。
 
 | 参数或环境变量 | 用途 | 默认值 |
 | --- | --- | --- |
 | `--help`、`-h` | 打印启动选项并退出 | — |
 | `--port <端口>`、`-p <端口>` 或 `PORT` | 服务端口 | `30141` |
-| `--hostname <主机>`、`-H <主机>` 或 `PI_WEB_HOSTNAME` | 监听主机名 | `127.0.0.1` |
-| `--no-open` 或 `PI_WEB_NO_OPEN=1` | 不自动打开浏览器 | 自动打开 |
-| `PI_WEB_APP_NAME` | 安装后的 PWA 名称 | `Pi Web` |
-| `PI_WEB_SKIP_VERSION_CHECK=1` | 关闭 Pi Web 的更新检查 | 未设置 |
-| `PI_WEB_ALLOWED_HOSTS` | Pi Web 还接受的主机名，例如反向代理的主机名，用逗号分隔 | 未设置 |
-| `PI_WEB_FRAME_ANCESTORS` | 允许用 iframe 嵌入 Pi Web 的来源，用逗号分隔 | 仅限同源 |
-| `PI_WEB_WORKTREE_BASE_SUFFIX` | 新建 worktree 所在文件夹名的后缀 | `-worktrees` |
-| `PI_WEB_PASSWORD` | 登录密码；API 客户端用 Basic Auth，用户名 `pi` | 不设密码 |
-| `PI_WEB_IDLE_TIMEOUT_MS` | 会话空闲多少毫秒后关闭；`0` 表示不关闭 | `600000`（10 分钟） |
-| `PI_WEB_SHUTDOWN_DEADLINE_MS` | 留给扩展处理 `session_shutdown` 的毫秒数 | `5000`（5 秒） |
+| `--hostname <主机>`、`-H <主机>` 或 `PI_WB_HOSTNAME` | 监听主机名 | `127.0.0.1` |
+| `--no-open` 或 `PI_WB_NO_OPEN=1` | 不自动打开浏览器 | 自动打开 |
+| `PI_WB_APP_NAME` | 安装后的 PWA 名称 | `Pi WB Desktop` |
+| `PI_WB_SKIP_VERSION_CHECK=1` | 关闭 Pi WB Desktop 的更新检查 | 未设置 |
+| `PI_WB_ALLOWED_HOSTS` | Pi WB Desktop 还接受的主机名，例如反向代理的主机名，用逗号分隔 | 未设置 |
+| `PI_WB_FRAME_ANCESTORS` | 允许用 iframe 嵌入 Pi WB Desktop 的来源，用逗号分隔 | 仅限同源 |
+| `PI_WB_WORKTREE_BASE_SUFFIX` | 新建 worktree 所在文件夹名的后缀 | `-worktrees` |
+| `PI_WB_PASSWORD` | 登录密码；API 客户端用 Basic Auth，用户名 `pi` | 不设密码 |
+| `PI_WB_IDLE_TIMEOUT_MS` | 会话空闲多少毫秒后关闭；`0` 表示不关闭 | `600000`（10 分钟） |
+| `PI_WB_SHUTDOWN_DEADLINE_MS` | 留给扩展处理 `session_shutdown` 的毫秒数 | `5000`（5 秒） |
 | `PI_CODEMODE_MAX_WORKERS` | 所有会话合计可同时运行的 codemode 脚本数；每个脚本最多用 256 MB | `8` |
 
 例如：
 
 ```bash
-pi-web -p 8080 --no-open
-PI_WEB_APP_NAME='工作 Pi' pi-web
+pi-wb -p 8080 --no-open
+PI_WB_APP_NAME='工作 Pi' pi-wb
 ```
 
 ### 远程访问
 
-能访问 Pi Web 的人，都能通过智能体在你的电脑上执行命令。桌面版在菜单里选**允许其他设备访问**并设置密码即可。通过命令行运行时，只有设置了足够长的随机密码、并且在可信网络中，才监听非回环地址：
+能访问服务的人可以在你的电脑上执行命令。Mac 独立窗口仅供本机使用。需要远程访问时，可在可信私有网络中为 CLI 服务设置足够长的随机密码：
 
 ```bash
-PI_WEB_PASSWORD='足够长的随机密码' pi-web --hostname 0.0.0.0
+PI_WB_PASSWORD='足够长的随机密码' pi-wb --hostname 0.0.0.0
 ```
 
-密码不会加密连接。要通过互联网访问，请用反向代理提供 HTTPS，或者用 VPN；并把代理的主机名加入 `PI_WEB_ALLOWED_HOSTS`。
+密码不会加密连接。要通过互联网访问，请用反向代理提供 HTTPS，或者用 VPN；并把代理的主机名加入 `PI_WB_ALLOWED_HOSTS`。
 
-明文 HTTP 下浏览器最多只开六个连接，同时开着很多会话、终端或预览时请求会排队；见 [Serving Pi Web over HTTP/2](./http2.md)。
+明文 HTTP 下浏览器最多只开六个连接，同时开着很多会话、终端或预览时请求会排队；见 [Serving Pi WB Desktop over HTTP/2](./http2.md)。
 
 ### Docker
 
-每个版本都会向 `ghcr.io/littlecabbage/pi-web` 发布镜像，见 [Running Pi Web in Docker](./docker.md)。
+可用 [Docker Compose 在本地构建](./docker.md)。GHCR 镜像由维护者按需手动发布，不保证每个版本都有。
 
 ### HTTP 代理
 
@@ -119,7 +122,7 @@ macOS 或 Linux：
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-pi-web
+pi-wb
 ```
 
 Windows PowerShell：
@@ -128,14 +131,14 @@ Windows PowerShell：
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-pi-web
+pi-wb
 ```
 
 ## 注意事项
 
-- **和 pi 共用**：Pi Web 使用 pi 的 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），会话、模型、设置和登录状态两边都一样。要共用会话，就把 Pi Web 运行在 pi 所在的地方：同一台机器、容器或 WSL。
-- **文件访问**：文件浏览器只显示 Pi Web 已知的项目文件夹，不能浏览整个磁盘。
-- **Git worktree**：见 [Pi Web 里的 Worktree](./worktrees.zh-CN.md)。
+- **和 pi 共用**：Pi WB Desktop 使用 pi 的 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），会话、模型、设置和登录状态两边都一样。要共用会话，就把 Pi WB Desktop 运行在 pi 所在的地方：同一台机器、容器或 WSL。
+- **文件访问**：文件浏览器只显示 Pi WB Desktop 已知的项目文件夹，不能浏览整个磁盘。
+- **Git worktree**：见 [Pi WB Desktop 里的 Worktree](./worktrees.zh-CN.md)。
 - **扩展的网页卡片**：pi 扩展可以把它的工具调用和命令画成聊天里或侧边标签页里的卡片，在 pi CLI 里仍是原来的 TUI。装上两个示例，再开一个新会话，它会提示你试什么：
 
   ```bash
@@ -144,13 +147,15 @@ pi-web
   ```
 
   `/ask-user-demo` 让 agent 用卡片问你几道选择题；`/tic-tac-toe` 打开一个和 agent 对弈的棋盘。自己写一个：见 [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands)。
-- **pi 插件**：为 pi CLI 写的插件可以直接用。怎么安装、显示在哪里、和终端有什么区别，见 [在 Pi Web 里使用 pi 插件](./extensions.zh-CN.md)。
-- **集成接口**：嵌入 Pi Web 的应用可以替换会话行的右键菜单，服务端的 pi 扩展可以让会话不因空闲被关闭；见 [Integration Hooks](./integrations.md)。
+- **pi 插件**：为 pi CLI 写的插件可以直接用。怎么安装、显示在哪里、和终端有什么区别，见 [在 Pi WB Desktop 里使用 pi 插件](./extensions.zh-CN.md)。
+- **集成接口**：嵌入 Pi WB Desktop 的应用可以替换会话行的右键菜单，服务端的 pi 扩展可以让会话不因空闲被关闭；见 [Integration Hooks](./integrations.md)。
 
 ## 开发
 
 ```bash
-npm install
+git clone --branch main https://github.com/littlecabbage/pi-wb-desktop.git
+cd pi-wb-desktop
+npm ci
 npm run dev
 ```
 
@@ -177,9 +182,10 @@ hooks/           客户端状态和交互 hooks
 lib/             会话、智能体、模型、文件、Git 和安全逻辑
 public/          静态资源和 PWA 文件
 bin/             npm CLI 入口及启动参数解析
-packaging/       macOS 和 Windows 桌面版
-docs/            面向用户和贡献者的专题文档
-demo/            发布到 GitHub Pages 的静态演示站（见 demo/README.md）
+desktop/         macOS 独立窗口（Tauri）
+packaging/       macOS 菜单栏和 Windows 托盘启动器
+docs/            用户和贡献者文档
+site/            静态官网（手动部署 Pages）
 ```
 
 开发说明和 `docs/agents/` 下的专题笔记见 [AGENTS.md](../AGENTS.md)。

@@ -1,8 +1,7 @@
 // The page is static English; this script picks the language, points the main
 // button at the zip for this computer, and shows the latest release's version.
 
-const REPO = "littlecabbage/pi-web";
-const ZIP_URL = (zip) => `https://github.com/${REPO}/releases/latest/download/Pi-Web-${zip}.zip`;
+const REPO = "littlecabbage/pi-wb-desktop";
 const LANG_KEY = "pi-web-site-lang";
 
 const STRINGS = {
@@ -15,20 +14,17 @@ const STRINGS = {
     copied: "Copied",
   },
   zh: {
-    "meta.title": "Pi Web：pi 编程智能体的浏览器界面",
-    "meta.desc": "Pi Web 是 pi 编程智能体的本地浏览器界面。下载 Mac 或 Windows 版，或通过 npm 运行。",
-    "shot.alt": "Pi Web 展示一个 pi 会话，包含工具调用、会话列表和项目文件",
-    "shot.label": "在线试用",
-    "shot.try": "在这里试用",
-    "shot.full": "在新标签页打开",
+    "meta.title": "Pi WB Desktop：pi 编程智能体的本地桌面界面",
+    "meta.desc": "在 Mac 独立窗口或浏览器中使用 pi 编程智能体。了解 Pi WB Desktop 的 Mac 版、Windows 托盘版和 CLI。",
+    "shot.alt": "Pi WB Desktop 展示一个 pi 会话，包含工具调用、会话列表和项目文件",
     "lang.other": "English",
-    "nav.demo": "演示",
+    "nav.releases": "正式版本",
     "nav.install": "安装",
     "release.new": "{tag} 更新内容",
-    "hero.title": "pi 编程智能体的浏览器界面",
-    "hero.lede": "在浏览器里查找和继续 pi 会话、运行智能体、管理模型和项目文件。Pi Web 与 pi 共用同一套配置和会话。",
-    "hero.get": "获取 Pi Web",
-    "hero.demo": "在线试用",
+    "hero.title": "pi 编程智能体的桌面界面",
+    "hero.lede": "在 Mac 独立窗口或浏览器里继续终端会话、查看差异、切换模型。Pi WB Desktop 与 pi 共用本地配置和会话。",
+    "hero.get": "选择安装方式",
+    "hero.guide": "阅读指南",
     "hero.firstLaunch": "第一次打开时：",
     "download.macos": "下载 Mac 版",
     "download.windows": "下载 Windows 版",
@@ -43,31 +39,31 @@ const STRINGS = {
     "f.extensions.t": "沿用你的 pi 扩展",
     "f.extensions.d": "为 pi CLI 写的扩展，在这里同样可用。",
     "f.devices.t": "手机上也能用",
-    "f.devices.d": "设置密码后，就能在同一网络的手机或平板上打开 Pi Web。",
+    "f.devices.d": "用 CLI 启动服务，设置密码，通过可信 VPN 或 HTTPS 代理从手机访问。",
     "install.title": "安装",
-    "mac.req": "macOS 13.5 或更高",
+    "install.notice": 'Pi WB Desktop 0.26.0 尚未发布。正式发布后请到 <a href="https://github.com/littlecabbage/pi-wb-desktop/releases">GitHub Releases</a> 核对并下载。',
+    "mac.req": "Tauri 独立窗口 · macOS 13.5 或更高版本",
     "mac.arm": "Apple 芯片",
     "mac.which": "不确定是哪种？苹果菜单 → 关于本机：显示<b>芯片</b>的是 Apple 芯片，显示<b>处理器</b>的是 Intel。",
-    "mac.s1": "打开 zip，把 <b>Pi Web</b> 拖进“应用程序”，然后打开它。",
-    "mac.s2": "macOS 提示无法验证 Pi Web：点<b>完成</b>。",
-    "mac.s3": "在 系统设置 → 隐私与安全性 中点<b>仍要打开</b>，再点一次<b>仍要打开</b>。",
-    "mac.once": "只有第一次需要。之后 Pi Web 会自己更新。",
+    "mac.s1": "解压后，将 <b>Pi WB Desktop.app</b> 拖到“应用程序”。",
+    "mac.s2": "打开应用，无需另装菜单栏启动器。",
+    "mac.menu": "想用浏览器？可改选过渡菜单栏版 <b>Pi WB Menu.app</b>。",
     "guide.mac": "Mac 版说明",
-    "win.req": "Windows 10 或 11",
+    "win.req": "托盘启动器 · Windows 10 或 11",
     "win.which": "不确定是哪种？设置 → 系统 → 系统信息：<b>系统类型</b>会写明 x64 或 ARM。",
     "win.s1": "把 zip 解压到一个长期保留的文件夹，不要放在 Program Files 下。",
-    "win.s2": "打开文件夹，运行 <b>Pi Web.exe</b>。",
-    "win.s3": "如果 SmartScreen 提示“Windows 已保护你的电脑”，点<b>更多信息</b>，再点<b>仍要运行</b>。",
+    "win.s2": "运行 <b>Pi WB Desktop.exe</b> 打开浏览器。",
+    "win.s3": "通过托盘图标重新打开页面或退出服务。",
     "win.bash": "pi 通过 Bash 执行命令：安装 <a href=\"https://git-scm.com/download/win\">Git for Windows</a>，或在 设置 → 常规 中改用 PowerShell。",
     "guide.win": "Windows 版说明",
-    "npm.title": "Linux 和服务器",
+    "npm.title": "CLI 和服务器",
     "npm.req": "Node.js 22.19 或更高",
-    "npm.global": "或安装 <code>pi-web</code> 命令：<code>npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz</code>",
-    "npm.docker": "Docker：<code>ghcr.io/littlecabbage/pi-web</code>",
+    "npm.global": "或安装 <code>pi-wb</code> 命令：<code>npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz</code>",
+    "npm.docker": 'npm 和 GHCR 由维护者按需手动发布，也可用 <a href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/docker.md">Docker Compose 本地构建</a>。',
     "guide.readme": "中文 README",
     copy: "复制",
     copied: "已复制",
-    "footer.pi": "基于 <a href=\"https://github.com/earendil-works/pi\">pi</a> 构建。",
+    "footer.pi": '源自 <a href="https://github.com/agegr/pi-web">Pi Web</a>、基于 <a href="https://github.com/earendil-works/pi">pi</a> 的独立项目。',
     "footer.releases": "版本发布",
     "footer.license": "MIT 许可证",
   },
@@ -76,7 +72,7 @@ const STRINGS = {
 const $ = (selector) => document.querySelector(selector);
 const textNodes = [...document.querySelectorAll("[data-i18n], [data-i18n-html]")];
 const shotImage = $(".shot img");
-const shotLink = $(".shot-link");
+const zipLinks = [...document.querySelectorAll("[data-zip]")];
 const descriptionMeta = $('meta[name="description"]');
 const guideLinks = [...document.querySelectorAll("[data-href-zh]")];
 
@@ -89,12 +85,11 @@ const english = {
   "meta.title": document.title,
   "meta.desc": descriptionMeta.content,
   "shot.alt": shotImage.alt,
-  "shot.label": shotLink.getAttribute("aria-label"),
 };
 
 let lang = "en";
 let platform = null; // { os: "macos" | "windows", arch: "arm64" | "x64" }
-let release = null; // { tag, url } of the latest published release
+let releaseTag = null;
 
 function t(key) {
   return STRINGS[lang][key] ?? STRINGS.en[key] ?? english[key] ?? key;
@@ -123,9 +118,6 @@ function applyLanguage(next) {
   document.title = t("meta.title");
   descriptionMeta.content = t("meta.desc");
   shotImage.alt = t("shot.alt");
-  if (shotLink.hasAttribute("href")) shotLink.setAttribute("aria-label", t("shot.label"));
-  const frame = document.querySelector(".shot iframe");
-  if (frame) frame.title = t("shot.label");
   const toggle = $("#lang-toggle");
   toggle.textContent = t("lang.other");
   toggle.hidden = false;
@@ -163,16 +155,17 @@ function archLabel(os, arch) {
 function renderDownload() {
   const button = $("#primary-download");
   const firstLaunch = $("#first-launch");
-  if (!platform) return;
+  if (!platform || !releaseTag) return;
   const { os, arch } = platform;
   const other = arch === "arm64" ? "x64" : "arm64";
   button.textContent = t(`download.${os}`);
-  button.href = ZIP_URL(`${os}-${arch}`);
+  const selected = $(`[data-zip="${os}-${arch}"]`);
+  button.href = selected.href;
   const archSlot = $("#download-arch");
   archSlot.textContent = archLabel(os, arch);
   archSlot.hidden = false;
   const otherLink = document.createElement("a");
-  otherLink.href = ZIP_URL(`${os}-${other}`);
+  otherLink.href = $(`[data-zip="${os}-${other}"]`).href;
   otherLink.textContent = archLabel(os, other);
   const otherSlot = $("#download-other");
   otherSlot.replaceChildren(otherLink);
@@ -180,7 +173,7 @@ function renderDownload() {
   $("#download-meta").hidden = false;
   // Point out this computer's card and zip in the install section too.
   platformCard().classList.add("current");
-  document.querySelector(`[data-zip="${os}-${arch}"]`).classList.add("match");
+  selected.classList.add("match");
   if (!firstLaunch.hidden) showFirstLaunch();
 }
 
@@ -194,11 +187,11 @@ function showFirstLaunch() {
 }
 
 function renderRelease() {
-  if (!release) return;
-  const pill = $("#release-pill");
-  pill.href = release.url;
-  $("#release-text").textContent = t("release.new").replace("{tag}", release.tag);
-  pill.hidden = false;
+  if (!releaseTag) return;
+  $("#release-notice").hidden = true;
+  for (const group of document.querySelectorAll("[data-release-only]")) group.hidden = false;
+  $("#release-text").textContent = t("release.new").replace("{tag}", releaseTag);
+  $("#release-pill").hidden = false;
 }
 
 async function showLatestVersion() {
@@ -208,9 +201,13 @@ async function showLatestVersion() {
     });
     if (!response.ok) return;
     const latest = await response.json();
-    if (typeof latest.tag_name !== "string" || typeof latest.html_url !== "string") return;
-    release = { tag: latest.tag_name, url: latest.html_url };
+    // Leave the install guide in place until the full public release exists.
+    if (latest.draft || latest.prerelease || !latest.tag_name?.startsWith("v") || !Array.isArray(latest.assets)) return;
+    const assets = new Set(latest.assets.map((asset) => asset.name));
+    if (!assets.has("pi-wb-desktop.tgz") || !zipLinks.every((link) => assets.has(link.href.split("/").pop()))) return;
+    releaseTag = latest.tag_name;
     renderRelease();
+    renderDownload();
   } catch {
     // Offline or rate-limited: the page works without the version.
   }
@@ -227,7 +224,7 @@ $("#lang-toggle").addEventListener("click", () => {
 });
 
 $("#primary-download").addEventListener("click", () => {
-  if (platform) showFirstLaunch();
+  if (platform && releaseTag) showFirstLaunch();
 });
 
 for (const button of document.querySelectorAll("[data-copy]")) {
@@ -244,67 +241,13 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 
-// The demo is a whole app, several megabytes of script, and it takes the
-// mouse wheel while the pointer is over it. So the page shows a screenshot and
-// loads the demo in its place only when someone clicks it on a desktop; on a
-// phone or in a narrow window the link opens the demo on its own page.
-const embedDemo = matchMedia("(min-width: 900px) and (pointer: fine)");
-const shot = $("#shot");
-
-function syncShot() {
-  shot.classList.toggle("playable", embedDemo.matches && !shot.querySelector("iframe"));
-}
-
-function startDemo() {
-  if (shot.querySelector("iframe")) return;
-  const frame = document.createElement("iframe");
-  // The page is light, so the demo inside it is too, whatever the system theme.
-  frame.src = `${shotLink.getAttribute("href")}&theme=light`;
-  frame.title = t("shot.label");
-  // The demo draws itself with script after the frame loads: keep the
-  // screenshot on top until the app is on screen, or for a few seconds at most.
-  frame.addEventListener("load", () => {
-    const shown = Date.now();
-    const check = () => {
-      const app = frame.contentDocument?.querySelector("textarea");
-      if (app || Date.now() - shown > 6000) frame.classList.add("ready");
-      else requestAnimationFrame(check);
-    };
-    check();
-  }, { once: true });
-  // The screenshot stays underneath until the demo has loaded.
-  shotLink.querySelector(".shot-try").remove();
-  shotLink.removeAttribute("href");
-  shotLink.removeAttribute("aria-label");
-  shot.append(frame);
-  $("#shot-full").hidden = false;
-  syncShot();
-}
-
-shotLink.addEventListener("click", (event) => {
-  if (!embedDemo.matches || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  startDemo();
-});
-// The demo lays itself out at the screenshot's 1440 × 900 and is scaled down
-// to the box. In a smaller box it stops shrinking at 0.72, so its text stays
-// readable, and lays itself out narrower instead.
-new ResizeObserver(() => {
-  const scale = Math.max(shot.clientWidth / 1440, 0.72);
-  shot.style.setProperty("--shot-scale", String(scale));
-  shot.style.setProperty("--shot-w", `${shot.clientWidth / scale}px`);
-  shot.style.setProperty("--shot-h", `${shot.clientHeight / scale}px`);
-}).observe(shot);
-embedDemo.addEventListener("change", syncShot);
-syncShot();
-
 // The header gets a line under it once the page scrolls.
 const header = $(".top");
 const syncHeader = () => header.classList.toggle("scrolled", scrollY > 8);
 addEventListener("scroll", syncHeader, { passive: true });
 syncHeader();
 
-// The pixel scene at the top (site/scene/, built to scene.mjs): the Pi Web
+// The pixel scene at the top (site/scene/, built to scene.mjs): the Pi WB Desktop
 // icon, which turns toward the pointer. It draws over its still; reduced
 // motion, Save-Data and browsers without WebGL 2 keep the still.
 async function mountScene() {

@@ -1,12 +1,12 @@
-# Pi Web
+# Pi WB Desktop
 
 [English](../README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
 
-[pi コーディングエージェント](https://github.com/earendil-works/pi) のローカルブラウザー UI です。Pi Web は pi と同じローカル設定とセッションファイルを使用し、ブラウザーから会話の検索と再開、エージェントの実行、モデルやリソースの設定、プロジェクトファイルの確認を行えます。
+[pi コーディングエージェント](https://github.com/earendil-works/pi) 用のローカルデスクトップ・ブラウザー UI です。pi と設定やセッションファイルを共有します。
 
-[littlecabbage/pi-web](https://github.com/littlecabbage/pi-web) · フォーク元 [agegr/pi-web](https://github.com/agegr/pi-web)
+[littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) は [agegr/pi-web](https://github.com/agegr/pi-web) をベースに独立して開発・リリースするオープンソースプロジェクトです。
 
-![構造化された Markdown、ツール呼び出し、プロジェクトナビゲーションとともに pi セッションを表示する Pi Web](https://raw.githubusercontent.com/littlecabbage/pi-web/dev-zengzihui/docs/screenshot2.png)
+![Pi WB Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 
 ## 機能
 
@@ -15,97 +15,96 @@
 - **ほかのセッションの参照**：入力欄で `#` を入力して会話を選ぶと、その記録（長さに上限あり）を過去のコンテキストとしてメッセージに含められます。
 - **プロジェクトファイルツール**：ファイルの閲覧とアップロード、Git Diff の確認、ソース、Markdown、画像、音声、PDF、DOCX のプレビューに対応し、変更時は自動更新されます。
 - **Git worktree**：同じリポジトリのセッションをまとめたまま、サイドバーからチェックアウトを切り替えられます。
-- **Web での設定**：Pi Web を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
+- **Web での設定**：Pi WB Desktop を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
 - **英語、簡体字中国語、繁体字中国語、韓国語、ロシア語の UI**：初回はブラウザーの言語に従い、設定 → 一般 → 言語から切り替えられます。
 
 ## クイックスタート
 
 ### デスクトップアプリ
 
-`dev-zengzihui` にマージされた各 PR のビルドは [Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml) の **Artifacts** からダウンロードできます。下のリンクはデスクトップ版を含む最初の正式リリースの公開後に利用できます。
+**0.26.0 は未リリースです。** まず [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) を確認してください。以下のリンクとコマンドは、対象ファイルの正式公開後にのみ利用できます。`main` へのマージはテストとビルドのみ、`v*` タグは下書きの作成のみです。公開は手動です。
 
 | | ダウンロード | 動作環境 |
 | --- | --- | --- |
-| **Mac** | [Apple シリコン](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 以降 |
-| **Windows** | [x64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 または 11 |
+| **Mac · Tauri** | [Apple シリコン](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) | macOS 13.5 以降 |
+| **Mac · メニューバー（移行用）** | [Apple シリコン](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 以降 |
+| **Windows · トレイ** | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) | Windows 10 または 11 |
 
-- **Mac**：zip を開き、**Pi Web** を「アプリケーション」にドラッグして開きます。初回は「システム設定」→「プライバシーとセキュリティ」で**このまま開く**を一度クリックします。詳しくは [Pi Web for Mac](./macos-app.md) を参照してください。
-- **Windows**：zip を残しておくフォルダー（Program Files 以外）に展開し、**Pi Web.exe** を実行します。SmartScreen に「Windows によって PC が保護されました」と表示されたら、**詳細情報**、**実行**の順に一度クリックします。詳しくは [Pi Web for Windows](./windows-app.md) を参照してください。
+- **[Mac](./macos-app.md)**：単独の Tauri ウィンドウを使う場合は `Pi WB Desktop.app` を「アプリケーション」に移動します。ブラウザーで使う移行用の `Pi WB Menu.app` は別のアプリです。
+- **[Windows](./windows-app.md)**：書き込み可能なフォルダーにすべて展開し、`Pi WB Desktop.exe` を実行します。システムトレイからブラウザーを開きます。
 
-### npm で GitHub Releases からインストール
+### GitHub Releases から CLI をインストール
 
-Node.js 22.19.0 以降が必要です。npm アカウントは不要です。このフォークと元のパッケージはどちらも `pi-web` コマンドを使うため、グローバルにインストールするのは片方だけにしてください。
-
-PR のマージ後、両方のプラットフォームのビルドが成功すると、デスクトップ版の ZIP 4 個と `pi-web.tgz` が一緒に公開されます。[Desktop ビルド](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml) の **Artifacts** から `pi-web-npm` をダウンロードし、ZIP を展開したフォルダーで `npm install -g ./pi-web.tgz` を実行することもできます。
-
-[最新のリリース](https://github.com/littlecabbage/pi-web/releases/latest) に `pi-web.tgz` が含まれるようになったら、次のコマンドでインストールして起動できます。
+Node.js 22.19.0 以降で公開済みのファイルをインストールします。npm レジストリへの公開は任意で、手動です。
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
-pi-web
+npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+pi-wb
 ```
 
 グローバルにインストールせずに同じバージョンを試すには、`npx` を使います。
 
 ```bash
-npx https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
+npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
 ```
 
 ブラウザーが開かない場合は [http://127.0.0.1:30141](http://127.0.0.1:30141) にアクセスしてください。
 
-#### グローバルにインストールした Pi Web の管理
+#### グローバルにインストールした Pi WB Desktop の管理
 
 ```bash
-pi-web version          # インストール済みのバージョンを表示
-pi-web status           # 実行中のサーバーを一覧表示
-pi-web stop [--port N]  # 実行中のサーバーを停止
-pi-web open [--port N]  # 実行中のサーバーをブラウザーで開く
+pi-wb version          # インストール済みのバージョンを表示
+pi-wb status           # 実行中のサーバーを一覧表示
+pi-wb stop [--port N]  # 実行中のサーバーを停止
+pi-wb open [--port N]  # 実行中のサーバーをブラウザーで開く
 ```
 
-更新するには、`pi-web stop` を実行してから、上記の GitHub からのインストールと起動のコマンドをもう一度実行します。`pi-web update` は現在も npm レジストリを参照します。アンインストールするには `npm uninstall -g @littlecabbage/pi-web` を実行します。
+更新するには `pi-wb stop` を実行し、上記のインストールを繰り返します。削除は `npm uninstall -g @littlecabbage/pi-wb-desktop` です。旧版からの移行前にタスクを終了し、旧アプリを終了するか `pi-web stop` を実行します。pi のデータは共有されます。同じセッションを同時に編集しないでください。元に戻すには新版を終了し、残しておいた旧版を起動します。
+
+ブラウザーのデータを別のオリジンに移す場合、旧アプリにはエクスポート機能がありません。旧サーバーを停止し、元のブラウザープロファイルで旧アドレス（同じスキーム、ホスト、ポート）に新版を開き、Settings → General → Transfer browser data でエクスポートします。その後、新しいアドレスの同じ画面でインポートします。
 
 ## 設定
 
-`pi-web` コマンドのオプションです。コマンドラインオプションは対応する環境変数より優先されます。
+コマンドラインオプションが最優先です。`PI_WB_*` を優先し、未設定の場合は従来の `PI_WEB_*` を使います。
 
 | オプションまたは環境変数 | 用途 | デフォルト |
 | --- | --- | --- |
 | `--help`、`-h` | 起動オプションを表示して終了 | — |
 | `--port <port>`、`-p <port>`、または `PORT` | サーバーポート | `30141` |
-| `--hostname <host>`、`-H <host>`、または `PI_WEB_HOSTNAME` | バインドするホスト名 | `127.0.0.1` |
-| `--no-open` または `PI_WEB_NO_OPEN=1` | ブラウザーを自動的に開かない | 自動的に開く |
-| `PI_WEB_APP_NAME` | インストールした PWA の名前 | `Pi Web` |
-| `PI_WEB_SKIP_VERSION_CHECK=1` | Pi Web の更新チェックを無効化 | 未設定 |
-| `PI_WEB_ALLOWED_HOSTS` | Pi Web が受け付けるほかのホスト名（リバースプロキシのものなど）、カンマ区切り | 未設定 |
-| `PI_WEB_FRAME_ANCESTORS` | Pi Web を iframe に埋め込めるオリジン、カンマ区切り | 同一オリジンのみ |
-| `PI_WEB_WORKTREE_BASE_SUFFIX` | 新しい worktree を作成するフォルダ名の末尾 | `-worktrees` |
-| `PI_WEB_PASSWORD` | ログイン用のパスワード。API クライアントはユーザー名 `pi` の Basic Auth を使用 | パスワードなし |
-| `PI_WEB_IDLE_TIMEOUT_MS` | アイドル状態のセッションを閉じるまでのミリ秒。`0` で閉じない | `600000`（10 分） |
-| `PI_WEB_SHUTDOWN_DEADLINE_MS` | 拡張機能が `session_shutdown` を処理できるミリ秒 | `5000`（5 秒） |
+| `--hostname <host>`、`-H <host>`、または `PI_WB_HOSTNAME` | バインドするホスト名 | `127.0.0.1` |
+| `--no-open` または `PI_WB_NO_OPEN=1` | ブラウザーを自動的に開かない | 自動的に開く |
+| `PI_WB_APP_NAME` | インストールした PWA の名前 | `Pi WB Desktop` |
+| `PI_WB_SKIP_VERSION_CHECK=1` | Pi WB Desktop の更新チェックを無効化 | 未設定 |
+| `PI_WB_ALLOWED_HOSTS` | Pi WB Desktop が受け付けるほかのホスト名（リバースプロキシのものなど）、カンマ区切り | 未設定 |
+| `PI_WB_FRAME_ANCESTORS` | Pi WB Desktop を iframe に埋め込めるオリジン、カンマ区切り | 同一オリジンのみ |
+| `PI_WB_WORKTREE_BASE_SUFFIX` | 新しい worktree を作成するフォルダ名の末尾 | `-worktrees` |
+| `PI_WB_PASSWORD` | ログイン用のパスワード。API クライアントはユーザー名 `pi` の Basic Auth を使用 | パスワードなし |
+| `PI_WB_IDLE_TIMEOUT_MS` | アイドル状態のセッションを閉じるまでのミリ秒。`0` で閉じない | `600000`（10 分） |
+| `PI_WB_SHUTDOWN_DEADLINE_MS` | 拡張機能が `session_shutdown` を処理できるミリ秒 | `5000`（5 秒） |
 | `PI_CODEMODE_MAX_WORKERS` | すべてのセッションで同時に実行できる codemode スクリプト数。各スクリプトは最大 256 MB | `8` |
 
 例：
 
 ```bash
-pi-web -p 8080 --no-open
-PI_WEB_APP_NAME='Work Pi' pi-web
+pi-wb -p 8080 --no-open
+PI_WB_APP_NAME='Work Pi' pi-wb
 ```
 
 ### リモートアクセス
 
-Pi Web にアクセスできる人は、エージェントを通じてこのコンピューターでコマンドを実行できます。デスクトップアプリでは、メニューの **Allow Access from Other Devices** を選んでパスワードを設定します。コマンドラインから実行する場合は、十分に長いランダムなパスワードを設定し、信頼できるネットワークでのみループバック以外のアドレスにバインドしてください：
+アクセスできる人はこのコンピューターでコマンドを実行できます。Mac の独立ウィンドウはローカル専用です。CLI で外部接続を許可する場合は、信頼できるネットワークに限定し、十分に長いランダムなパスワードを設定してください：
 
 ```bash
-PI_WEB_PASSWORD='十分に長いランダムなパスワード' pi-web --hostname 0.0.0.0
+PI_WB_PASSWORD='十分に長いランダムなパスワード' pi-wb --hostname 0.0.0.0
 ```
 
-パスワードは接続を暗号化しません。インターネット経由で使う場合は、リバースプロキシによる HTTPS か VPN を使い、プロキシのホスト名を `PI_WEB_ALLOWED_HOSTS` に追加してください。
+パスワードは接続を暗号化しません。インターネット経由で使う場合は、リバースプロキシによる HTTPS か VPN を使い、プロキシのホスト名を `PI_WB_ALLOWED_HOSTS` に追加してください。
 
-平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi Web over HTTP/2](./http2.md) を参照してください。
+平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi WB Desktop over HTTP/2](./http2.md) を参照してください。
 
 ### Docker
 
-リリースごとに `ghcr.io/littlecabbage/pi-web` へイメージを公開しています。[Running Pi Web in Docker](./docker.md) を参照してください。
+[Docker Compose でローカルビルド](./docker.md)が可能です。GHCR への公開は任意で、手動です。
 
 ### HTTP プロキシ
 
@@ -117,7 +116,7 @@ macOS または Linux：
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-pi-web
+pi-wb
 ```
 
 Windows PowerShell：
@@ -126,14 +125,14 @@ Windows PowerShell：
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-pi-web
+pi-wb
 ```
 
 ## 注意事項
 
-- **pi と共有**：Pi Web は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、ログイン状態は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi Web を実行してください。
-- **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi Web が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
-- **Git worktree**：[Worktrees in Pi Web](./worktrees.md) を参照してください。
+- **pi と共有**：Pi WB Desktop は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、ログイン状態は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi WB Desktop を実行してください。
+- **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi WB Desktop が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
+- **Git worktree**：[Worktrees in Pi WB Desktop](./worktrees.md) を参照してください。
 - **拡張機能の Web カード**：pi 拡張機能はツール呼び出しやコマンドを、チャット内やサイドのタブにカードとして描けます。pi CLI では従来どおり TUI です。2 つの例をインストールして新しいセッションを開くと、何を試せばよいか表示されます：
 
   ```bash
@@ -142,13 +141,15 @@ pi-web
   ```
 
   `/ask-user-demo` ではエージェントがカードで選択式の質問をし、`/tic-tac-toe` ではエージェントと対戦する盤面が開きます。自作するには [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands) を参照してください。
-- **pi プラグイン**：pi CLI 向けのプラグインはそのまま使えます。インストール方法、表示される場所、ターミナルとの違いは [Using pi Plugins in Pi Web](./extensions.md) を参照してください。
-- **連携フック**：Pi Web を組み込むアプリはセッション行のコンテキストメニューを置き換えられ、サーバー側の pi 拡張機能はセッションのアイドル終了を防げます。[Integration Hooks](./integrations.md) を参照してください。
+- **pi プラグイン**：pi CLI 向けのプラグインはそのまま使えます。インストール方法、表示される場所、ターミナルとの違いは [Using pi Plugins in Pi WB Desktop](./extensions.md) を参照してください。
+- **連携フック**：Pi WB Desktop を組み込むアプリはセッション行のコンテキストメニューを置き換えられ、サーバー側の pi 拡張機能はセッションのアイドル終了を防げます。[Integration Hooks](./integrations.md) を参照してください。
 
 ## 開発
 
 ```bash
-npm install
+git clone --branch main https://github.com/littlecabbage/pi-wb-desktop.git
+cd pi-wb-desktop
+npm ci
 npm run dev
 ```
 
@@ -175,9 +176,10 @@ hooks/           クライアントの状態と操作に関する hooks
 lib/             セッション、エージェント、モデル、ファイル、Git、セキュリティのロジック
 public/          静的アセットと PWA ファイル
 bin/             npm CLI エントリポイントと起動オプションの解析
-packaging/       macOS と Windows のデスクトップアプリ
+desktop/         macOS の独立ウィンドウ（Tauri）
+packaging/       macOS メニューバーと Windows トレイ
 docs/            ユーザーおよびコントリビューター向けの個別ガイド
-demo/            GitHub Pages で公開する静的デモ（demo/README.md を参照）
+site/            静的サイト（手動公開）
 ```
 
 開発メモと `docs/agents/` のトピックノートについては [AGENTS.md](../AGENTS.md) を参照してください。

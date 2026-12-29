@@ -1,4 +1,4 @@
-/* Retro and light: the greys and whites of Pi Web's own light theme, the deep
+/* Retro and light: the greys and whites of Pi WB Desktop's own light theme, the deep
    teal of its icon for headings and buttons, square corners and hard shadows.
    --paper is also the pixel scene's background (site/scene/). */
 :root {
@@ -84,7 +84,7 @@ svg { shape-rendering: crispEdges; }
 }
 .brand:hover { color: var(--teal); }
 .brand img { image-rendering: pixelated; }
-.word { width: 96px; height: auto; }
+.word { font: 800 20px/1.1 var(--mono); letter-spacing: -0.04em; }
 
 .top nav { display: flex; align-items: center; gap: 4px; }
 .top nav a {
@@ -259,50 +259,6 @@ h1 {
 .shot-link { display: block; height: 100%; }
 .shot img { display: block; width: 100%; height: 100%; }
 
-/* On a desktop the screenshot turns into the live demo when clicked. */
-.shot-try {
-  display: none;
-  align-items: center;
-  gap: 10px;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-  padding: 0 22px 0 18px;
-  height: 52px;
-  background: var(--teal);
-  border: 2px solid var(--line);
-  border-radius: 2px;
-  box-shadow: 4px 4px 0 #1a2f35;
-  color: var(--paper);
-  font-weight: 700;
-}
-.shot-try svg { width: 16px; height: 16px; color: #8fd0a8; }
-.shot.playable .shot-try { display: inline-flex; }
-.shot.playable .shot-link:hover .shot-try { background: #2c5560; }
-.shot.playable .shot-link:active .shot-try { transform: translate(calc(-50% + 3px), calc(-50% + 3px)); box-shadow: 1px 1px 0 #1a2f35; }
-
-/* Sized and scaled by the script to fill the box. */
-.shot iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  width: var(--shot-w, 1440px);
-  height: var(--shot-h, 900px);
-  transform: scale(var(--shot-scale, 1));
-  transform-origin: 0 0;
-  border: 0;
-  background: #fff;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-.shot iframe.ready { opacity: 1; }
-
-.shot-full { margin: 16px 0 0; text-align: right; font-size: 14px; font-weight: 700; }
-.shot-full a::after { content: " ↗"; }
-
 /* Features */
 .features {
   display: grid;
@@ -434,7 +390,7 @@ footer a { color: var(--paper); }
 
 @media (max-width: 600px) {
   .top nav a:not(:last-of-type) { display: none; }
-  .word { width: 72px; }
+  .word { font-size: 15px; }
   .stage { --stage-width: calc(100vw - 32px); margin-top: 56px; }
   .window { box-shadow: 5px 5px 0 var(--line); }
   .features { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 72px; }
@@ -443,5 +399,5 @@ footer a { color: var(--paper); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .button, .top, .scene canvas, .shot iframe { transition: none; }
+  .button, .top, .scene canvas { transition: none; }
 }

@@ -1,4 +1,4 @@
-// The home page's scene: the Pi Web icon in 3D and a big pixel pointer that
+// The home page's scene: the Pi WB Desktop icon in 3D and a big pixel pointer that
 // plays with the real one. The big pointer glides after the mouse, leans into
 // its motion and leaves a short trail of pixels; it presses and sends out a
 // ring wherever the page is clicked, turns into a hand over links and buttons,
@@ -15,7 +15,7 @@ const PALETTE = [
   // the icon's teal, from shadow to highlight
   "#142a30", "#1c363d", "#24464f", "#2f5862", "#3e6c77", "#5a8792", "#86aab2",
   // the π, white with a cool shade
-  "#e6ecee", "#cfd9dc",
+  "#e6ecee", "#cfd9dc", "#58e2bb", "#33a184", "#9ffde5",
   // the trail and the ring: the app's blue, and green
   "#245bce", "#9db8ea", "#3c9a63", "#cfe8d6",
 ];
@@ -83,61 +83,43 @@ function srgb(hex) {
   return new T.Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-// The Pi Web icon: a speech bubble with its tail at the lower left and a π.
-function piBubble() {
+// Same 512-unit grid as public/icons/pi-wb.svg, with y up in world space.
+function workbenchIcon() {
   const group = new T.Group();
-  const a = (deg) => (deg * Math.PI) / 180;
-  const bubble = new T.Shape();
-  bubble.moveTo(Math.cos(a(252)), Math.sin(a(252)));
-  bubble.absarc(0, 0, 1, a(252), a(198) + Math.PI * 2, false);
-  bubble.lineTo(-1.08, -1.12);
-  bubble.closePath();
-  const depth = 0.42;
+  const tile = new T.Shape();
+  const e = 0.94, c = 0.53;
+  tile.moveTo(-c, e);
+  tile.lineTo(c, e);
+  tile.quadraticCurveTo(e, e, e, c);
+  tile.lineTo(e, -c);
+  tile.quadraticCurveTo(e, -e, c, -e);
+  tile.lineTo(-c, -e);
+  tile.quadraticCurveTo(-e, -e, -e, -c);
+  tile.lineTo(-e, c);
+  tile.quadraticCurveTo(-e, e, -c, e);
   const body = new T.Mesh(
-    new T.ExtrudeGeometry(bubble, { depth, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2, curveSegments: 40 }),
-    new T.MeshLambertMaterial({ color: "#24464f" }),
+    new T.ExtrudeGeometry(tile, { depth: 0.42, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3 }),
+    new T.MeshLambertMaterial({ color: "#194555" }),
   );
+  body.position.z = -0.21;
   body.castShadow = true;
   group.add(body);
 
-  const pi = [];
-  const bar = new T.Shape();
-  bar.moveTo(-0.6, 0.24);
-  bar.quadraticCurveTo(-0.62, 0.46, -0.4, 0.46);
-  bar.lineTo(0.62, 0.46);
-  bar.lineTo(0.62, 0.25);
-  bar.lineTo(-0.38, 0.25);
-  bar.quadraticCurveTo(-0.46, 0.25, -0.46, 0.18);
-  bar.closePath();
-  pi.push(bar);
-  const left = new T.Shape();
-  left.moveTo(-0.32, 0.27);
-  left.lineTo(-0.12, 0.27);
-  left.quadraticCurveTo(-0.16, -0.25, -0.36, -0.58);
-  left.lineTo(-0.58, -0.58);
-  left.quadraticCurveTo(-0.34, -0.25, -0.32, 0.27);
-  pi.push(left);
-  const right = new T.Shape();
-  right.moveTo(0.14, 0.27);
-  right.lineTo(0.34, 0.27);
-  right.lineTo(0.34, -0.34);
-  right.quadraticCurveTo(0.34, -0.42, 0.44, -0.42);
-  right.lineTo(0.5, -0.42);
-  right.lineTo(0.5, -0.58);
-  right.lineTo(0.32, -0.58);
-  right.quadraticCurveTo(0.14, -0.58, 0.14, -0.4);
-  right.closePath();
-  pi.push(right);
-  const glyph = new T.Mesh(
-    new T.ExtrudeGeometry(pi, { depth: 0.16, bevelEnabled: false, curveSegments: 10 }),
-    new T.MeshLambertMaterial({ color: "#ffffff" }),
-  );
-  glyph.position.z = depth + 0.06;
-  glyph.castShadow = true;
-  group.add(glyph);
-
-  // Turn about the middle of the bubble.
-  group.children.forEach((child) => { child.position.z -= depth / 2; });
+  const glyph = (points, color) => {
+    const path = new T.Shape(points.map(([x, y]) => new T.Vector2(x / 256 - 1, 1 - y / 256)));
+    const mesh = new T.Mesh(
+      new T.ExtrudeGeometry(path, { depth: 0.11, bevelEnabled: false }),
+      new T.MeshLambertMaterial({ color }),
+    );
+    mesh.position.z = 0.27;
+    mesh.castShadow = true;
+    group.add(mesh);
+  };
+  glyph([[88,165],[96,140],[116,125],[130,123],[424,123],[424,181],[370,181],[370,262],
+    [309,262],[309,181],[211,181],[211,326],[202,356],[184,374],[157,380],[92,380],[92,322],
+    [147,322],[147,181],[88,181]], "#f4faf8");
+  glyph([[245,254],[322,326],[245,398],[213,364],[254,326],[213,288]], "#58e2bb");
+  glyph([[326,343],[423,343],[423,386],[326,386]], "#58e2bb");
   return group;
 }
 
@@ -181,7 +163,7 @@ export function mount(container, { reducedMotion = false } = {}) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const logo = piBubble();
+  const logo = workbenchIcon();
   logo.scale.setScalar(1.3);
   scene.add(logo);
 

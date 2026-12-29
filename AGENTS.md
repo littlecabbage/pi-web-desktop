@@ -1,4 +1,6 @@
-# Pi Web - Development Notes
+# Pi WB Desktop - Development Notes
+
+Work against `littlecabbage/pi-wb-desktop` on `main`. This independent project derives from [agegr/pi-web](https://github.com/agegr/pi-web); retain the MIT notice, historical ADRs and pi SDK data formats. Existing `pi-web:` keys and plugin identifiers are compatibility contracts, not branding.
 
 ## Quick Start
 
@@ -12,7 +14,7 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 
 ### Dev server troubleshooting
 
-- First run `lsof -nP -iTCP:30141 -sTCP:LISTEN` and reuse a healthy Pi Web process. A second `next dev` on another port is no workaround: both contend for `.next/dev/lock`.
+- First run `lsof -nP -iTCP:30141 -sTCP:LISTEN` and reuse a healthy Pi WB Desktop process. A second `next dev` on another port is no workaround: both contend for `.next/dev/lock`.
 - A browser-only `Module ... factory is not available` overlay usually means that tab has a stale Turbopack/HMR graph, not a broken server or source. Use the browser's explicit reload, then compare the server log and a direct HTTP/API request.
 - Restart only when the failure reproduces from a fresh page and the server-side checks fail too: stop that exact dev process gracefully, move `.next` into a `mktemp -d` backup, restart with `npm run dev`.
 - Never fall back to `next dev --webpack`: the dev graph can fail on `undici` imports such as `node:console`. Development uses Turbopack.
@@ -22,23 +24,24 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 
 ## Principles
 
-- **`demo/` is frozen**: the GitHub Pages demo keeps its own copies of the UI files, taken in November 2026, and is no longer synced with the app. A change to `components/`, `hooks/` or `lib/` never needs a matching change in `demo/`; leave it alone unless a task is about the demo itself.
-- **`site/` is the home page**: static HTML, CSS and JS, plus a Three.js scene in `site/scene/` with its own small build. `.github/workflows/site-pages.yml` builds the scene and publishes the page at the Pages root, the demo under `demo/`. Its download links must match the zips the app workflows attach to a release (`site/site.test.mjs`).
-- **Product scope**: a light web wrapper around pi, not an IDE or a platform of its own. Before adding a feature, check the out-of-scope list in [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Extension compatibility**: extensions written for the pi CLI must behave the same here. Fix display problems in the web client; never add pi-web-only options or fields to the extension API (`ctx.ui.*` options, `extension_ui_request`). The one exception is a web card's two `pi-web/v1/*` messages on pi's event bus, which the CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)); a field the server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API. pi's TUI (`node_modules/@earendil-works/pi-tui`) is the reference for what an extension asking for something means.
+- **Distribution**: read [docs/release.md](docs/release.md) before changing installers, workflows, CLI packaging or download links. Merges only test/build. A `v*` tag prepares a draft for human review. npm, GHCR and Pages require explicit maintainer action.
+- **Website**: publish only `site/` with its Three.js scene from `site/scene/`. Keep `demo/` frozen, unlinked and out of Pages. Check links and translations with `node --test site/site.test.mjs`.
+- **Runtime**: `pi-wb` starts `bin/pi-web.js`. Prefer `PI_WB_*`; older `PI_WEB_*` names in the topic notes are compatibility aliases. Preserve `PI_CODING_AGENT_DIR`.
+- **Product scope**: a local desktop and browser interface for pi, not an IDE. Check [CONTRIBUTING.md](CONTRIBUTING.md) before adding a feature.
+- **Extension compatibility**: extensions written for the pi CLI must behave the same here. Fix display problems in the web client; never add client-specific options or fields to the extension API (`ctx.ui.*` options, `extension_ui_request`). The one exception is a web card's two `pi-web/v1/*` messages on pi's event bus, which the CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)); a field the server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API. pi's TUI (`node_modules/@earendil-works/pi-tui`) is the reference for what an extension asking for something means.
 - **Bug fixes**: fix a bug at its cause, reasoning from first principles and established best practice. Do not patch over the symptom.
 - **UI copy**: avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
 
 Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the lookbehind rule in `eslint.config.mjs`), pinned pi packages (`lib/pi-packages.test.mjs`), status colors (`app/status-color-contrast.test.mjs`), and the paths these notes name (`lib/agent-docs.test.mjs`).
 
-## Fork features
+## Feature boundaries
 
-Keep future upstream merges small by isolating each fork feature.
+Keep desktop-specific features isolated from shared pi behavior.
 
 - Put feature components, hooks, state, data transforms and tests in `features/<name>/`. Scope styles with CSS Modules. Ensure the test runner discovers the feature tests.
-- Reuse upstream data, APIs and callbacks through a small interface. Keep feature decisions inside the module and avoid duplicating session, draft, navigation or file management logic.
-- Limit upstream edits to mounting the feature and passing data and actions. Preserve existing behavior outside the feature. When deeper changes are necessary, explain why and cover the affected paths with regression tests.
-- When committing, separate the feature implementation from its upstream integration so each can be reviewed and rebased independently. After syncing upstream, verify both the feature and the original flows at the integration points.
+- Reuse existing data, APIs and callbacks through a small interface. Keep feature decisions inside the module and avoid duplicating session, draft, navigation or file management logic.
+- Limit shared-code edits to mounting the feature and passing data and actions. Preserve existing behavior outside the feature. When deeper changes are necessary, explain why and cover the affected paths with regression tests.
+- Keep feature implementation and integration reviewable separately. Verify both the new behavior and the original flows at the integration points.
 
 ---
 
@@ -64,10 +67,18 @@ Design decisions and traps live in `docs/agents/`, one note per area. Read every
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

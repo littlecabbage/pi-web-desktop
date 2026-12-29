@@ -1,6 +1,8 @@
 # Integration Hooks
 
-Three hooks for code that runs alongside Pi Web: a browser event for apps that embed it (an Electron wrapper, for example), a server-side registry for pi extensions, and web cards for an extension's tools and commands. None is needed to use Pi Web.
+Three hooks for code that runs alongside Pi WB Desktop: a browser event for apps that embed it (an Electron wrapper, for example), a server-side registry for pi extensions, and web cards for an extension's tools and commands. None is needed to use Pi WB Desktop.
+
+Keep the historical `pi-web:` event, `@agegr/pi-web/session-liveness/v1` symbol and `pi-web/v1/*` messages exactly as written. They identify protocols, not the distribution.
 
 ## Downstream Session Context Menu
 
@@ -22,7 +24,7 @@ window.addEventListener("pi-web:session-row-contextmenu", (event) => {
 
 The detail object contains `id`, `path`, `cwd`, optional `name`, pointer
 coordinates, and a `refresh()` callback for actions that change the session
-list. If no listener cancels the extension event, Pi Web opens its built-in
+list. If no listener cancels the extension event, Pi WB Desktop opens its built-in
 session menu (pin, rename, fork, mark read or unread, archive, insert into
 chat, copy session ID, open in new tab, delete) at the pointer instead of the browser's native context menu.
 The row's `⋯` button always opens the built-in menu and does not dispatch the
@@ -56,10 +58,10 @@ still take precedence.
 
 ## Web Cards for Extension Tools and Commands
 
-A pi extension can draw one of its tools in Pi Web's own controls instead of
+A pi extension can draw one of its tools in Pi WB Desktop's own controls instead of
 the terminal panel its `ctx.ui.custom` component shows there ([ADR
 0008](adr/0008-web-plugins.md)). The extension stays an ordinary pi extension:
-the pi CLI loads the same file and ignores both messages below. Pi Web binds
+the pi CLI loads the same file and ignores both messages below. Pi WB Desktop binds
 extensions with `ctx.mode` `"tui"`, so the guard pi's docs recommend before
 `custom()` (`if (ctx.mode !== "tui") …`) lets it through.
 
@@ -112,7 +114,7 @@ export default function askUserCard(card) {
   only: no `enum`, no `namespace`). The module is one self-contained file:
   imports are not resolved, so bundle anything bigger first.
 - **Sandbox.** The card runs in a `sandbox="allow-scripts"` frame without
-  `allow-same-origin` and with `connect-src 'none'`: no cookies, no Pi Web API,
+  `allow-same-origin` and with `connect-src 'none'`: no cookies, no Pi WB Desktop API,
   no network. Inline styles, `data:` and `blob:` images work. A click in the
   card may call `requestFullscreen()`.
 - **Fallback.** A card that fails to load, throws, or does not start within 5
