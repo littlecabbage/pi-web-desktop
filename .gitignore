@@ -45,3 +45,7 @@ yarn-error.log*
 next-env.d.ts
 .factory
 e2e_*.mjs
+
+# Machine-local project plans and checkout metadata
+/.wbs/
+/.worktrees/

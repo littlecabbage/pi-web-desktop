@@ -1,14 +1,14 @@
 {
-  "name": "@littlecabbage/pi-web",
-  "version": "0.25.0",
-  "description": "Web UI for the pi coding agent (littlecabbage fork of agegr/pi-web)",
-  "homepage": "https://github.com/littlecabbage/pi-web",
+  "name": "@littlecabbage/pi-wb-desktop",
+  "version": "0.26.0",
+  "description": "Pi WB Desktop — a local-first workspace for the pi coding agent",
+  "homepage": "https://github.com/littlecabbage/pi-wb-desktop",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/littlecabbage/pi-web.git"
+    "url": "git+https://github.com/littlecabbage/pi-wb-desktop.git"
   },
   "bugs": {
-    "url": "https://github.com/littlecabbage/pi-web/issues"
+    "url": "https://github.com/littlecabbage/pi-wb-desktop/issues"
   },
   "license": "MIT",
   "publishConfig": {
@@ -25,7 +25,7 @@
     "ios_saf 16.2"
   ],
   "bin": {
-    "pi-web": "bin/pi-web.js"
+    "pi-wb": "bin/pi-web.js"
   },
   "files": [
     "bin",
