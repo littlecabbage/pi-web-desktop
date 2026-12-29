@@ -25,7 +25,7 @@ case "${2:-$(uname -m)}" in
   x64|x86_64) cpu=x86_64; target=x86_64-apple-darwin ;;
   *) echo "Expected arm64 or x64" >&2; exit 1 ;;
 esac
-lipo -verify_arch "$cpu" "$payload/node/bin/node"
+lipo "$payload/node/bin/node" -verify_arch "$cpu"
 export MACOSX_DEPLOYMENT_TARGET=13.5
 cargo build --release --locked --target "$target" --manifest-path src-tauri/Cargo.toml
 mkdir -p out

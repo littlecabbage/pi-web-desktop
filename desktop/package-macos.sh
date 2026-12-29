@@ -27,8 +27,8 @@ codesign --verify --strict "$app"
 [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == io.github.littlecabbage.pi-web.desktop ]]
 [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]]
 [[ "$(plutil -extract CFBundleExecutable raw "$plist")" == pi-web-desktop ]]
-lipo -verify_arch "$cpu" "$app/Contents/MacOS/pi-web-desktop"
-lipo -verify_arch "$cpu" "$app/Contents/Resources/payload/node/bin/node"
+lipo "$app/Contents/MacOS/pi-web-desktop" -verify_arch "$cpu"
+lipo "$app/Contents/Resources/payload/node/bin/node" -verify_arch "$cpu"
 if [[ "$(uname -m)" == "$cpu" ]]; then
   cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target "$target"
   node smoke.mjs "$app"

@@ -118,6 +118,14 @@ test("the standalone macOS apps reuse the matching archives and reach the releas
   }
 });
 
+test("macOS architecture checks pass the file before Xcode's variadic -verify_arch", () => {
+  for (const path of ["desktop/build-macos.sh", "desktop/package-macos.sh"]) {
+    const checks = read(path).split("\n").filter((line) => line.startsWith("lipo "));
+    assert.ok(checks.length > 0, path);
+    for (const check of checks) assert.match(check, /^lipo "[^"]+" -verify_arch "\$cpu"$/);
+  }
+});
+
 // Run the actual release step against local files and a fake gh. No network or credentials.
 function publish(t, options = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pi-web-release-"));
