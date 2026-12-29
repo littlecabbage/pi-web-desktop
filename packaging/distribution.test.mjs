@@ -12,7 +12,8 @@ const workflow = (name) => load(read(`.github/workflows/${name}.yml`));
 
 const desktop = workflow("desktop");
 const assets = ["pi-web.tgz", ...["macos", "windows"].flatMap((os) =>
-  ["arm64", "x64"].map((arch) => `Pi-Web-${os}-${arch}.zip`))];
+  ["arm64", "x64"].map((arch) => `Pi-Web-${os}-${arch}.zip`)),
+  "Pi-Web-Desktop-macos-arm64.zip", "Pi-Web-Desktop-macos-x64.zip"];
 
 test("only merged PRs to dev-zengzihui and explicit version tags build releases", () => {
   assert.deepEqual(desktop.on, {
@@ -64,11 +65,11 @@ test("only the exact merged commit, repository and branch enable a push release"
   }
 });
 
-test("all four desktop builds use the published tarball and its packaging sources", () => {
+test("the four platform packages use the published tarball and its packaging sources", () => {
   const uploads = desktop.jobs.package.steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@"));
   assert.equal(uploads.find((s) => s.with.name === "pi-web-npm").with.path, "pi-web.tgz");
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
-  for (const path of ["package.json", "package-lock.json", "packaging/", "public/icons/icon-512.png"]) {
+  for (const path of ["package.json", "package-lock.json", "packaging/", "desktop/", "public/icons/icon-192.png", "public/icons/icon-512.png"]) {
     assert.ok(sources.includes(path), path);
   }
   for (const os of ["macos", "windows"]) {
@@ -97,6 +98,32 @@ test("all four desktop builds use the published tarball and its packaging source
   assert.deepEqual(release.permissions, { contents: "write" });
   assert.equal(release.concurrency.queue, "max");
   assert.deepEqual(release.steps[0].with, { pattern: "pi-web-*", "merge-multiple": true });
+});
+
+test("the standalone macOS apps reuse the matching archives and reach the release job", () => {
+  const mac = workflow("macos-app");
+  assert.ok(mac.on.pull_request.paths.includes("desktop/**"));
+  const steps = mac.jobs.build.steps;
+  for (const arch of ["arm64", "x64"]) {
+    const source = steps.findIndex((s) => s.run === "ARCH=" + arch + " bash packaging/macos/build-app.sh");
+    const build = steps.findIndex((s) => s.run === "bash desktop/package-macos.sh " + arch);
+    const upload = steps.findIndex((s) => s.with?.name === "pi-web-desktop-macos-" + arch);
+    assert.ok(source >= 0 && build > source && upload > build, arch);
+    const output = steps[upload].with;
+    const zip = "Pi-Web-Desktop-macos-" + arch + ".zip";
+    assert.equal(output.path, "desktop/out/" + zip);
+    assert.equal(output["if-no-files-found"], "error");
+    assert.equal(output.overwrite, true);
+    assert.ok(assets.includes(zip));
+  }
+});
+
+test("macOS architecture checks pass the file before Xcode's variadic -verify_arch", () => {
+  for (const path of ["desktop/build-macos.sh", "desktop/package-macos.sh"]) {
+    const checks = read(path).split("\n").filter((line) => line.startsWith("lipo "));
+    assert.ok(checks.length > 0, path);
+    for (const check of checks) assert.match(check, /^lipo "[^"]+" -verify_arch "\$cpu"$/);
+  }
 });
 
 // Run the actual release step against local files and a fake gh. No network or credentials.
@@ -131,8 +158,8 @@ function publish(t, options = {}) {
   return result.stdout;
 }
 
-test("the merged commit gets five assets before promotion, including the first release", { skip: process.platform === "win32" }, (t) => {
-  const output = publish(t).trim().split("\n");
+test("the merged commit gets seven assets before promotion, including the first release", { skip: process.platform === "win32" }, (t) => {
+  const output = publish(t).trim().split("\n").filter((line) => line.startsWith("release "));
   assert.ok(output[0].startsWith("release create v0.25.10 --draft --target " + "a".repeat(40)));
   assert.equal(output[1], `release upload v0.25.10 ${assets.join(" ")} --clobber`);
   assert.equal(output[2], "release edit v0.25.10 --draft=false --latest=true");

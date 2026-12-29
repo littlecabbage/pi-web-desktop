@@ -5,10 +5,10 @@
 Merging a PR into `dev-zengzihui` starts [Desktop](https://github.com/littlecabbage/pi-web/actions/workflows/desktop.yml), including for documentation changes. A direct branch push or a PR closed without merging does not publish a release. Platform checks on open PRs and manual platform runs only build artifacts.
 
 1. On a push to `dev-zengzihui`, the read-only source job looks up merged PRs associated with the pushed commit. Only a match on the exact merge SHA, base repository and branch enables the build. The package job checks out that SHA, builds the web app once on Linux with Node.js 24 and runs `npm pack`.
-2. The macOS and Windows jobs use the same `pi-web.tgz` and packaging files. Each builds arm64 and x64. The Windows runner starts the x64 app and checks its behavior.
-3. After both jobs pass, the release job uploads all five files to a draft and publishes it. Only this job has `contents: write`. It uses the built-in `GITHUB_TOKEN`. The tag it creates does not start the separate npm and GHCR workflow. No npm account or extra token is needed for a merge release.
+2. The macOS and Windows jobs use the same `pi-web.tgz` and packaging files. Each builds arm64 and x64. The same macOS runner cross-compiles the Tauri launcher for each ZIP and verifies both extracted bundles. It runs Rust tests and a payload smoke test on the native architecture. The Windows runner starts the x64 app and checks its behavior.
+3. After both jobs pass, the release job uploads all seven files to a draft and publishes it. Only this job has `contents: write`. It uses the built-in `GITHUB_TOKEN`. The tag it creates does not start the separate npm and GHCR workflow. No npm account or extra token is needed for a merge release.
 
-Find the [latest release](https://github.com/littlecabbage/pi-web/releases/latest) or use the stable links in the [README](../README.md). Each release contains `pi-web.tgz`, `Pi-Web-macos-arm64.zip`, `Pi-Web-macos-x64.zip`, `Pi-Web-windows-arm64.zip` and `Pi-Web-windows-x64.zip`.
+Find the [latest release](https://github.com/littlecabbage/pi-web/releases/latest) or use the stable links in the [README](../README.md). Each release contains `pi-web.tgz`, `Pi-Web-macos-arm64.zip`, `Pi-Web-macos-x64.zip`, `Pi-Web-Desktop-macos-arm64.zip`, `Pi-Web-Desktop-macos-x64.zip`, `Pi-Web-windows-arm64.zip` and `Pi-Web-windows-x64.zip`.
 
 ```bash
 npm install -g https://github.com/littlecabbage/pi-web/releases/latest/download/pi-web.tgz
@@ -41,8 +41,9 @@ Pushing a version tag to this fork builds the following releases.
 - npm package: `@littlecabbage/pi-web`, published by GitHub Actions (`.github/workflows/publish.yml`) when a `v*` tag is pushed
 - Docker image: `ghcr.io/littlecabbage/pi-web`, tagged `<version>`, `<major>.<minor>` and `latest`, published by the same workflow on the same tag (see [docker.md](./docker.md))
 - macOS app: `Pi-Web-macos-arm64.zip` and `Pi-Web-macos-x64.zip`, built by `.github/workflows/macos-app.yml` on the same tag and attached to the GitHub Release (see [packaging/macos/build-app.sh](../packaging/macos/build-app.sh))
+- [Standalone macOS app](../desktop/README.md): `Pi-Web-Desktop-macos-arm64.zip` and `Pi-Web-Desktop-macos-x64.zip` (Tauri, ad-hoc signed)
 - Windows app: `Pi-Web-windows-x64.zip` and `Pi-Web-windows-arm64.zip`, built and started once by `.github/workflows/windows-app.yml` on the same tag and attached to the GitHub Release (see [packaging/windows/build-app.sh](../packaging/windows/build-app.sh))
-- GitHub Release draft with the four desktop ZIPs and `pi-web.tgz` in `littlecabbage/pi-web`
+- GitHub Release draft with the six desktop ZIPs and `pi-web.tgz` in `littlecabbage/pi-web`
 
 Use this checklist from a clean `dev-zengzihui` checkout.
 
@@ -144,7 +145,7 @@ The tag starts the Release workflow (`publish.yml`). Its `check-tag` job fails t
 - `npm` runs `npm ci`, `npm run build` and `npm publish --access public`. It takes about three minutes.
 - `container` builds `linux/amd64` and `linux/arm64` images and pushes them to GHCR. The arm64 half runs under QEMU: the v0.14.1 build took 33 minutes of its 45-minute timeout.
 
-The same tag starts Desktop (`desktop.yml`). It builds the package and both apps, checks the Windows x64 app on the runner and attaches all five files to a draft. Publish that draft in step 5.
+The same tag starts Desktop (`desktop.yml`). It builds the package and both apps, checks the Windows x64 app on the runner and attaches all seven files to a draft. Publish that draft in step 5.
 
 Follow them:
 
@@ -261,7 +262,7 @@ Prepared from commits in `v<previous>..v<version>`.
 
 ## 5. Create or Update the GitHub Release
 
-Wait for Release and Desktop to succeed. Check that the draft contains all four ZIP files and `pi-web.tgz` before publishing it.
+Wait for Release and Desktop to succeed. Check that the draft contains all six ZIP files and `pi-web.tgz` before publishing it.
 
 ```bash
 gh release view v<version> --repo littlecabbage/pi-web --json isDraft,assets -q '{draft: .isDraft, assets: [.assets[].name]}'
@@ -327,7 +328,7 @@ done
 Check that the desktop download links, which the README and the home page share, resolve:
 
 ```bash
-for asset in pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip; do
+for asset in pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip Pi-Web-Desktop-macos-{arm64,x64}.zip; do
   printf '%s: ' "$asset"
   curl -s -o /dev/null -w '%{http_code}\n' "https://github.com/littlecabbage/pi-web/releases/latest/download/$asset"
 done
@@ -341,7 +342,7 @@ Expected:
 - The Windows App job for `v<version>` succeeded, and the release lists `Pi-Web-windows-x64.zip` and `Pi-Web-windows-arm64.zip`.
 - npm exact version resolves and `latest` points at it (allow a few minutes, see step 3).
 - Every image tag answers `200`.
-- All five download links redirect to their assets.
+- All seven download links redirect to their assets.
 - `git ls-remote --tags origin` shows no tag you did not mean to publish.
 - `dev-zengzihui` is aligned with `origin/dev-zengzihui`.
 - `HEAD` points at the release commit and `v<version>` tag.

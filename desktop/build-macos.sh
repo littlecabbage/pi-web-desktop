@@ -20,15 +20,20 @@ if [[ "$(plutil -extract version raw "$package/package.json")" != "$version" ]];
 fi
 test -s "$package/.next/BUILD_ID"
 test -x "$payload/node/bin/node"
-lipo -verify_arch "$(uname -m)" "$payload/node/bin/node"
+case "${2:-$(uname -m)}" in
+  arm64) cpu=arm64; target=aarch64-apple-darwin ;;
+  x64|x86_64) cpu=x86_64; target=x86_64-apple-darwin ;;
+  *) echo "Expected arm64 or x64" >&2; exit 1 ;;
+esac
+lipo "$payload/node/bin/node" -verify_arch "$cpu"
 export MACOSX_DEPLOYMENT_TARGET=13.5
-cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+cargo build --release --locked --target "$target" --manifest-path src-tauri/Cargo.toml
 mkdir -p out
 stage="$(mktemp -d "$PWD/out/build.XXXXXX")"
 app="$stage/$name.app"
 contents="$app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
-cp src-tauri/target/release/pi-web-desktop "$contents/MacOS/"
+cp "src-tauri/target/$target/release/pi-web-desktop" "$contents/MacOS/"
 cp bootstrap.cjs "$source_contents/Resources/AppIcon.icns" "$contents/Resources/"
 cp -cR "$payload" "$contents/Resources/payload" || ditto "$payload" "$contents/Resources/payload"
 plist="$contents/Info.plist"

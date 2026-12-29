@@ -10,6 +10,8 @@ on:
         default: false
   pull_request:
     paths:
+      - "desktop/**"
+      - "public/icons/icon-192.png"
       - "packaging/macos/**"
       - "packaging/locales/**"
       - "packaging/node-version"
@@ -30,8 +32,8 @@ jobs:
   build:
     # Both hosts cross-compile both architectures. Try the other pool on a
     # retry if GitHub cannot assign a runner (e.g. run 52122219336).
-    runs-on: ${{ github.run_attempt == 1 && 'macos-15-intel' || 'macos-15' }}
-    timeout-minutes: 30
+    runs-on: ${{ github.run_attempt == 1 && 'macos-15' || 'macos-15-intel' }}
+    timeout-minutes: 55
     env:
       PI_WEB_TARBALL: pi-web.tgz
     steps:
@@ -78,5 +80,21 @@ jobs:
         with:
           name: pi-web-macos-x64
           path: packaging/macos/out/Pi-Web-macos-x64.zip
+          if-no-files-found: error
+          overwrite: true
+      - name: Build Pi Web Desktop.app (arm64)
+        run: bash desktop/package-macos.sh arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-desktop-macos-arm64
+          path: desktop/out/Pi-Web-Desktop-macos-arm64.zip
+          if-no-files-found: error
+          overwrite: true
+      - name: Build Pi Web Desktop.app (x64)
+        run: bash desktop/package-macos.sh x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-desktop-macos-x64
+          path: desktop/out/Pi-Web-Desktop-macos-x64.zip
           if-no-files-found: error
           overwrite: true
