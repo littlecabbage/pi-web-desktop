@@ -125,7 +125,7 @@ jobs:
         with:
           pattern: pi-web-*
           merge-multiple: true
-      - name: Publish all five assets together
+      - name: Publish all seven assets together
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,7 +135,7 @@ jobs:
           PR_NUMBER: ${{ needs.package.outputs.pr }}
         run: |
           set -euo pipefail
-          assets=(pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip)
+          assets=(pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip Pi-Web-Desktop-macos-{arm64,x64}.zip)
           for file in "${assets[@]}"; do
             [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
           done
@@ -151,6 +151,8 @@ jobs:
               --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
             [[ -z "$ref" || "$ref" == "$COMMIT" ]] || { echo "::error::$tag points elsewhere"; exit 1; }
           fi
+
+          notes="$notes"$'\n\n'"macOS standalone window: Pi-Web-Desktop-macos-arm64.zip (Apple silicon) or Pi-Web-Desktop-macos-x64.zip (Intel). Pi-Web-macos-* is the menu bar app."
 
           # Resume an interrupted draft, but never rewrite a published release.
           if release=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.targetCommitish, .isDraft] | @tsv'); then

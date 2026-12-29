@@ -10,6 +10,8 @@ on:
         default: false
   pull_request:
     paths:
+      - "desktop/**"
+      - "public/icons/icon-192.png"
       - "packaging/macos/**"
       - "packaging/locales/**"
       - "packaging/node-version"
@@ -78,5 +80,37 @@ jobs:
         with:
           name: pi-web-macos-x64
           path: packaging/macos/out/Pi-Web-macos-x64.zip
+          if-no-files-found: error
+          overwrite: true
+
+  tauri:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: pi-web-macos-${{ matrix.arch }}
+      - name: Build and smoke-test Pi Web Desktop.app
+        run: bash desktop/package-macos.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-desktop-macos-${{ matrix.arch }}
+          path: desktop/out/Pi-Web-Desktop-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
           overwrite: true

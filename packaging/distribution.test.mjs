@@ -12,7 +12,8 @@ const workflow = (name) => load(read(`.github/workflows/${name}.yml`));
 
 const desktop = workflow("desktop");
 const assets = ["pi-web.tgz", ...["macos", "windows"].flatMap((os) =>
-  ["arm64", "x64"].map((arch) => `Pi-Web-${os}-${arch}.zip`))];
+  ["arm64", "x64"].map((arch) => `Pi-Web-${os}-${arch}.zip`)),
+  "Pi-Web-Desktop-macos-arm64.zip", "Pi-Web-Desktop-macos-x64.zip"];
 
 test("only merged PRs to dev-zengzihui and explicit version tags build releases", () => {
   assert.deepEqual(desktop.on, {
@@ -64,7 +65,7 @@ test("only the exact merged commit, repository and branch enable a push release"
   }
 });
 
-test("all four desktop builds use the published tarball and its packaging sources", () => {
+test("the four platform packages use the published tarball and its packaging sources", () => {
   const uploads = desktop.jobs.package.steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@"));
   assert.equal(uploads.find((s) => s.with.name === "pi-web-npm").with.path, "pi-web.tgz");
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
@@ -99,6 +100,27 @@ test("all four desktop builds use the published tarball and its packaging source
   assert.deepEqual(release.steps[0].with, { pattern: "pi-web-*", "merge-multiple": true });
 });
 
+test("the standalone macOS apps reuse the matching archives and reach the release job", () => {
+  const mac = workflow("macos-app");
+  assert.ok(mac.on.pull_request.paths.includes("desktop/**"));
+  const job = mac.jobs.tauri;
+  assert.equal(job.needs, "build");
+  assert.deepEqual(job.strategy.matrix.include, [
+    { arch: "arm64", runner: "macos-15" },
+    { arch: "x64", runner: "macos-15-intel" },
+  ]);
+  const input = job.steps.find((s) => s.uses?.startsWith("actions/download-artifact@"));
+  const output = job.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"));
+  assert.equal(input.with.name, "pi-web-macos-${{ matrix.arch }}");
+  assert.equal(output.with.name, "pi-web-desktop-macos-${{ matrix.arch }}");
+  assert.equal(output.with["if-no-files-found"], "error");
+  assert.equal(output.with.overwrite, true);
+  for (const { arch } of job.strategy.matrix.include) {
+    const file = output.with.path.replace("${{ matrix.arch }}", arch);
+    assert.ok(assets.includes(file.replace(/^desktop\/out\//, "")));
+  }
+});
+
 // Run the actual release step against local files and a fake gh. No network or credentials.
 function publish(t, options = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pi-web-release-"));
@@ -131,8 +153,8 @@ function publish(t, options = {}) {
   return result.stdout;
 }
 
-test("the merged commit gets five assets before promotion, including the first release", { skip: process.platform === "win32" }, (t) => {
-  const output = publish(t).trim().split("\n");
+test("the merged commit gets seven assets before promotion, including the first release", { skip: process.platform === "win32" }, (t) => {
+  const output = publish(t).trim().split("\n").filter((line) => line.startsWith("release "));
   assert.ok(output[0].startsWith("release create v0.25.10 --draft --target " + "a".repeat(40)));
   assert.equal(output[1], `release upload v0.25.10 ${assets.join(" ")} --clobber`);
   assert.equal(output[2], "release edit v0.25.10 --draft=false --latest=true");
