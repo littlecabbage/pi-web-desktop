@@ -21,12 +21,13 @@ export async function showSidebarFiles(page) {
   await files.locator(".sidebar-files-body").waitFor({ state: "visible" });
 }
 
-/** Shows the session rows: the Sessions tab, or nothing to do below the files. */
+/** The Home entry can replace the brand in both layouts. Wait for the actual panel or its tab. */
 export async function showSidebarSessions(page) {
   const tab = page.getByRole("tab", { name: "Sessions", exact: true });
-  await tab.or(page.locator(".sidebar-brand")).first().waitFor();
+  const sessions = page.locator("#session-sidebar-panel-sessions");
+  await tab.or(sessions).first().waitFor({ state: "visible" });
   if (await tab.count() && await tab.getAttribute("aria-selected") !== "true") await tab.click();
-  await page.locator("#session-sidebar-panel-sessions").waitFor({ state: "visible" });
+  await sessions.waitFor({ state: "visible" });
 }
 
 /** A resize sets the starting size for fresh tabs, not for a reload of another tab (#2111). */
@@ -61,8 +62,10 @@ export async function checkPanelSizes({ browser, base, project }) {
     const b = await load();
     const initial = await sizes(b);
     await handle(a, "sidebar-files").press("ArrowUp");
+    // At 1280px the machine rail leaves only two spare pixels beside the
+    // minimum chat width. Shrink the file panel before growing the sidebar.
+    await handle(a, "right-panel").press("ArrowRight");
     await handle(a, "sidebar").press("ArrowRight");
-    await handle(a, "right-panel").press("ArrowLeft");
     const resized = await sizes(a);
     resized.forEach((size, i) => assert.notEqual(size, initial[i]));
     await load(b);
@@ -158,8 +161,8 @@ export async function checkSavedLayout({ browser, base, project, session }) {
   try {
     await context.addInitScript((cwd) => {
       const id = "1".repeat(32);
-      localStorage.setItem("pi-web:sidebar-list-mode", "recent");
-      localStorage.setItem("pi-web:sidebar-files-collapsed", "true");
+      localStorage.setItem("pi-wb:sidebar-list-mode", "recent");
+      localStorage.setItem("pi-wb:sidebar-files-collapsed", "true");
       localStorage.setItem("pi-sidebar-width", "400");
       sessionStorage.setItem("pi-web:terminal-tabs", JSON.stringify({ tabs: [{ id, cwd, n: 1 }], activeId: id, open: true }));
       window.__firstFrame = null;

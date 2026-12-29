@@ -190,6 +190,9 @@ export async function checkSessionNavigation({ browser, base, artifacts, a, b, a
     await page.reload({ waitUntil: "domcontentloaded" });
     await expectShows(page, a.id);
     await tab.goto(`${base}/`, { waitUntil: "domcontentloaded" });
+    // A fresh visit to the root opens Home over the tab's restored session.
+    await tab.getByRole("heading", { name: "Home", exact: true }).waitFor();
+    await tab.getByRole("button", { name: "Back to workspace", exact: true }).click();
     await expectShows(tab, b.id);
     await expectShows(page, a.id);
     await tab.close();

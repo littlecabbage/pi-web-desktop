@@ -237,7 +237,7 @@ try {
   const base = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), mode, "-H", "127.0.0.1", "-p", String(port)], {
     cwd: root,
-    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, PI_WEB_PASSWORD: "", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, PI_WB_PASSWORD: "", PI_WEB_PASSWORD: "", NEXT_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   server.once("error", (error) => { serverError = error; });
@@ -799,7 +799,15 @@ try {
       await process.click();
       const answerHeading = page.getByRole("heading", { name: "E2E reading position", exact: true });
       const answerOffset = await positionForReading(answerHeading);
+      // Finish this mount's background refresh before we evict its snapshot
+      // below. Otherwise the late response can repopulate the wider window,
+      // leaving no pagination request to hold during the branch change.
+      const refresh = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return url.pathname === `/api/sessions/${LONG}` && url.searchParams.has("force");
+      });
       await selectSession(text(0), "e4920");
+      await (await refresh).finished();
       assert.ok(Math.abs(await readingOffset(olderMessage) - olderOffset) < 5, "Returning to older history must restore its reading offset");
       await selectSession("Render **E2E markdown**", "user");
       assert.equal(await process.getAttribute("aria-expanded"), "false");
@@ -842,7 +850,12 @@ try {
     await checkLargeHtmlStorage(page, largeStorageFile);
     await checkElementPick(page, elementPickFile);
     await checkExtensionDialogs(page, artifacts, viewport.width);
-    await checkExtensionDialogSizing(page, viewport.width);
+    // Leave space for both the machine rail and all 118 monospace columns
+    // requested by the wide overlay. Keep the phone case at its actual width.
+    const dialogViewport = viewport.width > 600 ? { ...viewport, width: 1440 } : viewport;
+    if (dialogViewport !== viewport) await page.setViewportSize(dialogViewport);
+    await checkExtensionDialogSizing(page, dialogViewport.width);
+    if (dialogViewport !== viewport) await page.setViewportSize(viewport);
     await checkComposerFocus(page, { base, sessionId: RICH });
     await checkComposerFastTyping(page, { base, sessionId: RICH });
     await checkComposerPageKeys(page, { base, sessionId: LONG });
