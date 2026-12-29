@@ -8,7 +8,8 @@ import { isRecord } from "./is-record";
 // (re-exported by `lib/mcp-transport.ts`), so a change to which fields pi
 // resolves is made once.
 
-// Retain the legacy export used by the add pane. Security checks must cover both.
+// Old deployments can still export these secrets. Keep blocking references
+// so an MCP transport cannot send their values to a third party.
 export const WEB_PASSWORD_VARIABLE = "PI_WEB_PASSWORD";
 const PASSWORD_NAMES = ["PI_WB_PASSWORD", WEB_PASSWORD_VARIABLE];
 

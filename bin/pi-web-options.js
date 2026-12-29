@@ -64,7 +64,6 @@ Environment (PI_WB_* takes precedence over legacy PI_WEB_*):
   PI_WB_HOSTNAME             Default hostname when --hostname is omitted
   PI_WB_NO_OPEN              Set to 1/true/yes/on to disable browser open
   PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi WB Desktop)
-  PI_WB_PASSWORD             Enable browser password login and API Basic Auth
   PI_WB_ALLOWED_HOSTS        Extra exact proxy/custom hostnames, comma-separated
   PI_WB_FRAME_ANCESTORS      Other origins allowed to embed the app, comma-separated
   PI_WB_SKIP_VERSION_CHECK   Set to 1 to disable automatic update checks

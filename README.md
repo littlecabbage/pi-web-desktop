@@ -20,6 +20,8 @@ Pi WB Desktop is a local desktop and browser interface for the [pi coding agent]
 
 ## Quick Start
 
+**Before upgrading**, check your listening address and any reverse proxy. The web interface no longer checks a password. If you relied on the old password, restrict the service to loopback and [secure remote access](#remote-access) before starting this version. Model provider and MCP sign-ins are unchanged.
+
 ### Desktop App
 
 **0.26.0 is not yet released.** To try it today, [run from source](#development) with Node.js 22.19.0 or later. Check [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) first. The links and commands below work **only after** a maintainer publishes a release with these files. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
@@ -65,7 +67,7 @@ To update, finish active tasks, run `pi-wb stop` and repeat the install command.
 
 1. Keep the previous app or installer. Finish tasks, disable its login item and quit it, or run the old `pi-web stop`. Back up your pi agent directory securely before switching.
 2. Use the same account and `~/.pi/agent` (or `PI_CODING_AGENT_DIR`). No session import is necessary. Never write to one session from two servers. Browser drafts and preferences may not follow you to another port or the Tauri window.
-3. The new launcher tracks processes in `pi-wb-run` under the agent directory and uses the `pi_wb_session` cookie. Sign in again if prompted. To roll back, quit the new app or run `pi-wb stop`, then reopen the old app or run `pi-web` with its previous settings. Keep the shared pi data.
+3. The new launcher tracks processes in `pi-wb-run` under the agent directory. To roll back, quit the new app or run `pi-wb stop`, then reopen the old app or run `pi-web` with its previous settings. Keep the shared pi data.
 
 **Moving browser data across origins:** The old app cannot export it. After stopping the old server, run the **new version at the old address** (same scheme, hostname and port) and open it in the original browser profile. Under **Settings → General → Transfer browser data**, export the data. Then open the new address in the target browser or desktop window and import the file from the same settings page. Keep the export private. This is separate from pi session files.
 
@@ -84,7 +86,6 @@ Command-line flags take precedence. Use `PI_WB_*` for new configurations; the co
 | `PI_WB_ALLOWED_HOSTS` | Other hostnames Pi WB Desktop answers to, such as a reverse proxy's, comma-separated | Unset |
 | `PI_WB_FRAME_ANCESTORS` | Origins allowed to embed Pi WB Desktop in an iframe, comma-separated | Same origin only |
 | `PI_WB_WORKTREE_BASE_SUFFIX` | Suffix of the folder new worktrees are created in | `-worktrees` |
-| `PI_WB_PASSWORD` | Password to sign in with; API clients use Basic Auth with username `pi` | No password |
 | `PI_WB_IDLE_TIMEOUT_MS` | Milliseconds before an idle session closes; `0` keeps it open | `600000` (10 min) |
 | `PI_WB_SHUTDOWN_DEADLINE_MS` | Milliseconds extensions get to handle `session_shutdown` | `5000` (5 s) |
 | `PI_CODEMODE_MAX_WORKERS` | Codemode scripts running at once, across all sessions; each may use up to 256 MB | `8` |
@@ -98,13 +99,15 @@ PI_WB_APP_NAME='Work Pi' pi-wb
 
 ### Remote Access
 
-Anyone with access can run commands on your computer. The standalone Mac window is local only. For remote access, protect the CLI server with a strong random password and use a trusted private network:
+Anyone who can reach the service can run commands on this computer. **Never expose it directly to the internet.** The desktop launchers use loopback. Keep the CLI on `127.0.0.1` and restrict access to trusted users.
+
+For example, run `pi-wb --no-open --hostname 127.0.0.1 --port 30141` on the server. On the client, replace `user@server` with your SSH destination and open an [SSH tunnel](https://man.openbsd.org/ssh.1#L).
 
 ```bash
-PI_WB_PASSWORD='a-long-random-password' pi-wb --hostname 0.0.0.0
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
 ```
 
-The password does not encrypt the connection. Over the internet, use HTTPS through a reverse proxy, or a VPN; add the proxy's hostname to `PI_WB_ALLOWED_HOSTS`.
+Open <http://127.0.0.1:40141> on the client while the tunnel is running. Another option is [Tailscale Serve with restricted access](./docs/docker.md#from-a-phone-or-another-computer). If a proxy forwards a custom hostname, add it to `PI_WB_ALLOWED_HOSTS`. This setting checks hostnames only. Configure user access separately.
 
 Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi WB Desktop over HTTP/2](./docs/http2.md).
 
@@ -136,7 +139,7 @@ pi-wb
 
 ## Notes
 
-- **Shared with pi**: Pi WB Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and sign-ins are the same in both. To share sessions, run Pi WB Desktop where pi runs: the same machine, container or WSL.
+- **Shared with pi**: Pi WB Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and provider credentials are the same in both. To share sessions, run Pi WB Desktop where pi runs: the same machine, container or WSL.
 - **File access**: the file browser shows only the project folders Pi WB Desktop knows about, not the whole disk.
 - **Git worktrees**: see [Worktrees in Pi WB Desktop](./docs/worktrees.md).
 - **Web cards for extensions**: a pi extension can draw its tool calls and commands as cards in the chat or a side tab, and keeps its TUI in the pi CLI. Try the two examples, then start a new session; it tells you what to run:

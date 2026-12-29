@@ -20,6 +20,8 @@ Pi WB Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的�
 
 ## 快速开始
 
+**升级前请检查监听地址和反向代理。** 网页端已移除登录验证。若之前依赖网页密码，请先将服务限制在本机回环地址，并为[远程访问](#远程访问)配置独立的访问控制，再启动新版。模型提供商和 MCP 的登录流程保持不变。
+
 ### 桌面版
 
 **0.26.0 尚未发布。** 现在可以使用 Node.js 22.19.0 或更高版本[从源码运行](#开发)。 请先查看 [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases)。**维护者正式发布对应附件后**，下列链接和命令才生效。合入 `main` 只做测试和构建；`v*` 标签只生成候选草稿，不自动发布。
@@ -65,7 +67,7 @@ pi-wb open [--port N]  # 在浏览器中打开正在运行的服务
 
 1. 保留旧应用或安装包。结束任务，关闭旧版登录自启并退出；旧 CLI 用 `pi-web stop` 停止。切换前安全备份 pi 数据目录。
 2. 在同一账户下沿用 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），无需导入会话。不要让两个服务同时写同一会话。换端口或切到 Tauri 后，浏览器草稿和偏好可能不会带过去。
-3. 新版使用数据目录下的 `pi-wb-run` 记录进程，会话 Cookie 改为 `pi_wb_session`，必要时重新登录。回退时退出新应用或执行 `pi-wb stop`，再用原配置打开旧应用或运行 `pi-web`。保留共用的 pi 数据。
+3. 新版使用数据目录下的 `pi-wb-run` 记录进程。回退时退出新应用或执行 `pi-wb stop`，再用原配置打开旧应用或运行 `pi-web`。保留共用的 pi 数据。
 
 **跨源迁移浏览器数据**：旧应用没有导出功能。停止旧服务后，先让**新版在旧地址运行**（协议、主机名和端口都保持不变），用原浏览器配置打开旧地址，在「设置 → 常规 → 迁移浏览器数据」中导出。再在目标浏览器或桌面窗口打开新地址，从同一设置页导入。请妥善保管导出文件。此步骤与 pi 会话文件无关。
 
@@ -84,7 +86,6 @@ pi-wb open [--port N]  # 在浏览器中打开正在运行的服务
 | `PI_WB_ALLOWED_HOSTS` | Pi WB Desktop 还接受的主机名，例如反向代理的主机名，用逗号分隔 | 未设置 |
 | `PI_WB_FRAME_ANCESTORS` | 允许用 iframe 嵌入 Pi WB Desktop 的来源，用逗号分隔 | 仅限同源 |
 | `PI_WB_WORKTREE_BASE_SUFFIX` | 新建 worktree 所在文件夹名的后缀 | `-worktrees` |
-| `PI_WB_PASSWORD` | 登录密码；API 客户端用 Basic Auth，用户名 `pi` | 不设密码 |
 | `PI_WB_IDLE_TIMEOUT_MS` | 会话空闲多少毫秒后关闭；`0` 表示不关闭 | `600000`（10 分钟） |
 | `PI_WB_SHUTDOWN_DEADLINE_MS` | 留给扩展处理 `session_shutdown` 的毫秒数 | `5000`（5 秒） |
 | `PI_CODEMODE_MAX_WORKERS` | 所有会话合计可同时运行的 codemode 脚本数；每个脚本最多用 256 MB | `8` |
@@ -98,13 +99,15 @@ PI_WB_APP_NAME='工作 Pi' pi-wb
 
 ### 远程访问
 
-能访问服务的人可以在你的电脑上执行命令。Mac 独立窗口仅供本机使用。需要远程访问时，可在可信私有网络中为 CLI 服务设置足够长的随机密码：
+任何能连到服务的人都可以在你的电脑上执行命令。**请勿直接将服务暴露到公网。** 桌面端只监听本机回环地址。建议 CLI 保持默认的 `127.0.0.1`，只允许受信任的用户访问。
+
+使用 [SSH 隧道](https://man.openbsd.org/ssh.1#L)时，先在服务器上运行 `pi-wb --no-open --hostname 127.0.0.1 --port 30141`。在客户端将 `user@server` 替换为实际的 SSH 用户名和主机地址，执行以下命令。
 
 ```bash
-PI_WB_PASSWORD='足够长的随机密码' pi-wb --hostname 0.0.0.0
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
 ```
 
-密码不会加密连接。要通过互联网访问，请用反向代理提供 HTTPS，或者用 VPN；并把代理的主机名加入 `PI_WB_ALLOWED_HOSTS`。
+保持隧道运行，在客户端打开 <http://127.0.0.1:40141>。也可使用 [Tailscale Serve 并限制访问权限](./docker.md#from-a-phone-or-another-computer)。若反向代理转发自定义主机名，请把它加入 `PI_WB_ALLOWED_HOSTS`。该设置只校验主机名，用户访问权限需单独配置。
 
 明文 HTTP 下浏览器最多只开六个连接，同时开着很多会话、终端或预览时请求会排队；见 [Serving Pi WB Desktop over HTTP/2](./http2.md)。
 
@@ -136,7 +139,7 @@ pi-wb
 
 ## 注意事项
 
-- **和 pi 共用**：Pi WB Desktop 使用 pi 的 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），会话、模型、设置和登录状态两边都一样。要共用会话，就把 Pi WB Desktop 运行在 pi 所在的地方：同一台机器、容器或 WSL。
+- **和 pi 共用**：Pi WB Desktop 使用 pi 的 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），两者共用会话、模型、设置和模型提供商凭据。要共用会话，就把 Pi WB Desktop 运行在 pi 所在的地方：同一台机器、容器或 WSL。
 - **文件访问**：文件浏览器只显示 Pi WB Desktop 已知的项目文件夹，不能浏览整个磁盘。
 - **Git worktree**：见 [Pi WB Desktop 里的 Worktree](./worktrees.zh-CN.md)。
 - **扩展的网页卡片**：pi 扩展可以把它的工具调用和命令画成聊天里或侧边标签页里的卡片，在 pi CLI 里仍是原来的 TUI。装上两个示例，再开一个新会话，它会提示你试什么：

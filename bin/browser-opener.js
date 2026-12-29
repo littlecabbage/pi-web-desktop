@@ -40,9 +40,7 @@ function openInBrowser(url, platform = process.platform) {
 
 // Resolves true once url has answered a GET with any HTTP status and the whole
 // body has arrived, or false when nothing answered within timeoutMs. Never
-// rejects. Redirects are followed: with PI_WB_PASSWORD, / redirects to /login,
-// the page the browser lands on, and the proxy sends that redirect while the
-// pi SDK import is still running.
+// rejects. Follow redirects and wait for the final response body.
 async function waitForFirstPage(url, {
   fetchImpl = fetch,
   timeoutMs = FIRST_PAGE_TIMEOUT_MS,

@@ -7,7 +7,6 @@ import { renderHook } from "../../hooks/__fixtures__/react-hook-shim.mjs";
 const shim = fileURLToPath(new URL("../../hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
 const { useHome, useHomeWorkspaceActions } = await jiti.import("./use-home.ts");
-const { safeLoginDestination } = await jiti.import("@/lib/login-destination");
 const { getTabOpen, setTabOpenNewSession, setTabOpenSession } = await jiti.import("@/lib/tab-session");
 
 const origin = "http://localhost:30142";
@@ -39,7 +38,7 @@ function tab(t, { storageAvailable = true } = {}) {
   return openDocument;
 }
 
-test("root navigation and ordinary login land on Home with workspace memory intact", (t) => {
+test("root navigation and return visits land on Home with workspace memory intact", (t) => {
   const openDocument = tab(t);
   openDocument("/");
   const direct = renderHook(useHome);
@@ -47,14 +46,14 @@ test("root navigation and ordinary login land on Home with workspace memory inta
   direct.unmount();
   setTabOpenSession("remembered");
 
-  openDocument(safeLoginDestination(null, origin));
-  const login = renderHook(useHome);
-  assert.equal(login.result.open, true);
+  openDocument("/");
+  const revisit = renderHook(useHome);
+  assert.equal(revisit.result.open, true);
   assert.deepEqual(getTabOpen(), { kind: "session", sessionId: "remembered" });
-  login.unmount();
+  revisit.unmount();
   setTabOpenNewSession("/draft");
 
-  openDocument(safeLoginDestination("/?sidebar=collapsed&theme=dark", origin));
+  openDocument("/?sidebar=collapsed&theme=dark");
   const appearance = renderHook(useHome);
   assert.equal(appearance.result.open, true);
   assert.deepEqual(getTabOpen(), { kind: "new", cwd: "/draft" });
@@ -62,11 +61,11 @@ test("root navigation and ordinary login land on Home with workspace memory inta
   appearance.unmount();
 });
 
-test("fresh session and cwd links, including login destinations, override a previous Home visit", (t) => {
+test("fresh session and cwd links override a previous Home visit", (t) => {
   const openDocument = tab(t);
   const target = "/?session=linked&theme=dark";
   const folder = "/?cwd=%2Fproject&sidebar=collapsed";
-  for (const destination of [target, folder, safeLoginDestination(target, origin), safeLoginDestination(folder, origin)]) {
+  for (const destination of [target, folder]) {
     openDocument("/");
     const home = renderHook(useHome);
     assert.equal(home.result.open, true);

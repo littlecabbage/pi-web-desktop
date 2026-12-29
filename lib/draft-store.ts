@@ -235,18 +235,6 @@ export function holdStoredDraft(key: string): () => void {
   };
 }
 
-/** Removes every stored draft (signing out); drafts in this page's memory stay. */
-export function clearStoredDrafts(): void {
-  pendingStores.clear();
-  const storage = getDraftStorage();
-  if (!storage) return;
-  try {
-    storedDraftKeys(storage).forEach((key) => storage.removeItem(key));
-  } catch {
-    // Storage is best-effort.
-  }
-}
-
 function cloneDraft(draft: ChatDraft): ChatDraft {
   const copy: ChatDraft = {
     value: draft.value,

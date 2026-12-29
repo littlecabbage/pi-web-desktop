@@ -11,18 +11,21 @@ function wbEnv(suffix, env = process.env) {
   return env[`PI_WB_${suffix}`] ?? env[`PI_WEB_${suffix}`];
 }
 
-// Never let an empty setting from a launcher turn off an existing password.
-function webPassword(env = process.env) {
-  return env.PI_WB_PASSWORD || env.PI_WEB_PASSWORD;
+// Old installations may still export secrets. Discard them even on a
+// direct Next.js start, where .env loads after the CLI would run.
+function discardLegacyPasswords(env = process.env) {
+  for (const name of Object.keys(env)) {
+    if (/^PI_(?:WB|WEB)_PASSWORD$/i.test(name)) delete env[name];
+  }
 }
 
-// The server needs its password, not browser openers or npm lifecycle scripts.
 function childEnv(env = process.env) {
   const clean = { ...env };
+  discardLegacyPasswords(clean);
   for (const name of Object.keys(clean)) {
-    if (/^PI_(?:WB|WEB)_(?:PASSWORD|LAUNCHER_IPC)$/i.test(name)) delete clean[name];
+    if (/^PI_(?:WB|WEB)_LAUNCHER_IPC$/i.test(name)) delete clean[name];
   }
   return clean;
 }
 
-module.exports = { wbEnv, webPassword, childEnv };
+module.exports = { wbEnv, discardLegacyPasswords, childEnv };

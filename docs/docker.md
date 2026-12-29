@@ -1,10 +1,14 @@
 # Running Pi WB Desktop in Docker
 
-Build the local browser service from this checkout; it does not run a desktop shell. The image runs as the unprivileged `node` user, listens on port `30141` inside the container and includes Bash, Git and OpenSSH. Compose requires a password and publishes the port only on host loopback.
+Compose builds the browser service from this checkout and publishes it on `127.0.0.1:30141`. The image runs as the unprivileged `node` user and includes Bash, Git and OpenSSH.
+
+**Before upgrading**, check your port mappings, proxy and Docker network. The service no longer checks a web password. If you relied on one, remove the old password settings and restrict access before starting this version. Anyone who can connect can execute commands in the container and modify mounted files.
 
 ## Start with Compose
 
-Create a private `.env` next to `compose.yaml` and set `PI_WB_PASSWORD` to a long, unique secret. Never commit that file. Existing `.env` files may still use `PI_WEB_PASSWORD`, `PI_WEB_PORT`, `PI_WEB_ALLOWED_HOSTS` and `PI_WEB_FRAME_ANCESTORS`; the corresponding `PI_WB_*` settings take precedence.
+The defaults work without an `.env` file. To override them, copy `.env.example` to `.env` next to `compose.yaml`. The port, allowed hosts and frame ancestors still accept legacy `PI_WEB_*` names, with `PI_WB_*` taking precedence.
+
+Keep the published port on host loopback. With Docker Engine versions before 28.0.0, other machines on the same network segment may still reach ports published to localhost. Upgrade Docker before relying on this restriction. See [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
 
 ```sh
 docker compose config --quiet
@@ -13,13 +17,13 @@ mkdir -p workspace
 docker compose up --build -d
 ```
 
-Open <http://localhost:30141>. The published port is bound to host loopback only. To use another local port, set `PI_WB_PORT` in `.env`; the application still listens on `30141` inside the container.
+Open <http://127.0.0.1:30141>. To use another local port, set `PI_WB_PORT` in `.env`. The application still listens on `30141` inside the container.
 
 With a Compose provider, Podman can use `podman compose up --build -d`. To build just the image, use `podman build -t pi-wb-desktop .`.
 
 ## From a phone or another computer
 
-Browsers offer notifications only over HTTPS, so serve Pi WB Desktop over HTTPS rather than opening its port to your network. On a Tailscale network, [`tailscale serve`](https://tailscale.com/kb/1312/serve) does that with a real certificate, for devices on that network only. With Tailscale running on the Docker host (a NAS, for example):
+Keep the host port on loopback. Use an [SSH tunnel](../README.md#remote-access) or [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve). Before enabling Serve on the Docker host, restrict access to the HTTPS endpoint in your tailnet policy. Every user or device allowed to reach it gets full access to the app.
 
 1. Set the host's Tailscale name in `.env`, then run `docker compose up -d` again:
 
@@ -35,9 +39,9 @@ Browsers offer notifications only over HTTPS, so serve Pi WB Desktop over HTTPS 
 
    If your tailnet has no HTTPS certificates yet, enable them first ([how](https://tailscale.com/kb/1153/enabling-https)). Machine names with a certificate are listed in a public log.
 
-3. Open `https://nas.your-tailnet.ts.net` on the other device and sign in with `PI_WB_PASSWORD`. In Chrome or Edge, install it as an app from the browser's menu: it gets its own window and icon.
+3. Open `https://nas.your-tailnet.ts.net` on an authorized device. Verify that an unauthorized device cannot reach it.
 
-On another kind of private network, a reverse proxy with a certificate the devices trust does the same; see [Serving Pi WB Desktop over HTTP/2](http2.md#remote-access).
+If you use a different [HTTPS proxy](http2.md#remote-access), configure it to authenticate users and restrict access to all pages and APIs.
 
 ## Persistent and injected volumes
 
@@ -114,7 +118,6 @@ The Compose file explicitly sets the following:
 | `PI_WB_HOSTNAME` | `0.0.0.0` | Required for access through the container network; Pi WB Desktop's normal non-container default is loopback-only. |
 | `PI_WB_NO_OPEN` | `1` | Prevents attempts to open a browser in the container. |
 | `PI_CODING_AGENT_DIR` | `/home/node/.pi/agent` | Explicitly points Pi and Pi WB Desktop at the persistent agent mount; normally this defaults to `$HOME/.pi/agent`. |
-| `PI_WB_PASSWORD` | Required by the Compose interpolation | Enables browser password login. Use a strong secret. |
 | `PI_WB_ALLOWED_HOSTS` | Optional, empty by default | Comma-separated, exact proxy/custom hostnames. Set this when a reverse proxy forwards a hostname not otherwise accepted by Pi WB Desktop. |
 | `PI_WB_FRAME_ANCESTORS` | Optional, empty by default | Comma-separated CSP sources of other origins allowed to embed Pi WB Desktop in an iframe, for example `https://portal.example`. Unset, only Pi WB Desktop's own origin may frame it. |
 | `PI_WB_SKIP_VERSION_CHECK` | `1` | Disables the Pi WB Desktop update check in this deployment. |
@@ -144,7 +147,7 @@ See [Configuration](../README.md#configuration) for CLI defaults. The image supp
 
 ## Security notes
 
-Pi WB Desktop can invoke tools, run shell commands, edit project files, and access the agent credentials in its mounted agent directory. Treat the service as a trusted local application, not a public website. Compose binds the published port to `127.0.0.1`; for remote access, use a trusted HTTPS reverse proxy or VPN, keep password authentication enabled, and configure `PI_WB_ALLOWED_HOSTS` for the forwarded hostname. Do not expose plain HTTP to the public internet.
+Never expose the service directly to the internet. Containers on the same Docker network can reach the internal port, so keep untrusted containers off that network. Only trusted users should have access to the host. `PI_WB_ALLOWED_HOSTS` checks the forwarded hostname and grants no protection against unauthorized users.
 
 The mounted workspace is writable by the agent. Only mount directories you intend Pi WB Desktop to access. Keep the writable agent directory and provider credentials private.
 

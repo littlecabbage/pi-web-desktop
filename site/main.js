@@ -39,7 +39,7 @@ const STRINGS = {
     "f.extensions.t": "沿用你的 pi 扩展",
     "f.extensions.d": "为 pi CLI 写的扩展，在这里同样可用。",
     "f.devices.t": "手机上也能用",
-    "f.devices.d": "用 CLI 启动服务，设置密码，通过可信 VPN 或 HTTPS 代理从手机访问。",
+    "f.devices.d": "CLI 服务只监听本机，通过 Tailscale Serve 和访问规则允许你的手机连接。",
     "install.title": "安装",
     "install.notice": 'Pi WB Desktop 0.26.0 尚未发布。正式发布后请到 <a href="https://github.com/littlecabbage/pi-wb-desktop/releases">GitHub Releases</a> 核对并下载。',
     "mac.req": "Tauri 独立窗口 · macOS 13.5 或更高版本",

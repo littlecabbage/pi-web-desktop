@@ -6,17 +6,25 @@ Pi WB Desktop already lets go of a hidden tab's idle streams after 30 seconds, w
 
 ## Locally, with Caddy
 
-[Caddy](https://caddyserver.com/) serves HTTPS and HTTP/2 with a certificate it creates for `localhost`:
+Run `pi-wb` with the default loopback address. Save the following as `Caddyfile` and start Caddy in a second terminal with `caddy run --config Caddyfile`. The [bind directive](https://caddyserver.com/docs/caddyfile/directives/bind) keeps the proxy on the same machine.
 
-```bash
-pi-wb
-caddy reverse-proxy --from localhost:8443 --to 127.0.0.1:30141
+```caddyfile
+{
+    auto_https disable_redirects
+}
+
+localhost:8443 {
+    bind 127.0.0.1 [::1]
+    reverse_proxy 127.0.0.1:30141
+}
 ```
 
-Open <https://localhost:8443>. The first run asks for your password to add Caddy's local certificate authority to the system trust store (`caddy trust`); use the address you passed to `--from`, since the certificate is issued for that name. Caddy forwards event streams without buffering and keeps the `Host` header, so Pi WB Desktop's host and origin checks accept the requests.
+Open <https://localhost:8443>. Your operating system may ask for permission to trust Caddy's local certificate authority (`caddy trust`). Caddy forwards event streams without buffering and keeps the `Host` header, so Pi WB Desktop's host and origin checks accept the requests.
 
 To check, open the browser's developer tools, Network panel, and look at the Protocol column: `h2`.
 
 ## Remote access
 
-For another device, a proxy that serves your own domain or private network name works the same way, for example a Caddyfile site block with `reverse_proxy 127.0.0.1:30141`, or `tailscale serve` on a Tailscale network. Keep Pi WB Desktop bound to `127.0.0.1` behind it, keep a password set (`PI_WB_PASSWORD`), and add the external hostname to `PI_WB_ALLOWED_HOSTS`, as described under Remote Access in the [README](../README.md#remote-access).
+The web service has no login. Anyone who can reach it can execute commands. Keep Pi WB Desktop bound to `127.0.0.1` and never expose it directly to the internet.
+
+Use [Tailscale Serve with restricted access](./docker.md#from-a-phone-or-another-computer) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WB_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.

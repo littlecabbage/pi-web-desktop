@@ -9,9 +9,10 @@ const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 const { AboutSettings } = await jiti.import("./AboutSettings.tsx");
 
-test("General shows About without a project or sign-in", async () => {
+test("General shows About without a project", async () => {
   const source = await readFile(new URL("../../components/SettingsPanel.tsx", import.meta.url), "utf8");
-  const general = source.slice(source.indexOf("function GeneralSettings("), source.indexOf("{webAuthEnabled && ("));
+  const start = source.indexOf("function GeneralSettings(");
+  const general = source.slice(start, source.indexOf("\n}", start));
   assert.match(general, /<AboutSettings \/>/);
 });
 

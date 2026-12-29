@@ -124,7 +124,7 @@ function canConnect(url, timeoutMs) {
   });
 }
 
-// Any HTTP answer counts (a password-protected server answers 401). Only the
+// Any HTTP answer counts, even an error response. Only the
 // status matters, so the body is dropped: its connection is released now
 // instead of being left mid-response when the CLI exits (#1174). A request
 // that times out counts only when a plain TCP connection to the same address

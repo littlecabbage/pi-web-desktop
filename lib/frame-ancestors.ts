@@ -1,11 +1,8 @@
 import { wbEnv } from "../bin/wb-env.js";
 
-// Which pages may put Pi Web's own pages (`/`, `/login`) in a frame. The app
-// drives an agent that runs commands, and with no password set it needs no
-// cookie, so a site that frames it gets a working UI it can lay its own
-// content over and steer clicks and drops into. Only Pi Web's own origin may
-// frame it unless PI_WB_FRAME_ANCESTORS names more: a launcher or portal
-// that embeds Pi Web in an iframe from another origin.
+// A site framing the app could steer clicks and drops into an agent that
+// runs commands. Only the app's own origin may frame it unless the user
+// explicitly allows a launcher or portal via PI_WB_FRAME_ANCESTORS.
 
 // One CSP source expression: a scheme (`https:`), `*`, or a host with an
 // optional scheme, wildcard subdomain and port, e.g. `https://portal.example`,

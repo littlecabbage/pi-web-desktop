@@ -32,7 +32,7 @@ const { checkStartPort, getPackageVersion, runCommand } = require("./pi-web-comm
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { formatReachableAddresses } = require("./network-addresses");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { webPassword } = require("./wb-env");
+const { childEnv } = require("./wb-env");
 
 let launchOptions;
 try {
@@ -97,7 +97,6 @@ function startServer({ port, hostname, openBrowser }) {
   }
 
   const loopbackHostnames = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-  const passwordEnabled = Boolean(webPassword());
 
   if (!fs.existsSync(nextDir)) {
     console.error("Build artifacts not found. Please report this issue.");
@@ -108,15 +107,9 @@ function startServer({ port, hostname, openBrowser }) {
   if (!preparePreviewSecrets(nextDir)) return;
 
   if (!loopbackHostnames.has(hostname)) {
-    if (passwordEnabled) {
-      console.warn(
-        `Warning: pi-wb is listening on ${hostname} with password authentication over HTTP. Use HTTPS or a trusted VPN to protect the password in transit.`,
-      );
-    } else {
-      console.warn(
-        `Warning: pi-wb is listening on ${hostname} without authentication. Only use this on a trusted network.`,
-      );
-    }
+    console.warn(
+      `Warning: pi-wb is listening on ${hostname} without authentication. Anyone who can reach it can access files and run commands. Restrict access to trusted devices.`,
+    );
   }
 
   const nextArgs = ["start", "-p", port];
@@ -133,7 +126,7 @@ function startServer({ port, hostname, openBrowser }) {
   const child = spawn(process.execPath, getNextNodeArgs(nextBin, nextArgs), {
     cwd: pkgDir,
     stdio: ["inherit", "pipe", "inherit", "ipc"],
-    env: { ...process.env, PI_WB_HOSTNAME: hostname, PI_WB_LAUNCHER_IPC: "1" },
+    env: { ...childEnv(), PI_WB_HOSTNAME: hostname, PI_WB_LAUNCHER_IPC: "1" },
     windowsHide: true,
   });
   wireChildProcessLifecycle(child);

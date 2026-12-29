@@ -13,7 +13,7 @@ import {
 } from "@/lib/web-card-shell";
 
 // One web plugin's card (ADR 0008). The module runs in a sandboxed `srcDoc` frame; the page
-// fetches it (same origin, with the web password's cookie) and hands it over as text. A card
+// fetches it from the same origin and hands it over as text. A card
 // that fails, or does not start in time, reports it once, and a request it was to answer goes
 // back to the extension's own panel.
 

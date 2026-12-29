@@ -40,8 +40,7 @@ function isHostRuntimeVariable(name: string, platform: NodeJS.Platform): boolean
   return comparableName === "PORT"
     || comparableName === "NODE_ENV"
     || comparableName.startsWith("NEXT_")
-    // The browser login password guards this server; commands run on behalf of
-    // a project (and the model reading their output) have no use for it.
+    // Older installations may still export secrets to the host environment.
     || comparableName === "PI_WB_PASSWORD"
     || comparableName === "PI_WEB_PASSWORD"
     || comparableName === "PI_WB_LAUNCHER_IPC"

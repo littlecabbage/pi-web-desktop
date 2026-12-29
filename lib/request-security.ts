@@ -177,9 +177,8 @@ export function shouldCheckApiRequestOrigin(request: Request): boolean {
 /**
  * A read of the HTML preview route (`lib/html-preview.ts`). The previewed page
  * runs in an opaque origin, so its own CSS, scripts and fetches arrive
- * cross-site, with `Origin: null` and without Pi Web's cookie: the route's
- * token authorizes them instead, and every answer carries its own sandbox
- * policy, so nothing it serves runs in the Pi Web origin.
+ * cross-site, with `Origin: null`. The route's token authorizes those reads,
+ * and every answer carries a sandbox policy that keeps it out of the app origin.
  */
 export function isHtmlPreviewRequest(request: Request): boolean {
   if (request.method !== "GET" && request.method !== "HEAD") return false;

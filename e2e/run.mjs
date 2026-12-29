@@ -238,7 +238,7 @@ try {
   const base = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), mode, "-H", "127.0.0.1", "-p", String(port)], {
     cwd: root,
-    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, PI_WB_PASSWORD: "", PI_WEB_PASSWORD: "", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, NEXT_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   server.once("error", (error) => { serverError = error; });
@@ -280,6 +280,15 @@ try {
     }
     assert.ok(Date.now() < deadline, "Server readiness timed out; see server.log");
     await delay(250);
+  }
+
+  // A production build must not carry over the old sign-in routes.
+  for (const [path, status] of [["/", 200], ["/login", 404], ["/api/web-auth", 404]]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    await response.body?.cancel();
+    assert.equal(response.status, status, path);
+    assert.equal(response.headers.has("www-authenticate"), false);
+    assert.equal(response.headers.has("set-cookie"), false);
   }
 
   const detail = await api(`/api/sessions/${LONG}?deferThinking=1&deferMedia=1`);

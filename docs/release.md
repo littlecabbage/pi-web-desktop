@@ -26,7 +26,8 @@ Check the repository, tag and target SHA against the reviewed commit. Require th
 | macOS menu bar (transition) · `Pi WB Menu.app` | `Pi-WB-Menu-macos-arm64.zip`, `Pi-WB-Menu-macos-x64.zip` |
 | [Windows tray](./windows-app.md) · `Pi WB Desktop.exe` | `Pi-WB-Desktop-windows-arm64.zip`, `Pi-WB-Desktop-windows-x64.zip` |
 
-- Inspect the tarball in a disposable environment with an isolated home and pi directory. Verify package name/version and `pi-wb` → `bin/pi-web.js`. Install with `npm install -g ./pi-wb-desktop.tgz`; check `pi-wb version`, startup, authentication, `status`, `open` and `stop`.
+- Inspect the tarball in a disposable environment with an isolated home and pi directory. Verify package name/version and `pi-wb` → `bin/pi-web.js`. Install with `npm install -g ./pi-wb-desktop.tgz` and check `pi-wb version`, startup, `status`, `open` and `stop`.
+- Check that the CLI defaults to loopback, the desktop launchers stay on loopback and Compose publishes only on `127.0.0.1`. Verify that the home page and a read-only API work without signing in. Include the [remote access precautions](../README.md#remote-access) in the upgrade notes for anyone who relied on the former web password.
 - Extract the actual ZIPs. Verify architecture, version and bundle IDs (`io.github.littlecabbage.pi-wb-desktop`, `io.github.littlecabbage.pi-wb-menu`). Check the standalone window without Menu installed. Check that Menu and the Windows tray open the browser. Exercise launch, quit, port conflicts and rollback without live credentials or real sessions. Record what was tested natively versus inspected only.
 - Stop on a failed check or missing file. Retry failed jobs only for the same verified commit, or fix the source and prepare a new tag. Never move an existing tag or silently replace published binaries.
 

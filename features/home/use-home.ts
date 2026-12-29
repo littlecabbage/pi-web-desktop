@@ -15,7 +15,7 @@ function initialHomeOpen(): boolean {
   if (!requestedCwd && !sessionId) return true;
 
   // Home leaves the workspace in the address. Only a reload may restore Home
-  // over that address; a fresh navigation (including after login) uses its link.
+  // over that address; a fresh navigation uses its link.
   try {
     const [navigation] = window.performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
     return navigation?.type === "reload" && readHome(window.sessionStorage, window.location.pathname);
