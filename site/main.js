@@ -1,7 +1,7 @@
 // The page is static English; this script picks the language, points the main
 // button at the zip for this computer, and shows the latest release's version.
 
-const REPO = "littlecabbage/pi-wb-desktop";
+const REPO = "littlecabbage/pi-web-desktop";
 const LANG_KEY = "pi-web-site-lang";
 
 const STRINGS = {
@@ -14,15 +14,15 @@ const STRINGS = {
     copied: "Copied",
   },
   zh: {
-    "meta.title": "Pi WB Desktop：pi 编程智能体的本地桌面界面",
-    "meta.desc": "在 Mac 独立窗口或浏览器中使用 pi 编程智能体。了解 Pi WB Desktop 的 Mac 版、Windows 托盘版和 CLI。",
-    "shot.alt": "Pi WB Desktop 展示一个 pi 会话，包含工具调用、会话列表和项目文件",
+    "meta.title": "Pi Web Desktop：pi 编程智能体的本地桌面界面",
+    "meta.desc": "在 Mac 独立窗口或浏览器中使用 pi 编程智能体。了解 Pi Web Desktop 的 Mac 版、Windows 托盘版和 CLI。",
+    "shot.alt": "Pi Web Desktop 展示一个 pi 会话，包含工具调用、会话列表和项目文件",
     "lang.other": "English",
     "nav.releases": "正式版本",
     "nav.install": "安装",
     "release.new": "{tag} 更新内容",
     "hero.title": "pi 编程智能体的桌面界面",
-    "hero.lede": "在 Mac 独立窗口或浏览器里继续终端会话、查看差异、切换模型。Pi WB Desktop 与 pi 共用本地配置和会话。",
+    "hero.lede": "在 Mac 独立窗口或浏览器里继续终端会话、查看差异、切换模型。Pi Web Desktop 与 pi 共用本地配置和会话。",
     "hero.get": "选择安装方式",
     "hero.guide": "阅读指南",
     "hero.firstLaunch": "第一次打开时：",
@@ -41,25 +41,25 @@ const STRINGS = {
     "f.devices.t": "手机上也能用",
     "f.devices.d": "CLI 服务只监听本机，通过 Tailscale Serve 和访问规则允许你的手机连接。",
     "install.title": "安装",
-    "install.notice": 'Pi WB Desktop 0.26.0 尚未发布。正式发布后请到 <a href="https://github.com/littlecabbage/pi-wb-desktop/releases">GitHub Releases</a> 核对并下载。',
+    "install.notice": 'Pi Web Desktop 0.26.0 尚未发布。正式发布后请到 <a href="https://github.com/littlecabbage/pi-web-desktop/releases">GitHub Releases</a> 核对并下载。',
     "mac.req": "Tauri 独立窗口 · macOS 13.5 或更高版本",
     "mac.arm": "Apple 芯片",
     "mac.which": "不确定是哪种？苹果菜单 → 关于本机：显示<b>芯片</b>的是 Apple 芯片，显示<b>处理器</b>的是 Intel。",
-    "mac.s1": "解压后，将 <b>Pi WB Desktop.app</b> 拖到“应用程序”。",
+    "mac.s1": "解压后，将 <b>Pi Web Desktop.app</b> 拖到“应用程序”。",
     "mac.s2": "打开应用，无需另装菜单栏启动器。",
     "mac.menu": "想用浏览器？可改选过渡菜单栏版 <b>Pi WB Menu.app</b>。",
     "guide.mac": "Mac 版说明",
     "win.req": "托盘启动器 · Windows 10 或 11",
     "win.which": "不确定是哪种？设置 → 系统 → 系统信息：<b>系统类型</b>会写明 x64 或 ARM。",
     "win.s1": "把 zip 解压到一个长期保留的文件夹，不要放在 Program Files 下。",
-    "win.s2": "运行 <b>Pi WB Desktop.exe</b> 打开浏览器。",
+    "win.s2": "运行 <b>Pi Web Desktop.exe</b> 打开浏览器。",
     "win.s3": "通过托盘图标重新打开页面或退出服务。",
     "win.bash": "pi 通过 Bash 执行命令：安装 <a href=\"https://git-scm.com/download/win\">Git for Windows</a>，或在 设置 → 常规 中改用 PowerShell。",
     "guide.win": "Windows 版说明",
     "npm.title": "CLI 和服务器",
     "npm.req": "Node.js 22.19 或更高",
-    "npm.global": "或安装 <code>pi-wb</code> 命令：<code>npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz</code>",
-    "npm.docker": 'npm 和 GHCR 由维护者按需手动发布，也可用 <a href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/docker.md">Docker Compose 本地构建</a>。',
+    "npm.global": "或安装 <code>pi-wb</code> 命令：<code>npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz</code>",
+    "npm.docker": 'npm 和 GHCR 由维护者按需手动发布，也可用 <a href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/docker.md">Docker Compose 本地构建</a>。',
     "guide.readme": "中文 README",
     copy: "复制",
     copied: "已复制",
@@ -247,7 +247,7 @@ const syncHeader = () => header.classList.toggle("scrolled", scrollY > 8);
 addEventListener("scroll", syncHeader, { passive: true });
 syncHeader();
 
-// The pixel scene at the top (site/scene/, built to scene.mjs): the Pi WB Desktop
+// The pixel scene at the top (site/scene/, built to scene.mjs): the Pi Web Desktop
 // icon, which turns toward the pointer. It draws over its still; reduced
 // motion, Save-Data and browsers without WebGL 2 keep the still.
 async function mountScene() {

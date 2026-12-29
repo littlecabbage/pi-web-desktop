@@ -20,11 +20,13 @@ namespace PiWBDesktop
     /// HKCU\Software\Pi WB Desktop for switches, %LOCALAPPDATA%\Pi WB Desktop for files.
     static class Settings
     {
-        const string Key = @"Software\Pi WB Desktop";
+        // Stable across display-name changes, including Run and StartupApproved entries.
+        public const string StorageName = "Pi WB Desktop";
+        const string Key = @"Software\" + StorageName;
 
         public static string DataDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), TrayApp.AppName); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), StorageName); }
         }
 
         public static object Get(string name)
@@ -68,11 +70,11 @@ namespace PiWBDesktop
             }
             set
             {
-                using (var key = Registry.CurrentUser.CreateSubKey(ApprovedKey)) key.DeleteValue(TrayApp.AppName, false);
+                using (var key = Registry.CurrentUser.CreateSubKey(ApprovedKey)) key.DeleteValue(Settings.StorageName, false);
                 using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) key.SetValue(TrayApp.AppName, Command);
-                    else key.DeleteValue(TrayApp.AppName, false);
+                    if (value) key.SetValue(Settings.StorageName, Command);
+                    else key.DeleteValue(Settings.StorageName, false);
                 }
             }
         }
@@ -85,7 +87,7 @@ namespace PiWBDesktop
             {
                 var current = Read(RunKey);
                 if (current == null || Equals(current, Command)) return;
-                using (var key = Registry.CurrentUser.CreateSubKey(RunKey)) key.SetValue(TrayApp.AppName, Command);
+                using (var key = Registry.CurrentUser.CreateSubKey(RunKey)) key.SetValue(Settings.StorageName, Command);
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
         }
@@ -93,7 +95,7 @@ namespace PiWBDesktop
         static object Read(string path)
         {
             using (var key = Registry.CurrentUser.OpenSubKey(path))
-                return key == null ? null : key.GetValue(TrayApp.AppName);
+                return key == null ? null : key.GetValue(Settings.StorageName);
         }
     }
 
@@ -182,13 +184,13 @@ namespace PiWBDesktop
     }
 
     /// The latest published release (a draft is not one) of the repository,
-    /// and this app's zip in it: Pi-WB-Desktop-windows-<arch>.zip.
+    /// and this app's zip in it: Pi-Web-Desktop-windows-<arch>.zip.
     sealed class UpdateCheck
     {
         /// Set PI_WB_UPDATE_URL to try it against a local copy of the feed.
         readonly string feed = Environment.GetEnvironmentVariable("PI_WB_UPDATE_URL")
             ?? Environment.GetEnvironmentVariable("PI_WEB_UPDATE_URL")
-            ?? "https://api.github.com/repos/littlecabbage/pi-wb-desktop/releases/latest";
+            ?? "https://api.github.com/repos/littlecabbage/pi-web-desktop/releases/latest";
         static readonly HttpClient Http = CreateClient();
 
         public AvailableUpdate Available { get; private set; }
@@ -197,7 +199,7 @@ namespace PiWBDesktop
         {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             // api.github.com refuses a request without one.
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Pi-WB-Desktop/" + Current);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Pi-Web-Desktop/" + Current);
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             return client;
         }
@@ -238,7 +240,7 @@ namespace PiWBDesktop
             if (release.Tag == null) throw new InvalidDataException("no tag_name in the feed");
             var version = release.Tag.TrimStart('v');
             if (!IsNewer(version, Current)) return null;
-            var name = "Pi-WB-Desktop-windows-" + Arch + ".zip";
+            var name = "Pi-Web-Desktop-windows-" + Arch + ".zip";
             var asset = (release.Assets ?? new Asset[0]).FirstOrDefault(a => a.Name == name);
             if (asset == null || asset.Url == null) throw new InvalidDataException("no " + name + " in " + release.Tag);
             Available = new AvailableUpdate { Version = version, Url = asset.Url };

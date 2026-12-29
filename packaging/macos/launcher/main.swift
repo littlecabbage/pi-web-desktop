@@ -14,7 +14,7 @@ import AppKit
 
 let appName = "Pi WB Menu"
 let defaultPort = "30141"
-let releasesURL = URL(string: "https://github.com/littlecabbage/pi-wb-desktop/releases")!
+let releasesURL = URL(string: "https://github.com/littlecabbage/pi-web-desktop/releases")!
 
 /// Text in the user's macOS language, from the bundle's <lang>.lproj/Localizable.strings
 /// (the languages of Pi WB Menu's own interface). The app name is never translated.

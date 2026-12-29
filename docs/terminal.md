@@ -32,7 +32,7 @@ mounted behind inactive tabs, hidden panels, and session or project switches.
   prompt themes keep a helper running beside an idle prompt (powerlevel10k's
   gitstatusd, zsh-async workers), and such a shell would never expire.
 - A closed tab's terminal IDs were in that tab's `sessionStorage`, so no other
-  tab reattaches to its terminal; the program runs until it ends or Pi WB Desktop
+  tab reattaches to its terminal; the program runs until it ends or Pi Web Desktop
   stops.
 - Hiding a panel, switching tabs, and unmounting a component only disconnect
   clients. Explicitly terminating a tab waits for creation and in-flight input
@@ -80,9 +80,9 @@ delivery may be ambiguous. Reconnect attaches to the same process with a fresh
 writer; restart explicitly replaces the process.
 
 `bin/prepare-terminal.js` repairs node-pty 1.1.0's macOS spawn-helper executable
-bits during installation, including published/npm-installed Pi WB Desktop packages.
+bits during installation, including published/npm-installed Pi Web Desktop packages.
 
-Pi WB Desktop pins node-pty to `1.2.0-beta.15`, which includes Linux x64 and ARM64
+Pi Web Desktop pins node-pty to `1.2.0-beta.15`, which includes Linux x64 and ARM64
 prebuilt binaries. Native module loading is deferred until terminal creation,
 so missing or incompatible binaries produce a JSON error with repair instructions.
 Empty or non-JSON API errors show the HTTP status and direct users to the server log.
@@ -92,7 +92,7 @@ If a native binary cannot load, run
 installation directory (for npx, the cache directory containing `node_modules`).
 On Debian/Ubuntu, install `python3` and `build-essential` first. This forces a
 source build instead of reusing a missing or incompatible prebuilt binary.
-Restart Pi WB Desktop after repair.
+Restart Pi Web Desktop after repair.
 
 ## Verification
 

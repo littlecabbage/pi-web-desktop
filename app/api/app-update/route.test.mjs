@@ -26,9 +26,9 @@ test("checks only published stable desktop releases and honors both skip setting
   assert.equal((await GET()).status, 502);
   draft = false;
   const status = await (await GET()).json();
-  assert.equal(fetch.mock.calls[0].arguments[0], "https://api.github.com/repos/littlecabbage/pi-wb-desktop/releases/latest");
+  assert.equal(fetch.mock.calls[0].arguments[0], "https://api.github.com/repos/littlecabbage/pi-web-desktop/releases/latest");
   assert.equal(status.updateAvailable, true);
-  assert.equal(status.releaseUrl, "https://github.com/littlecabbage/pi-wb-desktop/releases/tag/v0.26.1");
+  assert.equal(status.releaseUrl, "https://github.com/littlecabbage/pi-web-desktop/releases/tag/v0.26.1");
   process.env.PI_OFFLINE = "1";
   assert.equal((await (await GET()).json()).updateAvailable, false);
 });

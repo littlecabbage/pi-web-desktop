@@ -15,7 +15,7 @@ const { childEnv } = require("./wb-env");
 
 // The installed CLI ships without lib/brand.ts. npm publication is optional;
 // a release tarball must never be silently replaced by a registry package.
-const REPOSITORY = "littlecabbage/pi-wb-desktop";
+const REPOSITORY = "littlecabbage/pi-web-desktop";
 const TARBALL = "pi-wb-desktop.tgz";
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -125,7 +125,7 @@ async function runUpdate({
     return 1;
   }
   if (latest === null) {
-    log("No stable Pi WB Desktop release is available.");
+    log("No stable Pi Web Desktop release is available.");
     return 0;
   }
   if (!isNewerStableVersion(latest, currentVersion)) {

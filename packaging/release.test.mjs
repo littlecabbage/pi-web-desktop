@@ -11,12 +11,13 @@ const desktop = workflow("desktop");
 const publish = workflow("publish");
 const release = desktop.jobs.release;
 const check = publish.jobs["check-tag"];
-const repo = "littlecabbage/pi-wb-desktop";
+const repo = "littlecabbage/pi-web-desktop";
+const packageName = "@littlecabbage/pi-wb-desktop";
 const commit = "a".repeat(40);
 const version = "0.26.0";
 const tag = `v${version}`;
-const assets = ["pi-wb-desktop.tgz", ...["Desktop-macos", "Desktop-windows", "Menu-macos"].flatMap((app) =>
-  ["arm64", "x64"].map((arch) => `Pi-WB-${app}-${arch}.zip`))];
+const assets = ["pi-wb-desktop.tgz", ...["Pi-Web-Desktop-macos", "Pi-Web-Desktop-windows", "Pi-WB-Menu-macos"].flatMap((app) =>
+  ["arm64", "x64"].map((arch) => `${app}-${arch}.zip`))];
 const bash = { skip: process.platform === "win32" };
 
 test("main only checks/builds; only a new version tag can enter the single write job", () => {
@@ -37,7 +38,7 @@ test("main only checks/builds; only a new version tag can enter the single write
   assert.match(release.if, /github\.event\.created && !github\.event\.deleted && !github\.event\.forced/);
   assert.doesNotMatch(release.if, /\|\||always\(/);
   assert.equal(release.concurrency.group, "desktop-releases");
-  assert.deepEqual(release.steps[0].with, { pattern: "pi-wb-*", "merge-multiple": true });
+  assert.deepEqual(release.steps[0].with, { pattern: "pi-{web-desktop,wb-menu}-*", "merge-multiple": true });
   assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|release edit|--draft=false|--latest/);
 });
 
@@ -47,6 +48,7 @@ test("registry writes are opt-in, isolated and bound to the reviewed package or 
   assert.ok(tag.required && target.required);
   assert.deepEqual(target.options, ["npm", "ghcr"]);
   assert.deepEqual(publish.permissions, { contents: "read" });
+  assert.ok(check.if.includes(`github.repository == '${repo}'`));
   assert.match(check.if, /github.ref == 'refs\/heads\/main'/);
   assert.equal(check.steps[1].with.ref, "${{ steps.release.outputs.commit }}");
   const { npm, container } = publish.jobs;
@@ -66,6 +68,7 @@ test("Pages only assembles the site and its scene on a main dispatch", () => {
   const site = workflow("site-pages");
   assert.deepEqual(site.on, { workflow_dispatch: null });
   assert.deepEqual(site.permissions, { contents: "read" });
+  assert.ok(site.jobs.build.if.includes(`github.repository == '${repo}'`));
   assert.match(site.jobs.build.if, /github.ref == 'refs\/heads\/main'/);
   assert.equal(site.jobs.deploy.needs, "build");
   assert.deepEqual(site.jobs.deploy.permissions, { pages: "write", "id-token": "write" });
@@ -100,7 +103,7 @@ function run(cwd, script, env = {}, fail = false) {
 
 test("builds preserve package.json and reject a mismatched tag or checkout", bash, (t) => {
   const cwd = fixture(t);
-  const root = { name: `@${repo}`, version };
+  const root = { name: packageName, version };
   writeFileSync(join(cwd, "package.json"), JSON.stringify(root));
   writeFileSync(join(cwd, "package-lock.json"), JSON.stringify({ ...root, packages: { "": root } }));
   const step = desktop.jobs.package.steps.find((s) => s.id === "version");
@@ -169,7 +172,7 @@ test("manual publishing rejects unpublished, older or retargeted releases and un
   }
   run(cwd, script, { ...env, TAG: "main" }, true);
   const verify = 'git() { echo "$COMMIT"; }\n' + check.steps.at(-1).run;
-  const manifest = { name: `@${repo}`, version, bin: { "pi-wb": "bin/pi-web.js" } };
+  const manifest = { name: packageName, version, bin: { "pi-wb": "bin/pi-web.js" } };
   writeFileSync(join(cwd, "package.json"), JSON.stringify(manifest));
   run(cwd, verify);
   run(cwd, verify, { VERSION: "0.25.0" }, true);
@@ -186,13 +189,13 @@ test("registry checks reject duplicate or newer versions by numeric components",
   const container = `
     gh() {
       case "$3" in
-        *packages\\?*) echo pi-wb-desktop ;;
-        */versions\\?*) echo "$TAGS" ;;
+        *packages\\?*) echo pi-web-desktop ;;
+        */container/pi-web-desktop/versions\\?*) echo "$TAGS" ;;
         *) return 1 ;;
       esac
     }
   ` + publish.jobs.container.steps[1].run;
-  const manifest = { name: `@${repo}`, version, bin: { "pi-wb": "bin/pi-web.js" } };
+  const manifest = { name: packageName, version, bin: { "pi-wb": "bin/pi-web.js" } };
   for (const other of ["0.9.0", version, "0.100.0"]) {
     const fail = other !== "0.9.0";
     run(cwd, npm, { DIGEST: "test", MANIFEST: JSON.stringify(manifest), VERSIONS: JSON.stringify([other]) }, fail);

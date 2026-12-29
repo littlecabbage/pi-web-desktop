@@ -1,4 +1,4 @@
-# Windows 版 Pi WB Desktop
+# Windows 版 Pi Web Desktop
 
 [English](./windows-app.md)
 
@@ -9,8 +9,8 @@ Windows 版是**系统托盘启动器**，启动本地服务后打开默认浏�
 ## 安装
 
 1. 在 Windows 10 或 11 的“设置 → 系统 → 系统信息 → 系统类型”查看架构。
-2. 先核对 [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases)。对应附件正式发布后，Intel/AMD 电脑选 [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip)，Arm 电脑选 [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip)。
-3. 选择“全部解压缩”，放入用户目录下可写的文件夹，不要放在 Program Files。保留同目录的运行环境，运行 `Pi WB Desktop.exe`。如遇 SmartScreen 警告，请先核对来源和签名说明。
+2. 先核对 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)。对应附件正式发布后，Intel/AMD 电脑选 [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip)，Arm 电脑选 [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip)。
+3. 选择“全部解压缩”，放入用户目录下可写的文件夹，不要放在 Program Files。保留同目录的运行环境，运行 `Pi Web Desktop.exe`。如遇 SmartScreen 警告，请先核对来源和签名说明。
 4. 需要运行 Shell 命令时，安装 [Git for Windows](https://git-scm.com/download/win) 获取 Git Bash，或在“设置 → 常规”中选择 PowerShell。
 
 ## 托盘操作

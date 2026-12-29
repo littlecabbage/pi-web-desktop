@@ -30,7 +30,7 @@ final class Updater {
     /// Set PI_WB_UPDATE_URL to try an update against a local copy of the feed.
     private let feed = URL(string: ProcessInfo.processInfo.environment["PI_WB_UPDATE_URL"]
         ?? ProcessInfo.processInfo.environment["PI_WEB_UPDATE_URL"]
-        ?? "https://api.github.com/repos/littlecabbage/pi-wb-desktop/releases/latest")!
+        ?? "https://api.github.com/repos/littlecabbage/pi-web-desktop/releases/latest")!
     private var timer: Timer?
     private(set) var available: AvailableUpdate?
     var onAvailable: ((AvailableUpdate) -> Void)?

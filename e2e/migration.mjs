@@ -29,7 +29,7 @@ export async function checkBrowserMigration({ browser, base }) {
       from.getByRole("button", { name: "Export JSON" }).click(),
     ]);
     const path = await download.path();
-    assert.equal(download.suggestedFilename(), "pi-wb-desktop-browser.json");
+    assert.equal(download.suggestedFilename(), "pi-web-desktop-browser.json");
     const text = await readFile(path, "utf8");
     assert.doesNotMatch(text, /excluded-test-value/);
     assert.equal(JSON.parse(text).drafts.find((item) => item.key === "sample")?.text, "Resume my review");

@@ -1,14 +1,14 @@
 {
   "name": "@littlecabbage/pi-wb-desktop",
   "version": "0.26.0",
-  "description": "Pi WB Desktop — a local-first workspace for the pi coding agent",
-  "homepage": "https://github.com/littlecabbage/pi-wb-desktop",
+  "description": "Pi Web Desktop — a local-first workspace for the pi coding agent",
+  "homepage": "https://github.com/littlecabbage/pi-web-desktop",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/littlecabbage/pi-wb-desktop.git"
+    "url": "git+https://github.com/littlecabbage/pi-web-desktop.git"
   },
   "bugs": {
-    "url": "https://github.com/littlecabbage/pi-wb-desktop/issues"
+    "url": "https://github.com/littlecabbage/pi-web-desktop/issues"
   },
   "license": "MIT",
   "publishConfig": {

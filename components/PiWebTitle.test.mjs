@@ -38,7 +38,7 @@ function sequence(...values) {
 test("the brand keeps the app version, a p and pi's version", () => {
   assert.equal(brandVersionText("0.11.0", "1.1.0"), "0.11.0p1.1.0");
   assert.equal(brandVersionText(undefined, undefined), "0.0.0p0.0.0");
-  assert.equal(BRAND_TEXT, "Pi WB Desktop");
+  assert.equal(BRAND_TEXT, "Pi Web Desktop");
   assert.equal(VERSION_SHOWN_MS, 3000);
 });
 
@@ -54,7 +54,7 @@ test("the scramble keeps the length and the spaces and settles left to right", (
     assert.equal(char, target[index] === " " ? " " : SCRAMBLE_CHARS[Math.floor(next() * SCRAMBLE_CHARS.length)]);
   }
   // Halfway, the first half is final.
-  assert.equal(scrambleFrame(target, total / 2, () => 0), "Pi WB AAAAAAA");
+  assert.equal(scrambleFrame(target, total / 2, () => 0), "Pi Web AAAAAAA");
   // From the last frame on, the text itself; every frame before has its length.
   assert.equal(scrambleFrame(target, total), target);
   assert.equal(scrambleFrame(target, total + 5), target);
@@ -67,7 +67,7 @@ test("the brand is a button named for what its click shows, with the brand's tex
   const html = renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(PiWebTitle)));
   const app = process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0";
   const pi = process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0";
-  assert.equal(html, `<button type="button" class="sidebar-brand" aria-label="Pi WB Desktop ${app}, pi ${pi}">Pi WB Desktop</button>`);
+  assert.equal(html, `<button type="button" class="sidebar-brand" aria-label="Pi Web Desktop ${app}, pi ${pi}">Pi Web Desktop</button>`);
   assert.doesNotMatch(html, /style=/, "no inline styles: its look is app/sidebar.css's");
   // In every language, with the visible name in it.
   for (const locale of getSupportedLocales()) {
@@ -98,7 +98,7 @@ test("the brand's text sits in the chevron column and is never cut", async () =>
   const VERSIONS_FIT_WIDTH = 217;
   const box = (text, fontSize) => marginLeft + 2 * paddingLeft + text.length * 0.6 * fontSize;
   assert.ok(box(BRAND_TEXT, 15) <= SIDEBAR_DEFAULT_WIDTH - 1 - cells, "the brand at 15px");
-  for (const line of ["Pi WB", "Desktop"]) {
+  for (const line of ["Pi Web", "Desktop"]) {
     assert.ok(box(line, 11) <= SIDEBAR_MIN_WIDTH - 1 - cells, `${line} at 11px`);
   }
   assert.ok(2 * (11 * 1.2) + 2 * 2 <= 36 - 1, "two lines and padding fit the toolbar");

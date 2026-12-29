@@ -47,7 +47,7 @@ jobs:
 
       - run: npm ci
       - run: npm run build
-      - name: Pack Pi WB Desktop once for both platforms
+      - name: Pack Pi Web Desktop once for both platforms
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -59,7 +59,7 @@ jobs:
           tar -tzf pi-wb-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-wb-desktop-npm
+          name: pi-web-desktop-npm
           path: pi-wb-desktop.tgz
           if-no-files-found: error
           overwrite: true
@@ -91,7 +91,7 @@ jobs:
   release:
     needs: [package, macos, windows]
     if: >-
-      github.repository == 'littlecabbage/pi-wb-desktop' &&
+      github.repository == 'littlecabbage/pi-web-desktop' &&
       github.event_name == 'push' && github.ref_type == 'tag' &&
       startsWith(github.ref, 'refs/tags/v') && github.event.created &&
       !github.event.deleted && !github.event.forced
@@ -105,7 +105,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: pi-wb-*
+          pattern: "pi-{web-desktop,wb-menu}-*"
           merge-multiple: true
       - name: Create a draft for manual review and publication
         shell: bash
@@ -119,7 +119,7 @@ jobs:
           tag="v$VERSION"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF" == "refs/tags/$tag" ]] || { echo "::error::Tag does not match build version"; exit 1; }
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match push"; exit 1; }
-          assets=(pi-wb-desktop.tgz Pi-WB-Desktop-{macos,windows}-{arm64,x64}.zip Pi-WB-Menu-macos-{arm64,x64}.zip)
+          assets=(pi-wb-desktop.tgz Pi-Web-Desktop-{macos,windows}-{arm64,x64}.zip Pi-WB-Menu-macos-{arm64,x64}.zip)
           for file in "${assets[@]}"; do
             [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
           done
@@ -138,5 +138,5 @@ jobs:
           current=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
           [[ "$current" == "$COMMIT" ]] || { echo "::error::$tag moved"; exit 1; }
           gh release create "$tag" --verify-tag --draft --target "$COMMIT" \
-            --title "Pi WB Desktop $tag" --notes "Built from $COMMIT. Pi WB Menu is the macOS menu bar app." \
+            --title "Pi Web Desktop $tag" --notes "Built from $COMMIT. Pi WB Menu is the macOS menu bar app." \
             "${assets[@]}"

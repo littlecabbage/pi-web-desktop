@@ -1,6 +1,6 @@
-# Pi WB Desktop 里的 Worktree
+# Pi Web Desktop 里的 Worktree
 
-Pi WB Desktop 会把同一个 Git 项目的 main checkout 和 linked worktree 放在同一个项目下。你可以用它在不同分支之间切换工作目录，同时保留统一的会话列表。
+Pi Web Desktop 会把同一个 Git 项目的 main checkout 和 linked worktree 放在同一个项目下。你可以用它在不同分支之间切换工作目录，同时保留统一的会话列表。
 
 ## 什么时候会看到 Worktree 控件
 
@@ -16,7 +16,7 @@ Pi WB Desktop 会把同一个 Git 项目的 main checkout 和 linked worktree �
 
 ## 切换 Worktree 会影响什么
 
-worktree 切换器决定 Pi WB Desktop 接下来使用哪个 checkout。
+worktree 切换器决定 Pi Web Desktop 接下来使用哪个 checkout。
 
 它会影响：
 
@@ -34,7 +34,7 @@ worktree 切换器决定 Pi WB Desktop 接下来使用哪个 checkout。
 
 在 worktree 菜单里选择 `New worktree...`，输入 branch name。如果是在新会话输入框上方的小栏里创建的，新会话会直接移到新的 worktree 里。
 
-Pi WB Desktop 会把 checkout 放在：
+Pi Web Desktop 会把 checkout 放在：
 
 ```text
 <repo>-worktrees/<branch>
@@ -43,13 +43,13 @@ Pi WB Desktop 会把 checkout 放在：
 例如 main checkout 是：
 
 ```text
-/Users/alex/Documents/Workspace/pi-wb-desktop
+/Users/alex/Documents/Workspace/pi-web-desktop
 ```
 
 新建 `codex/worktree-help` 时，目录会是：
 
 ```text
-/Users/alex/Documents/Workspace/pi-wb-desktop-worktrees/codex-worktree-help
+/Users/alex/Documents/Workspace/pi-web-desktop-worktrees/codex-worktree-help
 ```
 
 `PI_WB_WORKTREE_BASE_SUFFIX` 就是路径里那个 `-worktrees`，未设置或是空白时它还是 `-worktrees`。同一个值也用来认出已删除 worktree 的仓库，所以在服务端已经没有的值下面建的 checkout，会作为一个独立项目分组。修改后需要重启服务；已有的 worktree 位置不变。
@@ -60,9 +60,9 @@ Pi WB Desktop 会把 checkout 放在：
 PI_WB_WORKTREE_BASE_SUFFIX=/.worktrees pi-wb
 ```
 
-上面的 worktree 就会创建在 `/Users/alex/Documents/Workspace/pi-wb-desktop/.worktrees/codex-worktree-help`。在忽略 `.worktrees/` 之前，Git 会在主 checkout 里把它显示为未跟踪；可以写进仓库的 `.gitignore`，只想自己忽略就写进 `.git/info/exclude`。
+上面的 worktree 就会创建在 `/Users/alex/Documents/Workspace/pi-web-desktop/.worktrees/codex-worktree-help`。在忽略 `.worktrees/` 之前，Git 会在主 checkout 里把它显示为未跟踪；可以写进仓库的 `.gitignore`，只想自己忽略就写进 `.git/info/exclude`。
 
-如果这个 branch 已存在，Pi WB Desktop 会为它添加 worktree。如果 branch 不存在，Pi WB Desktop 会从当前 `HEAD` 创建这个 branch。
+如果这个 branch 已存在，Pi Web Desktop 会为它添加 worktree。如果 branch 不存在，Pi Web Desktop 会从当前 `HEAD` 创建这个 branch。
 
 ## 删除 Worktree
 
@@ -71,14 +71,14 @@ PI_WB_WORKTREE_BASE_SUFFIX=/.worktrees pi-wb
 删除 worktree 不会删除：
 
 - Git branch。
-- Pi WB Desktop 的历史会话。
+- Pi Web Desktop 的历史会话。
 - main checkout。
 
-如果 worktree 里有未提交或未跟踪文件，Git 会拒绝删除。Pi WB Desktop 会再显示 force remove。force remove 会丢弃这个 checkout 里的未提交文件，只在确定不需要这些改动时使用。
+如果 worktree 里有未提交或未跟踪文件，Git 会拒绝删除。Pi Web Desktop 会再显示 force remove。force remove 会丢弃这个 checkout 里的未提交文件，只在确定不需要这些改动时使用。
 
 ## 会话和 Worktree 的关系
 
-Pi WB Desktop 按 project root 分组会话，所以 main checkout 和 linked worktree 里的会话会显示在一起。
+Pi Web Desktop 按 project root 分组会话，所以 main checkout 和 linked worktree 里的会话会显示在一起。
 
 但每个会话仍然记得自己创建时的 working directory：
 
@@ -95,7 +95,7 @@ Pi WB Desktop 按 project root 分组会话，所以 main checkout 和 linked wo
 Git 不允许同一个 branch 同时被多个 worktree checkout。你可以切到已有的 worktree，或者先删除那个 checkout。
 
 **Git 里还有已经消失的 worktree 记录怎么办？**
-Git 有时会保留 prunable worktree 记录。Pi WB Desktop 会过滤这些记录，不在切换器里显示。
+Git 有时会保留 prunable worktree 记录。Pi Web Desktop 会过滤这些记录，不在切换器里显示。
 
 **Explorer 和当前聊天看起来不在同一个分支？**
 Explorer 跟随当前选择的 worktree；聊天跟随打开的会话。重新点击会话，可以把侧边栏切回这个会话所在的 checkout。

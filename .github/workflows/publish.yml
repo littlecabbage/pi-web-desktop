@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   check-tag:
-    if: github.repository == 'littlecabbage/pi-wb-desktop' && github.ref == 'refs/heads/main'
+    if: github.repository == 'littlecabbage/pi-web-desktop' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -108,7 +108,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/littlecabbage/pi-wb-desktop
+      IMAGE: ghcr.io/littlecabbage/pi-web-desktop
       VERSION: ${{ needs.check-tag.outputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -127,8 +127,8 @@ jobs:
           packages="$scope/$GITHUB_REPOSITORY_OWNER/packages"
           # An empty list is a first push; a failed registry query is not.
           names=$(gh api --paginate "$packages?package_type=container&per_page=100" --jq '.[].name')
-          if grep -Fxq pi-wb-desktop <<< "$names"; then
-            gh api --paginate "$packages/container/pi-wb-desktop/versions?per_page=100" \
+          if grep -Fxq pi-web-desktop <<< "$names"; then
+            gh api --paginate "$packages/container/pi-web-desktop/versions?per_page=100" \
               --jq '.[].metadata.container.tags[]' | jq -Rse --arg version "$VERSION" '
                 all(split("\n")[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"));
                   (split(".") | map(tonumber)) < ($version | split(".") | map(tonumber)))'

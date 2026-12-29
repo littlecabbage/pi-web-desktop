@@ -1,4 +1,4 @@
-// Exercise a real release payload separately from any running Pi WB Desktop. No
+// Exercise a real release payload separately from any running Pi Web Desktop. No
 // provider credentials, user sessions, persistent projects or model requests.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
@@ -9,7 +9,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const source = process.argv[2] || fileURLToPath(new URL("./out/Pi WB Desktop.app", import.meta.url));
+const source = process.argv[2] || fileURLToPath(new URL("./out/Pi Web Desktop.app", import.meta.url));
 const resources = path.resolve(source, "Contents/Resources");
 const temp = fs.mkdtempSync("/private/tmp/pi-wb-smoke-");
 const runtime = path.join(temp, "payload");
@@ -69,7 +69,7 @@ async function check() {
   assert.ok(fs.existsSync(path.join(temp, "agent", "pi-wb-run", launcher.pid + ".json")));
   const home = await request("/");
   assert.equal(home.headers.has("set-cookie"), false);
-  assert.match(await home.text(), /Pi WB Desktop/);
+  assert.match(await home.text(), /Pi Web Desktop/);
   const { sessions } = await (await request("/api/sessions?summary=1")).json();
   assert.equal(sessions.length, 0);
   console.log("OK direct home access, empty isolated session list");

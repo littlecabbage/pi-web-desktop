@@ -9,18 +9,18 @@ const siteDir = dirname(fileURLToPath(import.meta.url));
 const read = (path) => readFileSync(join(siteDir, "..", path), "utf8");
 const html = read("site/index.html");
 const script = read("site/main.js");
-const repo = "littlecabbage/pi-wb-desktop";
+const repo = "littlecabbage/pi-web-desktop";
 const base = `https://github.com/${repo}/releases/latest/download/`;
 const tarball = "pi-wb-desktop.tgz";
 const zips = [...html.matchAll(/data-zip="([^"]+)" href="([^"]+)"/g)];
-const files = [tarball, ...["Desktop-macos", "Menu-macos", "Desktop-windows"].flatMap((edition) =>
-  ["arm64", "x64"].map((arch) => `Pi-WB-${edition}-${arch}.zip`))];
+const files = [tarball, ...["Pi-Web-Desktop-macos", "Pi-WB-Menu-macos", "Pi-Web-Desktop-windows"].flatMap((edition) =>
+  ["arm64", "x64"].map((arch) => `${edition}-${arch}.zip`))];
 
 test("the install cards and all guides agree on the seven release assets", () => {
   assert.equal(zips.length, 6);
   for (const [, key, href] of zips) {
-    const edition = key.startsWith("menu-") ? key.replace("menu-", "Menu-") : `Desktop-${key}`;
-    assert.equal(href, `${base}Pi-WB-${edition}.zip`);
+    const edition = key.startsWith("menu-") ? key.replace("menu-", "Pi-WB-Menu-") : `Pi-Web-Desktop-${key}`;
+    assert.equal(href, `${base}${edition}.zip`);
   }
   assert.ok(html.includes(`data-copy="npx ${base}${tarball}"`));
   assert.ok(script.includes(`npm install -g ${base}${tarball}`));
@@ -80,15 +80,24 @@ test("a complete public release promotes Desktop, never Menu; phones keep the li
     const get = await page(release, ua);
     assert.equal(get("downloads").hidden, false);
     assert.equal(get("#release-notice").hidden, true);
-    assert.equal(get("#primary-download").href, key ? `${base}Pi-WB-Desktop-${key}.zip` : "#install");
+    assert.equal(get("#primary-download").href, key ? `${base}Pi-Web-Desktop-${key}.zip` : "#install");
   }
 });
 
 test("the site uses local assets and current guides, with no old demo entry point", () => {
-  assert.doesNotMatch(html + script, /demo\/|iframe|dev-zengzihui|littlecabbage\/pi-web/i);
+  assert.doesNotMatch(html + script, /demo\/|iframe|dev-zengzihui/i);
+  for (const [name] of (html + script).matchAll(/littlecabbage\/[\w.-]+/gi)) assert.equal(name, repo);
   for (const [, ref] of html.matchAll(/(?:href|src|srcset|data-href-zh)="([^"#][^"]*)"/g)) {
     if (ref.startsWith(`https://github.com/${repo}/blob/main/`)) assert.ok(existsSync(join(siteDir, "..", ref.split("/blob/main/")[1])), ref);
     if (!/^[a-z]+:/i.test(ref)) assert.ok(existsSync(join(siteDir, ref)), ref);
+  }
+});
+
+test("the English and Chinese pages name the standalone and menu apps separately", () => {
+  assert.match(html, /<title>Pi Web Desktop:/);
+  assert.match(script, /"meta.title": "Pi Web Desktop：/);
+  for (const content of [html, script]) {
+    for (const app of ["Pi Web Desktop.app", "Pi Web Desktop.exe", "Pi WB Menu.app"]) assert.ok(content.includes(app), app);
   }
 });
 

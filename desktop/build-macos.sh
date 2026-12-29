@@ -15,7 +15,7 @@ codesign --verify --strict "$source_app"
 [[ "$(plutil -extract CFBundleIdentifier raw "$source_contents/Info.plist")" == io.github.littlecabbage.pi-wb-menu ]]
 [[ "$(plutil -extract name raw "$package/package.json")" == @littlecabbage/pi-wb-desktop ]]
 if [[ "$(plutil -extract version raw "$package/package.json")" != "$version" ]]; then
-  echo "Expected Pi WB Desktop $version. Check the source .app and Cargo.toml." >&2
+  echo "Expected Pi Web Desktop $version. Check the source .app and Cargo.toml." >&2
   exit 1
 fi
 test -s "$package/.next/BUILD_ID"

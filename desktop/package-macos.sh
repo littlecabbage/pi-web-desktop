@@ -18,10 +18,10 @@ export MACOSX_DEPLOYMENT_TARGET=13.5
 rustup target add "$target"
 bash build-macos.sh "$source_app" "$arch"
 
-zip="out/Pi-WB-Desktop-macos-$arch.zip"
-ditto -c -k --keepParent "out/Pi WB Desktop.app" "$zip"
+zip="out/Pi-Web-Desktop-macos-$arch.zip"
+ditto -c -k --keepParent "out/Pi Web Desktop.app" "$zip"
 ditto -x -k "$zip" "$work/check"
-app="$work/check/Pi WB Desktop.app"
+app="$work/check/Pi Web Desktop.app"
 plist="$app/Contents/Info.plist"
 codesign --verify --strict "$app"
 [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == io.github.littlecabbage.pi-wb-desktop ]]

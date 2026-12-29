@@ -1,12 +1,12 @@
-# Pi WB Desktop
+# Pi Web Desktop
 
 [English](../README.md) | [中文文档](./README.zh-CN.md) | [日本語](./README.ja.md)
 
 Локальный интерфейс для [pi coding agent](https://github.com/earendil-works/pi) на рабочем столе и в браузере. Использует те же настройки и файлы сессий, что и pi.
 
-[littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) — независимый проект с открытым исходным кодом на основе [agegr/pi-web](https://github.com/agegr/pi-web), со своими версиями и релизами.
+[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) — независимый проект с открытым исходным кодом на основе [agegr/pi-web](https://github.com/agegr/pi-web), со своими версиями и релизами.
 
-![Главная страница Pi WB Desktop с недавними проектами и сессиями](./screenshot2.png)
+![Главная страница Pi Web Desktop с недавними проектами и сессиями](./screenshot2.png)
 
 ## Возможности
 
@@ -15,8 +15,8 @@
 - **Ссылка на другую сессию**: введите `#` в поле ввода, выберите диалог, и его запись (ограниченной длины) попадёт в ваше сообщение как исторический контекст.
 - **Инструменты для файлов проекта**: просмотр и загрузка файлов, проверка Git Diff, предпросмотр исходного кода, Markdown, изображений, аудио, PDF и DOCX с автоматическим обновлением.
 - **Git worktree**: переключение рабочих деревьев в боковой панели с сохранением общей группы сессий одного репозитория.
-- **Настройка через Web**: управление входом в Provider и API Key, моделями, тестами моделей, пакетами плагинов и навыками без выхода из Pi WB Desktop.
-- **Интерфейс на английском, китайском, корейском и русском**: при первом запуске Pi WB Desktop учитывает язык браузера. Изменить его можно в Settings → General → Language.
+- **Настройка через Web**: управление входом в Provider и API Key, моделями, тестами моделей, пакетами плагинов и навыками без выхода из Pi Web Desktop.
+- **Интерфейс на английском, китайском, корейском и русском**: при первом запуске Pi Web Desktop учитывает язык браузера. Изменить его можно в Settings → General → Language.
 
 ## Быстрый старт
 
@@ -24,30 +24,30 @@
 
 ### Настольное приложение
 
-**Версия 0.26.0 ещё не выпущена.** Сначала проверьте [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases). Ссылки и команды ниже работают только после публикации соответствующих файлов. Слияние в `main` запускает только проверки и сборку. Тег `v*` создаёт черновик, релиз публикуется вручную.
+**Версия 0.26.0 ещё не выпущена.** Сначала проверьте [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). Ссылки и команды ниже работают только после публикации соответствующих файлов. Слияние в `main` запускает только проверки и сборку. Тег `v*` создаёт черновик, релиз публикуется вручную.
 
 | | Скачать | Требования |
 | --- | --- | --- |
-| **Mac · Tauri** | [Apple silicon](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) | macOS 13.5 или новее |
-| **Mac · меню (переходный вариант)** | [Apple silicon](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 или новее |
-| **Windows · трей** | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) | Windows 10 или 11 |
+| **Mac · Tauri** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) | macOS 13.5 или новее |
+| **Mac · меню (переходный вариант)** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 или новее |
+| **Windows · трей** | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip) | Windows 10 или 11 |
 
-- **[Mac](./macos-app.md)**: перенесите `Pi WB Desktop.app` в «Программы» для работы в отдельном окне Tauri. Для запуска в браузере есть отдельное приложение `Pi WB Menu.app` в строке меню.
-- **[Windows](./windows-app.md)**: распакуйте весь архив в доступную для записи папку и запустите `Pi WB Desktop.exe`. Приложение в трее открывает браузер.
+- **[Mac](./macos-app.md)**: перенесите `Pi Web Desktop.app` в «Программы» для работы в отдельном окне Tauri. Для запуска в браузере есть отдельное приложение `Pi WB Menu.app` в строке меню.
+- **[Windows](./windows-app.md)**: распакуйте весь архив в доступную для записи папку и запустите `Pi Web Desktop.exe`. Приложение в трее открывает браузер.
 
 ### Установка CLI из GitHub Releases
 
 Установите опубликованный архив с помощью Node.js 22.19.0 или новее. Публикация в реестре npm необязательна и выполняется вручную.
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 pi-wb
 ```
 
 Чтобы попробовать эту же версию без глобальной установки, используйте `npx`.
 
 ```bash
-npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 ```
 
 Если браузер не открылся, перейдите на [http://127.0.0.1:30141](http://127.0.0.1:30141).
@@ -75,11 +75,11 @@ pi-wb open [--port N]  # открыть запущенный сервер в б�
 | `--port <port>`, `-p <port>` или `PORT` | Порт сервера | `30141` |
 | `--hostname <host>`, `-H <host>` или `PI_WB_HOSTNAME` | Имя хоста для привязки | `127.0.0.1` |
 | `--no-open` или `PI_WB_NO_OPEN=1` | Не открывать браузер автоматически | Браузер открывается |
-| `PI_WB_APP_NAME` | Имя установленного PWA | `Pi WB Desktop` |
-| `PI_WB_SKIP_VERSION_CHECK=1` | Отключить проверку обновлений Pi WB Desktop | Не задано |
-| `PI_WB_ALLOWED_HOSTS` | Другие имена хостов, на которые отвечает Pi WB Desktop, например имя обратного прокси, через запятую | Не задано |
-| `PI_WB_FRAME_ANCESTORS` | Источники, которым разрешено встраивать Pi WB Desktop в iframe, через запятую | Только тот же источник |
-| `PI_WB_WORKTREE_BASE_SUFFIX` | Окончание имени папки, в которой Pi WB Desktop создаёт worktree | `-worktrees` |
+| `PI_WB_APP_NAME` | Имя установленного PWA | `Pi Web Desktop` |
+| `PI_WB_SKIP_VERSION_CHECK=1` | Отключить проверку обновлений Pi Web Desktop | Не задано |
+| `PI_WB_ALLOWED_HOSTS` | Другие имена хостов, на которые отвечает Pi Web Desktop, например имя обратного прокси, через запятую | Не задано |
+| `PI_WB_FRAME_ANCESTORS` | Источники, которым разрешено встраивать Pi Web Desktop в iframe, через запятую | Только тот же источник |
+| `PI_WB_WORKTREE_BASE_SUFFIX` | Окончание имени папки, в которой Pi Web Desktop создаёт worktree | `-worktrees` |
 | `PI_WB_IDLE_TIMEOUT_MS` | Через сколько миллисекунд простоя сессия закрывается; `0` — не закрывать | `600000` (10 мин) |
 | `PI_WB_SHUTDOWN_DEADLINE_MS` | Сколько миллисекунд расширения получают на обработку `session_shutdown` | `5000` (5 с) |
 | `PI_CODEMODE_MAX_WORKERS` | Сколько скриптов codemode может выполняться одновременно во всех сессиях; каждому доступно до 256 МБ | `8` |
@@ -103,7 +103,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@serve
 
 Пока туннель открыт, перейдите на <http://127.0.0.1:40141> на клиенте. Можно также использовать [Tailscale Serve с ограничением доступа](./docker.md#from-a-phone-or-another-computer). Если прокси передаёт собственное имя хоста, добавьте его в `PI_WB_ALLOWED_HOSTS`. Эта настройка проверяет только имя хоста. Права пользователей нужно настроить отдельно.
 
-По обычному HTTP браузер открывает не больше шести соединений, поэтому при множестве открытых чатов, терминалов или предпросмотров запросы ждут; см. [Serving Pi WB Desktop over HTTP/2](./http2.md).
+По обычному HTTP браузер открывает не больше шести соединений, поэтому при множестве открытых чатов, терминалов или предпросмотров запросы ждут; см. [Serving Pi Web Desktop over HTTP/2](./http2.md).
 
 ### Docker
 
@@ -133,9 +133,9 @@ pi-wb
 
 ## Примечания
 
-- **Общее с pi**: Pi WB Desktop использует каталог pi `~/.pi/agent` (или `PI_CODING_AGENT_DIR`). Сессии, модели, настройки и учётные данные поставщиков моделей общие. Чтобы делить сессии, запускайте Pi WB Desktop там же, где pi: на той же машине, в том же контейнере или WSL.
-- **Доступ к файлам**: файловый браузер показывает только папки проектов, известные Pi WB Desktop, а не весь диск.
-- **Git worktree**: см. [Worktrees in Pi WB Desktop](./worktrees.md).
+- **Общее с pi**: Pi Web Desktop использует каталог pi `~/.pi/agent` (или `PI_CODING_AGENT_DIR`). Сессии, модели, настройки и учётные данные поставщиков моделей общие. Чтобы делить сессии, запускайте Pi Web Desktop там же, где pi: на той же машине, в том же контейнере или WSL.
+- **Доступ к файлам**: файловый браузер показывает только папки проектов, известные Pi Web Desktop, а не весь диск.
+- **Git worktree**: см. [Worktrees in Pi Web Desktop](./worktrees.md).
 - **Веб-карточки расширений**: расширение pi может показывать свои вызовы инструментов и команды карточками в чате или в боковой вкладке, а в pi CLI остаётся прежний TUI. Установите два примера и откройте новую сессию — она подскажет, что попробовать:
 
   ```bash
@@ -144,14 +144,14 @@ pi-wb
   ```
 
   `/ask-user-demo` — агент задаёт вам вопросы с вариантами ответа в карточке; `/tic-tac-toe` — доска, на которой вы играете против агента. Как написать свою: [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands).
-- **Плагины pi**: плагины, написанные для pi CLI, работают без изменений. Как их установить, где они отображаются и чем отличаются от терминала: [Using pi Plugins in Pi WB Desktop](./extensions.md).
-- **Точки интеграции**: приложения, встраивающие Pi WB Desktop, могут заменить контекстное меню строки сессии, а серверные расширения pi — не дать сессии завершиться по простою; см. [Integration Hooks](./integrations.md).
+- **Плагины pi**: плагины, написанные для pi CLI, работают без изменений. Как их установить, где они отображаются и чем отличаются от терминала: [Using pi Plugins in Pi Web Desktop](./extensions.md).
+- **Точки интеграции**: приложения, встраивающие Pi Web Desktop, могут заменить контекстное меню строки сессии, а серверные расширения pi — не дать сессии завершиться по простою; см. [Integration Hooks](./integrations.md).
 
 ## Разработка
 
 ```bash
-git clone --branch main https://github.com/littlecabbage/pi-wb-desktop.git
-cd pi-wb-desktop
+git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
 npm ci
 npm run dev
 ```

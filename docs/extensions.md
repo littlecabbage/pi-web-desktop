@@ -1,11 +1,11 @@
-# Using pi Plugins in Pi WB Desktop
+# Using pi Plugins in Pi Web Desktop
 
 [简体中文](./extensions.zh-CN.md)
 
-pi plugins (pi calls them "extensions" or "packages") work in Pi WB Desktop as they are.
+pi plugins (pi calls them "extensions" or "packages") work in Pi Web Desktop as they are.
 
-- There is no "Pi WB Desktop version". Install the original.
-- Pi WB Desktop and the pi command line share one set of plugins. Install in one, and the other has it too.
+- There is no "Pi Web Desktop version". Install the original.
+- Pi Web Desktop and the pi command line share one set of plugins. Install in one, and the other has it too.
 - A few features work only in a terminal. See [Differences from the terminal](#differences-from-the-terminal).
 
 ## Install
@@ -24,7 +24,7 @@ Updating, disabling and removing plugins is also under **Settings › Plugins**.
 
 ## Plugins with web cards
 
-These plugins draw [web cards](./integrations.md#web-cards-for-extension-tools-and-commands) in Pi WB Desktop and keep their TUI in the pi command line.
+These plugins draw [web cards](./integrations.md#web-cards-for-extension-tools-and-commands) in Pi Web Desktop and keep their TUI in the pi command line.
 
 | Plugin | What it draws |
 | --- | --- |
@@ -53,14 +53,14 @@ These plugins draw [web cards](./integrations.md#web-cards-for-extension-tools-a
 
 ## Differences from the terminal
 
-| Feature | In Pi WB Desktop | What to do |
+| Feature | In Pi Web Desktop | What to do |
 | --- | --- | --- |
 | A plugin's keyboard shortcuts | Do not work | Use the plugin's `/` command |
 | Startup flags (`pi --xxx`) | Cannot be passed | Use the plugin's command or environment variable |
-| Taking over the terminal, full-screen programs | Does not work; shows an error | Use Pi WB Desktop's own terminal |
+| Taking over the terminal, full-screen programs | Does not work; shows an error | Use Pi Web Desktop's own terminal |
 | Display width | Headers and widgets: 92 characters. Footers: the width the page has. Panels: as wide as they fit, at most 92 or the width asked for | Narrow screens cut headers and widgets off |
-| pi themes | Not applied | Change the theme in Pi WB Desktop's settings |
-| A plugin's own look for tools and messages | Pi WB Desktop's cards are used | The content is the same |
+| pi themes | Not applied | Change the theme in Pi Web Desktop's settings |
+| A plugin's own look for tools and messages | Pi Web Desktop's cards are used | The content is the same |
 | A plugin fills the input box | It replaces what you typed | Send what you are writing first |
 
 ## Common questions
@@ -74,7 +74,7 @@ These plugins draw [web cards](./integrations.md#web-cards-for-extension-tools-a
 
 **I turned a feature on in one session and it is on in the others**
 
-That is a problem in the plugin. All of Pi WB Desktop's sessions run in one process, and some plugins keep their switch as a global value. Report it to the plugin's author, with the [For plugin authors](#for-plugin-authors) section.
+That is a problem in the plugin. All of Pi Web Desktop's sessions run in one process, and some plugins keep their switch as a global value. Report it to the plugin's author, with the [For plugin authors](#for-plugin-authors) section.
 
 **After a while the plugin's status is gone**
 
@@ -99,13 +99,13 @@ Both show the same thing. Answer a dialog in either.
 Try the same thing in pi's terminal first.
 
 - It fails in both: report it to the plugin's author.
-- It fails only in Pi WB Desktop: [open an issue](https://github.com/littlecabbage/pi-wb-desktop/issues) with the plugin's name and what it does in each.
+- It fails only in Pi Web Desktop: [open an issue](https://github.com/littlecabbage/pi-web-desktop/issues) with the plugin's name and what it does in each.
 
 ## For plugin authors
 
-Pi WB Desktop runs pi's SDK and adds no options to the extension API. Follow these and your extension works in both the pi CLI and Pi WB Desktop.
+Pi Web Desktop runs pi's SDK and adds no options to the extension API. Follow these and your extension works in both the pi CLI and Pi Web Desktop.
 
-1. Check `ctx.hasUI` and `ctx.mode`, not `process.stdout.isTTY`. In Pi WB Desktop `ctx.hasUI` is `true` and `ctx.mode` is `"tui"`.
+1. Check `ctx.hasUI` and `ctx.mode`, not `process.stdout.isTTY`. In Pi Web Desktop `ctx.hasUI` is `true` and `ctx.mode` is `"tui"`.
 2. Keep state per session. Not in `process.env` or module-level variables: all sessions share one process.
 3. Use `ctx.cwd`, not `process.cwd()`.
 4. Render to the `width` passed to `render()`.
@@ -114,7 +114,7 @@ Pi WB Desktop runs pi's SDK and adds no options to the extension API. Follow the
 7. Do not call `tui.stop()`, and do not make blocking synchronous calls.
 8. An idle session is closed and restarted. Save what must survive into the session. With background work you can [keep the session open](./integrations.md#extension-session-liveness).
 
-What `ctx.ui` does in Pi WB Desktop:
+What `ctx.ui` does in Pi Web Desktop:
 
 | Call | Result |
 | --- | --- |

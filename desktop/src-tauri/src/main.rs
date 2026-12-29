@@ -11,7 +11,7 @@ use tauri::{
     AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
-const TITLE: &str = "Pi WB Desktop";
+const TITLE: &str = "Pi Web Desktop";
 
 fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let new = MenuItemBuilder::with_id("new", "新建会话")
@@ -210,7 +210,7 @@ fn menu_action(app: &AppHandle, id: &str) {
                 if id == "settings" {
                     let _ = window.eval("window.dispatchEvent(new Event('pi-desktop-settings'))");
                 } else if id == "new" {
-                    // Delegate to Pi WB Desktop's existing shortcut and its active-project logic.
+                    // Delegate to Pi Web Desktop's existing shortcut and its active-project logic.
                     let _ = window.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'n',code:'KeyN',ctrlKey:true,altKey:true,cancelable:true}))");
                 } else {
                     let _ = window.reload();
@@ -236,10 +236,10 @@ fn main() -> Result<()> {
         })
         .setup(|app| {
             let menu = MenuBuilder::new(app)
-                .text("show", "显示 Pi WB Desktop")
+                .text("show", "显示 Pi Web Desktop")
                 .text("log", "查看运行日志")
                 .separator()
-                .text("quit", "退出 Pi WB Desktop")
+                .text("quit", "退出 Pi Web Desktop")
                 .build()?;
             TrayIconBuilder::with_id("desktop")
                 .title("π …")

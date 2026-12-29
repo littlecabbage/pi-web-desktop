@@ -1,4 +1,4 @@
-# Pi WB Desktop for macOS
+# Pi Web Desktop for macOS
 
 [简体中文](./macos-app.zh-CN.md)
 
@@ -8,12 +8,14 @@
 
 **Desktop** runs the local service in its own Tauri window. It includes the runtime and does not require the menu bar app, a separate Node installation or a browser. **Menu** is the transitional launcher for people who prefer to work in their default browser.
 
-Use macOS 13.5 or later. In **Apple menu → About This Mac**, check for an Apple chip or an Intel processor. Check [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) first: the links below work only once the corresponding ZIPs have been published.
+Use macOS 13.5 or later. In **Apple menu → About This Mac**, check for an Apple chip or an Intel processor. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) first: the links below work only once the corresponding ZIPs have been published.
 
 | Edition | Apple silicon | Intel |
 | --- | --- | --- |
-| `Pi WB Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) |
-| `Pi WB Menu.app` · transitional | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
+| `Pi Web Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) |
+| `Pi WB Menu.app` · transitional | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
+
+The old 0.25.x fork and this project both use the filename `Pi Web Desktop.app`. If you want to keep the old app for rollback, save it in another folder first. Its bundle ID is `io.github.littlecabbage.pi-web.desktop`. This project keeps `io.github.littlecabbage.pi-wb-desktop` from the previous build.
 
 Unzip your choice, drag the app into **Applications**, then open it. If macOS blocks it, verify the source and the release's signing notes before considering **System Settings → Privacy & Security → Open Anyway**. Do not bypass a warning for an unexpected or damaged download.
 

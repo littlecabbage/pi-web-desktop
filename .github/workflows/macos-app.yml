@@ -50,7 +50,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: inputs.use-package
         with:
-          name: pi-wb-desktop-npm
+          name: pi-web-desktop-npm
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -84,15 +84,15 @@ jobs:
           path: packaging/macos/out/Pi-WB-Menu-macos-x64.zip
           if-no-files-found: error
           overwrite: true
-      - name: Build Pi WB Desktop.app (arm64)
+      - name: Build Pi Web Desktop.app (arm64)
         run: bash desktop/package-macos.sh arm64
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-wb-desktop-macos-arm64
-          path: desktop/out/Pi-WB-Desktop-macos-arm64.zip
+          name: pi-web-desktop-macos-arm64
+          path: desktop/out/Pi-Web-Desktop-macos-arm64.zip
           if-no-files-found: error
           overwrite: true
-      - name: Build Pi WB Desktop.app (x64)
+      - name: Build Pi Web Desktop.app (x64)
         run: bash desktop/package-macos.sh x64
       - name: Check both app identities and launch paths in the actual archives
         shell: bash
@@ -103,16 +103,18 @@ jobs:
             local zip="$1" contents="$2.app/Contents" identifier="$3" plist="$RUNNER_TEMP/app.plist"
             unzip -p "$zip" "$contents/Info.plist" > "$plist"
             [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == "$identifier" ]] || exit 1
+            [[ "$(plutil -extract CFBundleName raw "$plist")" == "$2" ]] || exit 1
+            [[ "$(plutil -extract CFBundleDisplayName raw "$plist")" == "$2" ]] || exit 1
             [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]] || exit 1
             unzip -tq "$zip" "$contents/Resources/payload/app/node_modules/@littlecabbage/pi-wb-desktop/bin/pi-web.js"
           }
           for arch in arm64 x64; do
             check_app "packaging/macos/out/Pi-WB-Menu-macos-$arch.zip" "Pi WB Menu" io.github.littlecabbage.pi-wb-menu
-            check_app "desktop/out/Pi-WB-Desktop-macos-$arch.zip" "Pi WB Desktop" io.github.littlecabbage.pi-wb-desktop
+            check_app "desktop/out/Pi-Web-Desktop-macos-$arch.zip" "Pi Web Desktop" io.github.littlecabbage.pi-wb-desktop
           done
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-wb-desktop-macos-x64
-          path: desktop/out/Pi-WB-Desktop-macos-x64.zip
+          name: pi-web-desktop-macos-x64
+          path: desktop/out/Pi-Web-Desktop-macos-x64.zip
           if-no-files-found: error
           overwrite: true

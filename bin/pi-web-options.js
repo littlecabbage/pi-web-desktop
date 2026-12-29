@@ -44,11 +44,11 @@ const COMMAND_OPTIONS = {
 function getHelpText() {
   return `Usage: pi-wb [command] [options]
 
-Start the Pi WB Desktop server, or run one of the commands below.
+Start the Pi Web Desktop server, or run one of the commands below.
 
 Commands:
-  version                    Print the installed Pi WB Desktop version (also -v, --version)
-  status                     List running Pi WB Desktop servers
+  version                    Print the installed Pi Web Desktop version (also -v, --version)
+  status                     List running Pi Web Desktop servers
   stop [--port <port>]       Stop a running server
   open [--port <port>]       Open a running server in the browser
   update [--check]           Update a global install from the latest GitHub release
@@ -63,7 +63,7 @@ Environment (PI_WB_* takes precedence over legacy PI_WEB_*):
   PI_WB_PORT                 Default port when --port is omitted (fallback: PORT)
   PI_WB_HOSTNAME             Default hostname when --hostname is omitted
   PI_WB_NO_OPEN              Set to 1/true/yes/on to disable browser open
-  PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi WB Desktop)
+  PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi Web Desktop)
   PI_WB_ALLOWED_HOSTS        Extra exact proxy/custom hostnames, comma-separated
   PI_WB_FRAME_ANCESTORS      Other origins allowed to embed the app, comma-separated
   PI_WB_SKIP_VERSION_CHECK   Set to 1 to disable automatic update checks

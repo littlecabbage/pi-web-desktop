@@ -148,14 +148,14 @@ async function checkStartPort({ port, hostname, openBrowser }, {
     .filter((record) => String(record.port) === port);
   const pi = running.find((record) => record.hostname === hostname) ?? running[0];
   if (pi) {
-    error(`Pi WB Desktop is already running at ${pi.url}. To start another one, pass --port <port>.`);
+    error(`Pi Web Desktop is already running at ${pi.url}. To start another one, pass --port <port>.`);
     // Only for a person at a terminal: a supervisor's retries would open a tab each.
     if (openBrowser && interactive) open(pi.url);
     return 1;
   }
-  // A Pi WB Desktop that was going down may have let go of the port since.
+  // A Pi Web Desktop that was going down may have let go of the port since.
   if (!(await inUse(port, hostname))) return null;
-  error(`Port ${port} is in use by another program. Start Pi WB Desktop on another one with --port <port>.`);
+  error(`Port ${port} is in use by another program. Start Pi Web Desktop on another one with --port <port>.`);
   return 1;
 }
 

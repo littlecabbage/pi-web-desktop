@@ -1,4 +1,4 @@
-# Running Pi WB Desktop in Docker
+# Running Pi Web Desktop in Docker
 
 Compose builds the browser service from this checkout and publishes it on `127.0.0.1:30141`. The image runs as the unprivileged `node` user and includes Bash, Git and OpenSSH.
 
@@ -19,7 +19,7 @@ docker compose up --build -d
 
 Open <http://127.0.0.1:30141>. To use another local port, set `PI_WB_PORT` in `.env`. The application still listens on `30141` inside the container.
 
-With a Compose provider, Podman can use `podman compose up --build -d`. To build just the image, use `podman build -t pi-wb-desktop .`.
+With a Compose provider, Podman can use `podman compose up --build -d`. To build just the image, use `podman build -t pi-web-desktop .`.
 
 ## From a phone or another computer
 
@@ -51,7 +51,7 @@ Upgrading from Pi Web? Back up both named volumes and stop the old Compose servi
 
 | Container path | Compose example | Why it is used |
 | --- | --- | --- |
-| `/home/node/.pi/agent` | Named volume `pi-agent-data` | **The primary persistent data mount.** This is Pi's default agent directory because the image sets `HOME=/home/node`. It holds sessions/transcripts, model and provider configuration/credentials, extensions and packages, MCP settings/auth, and Pi WB Desktop's own agent-scoped state. It must be writable. |
+| `/home/node/.pi/agent` | Named volume `pi-agent-data` | **The primary persistent data mount.** This is Pi's default agent directory because the image sets `HOME=/home/node`. It holds sessions/transcripts, model and provider configuration/credentials, extensions and packages, MCP settings/auth, and Pi Web Desktop's own agent-scoped state. It must be writable. |
 | `/home/node/pi-cwd` | Named volume `pi-cwd-data` | Persists the default new-session directories (`~/pi-cwd/YYYYMMDD`) and files created there. |
 | `/workspace` | Bind mount from `WORKSPACE_DIR` | Project files the agent should browse, edit, and run commands in. It must be writable for normal coding use. |
 
@@ -61,7 +61,7 @@ The named agent volume is initialized automatically and persists across containe
       - ${HOME}/.pi/agent:/home/node/.pi/agent
 ```
 
-That bind mount is read/write because Pi WB Desktop updates settings, credentials, session data, and other files there. Ensure the container's `node` user can write to the host directory. Do not mount the host agent directory read-only. It contains sensitive provider credentials and grants Pi WB Desktop access to them.
+That bind mount is read/write because Pi Web Desktop updates settings, credentials, session data, and other files there. Ensure the container's `node` user can write to the host directory. Do not mount the host agent directory read-only. It contains sensitive provider credentials and grants Pi Web Desktop access to them.
 
 Other useful optional mounts, depending on your setup:
 
@@ -97,7 +97,7 @@ To create one in the container instead, use the terminal; a writable `~/.ssh` is
 
 ```sh
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N '' -C 'pi-wb-desktop'
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N '' -C 'pi-web-desktop'
 ```
 
 Add the public key to the Git host, and record its host key so the first clone does not stop at an interactive confirmation the agent cannot answer:
@@ -115,19 +115,19 @@ The Compose file explicitly sets the following:
 | Variable | Container value / requirement | Purpose |
 | --- | --- | --- |
 | `PORT` | `30141` | Internal HTTP port. Keep the Compose container port in sync if you change it. |
-| `PI_WB_HOSTNAME` | `0.0.0.0` | Required for access through the container network; Pi WB Desktop's normal non-container default is loopback-only. |
+| `PI_WB_HOSTNAME` | `0.0.0.0` | Required for access through the container network; Pi Web Desktop's normal non-container default is loopback-only. |
 | `PI_WB_NO_OPEN` | `1` | Prevents attempts to open a browser in the container. |
-| `PI_CODING_AGENT_DIR` | `/home/node/.pi/agent` | Explicitly points Pi and Pi WB Desktop at the persistent agent mount; normally this defaults to `$HOME/.pi/agent`. |
-| `PI_WB_ALLOWED_HOSTS` | Optional, empty by default | Comma-separated, exact proxy/custom hostnames. Set this when a reverse proxy forwards a hostname not otherwise accepted by Pi WB Desktop. |
-| `PI_WB_FRAME_ANCESTORS` | Optional, empty by default | Comma-separated CSP sources of other origins allowed to embed Pi WB Desktop in an iframe, for example `https://portal.example`. Unset, only Pi WB Desktop's own origin may frame it. |
-| `PI_WB_SKIP_VERSION_CHECK` | `1` | Disables the Pi WB Desktop update check in this deployment. |
+| `PI_CODING_AGENT_DIR` | `/home/node/.pi/agent` | Explicitly points Pi and Pi Web Desktop at the persistent agent mount; normally this defaults to `$HOME/.pi/agent`. |
+| `PI_WB_ALLOWED_HOSTS` | Optional, empty by default | Comma-separated, exact proxy/custom hostnames. Set this when a reverse proxy forwards a hostname not otherwise accepted by Pi Web Desktop. |
+| `PI_WB_FRAME_ANCESTORS` | Optional, empty by default | Comma-separated CSP sources of other origins allowed to embed Pi Web Desktop in an iframe, for example `https://portal.example`. Unset, only Pi Web Desktop's own origin may frame it. |
+| `PI_WB_SKIP_VERSION_CHECK` | `1` | Disables the Pi Web Desktop update check in this deployment. |
 
 There are no model API keys required to start the web server. Configure provider credentials in the Models panel or persist an existing Pi agent directory. Provider API requests still require network access unless using a local provider.
 
 Pass other supported variables through the service's `environment:` section. Compose uses `.env` for interpolation; adding a variable there alone does not pass it into the container. See [Docker's environment variable documentation](https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/). For example, add this entry alongside the existing environment entries in `compose.yaml`:
 
 ```yaml
-      PI_WB_APP_NAME: ${PI_WB_APP_NAME:-Pi WB Desktop}
+      PI_WB_APP_NAME: ${PI_WB_APP_NAME:-Pi Web Desktop}
 ```
 
 Then set `PI_WB_APP_NAME=Work Pi` in `.env` and run `docker compose up -d` to recreate the service with the updated environment. `docker compose restart` retains the container's existing environment. Apply the same explicit mapping for the optional variables below:
@@ -136,12 +136,12 @@ Then set `PI_WB_APP_NAME=Work Pi` in `.env` and run `docker compose up -d` to re
 - `PI_WB_IDLE_TIMEOUT_MS`, `PI_WB_SHUTDOWN_DEADLINE_MS`, `PI_WB_MCP_IDLE_MS`: session/MCP lifecycle timings.
 - `PI_CODEMODE_MAX_WORKERS`: Pi code-mode worker limit.
 - `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`: outbound proxy configuration.
-- `PI_OFFLINE`: disable online model-catalog, plugin and Pi WB Desktop update checks.
+- `PI_OFFLINE`: disable online model-catalog, plugin and Pi Web Desktop update checks.
 - `PI_WB_DISABLE_MCP`: disable MCP integration.
 - `PI_WB_PUSH_SUBJECT`: optional Web Push VAPID subject.
 - `GITHUB_TOKEN` or `GH_TOKEN`: optional GitHub API token used by skill update checks; `SKILLS_API_URL` overrides the skills service base URL.
 - `PI_WB_PERF`, `PI_WB_SSE_BACKLOG_LIMIT_BYTES`: performance diagnostics / SSE backpressure tuning.
-- `PI_WB_WORKTREE_BASE_SUFFIX`: suffix of the folder Pi WB Desktop creates worktrees in; see [worktrees.md](worktrees.md).
+- `PI_WB_WORKTREE_BASE_SUFFIX`: suffix of the folder Pi Web Desktop creates worktrees in; see [worktrees.md](worktrees.md).
 
 See [Configuration](../README.md#configuration) for CLI defaults. The image supplies `PI_WB_HOSTNAME` and `PI_WB_NO_OPEN`; override those exact names to change the container defaults. Never bake passwords or provider tokens into the image.
 
@@ -149,12 +149,12 @@ See [Configuration](../README.md#configuration) for CLI defaults. The image supp
 
 Never expose the service directly to the internet. Containers on the same Docker network can reach the internal port, so keep untrusted containers off that network. Only trusted users should have access to the host. `PI_WB_ALLOWED_HOSTS` checks the forwarded hostname and grants no protection against unauthorized users.
 
-The mounted workspace is writable by the agent. Only mount directories you intend Pi WB Desktop to access. Keep the writable agent directory and provider credentials private.
+The mounted workspace is writable by the agent. Only mount directories you intend Pi Web Desktop to access. Keep the writable agent directory and provider credentials private.
 
 ## Optional GHCR image
 
-A version tag or GitHub Release does **not** publish a container image. Only use GHCR if a maintainer has separately published the desired tag under `ghcr.io/littlecabbage/pi-wb-desktop`. After verifying the tag, replace the service's `build:` block with the following and set `PI_WB_IMAGE_TAG` in `.env`:
+A version tag or GitHub Release does **not** publish a container image. Only use GHCR if a maintainer has separately published the desired tag under `ghcr.io/littlecabbage/pi-web-desktop`. After verifying the tag, replace the service's `build:` block with the following and set `PI_WB_IMAGE_TAG` in `.env`:
 
 ```yaml
-    image: ghcr.io/littlecabbage/pi-wb-desktop:${PI_WB_IMAGE_TAG:?Set a verified image tag}
+    image: ghcr.io/littlecabbage/pi-web-desktop:${PI_WB_IMAGE_TAG:?Set a verified image tag}
 ```

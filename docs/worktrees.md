@@ -1,6 +1,6 @@
-# Worktrees in Pi WB Desktop
+# Worktrees in Pi Web Desktop
 
-Pi WB Desktop can show all Git worktrees for one project in the sidebar. Use this when you want to keep separate checkouts for different branches, while keeping the project's sessions grouped together.
+Pi Web Desktop can show all Git worktrees for one project in the sidebar. Use this when you want to keep separate checkouts for different branches, while keeping the project's sessions grouped together.
 
 ## When the Worktree Control Appears
 
@@ -16,7 +16,7 @@ If you are inside a repo subdirectory, open the repository root from the project
 
 ## Switching Worktrees
 
-Use the worktree switcher to choose which checkout Pi WB Desktop should use for new work in that project.
+Use the worktree switcher to choose which checkout Pi Web Desktop should use for new work in that project.
 
 Switching worktrees affects:
 
@@ -34,7 +34,7 @@ The project group's `⋯` menu also offers **Open in new tab**. It opens a new c
 
 Choose `New worktree...` from the worktree menu and enter a branch name. From the bar above an empty new chat, the new chat then moves into the new worktree.
 
-Pi WB Desktop creates the checkout at:
+Pi Web Desktop creates the checkout at:
 
 ```text
 <repo>-worktrees/<branch>
@@ -43,13 +43,13 @@ Pi WB Desktop creates the checkout at:
 For example, if the main checkout is:
 
 ```text
-/Users/alex/Documents/Workspace/pi-wb-desktop
+/Users/alex/Documents/Workspace/pi-web-desktop
 ```
 
 and you create branch `codex/worktree-help`, the worktree is created under:
 
 ```text
-/Users/alex/Documents/Workspace/pi-wb-desktop-worktrees/codex-worktree-help
+/Users/alex/Documents/Workspace/pi-web-desktop-worktrees/codex-worktree-help
 ```
 
 `PI_WB_WORKTREE_BASE_SUFFIX` replaces the `-worktrees` in that path, and it is `-worktrees` when the variable is unset or blank. The same value names a removed worktree's repository, so checkouts made under a value the server no longer has group as a project of their own. Restart after changing it; existing worktrees stay where they are.
@@ -60,9 +60,9 @@ A value that starts with `/` puts the folder inside the repository, for a parent
 PI_WB_WORKTREE_BASE_SUFFIX=/.worktrees pi-wb
 ```
 
-The worktree above is then `/Users/alex/Documents/Workspace/pi-wb-desktop/.worktrees/codex-worktree-help`. Git shows `.worktrees/` as untracked in the main checkout until you ignore it, in the repository's `.gitignore`, or in `.git/info/exclude` to keep that to yourself.
+The worktree above is then `/Users/alex/Documents/Workspace/pi-web-desktop/.worktrees/codex-worktree-help`. Git shows `.worktrees/` as untracked in the main checkout until you ignore it, in the repository's `.gitignore`, or in `.git/info/exclude` to keep that to yourself.
 
-If the branch already exists, Pi WB Desktop adds a worktree for that branch. If it does not exist, Pi WB Desktop creates the branch from the current `HEAD`.
+If the branch already exists, Pi Web Desktop adds a worktree for that branch. If it does not exist, Pi Web Desktop creates the branch from the current `HEAD`.
 
 ## Removing a Worktree
 
@@ -71,14 +71,14 @@ In the Files tab's worktree menu, use the remove button next to a non-main workt
 Removing a worktree does not delete:
 
 - The Git branch.
-- Pi WB Desktop session history.
+- Pi Web Desktop session history.
 - The main checkout.
 
-If the worktree has uncommitted or untracked files, Git refuses the removal. Pi WB Desktop then offers a force remove action. Force removal discards the uncommitted files in that checkout, so use it only when you no longer need those changes.
+If the worktree has uncommitted or untracked files, Git refuses the removal. Pi Web Desktop then offers a force remove action. Force removal discards the uncommitted files in that checkout, so use it only when you no longer need those changes.
 
 ## Sessions and Worktrees
 
-Pi WB Desktop groups sessions by project root, so sessions from the main checkout and linked worktrees appear together.
+Pi Web Desktop groups sessions by project root, so sessions from the main checkout and linked worktrees appear together.
 
 Each session still remembers the working directory it was created with. That means:
 
@@ -95,7 +95,7 @@ Select a Git repository root. A repo subdirectory shows a small hint instead of 
 Git allows a branch to be checked out in only one worktree at a time. Switch to the existing worktree for that branch, or remove it first.
 
 **A removed worktree still shows up in Git.**
-Git can keep prunable worktree records after a checkout disappears. Pi WB Desktop filters those out of the switcher.
+Git can keep prunable worktree records after a checkout disappears. Pi Web Desktop filters those out of the switcher.
 
 **The Explorer shows a different branch than the open chat.**
 The Explorer follows the selected worktree. The chat follows the opened session. Click the session again to move the sidebar back to that session's checkout.

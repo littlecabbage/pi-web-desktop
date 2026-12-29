@@ -1,22 +1,22 @@
-# Contributing to Pi WB Desktop
+# Contributing to Pi Web Desktop
 
 [中文](./docs/CONTRIBUTING.zh-CN.md)
 
-Pi WB Desktop is an independent desktop and browser interface for the [pi coding agent](https://github.com/earendil-works/pi), derived from [agegr/pi-web](https://github.com/agegr/pi-web). File [issues](https://github.com/littlecabbage/pi-wb-desktop/issues) here and target pull requests at `littlecabbage/pi-wb-desktop:main`, not the original project. When adapting upstream work, link the source commit, describe local changes and preserve attribution and the [MIT notice](./LICENSE).
+Pi Web Desktop is an independent desktop and browser interface for the [pi coding agent](https://github.com/earendil-works/pi), derived from [agegr/pi-web](https://github.com/agegr/pi-web). File [issues](https://github.com/littlecabbage/pi-web-desktop/issues) here and target pull requests at `littlecabbage/pi-web-desktop:main`, not the original project. When adapting upstream work, link the source commit, describe local changes and preserve attribution and the [MIT notice](./LICENSE).
 
-## What Pi WB Desktop is for
+## What Pi Web Desktop is for
 
 - **Local desktop integration.** Keep the standalone macOS Tauri window, transitional Mac menu bar launcher, Windows tray launcher and browser CLI distinct. Reuse the same SDK, agent directory and session formats.
 - **Doing in a browser what a terminal does less well.** Browse sessions by project. Read files, diffs and tool output. Configure models, skills, agents, plugins and MCP servers through forms instead of hand-edited JSON. Use pi from a phone or from another machine on your network.
-- **Behaving like pi.** A session behaves the same whether it runs in Pi WB Desktop or in the pi CLI. Extensions written for the CLI work in Pi WB Desktop unchanged, and pi's TUI (`@earendil-works/pi-tui`) shows what an extension's request means.
+- **Behaving like pi.** A session behaves the same whether it runs in Pi Web Desktop or in the pi CLI. Extensions written for the CLI work in Pi Web Desktop unchanged, and pi's TUI (`@earendil-works/pi-tui`) shows what an extension's request means.
 
 ## Out of scope
 
 These are declined however well they are implemented:
 
 - **Changes to what pi itself does.** This covers the system prompt, tool behavior, prompt template expansion, retries, compaction, and what gets written to session files. Propose these upstream in pi.
-- **Features that could be a pi extension.** Examples are scheduled messages, custom commands and new providers. An extension works in pi and in Pi WB Desktop.
-- **Pi WB Desktop-only configuration or extension API.** This means new config files only Pi WB Desktop reads, new `ctx.ui.*` options or `extension_ui_request` fields, and new meanings for existing fields. The web client decides how to display what pi's protocol already expresses. The one exception is an extension's web card, for a tool or for a command's `ctx.ui.custom()`: two `pi-web/v1/*` messages on pi's event bus, which the pi CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)). A field Pi WB Desktop's server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API.
+- **Features that could be a pi extension.** Examples are scheduled messages, custom commands and new providers. An extension works in pi and in Pi Web Desktop.
+- **Pi Web Desktop-only configuration or extension API.** This means new config files only Pi Web Desktop reads, new `ctx.ui.*` options or `extension_ui_request` fields, and new meanings for existing fields. The web client decides how to display what pi's protocol already expresses. The one exception is an extension's web card, for a tool or for a command's `ctx.ui.custom()`: two `pi-web/v1/*` messages on pi's event bus, which the pi CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)). A field Pi Web Desktop's server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API.
 - **IDE or Git client features.** This covers an editor beyond in-place text editing ([ADR 0009](docs/adr/0009-in-place-text-editing.md)), creating files, copying, batch operations on several files, commit history and a second diff view. The file viewer edits one existing text file at a time in a plain textarea, and the file tree's management stops at New folder, Rename, Move (drag) and Delete. Anything more is left to the agent or to your own editor.
 - **New subsystems or operating modes.** Examples are schedulers, long-running background agents, UI slots beyond an extension's web card ([ADR 0008](docs/adr/0008-web-plugins.md)), a second "lite" mode, and multi-pane layouts.
 - **Visual customization beyond the built-in themes.** That rules out custom themes, skins, chat backgrounds and extra accent colors. Appearance is one of the built-in themes (Light, Mist, Rose, Sand, Lilac, Dark, Pine, Slate, Dusk, Ember, high contrast light or dark, Zenburn, or following the system), plus a few typography settings.

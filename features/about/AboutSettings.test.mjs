@@ -22,12 +22,12 @@ test("About shows the build version, fork links and the original MIT credit", ()
     process.env.NEXT_PUBLIC_APP_VERSION = "0.26.0";
     const html = renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(AboutSettings)));
     assert.match(html, /<h3[^>]*>About<\/h3>/);
-    assert.ok(html.includes("Pi WB Desktop v0.26.0"));
+    assert.ok(html.includes("Pi Web Desktop v0.26.0"));
     assert.ok(html.includes("Based on Pi Web · © 2026 agegr"));
     const links = [...html.matchAll(/<a\b([^>]*)>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(([, attributes, label]) => [label, attributes.match(/href="([^"]+)"/)?.[1]]), [
-      ["Release notes", "https://github.com/littlecabbage/pi-wb-desktop/releases"],
-      ["Report an issue", "https://github.com/littlecabbage/pi-wb-desktop/issues"],
+      ["Release notes", "https://github.com/littlecabbage/pi-web-desktop/releases"],
+      ["Report an issue", "https://github.com/littlecabbage/pi-web-desktop/issues"],
       ["MIT", "https://github.com/agegr/pi-web/blob/HEAD/LICENSE"],
     ]);
     for (const [, attributes] of links) {

@@ -1,12 +1,12 @@
-# Pi WB Desktop
+# Pi Web Desktop
 
 [English](../README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
 
 [pi コーディングエージェント](https://github.com/earendil-works/pi) 用のローカルデスクトップ・ブラウザー UI です。pi と設定やセッションファイルを共有します。
 
-[littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) は [agegr/pi-web](https://github.com/agegr/pi-web) をベースに独立して開発・リリースするオープンソースプロジェクトです。
+[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) は [agegr/pi-web](https://github.com/agegr/pi-web) をベースに独立して開発・リリースするオープンソースプロジェクトです。
 
-![Pi WB Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
+![Pi Web Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 
 ## 機能
 
@@ -15,7 +15,7 @@
 - **ほかのセッションの参照**：入力欄で `#` を入力して会話を選ぶと、その記録（長さに上限あり）を過去のコンテキストとしてメッセージに含められます。
 - **プロジェクトファイルツール**：ファイルの閲覧とアップロード、Git Diff の確認、ソース、Markdown、画像、音声、PDF、DOCX のプレビューに対応し、変更時は自動更新されます。
 - **Git worktree**：同じリポジトリのセッションをまとめたまま、サイドバーからチェックアウトを切り替えられます。
-- **Web での設定**：Pi WB Desktop を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
+- **Web での設定**：Pi Web Desktop を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
 - **英語、簡体字中国語、繁体字中国語、韓国語、ロシア語の UI**：初回はブラウザーの言語に従い、設定 → 一般 → 言語から切り替えられます。
 
 ## クイックスタート
@@ -24,35 +24,35 @@
 
 ### デスクトップアプリ
 
-**0.26.0 は未リリースです。** まず [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) を確認してください。以下のリンクとコマンドは、対象ファイルの正式公開後にのみ利用できます。`main` へのマージはテストとビルドのみ、`v*` タグは下書きの作成のみです。公開は手動です。
+**0.26.0 は未リリースです。** まず [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) を確認してください。以下のリンクとコマンドは、対象ファイルの正式公開後にのみ利用できます。`main` へのマージはテストとビルドのみ、`v*` タグは下書きの作成のみです。公開は手動です。
 
 | | ダウンロード | 動作環境 |
 | --- | --- | --- |
-| **Mac · Tauri** | [Apple シリコン](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) | macOS 13.5 以降 |
-| **Mac · メニューバー（移行用）** | [Apple シリコン](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 以降 |
-| **Windows · トレイ** | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) | Windows 10 または 11 |
+| **Mac · Tauri** | [Apple シリコン](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) | macOS 13.5 以降 |
+| **Mac · メニューバー（移行用）** | [Apple シリコン](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 以降 |
+| **Windows · トレイ** | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip) | Windows 10 または 11 |
 
-- **[Mac](./macos-app.md)**：単独の Tauri ウィンドウを使う場合は `Pi WB Desktop.app` を「アプリケーション」に移動します。ブラウザーで使う移行用の `Pi WB Menu.app` は別のアプリです。
-- **[Windows](./windows-app.md)**：書き込み可能なフォルダーにすべて展開し、`Pi WB Desktop.exe` を実行します。システムトレイからブラウザーを開きます。
+- **[Mac](./macos-app.md)**：単独の Tauri ウィンドウを使う場合は `Pi Web Desktop.app` を「アプリケーション」に移動します。ブラウザーで使う移行用の `Pi WB Menu.app` は別のアプリです。
+- **[Windows](./windows-app.md)**：書き込み可能なフォルダーにすべて展開し、`Pi Web Desktop.exe` を実行します。システムトレイからブラウザーを開きます。
 
 ### GitHub Releases から CLI をインストール
 
 Node.js 22.19.0 以降で公開済みのファイルをインストールします。npm レジストリへの公開は任意で、手動です。
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 pi-wb
 ```
 
 グローバルにインストールせずに同じバージョンを試すには、`npx` を使います。
 
 ```bash
-npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 ```
 
 ブラウザーが開かない場合は [http://127.0.0.1:30141](http://127.0.0.1:30141) にアクセスしてください。
 
-#### グローバルにインストールした Pi WB Desktop の管理
+#### グローバルにインストールした Pi Web Desktop の管理
 
 ```bash
 pi-wb version          # インストール済みのバージョンを表示
@@ -75,10 +75,10 @@ pi-wb open [--port N]  # 実行中のサーバーをブラウザーで開く
 | `--port <port>`、`-p <port>`、または `PORT` | サーバーポート | `30141` |
 | `--hostname <host>`、`-H <host>`、または `PI_WB_HOSTNAME` | バインドするホスト名 | `127.0.0.1` |
 | `--no-open` または `PI_WB_NO_OPEN=1` | ブラウザーを自動的に開かない | 自動的に開く |
-| `PI_WB_APP_NAME` | インストールした PWA の名前 | `Pi WB Desktop` |
-| `PI_WB_SKIP_VERSION_CHECK=1` | Pi WB Desktop の更新チェックを無効化 | 未設定 |
-| `PI_WB_ALLOWED_HOSTS` | Pi WB Desktop が受け付けるほかのホスト名（リバースプロキシのものなど）、カンマ区切り | 未設定 |
-| `PI_WB_FRAME_ANCESTORS` | Pi WB Desktop を iframe に埋め込めるオリジン、カンマ区切り | 同一オリジンのみ |
+| `PI_WB_APP_NAME` | インストールした PWA の名前 | `Pi Web Desktop` |
+| `PI_WB_SKIP_VERSION_CHECK=1` | Pi Web Desktop の更新チェックを無効化 | 未設定 |
+| `PI_WB_ALLOWED_HOSTS` | Pi Web Desktop が受け付けるほかのホスト名（リバースプロキシのものなど）、カンマ区切り | 未設定 |
+| `PI_WB_FRAME_ANCESTORS` | Pi Web Desktop を iframe に埋め込めるオリジン、カンマ区切り | 同一オリジンのみ |
 | `PI_WB_WORKTREE_BASE_SUFFIX` | 新しい worktree を作成するフォルダ名の末尾 | `-worktrees` |
 | `PI_WB_IDLE_TIMEOUT_MS` | アイドル状態のセッションを閉じるまでのミリ秒。`0` で閉じない | `600000`（10 分） |
 | `PI_WB_SHUTDOWN_DEADLINE_MS` | 拡張機能が `session_shutdown` を処理できるミリ秒 | `5000`（5 秒） |
@@ -103,7 +103,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@serve
 
 トンネルを開いたままクライアントで <http://127.0.0.1:40141> にアクセスします。[Tailscale Serve でアクセスを制限する](./docker.md#from-a-phone-or-another-computer)方法もあります。プロキシが独自のホスト名を転送する場合は、その名前を `PI_WB_ALLOWED_HOSTS` に追加してください。この設定で検証するのはホスト名のみです。ユーザーのアクセス権限は別途設定してください。
 
-平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi WB Desktop over HTTP/2](./http2.md) を参照してください。
+平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi Web Desktop over HTTP/2](./http2.md) を参照してください。
 
 ### Docker
 
@@ -133,9 +133,9 @@ pi-wb
 
 ## 注意事項
 
-- **pi と共有**：Pi WB Desktop は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、プロバイダーの認証情報は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi WB Desktop を実行してください。
-- **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi WB Desktop が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
-- **Git worktree**：[Worktrees in Pi WB Desktop](./worktrees.md) を参照してください。
+- **pi と共有**：Pi Web Desktop は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、プロバイダーの認証情報は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi Web Desktop を実行してください。
+- **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi Web Desktop が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
+- **Git worktree**：[Worktrees in Pi Web Desktop](./worktrees.md) を参照してください。
 - **拡張機能の Web カード**：pi 拡張機能はツール呼び出しやコマンドを、チャット内やサイドのタブにカードとして描けます。pi CLI では従来どおり TUI です。2 つの例をインストールして新しいセッションを開くと、何を試せばよいか表示されます：
 
   ```bash
@@ -144,14 +144,14 @@ pi-wb
   ```
 
   `/ask-user-demo` ではエージェントがカードで選択式の質問をし、`/tic-tac-toe` ではエージェントと対戦する盤面が開きます。自作するには [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands) を参照してください。
-- **pi プラグイン**：pi CLI 向けのプラグインはそのまま使えます。インストール方法、表示される場所、ターミナルとの違いは [Using pi Plugins in Pi WB Desktop](./extensions.md) を参照してください。
-- **連携フック**：Pi WB Desktop を組み込むアプリはセッション行のコンテキストメニューを置き換えられ、サーバー側の pi 拡張機能はセッションのアイドル終了を防げます。[Integration Hooks](./integrations.md) を参照してください。
+- **pi プラグイン**：pi CLI 向けのプラグインはそのまま使えます。インストール方法、表示される場所、ターミナルとの違いは [Using pi Plugins in Pi Web Desktop](./extensions.md) を参照してください。
+- **連携フック**：Pi Web Desktop を組み込むアプリはセッション行のコンテキストメニューを置き換えられ、サーバー側の pi 拡張機能はセッションのアイドル終了を防げます。[Integration Hooks](./integrations.md) を参照してください。
 
 ## 開発
 
 ```bash
-git clone --branch main https://github.com/littlecabbage/pi-wb-desktop.git
-cd pi-wb-desktop
+git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
 npm ci
 npm run dev
 ```

@@ -77,7 +77,7 @@ export function createPiWebMcpTransportFactory(
   return (entry, cwd, authProvider) => {
     const reference = webPasswordReference(entry.config, internals);
     if (reference) {
-      throw new Error(`MCP server "${entry.name}" ${describeConfigField(reference.field)} references ${reference.variable}, which Pi WB Desktop does not pass to MCP servers`);
+      throw new Error(`MCP server "${entry.name}" ${describeConfigField(reference.field)} references ${reference.variable}, which Pi Web Desktop does not pass to MCP servers`);
     }
     const transport = internals.createDefaultTransport(entry, cwd, authProvider);
     if ("url" in entry.config) return transport;

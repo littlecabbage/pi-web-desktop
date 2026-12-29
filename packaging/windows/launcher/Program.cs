@@ -1,7 +1,7 @@
-// Pi WB Desktop.exe: a tray shell around the pi-wb launcher (bin/pi-web.js) for
+// Pi Web Desktop.exe: a tray shell around the pi-wb launcher (bin/pi-web.js) for
 // Windows, the counterpart of packaging/macos/launcher.
 //
-//   Pi WB Desktop.exe                       this, the tray icon
+//   Pi Web Desktop.exe                       this, the tray icon
 //     └─ payload\node\node.exe pi-web.js    the npm package's launcher, unchanged
 //          └─ next-server                   in node's own kill-on-close job (libuv)
 //
@@ -40,8 +40,8 @@ namespace PiWBDesktop
 
     sealed class TrayApp : ApplicationContext
     {
-        public const string AppName = "Pi WB Desktop";
-        const string ReleasesUrl = "https://github.com/littlecabbage/pi-wb-desktop/releases";
+        public const string AppName = "Pi Web Desktop";
+        const string ReleasesUrl = "https://github.com/littlecabbage/pi-web-desktop/releases";
 
         readonly string appDir = Path.GetDirectoryName(Application.ExecutablePath);
         string port = Port.Initial;
@@ -50,7 +50,7 @@ namespace PiWBDesktop
         Mutex single;
         NotifyIcon tray;
         ToolStripMenuItem portItem;
-        /// Check for Updates, or once one is found, Download Pi WB Desktop <version>.
+        /// Check for Updates, or once one is found, Download Pi Web Desktop <version>.
         ToolStripMenuItem updateItem;
         System.Windows.Forms.Timer updateTimer;
         Icon plainIcon;
@@ -82,7 +82,7 @@ namespace PiWBDesktop
             }
             LoginItem.Refresh();
 
-            // Something already answers there: most often a Pi WB Desktop that runs
+            // Something already answers there: most often a Pi Web Desktop that runs
             // already (`npx @littlecabbage/pi-wb-desktop`, `pi-wb`), so offer to open it.
             while (Port.InUse(port))
             {

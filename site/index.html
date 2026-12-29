@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pi WB Desktop: a local interface for the pi coding agent</title>
-  <meta name="description" content="Use the pi coding agent in a standalone Mac window or a browser. Compare the Mac, Windows tray and CLI options for Pi WB Desktop.">
+  <title>Pi Web Desktop: a local interface for the pi coding agent</title>
+  <meta name="description" content="Use the pi coding agent in a standalone Mac window or a browser. Compare the Mac, Windows tray and CLI options for Pi Web Desktop.">
   <meta name="color-scheme" content="light only">
   <meta name="theme-color" content="#f7f7f7">
   <link rel="icon" type="image/png" href="icon.png">
@@ -15,14 +15,14 @@
 <body>
   <header class="top">
     <div class="wrap top-inner">
-      <a class="brand" href="./" aria-label="Pi WB Desktop">
+      <a class="brand" href="./" aria-label="Pi Web Desktop">
         <img src="icon.png" alt="" width="28" height="28">
-        <span class="word">Pi WB Desktop</span>
+        <span class="word">Pi Web Desktop</span>
       </a>
       <nav>
-        <a href="https://github.com/littlecabbage/pi-wb-desktop/releases" data-i18n="nav.releases">Releases</a>
+        <a href="https://github.com/littlecabbage/pi-web-desktop/releases" data-i18n="nav.releases">Releases</a>
         <a href="#install" data-i18n="nav.install">Install</a>
-        <a href="https://github.com/littlecabbage/pi-wb-desktop">GitHub</a>
+        <a href="https://github.com/littlecabbage/pi-web-desktop">GitHub</a>
         <button type="button" class="lang" id="lang-toggle" hidden>中文</button>
       </nav>
     </div>
@@ -31,14 +31,14 @@
   <main>
     <section class="wrap hero">
       <div class="hero-text">
-        <a class="chip" id="release-pill" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest" hidden>
+        <a class="chip" id="release-pill" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest" hidden>
           <i aria-hidden="true"></i><span id="release-text"></span>
         </a>
         <h1 data-i18n="hero.title">A desktop for the pi coding agent</h1>
-        <p class="lede" data-i18n="hero.lede">Pick up a terminal session, review a diff or switch models in a Mac window or your browser. Pi WB Desktop shares your local pi configuration and sessions.</p>
+        <p class="lede" data-i18n="hero.lede">Pick up a terminal session, review a diff or switch models in a Mac window or your browser. Pi Web Desktop shares your local pi configuration and sessions.</p>
         <div class="actions">
           <a class="button primary" id="primary-download" href="#install" data-i18n="hero.get">Installation options</a>
-          <a class="button" href="https://github.com/littlecabbage/pi-wb-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/README.zh-CN.md" data-i18n="hero.guide">Read the guide</a>
+          <a class="button" href="https://github.com/littlecabbage/pi-web-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/README.zh-CN.md" data-i18n="hero.guide">Read the guide</a>
         </div>
         <p class="meta" id="download-meta" hidden>
           <span id="download-arch"></span>
@@ -59,11 +59,11 @@
       <div class="window">
         <div class="titlebar" aria-hidden="true">
           <span class="lights"><i></i><i></i><i></i></span>
-          <span class="title">Pi WB Desktop</span>
+          <span class="title">Pi Web Desktop</span>
         </div>
         <div class="shot">
           <a class="shot-link" href="screenshot.jpg">
-            <img src="screenshot.jpg" width="1440" height="900" alt="Pi WB Desktop Home showing recent projects and sessions">
+            <img src="screenshot.jpg" width="1440" height="900" alt="Pi Web Desktop Home showing recent projects and sessions">
           </a>
         </div>
       </div>
@@ -104,55 +104,55 @@
 
     <section class="wrap install" id="install">
       <h2 data-i18n="install.title">Install</h2>
-      <p class="lede" id="release-notice" data-i18n-html="install.notice">Pi WB Desktop 0.26.0 is not yet released. Check <a href="https://github.com/littlecabbage/pi-wb-desktop/releases">GitHub Releases</a> for publication and downloads.</p>
+      <p class="lede" id="release-notice" data-i18n-html="install.notice">Pi Web Desktop 0.26.0 is not yet released. Check <a href="https://github.com/littlecabbage/pi-web-desktop/releases">GitHub Releases</a> for publication and downloads.</p>
       <div class="cards">
         <article class="card" id="install-mac">
           <h3>Mac</h3>
           <p class="req" data-i18n="mac.req">Standalone Tauri window · macOS 13.5 or later</p>
           <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="macos-arm64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="macos-x64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip">Intel</a>
+            <a class="button small" data-zip="macos-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
+            <a class="button small" data-zip="macos-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip">Intel</a>
           </p>
           <p class="hint" data-i18n-html="mac.which">Not sure which? Apple menu → About This Mac: <b>Chip</b> means Apple silicon, <b>Processor</b> means Intel.</p>
           <ol class="steps">
-            <li data-i18n-html="mac.s1">Unzip and drag <b>Pi WB Desktop.app</b> into Applications.</li>
+            <li data-i18n-html="mac.s1">Unzip and drag <b>Pi Web Desktop.app</b> into Applications.</li>
             <li data-i18n="mac.s2">Open the app. No separate menu bar launcher is needed.</li>
           </ol>
           <p class="hint" data-i18n-html="mac.menu">Prefer a browser? Choose the transitional <b>Pi WB Menu.app</b> instead.</p>
           <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="menu-macos-arm64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="menu-macos-x64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip">Intel</a>
+            <a class="button small" data-zip="menu-macos-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
+            <a class="button small" data-zip="menu-macos-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip">Intel</a>
           </p>
-          <a class="more" href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/macos-app.md" data-href-zh="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/macos-app.zh-CN.md" data-i18n="guide.mac">Mac guide</a>
+          <a class="more" href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/macos-app.md" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/macos-app.zh-CN.md" data-i18n="guide.mac">Mac guide</a>
         </article>
 
         <article class="card" id="install-windows">
           <h3>Windows</h3>
           <p class="req" data-i18n="win.req">Tray launcher · Windows 10 or 11</p>
           <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="windows-x64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip">x64</a>
-            <a class="button small" data-zip="windows-arm64" href="https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip">Arm64</a>
+            <a class="button small" data-zip="windows-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip">x64</a>
+            <a class="button small" data-zip="windows-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip">Arm64</a>
           </p>
           <p class="hint" data-i18n-html="win.which">Not sure which? Settings → System → About: <b>System type</b> says x64 or ARM.</p>
           <ol class="steps">
             <li data-i18n="win.s1">Extract the zip to a folder you keep, not Program Files.</li>
-            <li data-i18n-html="win.s2">Run <b>Pi WB Desktop.exe</b> to open your browser.</li>
+            <li data-i18n-html="win.s2">Run <b>Pi Web Desktop.exe</b> to open your browser.</li>
             <li data-i18n="win.s3">Use the tray icon to reopen the page or quit the server.</li>
           </ol>
           <p class="hint" data-i18n-html="win.bash">pi runs commands with Bash: install <a href="https://git-scm.com/download/win">Git for Windows</a>, or turn on PowerShell in Settings → General.</p>
-          <a class="more" href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/windows-app.md" data-href-zh="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/windows-app.zh-CN.md" data-i18n="guide.win">Windows guide</a>
+          <a class="more" href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/windows-app.md" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/windows-app.zh-CN.md" data-i18n="guide.win">Windows guide</a>
         </article>
 
         <article class="card" id="install-npm">
           <h3 data-i18n="npm.title">CLI and servers</h3>
           <p class="req" data-i18n="npm.req">Node.js 22.19 or later</p>
           <div class="command" data-release-only hidden>
-            <code><span class="prompt" aria-hidden="true">$ </span>npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz</code>
-            <button type="button" class="copy" data-copy="npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz" data-i18n="copy">Copy</button>
+            <code><span class="prompt" aria-hidden="true">$ </span>npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz</code>
+            <button type="button" class="copy" data-copy="npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz" data-i18n="copy">Copy</button>
           </div>
-          <p class="hint" data-i18n-html="npm.global" data-release-only hidden>Or install the <code>pi-wb</code> command: <code>npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz</code></p>
-          <p class="hint" data-i18n-html="npm.docker">Registry releases on npm and GHCR are optional. You can <a href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/docker.md">build with Docker Compose</a>.</p>
-          <a class="more" href="https://github.com/littlecabbage/pi-wb-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-wb-desktop/blob/main/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
+          <p class="hint" data-i18n-html="npm.global" data-release-only hidden>Or install the <code>pi-wb</code> command: <code>npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz</code></p>
+          <p class="hint" data-i18n-html="npm.docker">Registry releases on npm and GHCR are optional. You can <a href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/docker.md">build with Docker Compose</a>.</p>
+          <a class="more" href="https://github.com/littlecabbage/pi-web-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
         </article>
       </div>
     </section>
@@ -161,8 +161,8 @@
   <footer>
     <div class="wrap footer-inner">
       <span data-i18n-html="footer.pi">An independent project based on <a href="https://github.com/agegr/pi-web">Pi Web</a> and <a href="https://github.com/earendil-works/pi">pi</a>.</span>
-      <a href="https://github.com/littlecabbage/pi-wb-desktop/releases" data-i18n="footer.releases">Releases</a>
-      <a href="https://github.com/littlecabbage/pi-wb-desktop/blob/main/LICENSE" data-i18n="footer.license">MIT License</a>
+      <a href="https://github.com/littlecabbage/pi-web-desktop/releases" data-i18n="footer.releases">Releases</a>
+      <a href="https://github.com/littlecabbage/pi-web-desktop/blob/main/LICENSE" data-i18n="footer.license">MIT License</a>
     </div>
   </footer>
 </body>

@@ -1,6 +1,6 @@
-# Pi WB Desktop - Development Notes
+# Pi Web Desktop - Development Notes
 
-Work against `littlecabbage/pi-wb-desktop` on `main`. This independent project derives from [agegr/pi-web](https://github.com/agegr/pi-web); retain the MIT notice, historical ADRs and pi SDK data formats. Existing `pi-web:` keys and plugin identifiers are compatibility contracts, not branding.
+Work against `littlecabbage/pi-web-desktop` on `main`. This independent project derives from [agegr/pi-web](https://github.com/agegr/pi-web); retain the MIT notice, historical ADRs and pi SDK data formats. Existing `pi-web:` keys and plugin identifiers are compatibility contracts, not branding.
 
 ## Quick Start
 
@@ -14,7 +14,7 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 
 ### Dev server troubleshooting
 
-- First run `lsof -nP -iTCP:30141 -sTCP:LISTEN` and reuse a healthy Pi WB Desktop process. A second `next dev` on another port is no workaround: both contend for `.next/dev/lock`.
+- First run `lsof -nP -iTCP:30141 -sTCP:LISTEN` and reuse a healthy Pi Web Desktop process. A second `next dev` on another port is no workaround: both contend for `.next/dev/lock`.
 - A browser-only `Module ... factory is not available` overlay usually means that tab has a stale Turbopack/HMR graph, not a broken server or source. Use the browser's explicit reload, then compare the server log and a direct HTTP/API request.
 - Restart only when the failure reproduces from a fresh page and the server-side checks fail too: stop that exact dev process gracefully, move `.next` into a `mktemp -d` backup, restart with `npm run dev`.
 - Never fall back to `next dev --webpack`: the dev graph can fail on `undici` imports such as `node:console`. Development uses Turbopack.

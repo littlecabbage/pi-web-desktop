@@ -16,7 +16,7 @@ export interface BrowserData {
 }
 
 function check(condition: unknown): asserts condition {
-  if (!condition) throw new Error("Invalid Pi WB Desktop browser data");
+  if (!condition) throw new Error("Invalid Pi Web Desktop browser data");
 }
 
 function fields(value: unknown, allowed: string[]): value is Record<string, unknown> {

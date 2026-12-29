@@ -1,4 +1,4 @@
-// The home page's scene: the Pi WB Desktop icon in 3D and a big pixel pointer that
+// The home page's scene: the Pi Web Desktop icon in 3D and a big pixel pointer that
 // plays with the real one. The big pointer glides after the mouse, leans into
 // its motion and leaves a short trail of pixels; it presses and sends out a
 // ring wherever the page is clicked, turns into a hand over links and buttons,

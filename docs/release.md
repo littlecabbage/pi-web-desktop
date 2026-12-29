@@ -1,6 +1,6 @@
-# Pi WB Desktop release checklist
+# Pi Web Desktop release checklist
 
-Repository: [littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) · branch: `main` · initial independent version: `0.26.0`. **0.26.0 is not yet released.** This is a release plan. Check [published releases](https://github.com/littlecabbage/pi-wb-desktop/releases) for actual downloads.
+Repository: [littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) · branch: `main` · initial independent version: `0.26.0`. **0.26.0 is not yet released.** This is a release plan. Check [published releases](https://github.com/littlecabbage/pi-web-desktop/releases) for actual downloads.
 
 | Event | Result |
 | --- | --- |
@@ -22,9 +22,9 @@ Check the repository, tag and target SHA against the reviewed commit. Require th
 | Entry point | Required files |
 | --- | --- |
 | CLI · `@littlecabbage/pi-wb-desktop` | `pi-wb-desktop.tgz` |
-| [macOS Tauri](./macos-app.md) · `Pi WB Desktop.app` | `Pi-WB-Desktop-macos-arm64.zip`, `Pi-WB-Desktop-macos-x64.zip` |
+| [macOS Tauri](./macos-app.md) · `Pi Web Desktop.app` | `Pi-Web-Desktop-macos-arm64.zip`, `Pi-Web-Desktop-macos-x64.zip` |
 | macOS menu bar (transition) · `Pi WB Menu.app` | `Pi-WB-Menu-macos-arm64.zip`, `Pi-WB-Menu-macos-x64.zip` |
-| [Windows tray](./windows-app.md) · `Pi WB Desktop.exe` | `Pi-WB-Desktop-windows-arm64.zip`, `Pi-WB-Desktop-windows-x64.zip` |
+| [Windows tray](./windows-app.md) · `Pi Web Desktop.exe` | `Pi-Web-Desktop-windows-arm64.zip`, `Pi-Web-Desktop-windows-x64.zip` |
 
 - Inspect the tarball in a disposable environment with an isolated home and pi directory. Verify package name/version and `pi-wb` → `bin/pi-web.js`. Install with `npm install -g ./pi-wb-desktop.tgz` and check `pi-wb version`, startup, `status`, `open` and `stop`.
 - Check that the CLI defaults to loopback, the desktop launchers stay on loopback and Compose publishes only on `127.0.0.1`. Verify that the home page and a read-only API work without signing in. Include the [remote access precautions](../README.md#remote-access) in the upgrade notes for anyone who relied on the former web password.
@@ -38,5 +38,5 @@ A maintainer must explicitly publish the reviewed draft. Confirm the release is 
 ## Optional channels
 
 - **npm**: separately authorize publication of `@littlecabbage/pi-wb-desktop`. Verify the exact version and dist-tag before advertising registry installation. The upstream web-card examples are separate packages.
-- **GHCR**: separately publish and verify the intended image tag under `ghcr.io/littlecabbage/pi-wb-desktop`. [Compose](./docker.md) builds locally without a registry release.
+- **GHCR**: separately publish and verify the intended image tag under `ghcr.io/littlecabbage/pi-web-desktop`. [Compose](./docker.md) builds locally without a registry release.
 - **Pages**: manually deploy the static `site/` page with the compiled `site/scene/` bundle, not the archived demo. Check both languages and links after deployment.

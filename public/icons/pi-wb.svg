@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <title>Pi WB Desktop</title>
+  <title>Pi Web Desktop</title>
   <defs>
     <linearGradient id="ink" x1="0" x2=".7" y1="0" y2="1">
       <stop stop-color="#1d5862"/>

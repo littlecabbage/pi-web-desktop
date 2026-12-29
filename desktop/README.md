@@ -1,15 +1,15 @@
-# Pi WB Desktop · macOS
+# Pi Web Desktop · macOS
 
-双击 `Pi WB Desktop.app` 后，Tauri 2 在独立的 macOS 窗口中加载 Pi WB Desktop。应用包内含 Node、Next.js 生产构建和 Pi SDK。正常启动不打开浏览器，用户点击外部网页链接时交给 Google Chrome。
+双击 `Pi Web Desktop.app` 后，Tauri 2 在独立的 macOS 窗口中加载 Pi Web Desktop。应用包内含 Node、Next.js 生产构建和 Pi SDK。正常启动不打开浏览器，用户点击外部网页链接时交给 Google Chrome。
 
 ## 下载安装
 
-首版尚未发布。发布后可在 [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) 下载对应架构的独立窗口版（macOS 13.5 及以上）。以下链接在发布后生效。
+首版尚未发布。发布后可在 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) 下载对应架构的独立窗口版（macOS 13.5 及以上）。以下链接在发布后生效。
 
-- [Apple 芯片 · Pi-WB-Desktop-macos-arm64.zip](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip)
-- [Intel · Pi-WB-Desktop-macos-x64.zip](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip)
+- [Apple 芯片 · Pi-Web-Desktop-macos-arm64.zip](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip)
+- [Intel · Pi-Web-Desktop-macos-x64.zip](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip)
 
-解压后把 `Pi WB Desktop.app` 拖到「应用程序」。无需安装菜单栏版。安装包采用临时签名，尚未通过 Apple 公证。更新时先结束任务并退出 Desktop，再从同一发布页下载新版本替换。文件名含 `Pi-WB-Menu` 的 macOS 包是菜单栏版。
+解压后把 `Pi Web Desktop.app` 拖到「应用程序」。无需安装菜单栏版。安装包采用临时签名，尚未通过 Apple 公证。更新时先结束任务并退出 Desktop，再从同一发布页下载新版本替换。文件名含 `Pi-WB-Menu` 的 macOS 包是菜单栏版。
 
 ## 使用
 
@@ -32,7 +32,7 @@
 
 ```sh
 desktop/build-macos.sh "/Applications/Pi WB Menu.app"
-open "desktop/out/Pi WB Desktop.app"
+open "desktop/out/Pi Web Desktop.app"
 ```
 
 脚本校验输入签名、包名、架构和版本，只复用运行包与图标。安装后不依赖源应用、仓库、开发服务器或系统 Node。此流程不会自动包含工作树中未打包的 Web 改动。Developer ID 签名、公证与应用内更新尚未接入。
@@ -53,8 +53,8 @@ GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用�
 ```sh
 cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --release
 node --test packaging/tauri-macos.test.mjs packaging/exit-with-app.test.mjs lib/pi-web-options.test.mjs lib/pi-web-cli-commands.test.mjs lib/pi-web-node-args.test.mjs lib/process-lifecycle.test.mjs
-node desktop/smoke.mjs "/Applications/Pi WB Desktop.app"
-codesign --verify --strict "/Applications/Pi WB Desktop.app"
+node desktop/smoke.mjs "/Applications/Pi Web Desktop.app"
+codesign --verify --strict "/Applications/Pi Web Desktop.app"
 ```
 
 集成测试从指定应用复制独立运行包，在临时目录验证直接访问首页、创建空 Pi 会话、SSE、文件列表与读取、终端输入和输出，不发送模型请求。窗口、快捷键、端口冲突、重复启动及退出需要在 macOS 上实测。

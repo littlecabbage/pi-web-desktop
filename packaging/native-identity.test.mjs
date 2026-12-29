@@ -18,11 +18,11 @@ test("macOS bundles have separate identities and Tauri reuses only the matching 
   const build = read("desktop/build-macos.sh");
   const archive = read("desktop/package-macos.sh");
   assert.equal(config.identifier, desktopId);
-  assert.equal(config.productName, "Pi WB Desktop");
+  assert.equal(config.productName, "Pi Web Desktop");
   assert.ok(menu.includes(`<key>CFBundleIdentifier</key><string>${menuId}</string>`));
   assert.ok(build.includes(`== ${menuId} ]]`));
   assert.ok(archive.includes(`== ${desktopId} ]]`));
-  assert.ok(archive.includes("Pi-WB-Desktop-macos-$arch.zip"));
+  assert.ok(archive.includes("Pi-Web-Desktop-macos-$arch.zip"));
   assert.ok(menu.includes("Pi-WB-Menu-macos-$arch.zip"));
   assert.ok(archive.includes("packaging/macos/out/Pi-WB-Menu-macos-$arch.zip"));
   assert.ok(swift.includes('let appName = "Pi WB Menu"'));
@@ -37,27 +37,29 @@ test("macOS bundles have separate identities and Tauri reuses only the matching 
   assert.ok(login.includes("requested == id"));
 });
 
-test("Windows data, login and singleton use only the Desktop identity", () => {
-  assert.ok(windows.includes("Pi WB Desktop.exe"));
-  assert.ok(windows.includes("Pi-WB-Desktop-windows-$arch.zip"));
-  assert.ok(read("packaging/windows/launcher/PiWeb.csproj").includes("<AssemblyName>Pi WB Desktop</AssemblyName>"));
+test("Windows keeps existing data, login and singleton identifiers after the product rename", () => {
+  assert.ok(windows.includes("Pi Web Desktop.exe"));
+  assert.ok(windows.includes("Pi-Web-Desktop-windows-$arch.zip"));
+  assert.ok(read("packaging/windows/launcher/PiWeb.csproj").includes("<AssemblyName>Pi Web Desktop</AssemblyName>"));
   assert.ok(read("packaging/windows/launcher/app.manifest").includes(`name="${desktopId}"`));
-  assert.ok(tray.includes('AppName = "Pi WB Desktop"'));
+  assert.ok(tray.includes('AppName = "Pi Web Desktop"'));
   assert.ok(tray.includes(`@"Local\\${desktopId}"`));
-  assert.ok(support.includes('@"Software\\Pi WB Desktop"'));
-  assert.ok(support.includes("LocalApplicationData), TrayApp.AppName"));
-  assert.ok(support.includes("key.SetValue(TrayApp.AppName, Command)"));
-  assert.doesNotMatch(tray + support, /agegr|Pi Web/);
+  assert.ok(support.includes('StorageName = "Pi WB Desktop"'));
+  assert.ok(support.includes('@"Software\\" + StorageName'));
+  assert.ok(support.includes("LocalApplicationData), StorageName"));
+  assert.ok(support.includes("key.SetValue(Settings.StorageName, Command)"));
+  assert.ok(support.includes("key.GetValue(Settings.StorageName)"));
+  assert.doesNotMatch(tray + support, /agegr|littlecabbage\/pi-web\/releases/);
 });
 
 test("native launchers check their own release asset", () => {
   const updater = read("packaging/macos/launcher/updater.swift");
   for (const source of [updater, support]) {
     assert.match(source, /"PI_WB_UPDATE_URL"[^;]+\?\? [^;]+"PI_WEB_UPDATE_URL"/);
-    assert.ok(source.includes("https://api.github.com/repos/littlecabbage/pi-wb-desktop/releases/latest"));
+    assert.ok(source.includes("https://api.github.com/repos/littlecabbage/pi-web-desktop/releases/latest"));
   }
   assert.ok(updater.includes('"Pi-WB-Menu-macos-\\(appArch).zip"'));
-  assert.ok(support.includes('"Pi-WB-Desktop-windows-" + Arch + ".zip"'));
+  assert.ok(support.includes('"Pi-Web-Desktop-windows-" + Arch + ".zip"'));
 });
 
 test("Menu and tray always bind loopback and ignore legacy remote access settings", () => {

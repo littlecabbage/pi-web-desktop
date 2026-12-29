@@ -1,4 +1,4 @@
-# macOS 版 Pi WB Desktop
+# macOS 版 Pi Web Desktop
 
 [English](./macos-app.md)
 
@@ -8,12 +8,14 @@
 
 **Desktop 独立版**用 Tauri 窗口显示本地服务，自带运行环境，不依赖菜单栏版、系统 Node 或浏览器。**Menu 过渡版**保留菜单栏启动器，在默认浏览器中打开。
 
-需要 macOS 13.5 或更高版本。在“苹果菜单 → 关于本机”查看芯片或处理器。请先核对 [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases)，以下链接仅在对应 ZIP 正式发布后生效。
+需要 macOS 13.5 或更高版本。在“苹果菜单 → 关于本机”查看芯片或处理器。请先核对 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)，以下链接仅在对应 ZIP 正式发布后生效。
 
 | 版本 | Apple 芯片 | Intel |
 | --- | --- | --- |
-| `Pi WB Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) |
-| `Pi WB Menu.app` · 过渡版 | [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
+| `Pi Web Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) |
+| `Pi WB Menu.app` · 过渡版 | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
+
+旧仓 0.25.x 与新版的独立窗口版都叫 `Pi Web Desktop.app`。如要保留旧版以便回退，请先将旧版另存到其他文件夹。旧版的 Bundle ID 为 `io.github.littlecabbage.pi-web.desktop`，新版沿用独立项目的 `io.github.littlecabbage.pi-wb-desktop`。
 
 解压后将所选应用拖入“应用程序”，再打开。如果 macOS 拦截，请先核对下载来源和该版本的签名说明，再决定是否前往“系统设置 → 隐私与安全性 → 仍要打开”。来源不明或提示损坏时不要绕过警告。
 

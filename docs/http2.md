@@ -1,8 +1,8 @@
-# Serving Pi WB Desktop over HTTP/2
+# Serving Pi Web Desktop over HTTP/2
 
-Over plain HTTP a browser opens at most six connections to one origin, shared by all of its tabs. Pi WB Desktop holds one long-lived event stream per open chat, terminal and watched file. With many of them active at once, other requests (sending a message, opening Settings) wait in the browser until a stream closes.
+Over plain HTTP a browser opens at most six connections to one origin, shared by all of its tabs. Pi Web Desktop holds one long-lived event stream per open chat, terminal and watched file. With many of them active at once, other requests (sending a message, opening Settings) wait in the browser until a stream closes.
 
-Pi WB Desktop already lets go of a hidden tab's idle streams after 30 seconds, which is enough for most people. If you keep many active pages open at the same time, serve Pi WB Desktop over HTTP/2: one connection then carries all the streams. Browsers use HTTP/2 only over HTTPS, so this takes a reverse proxy that terminates TLS. Pi WB Desktop itself needs no change.
+Pi Web Desktop already lets go of a hidden tab's idle streams after 30 seconds, which is enough for most people. If you keep many active pages open at the same time, serve Pi Web Desktop over HTTP/2: one connection then carries all the streams. Browsers use HTTP/2 only over HTTPS, so this takes a reverse proxy that terminates TLS. Pi Web Desktop itself needs no change.
 
 ## Locally, with Caddy
 
@@ -19,12 +19,12 @@ localhost:8443 {
 }
 ```
 
-Open <https://localhost:8443>. Your operating system may ask for permission to trust Caddy's local certificate authority (`caddy trust`). Caddy forwards event streams without buffering and keeps the `Host` header, so Pi WB Desktop's host and origin checks accept the requests.
+Open <https://localhost:8443>. Your operating system may ask for permission to trust Caddy's local certificate authority (`caddy trust`). Caddy forwards event streams without buffering and keeps the `Host` header, so Pi Web Desktop's host and origin checks accept the requests.
 
 To check, open the browser's developer tools, Network panel, and look at the Protocol column: `h2`.
 
 ## Remote access
 
-The web service has no login. Anyone who can reach it can execute commands. Keep Pi WB Desktop bound to `127.0.0.1` and never expose it directly to the internet.
+The web service has no login. Anyone who can reach it can execute commands. Keep Pi Web Desktop bound to `127.0.0.1` and never expose it directly to the internet.
 
 Use [Tailscale Serve with restricted access](./docker.md#from-a-phone-or-another-computer) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WB_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.

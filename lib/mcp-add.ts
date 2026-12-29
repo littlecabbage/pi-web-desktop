@@ -187,7 +187,7 @@ export function prepareMcpAdd(
   if (typeof validated === "string") return { ok: false, status: 409, reason: "server-invalid", error: validated, name };
   const password = webPasswordReference(filled.config, internals);
   if (password) {
-    return { ok: false, status: 409, reason: "web-password", error: `"${name}" references ${password.variable}, so Pi WB Desktop does not add it`, name };
+    return { ok: false, status: 409, reason: "web-password", error: `"${name}" references ${password.variable}, so Pi Web Desktop does not add it`, name };
   }
   if (request.scope === "project" && filled.secretPaths.length > 0) {
     return {

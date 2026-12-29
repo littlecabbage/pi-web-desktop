@@ -31,13 +31,13 @@ test("manifest route reads the app name at runtime without changing other metada
     const defaults = await getManifest();
     assert.equal(defaults.id, "/pi-wb-desktop");
     assert.equal(defaults.start_url, "/");
-    assert.equal(defaults.name, "Pi WB Desktop");
-    assert.equal(defaults.short_name, "Pi WB Desktop");
+    assert.equal(defaults.name, "Pi Web Desktop");
+    assert.equal(defaults.short_name, "Pi Web Desktop");
 
     // Reuse the same imported function: the environment must not be captured
     // at module load time (or baked into a statically generated manifest).
     for (const [value, oldValue, expected] of [
-      ["", " \t\n ", "Pi WB Desktop"],
+      ["", " \t\n ", "Pi Web Desktop"],
       [undefined, " Work Pi ", "Work Pi"],
       ["  ", "Another Pi", "Another Pi"],
       ["  工作 Pi 🚀 \n", "Old name", "工作 Pi 🚀"],

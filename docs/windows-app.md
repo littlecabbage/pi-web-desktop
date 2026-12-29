@@ -1,4 +1,4 @@
-# Pi WB Desktop for Windows
+# Pi Web Desktop for Windows
 
 [简体中文](./windows-app.zh-CN.md)
 
@@ -9,8 +9,8 @@ The Windows app is a **system tray launcher**. It starts the local service and o
 ## Install
 
 1. On Windows 10 or 11, check **Settings → System → About → System type**.
-2. Check [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases). Once published, choose [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) for Intel/AMD or [arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) for Arm.
-3. **Extract All** into a writable folder under your user account, not Program Files. Keep the runtime alongside `Pi WB Desktop.exe` and run the executable. If SmartScreen warns, check the source and signing notes before proceeding.
+2. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). Once published, choose [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip) for Intel/AMD or [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip) for Arm.
+3. **Extract All** into a writable folder under your user account, not Program Files. Keep the runtime alongside `Pi Web Desktop.exe` and run the executable. If SmartScreen warns, check the source and signing notes before proceeding.
 4. For shell commands, install [Git for Windows](https://git-scm.com/download/win) for Git Bash or choose PowerShell in Settings → General.
 
 ## Using the tray

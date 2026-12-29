@@ -64,7 +64,7 @@ async function waitForServer(port, startedAt) {
     if (owner.split("\n")[0] !== "p" + record.nextPid) throw new Error("Unexpected listener");
     return;
   }
-  throw new Error("Timed out waiting for Pi WB Desktop");
+  throw new Error("Timed out waiting for Pi Web Desktop");
 }
 
 function waitForHome(port) {

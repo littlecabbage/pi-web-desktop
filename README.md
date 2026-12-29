@@ -1,12 +1,12 @@
-# Pi WB Desktop
+# Pi Web Desktop
 
 [中文文档](./docs/README.zh-CN.md) | [日本語](./docs/README.ja.md) | [Русский](./docs/README.ru.md)
 
-Pi WB Desktop is a local desktop and browser interface for the [pi coding agent](https://github.com/earendil-works/pi). Resume the same sessions you use in the terminal, inspect files and diffs, and configure models and extensions.
+Pi Web Desktop is a local desktop and browser interface for the [pi coding agent](https://github.com/earendil-works/pi). Resume the same sessions you use in the terminal, inspect files and diffs, and configure models and extensions.
 
-[littlecabbage/pi-wb-desktop](https://github.com/littlecabbage/pi-wb-desktop) is an independent open-source project based on Pi Web by [agegr/pi-web](https://github.com/agegr/pi-web). It has its own issue tracker, versions and releases. The original [MIT notice](./LICENSE) is retained.
+[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) is an independent open-source project based on Pi Web by [agegr/pi-web](https://github.com/agegr/pi-web). It has its own issue tracker, versions and releases. The original [MIT notice](./LICENSE) is retained.
 
-![Pi WB Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
+![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 
 ## Features
 
@@ -15,8 +15,8 @@ Pi WB Desktop is a local desktop and browser interface for the [pi coding agent]
 - **Reference another session**: type `#` in the composer, choose a conversation, and include its bounded transcript as historical context in your message.
 - **Project file tools**: browse and upload files, inspect Git diffs, and preview source, Markdown, images, audio, PDFs, and DOCX files with automatic refresh.
 - **Git worktrees**: switch checkouts from the sidebar while keeping sessions from the same repository grouped together.
-- **Web-based configuration**: manage provider login and API keys, models, model tests, plugin packages, and skills without leaving Pi WB Desktop.
-- **English, Simplified Chinese, Traditional Chinese, Korean, Russian, and Arabic UI**: Pi WB Desktop follows the browser language initially. Change it under Settings → General → Language.
+- **Web-based configuration**: manage provider login and API keys, models, model tests, plugin packages, and skills without leaving Pi Web Desktop.
+- **English, Simplified Chinese, Traditional Chinese, Korean, Russian, and Arabic UI**: Pi Web Desktop follows the browser language initially. Change it under Settings → General → Language.
 
 ## Quick Start
 
@@ -24,30 +24,30 @@ Pi WB Desktop is a local desktop and browser interface for the [pi coding agent]
 
 ### Desktop App
 
-**0.26.0 is not yet released.** To try it today, [run from source](#development) with Node.js 22.19.0 or later. Check [GitHub Releases](https://github.com/littlecabbage/pi-wb-desktop/releases) first. The links and commands below work **only after** a maintainer publishes a release with these files. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
+**0.26.0 is not yet released.** To try it today, [run from source](#development) with Node.js 22.19.0 or later. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) first. The links and commands below work **only after** a maintainer publishes a release with these files. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
 
 | | Download | Requires |
 | --- | --- | --- |
-| **Mac · Tauri** | [Apple silicon](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-macos-x64.zip) | macOS 13.5 or later |
-| **Mac · Menu (transition)** | [Apple silicon](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 or later |
-| **Windows · tray** | [x64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/Pi-WB-Desktop-windows-arm64.zip) | Windows 10 or 11 |
+| **Mac · Tauri** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) | macOS 13.5 or later |
+| **Mac · Menu (transition)** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 or later |
+| **Windows · tray** | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip) | Windows 10 or 11 |
 
-- **[Mac](./docs/macos-app.md)**: choose one ZIP. Drag `Pi WB Desktop.app` into Applications for a standalone Tauri window. The separate `Pi WB Menu.app` opens a browser from the menu bar; Desktop does not need it.
-- **[Windows](./docs/windows-app.md)**: extract the entire ZIP to a writable folder and run `Pi WB Desktop.exe`. The tray launcher opens your browser, not a Tauri window.
+- **[Mac](./docs/macos-app.md)**: choose one ZIP. Drag `Pi Web Desktop.app` into Applications for a standalone Tauri window. The separate `Pi WB Menu.app` opens a browser from the menu bar; Desktop does not need it.
+- **[Windows](./docs/windows-app.md)**: extract the entire ZIP to a writable folder and run `Pi Web Desktop.exe`. The tray launcher opens your browser, not a Tauri window.
 
 ### CLI from GitHub Releases
 
 With Node.js 22.19.0 or newer, install the published tarball using npm. No npm registry release of this package is required.
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 pi-wb
 ```
 
 Use `npx` to try the same release without installing it globally.
 
 ```bash
-npx https://github.com/littlecabbage/pi-wb-desktop/releases/latest/download/pi-wb-desktop.tgz
+npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
 ```
 
 If no browser opens, go to [http://127.0.0.1:30141](http://127.0.0.1:30141).
@@ -81,10 +81,10 @@ Command-line flags take precedence. Use `PI_WB_*` for new configurations; the co
 | `--port <port>`, `-p <port>`, or `PORT` | Server port | `30141` |
 | `--hostname <host>`, `-H <host>`, or `PI_WB_HOSTNAME` | Bind hostname | `127.0.0.1` |
 | `--no-open` or `PI_WB_NO_OPEN=1` | Do not open a browser automatically | Browser opens |
-| `PI_WB_APP_NAME` | Name of the installed PWA | `Pi WB Desktop` |
-| `PI_WB_SKIP_VERSION_CHECK=1` | Disable Pi WB Desktop update checks | Unset |
-| `PI_WB_ALLOWED_HOSTS` | Other hostnames Pi WB Desktop answers to, such as a reverse proxy's, comma-separated | Unset |
-| `PI_WB_FRAME_ANCESTORS` | Origins allowed to embed Pi WB Desktop in an iframe, comma-separated | Same origin only |
+| `PI_WB_APP_NAME` | Name of the installed PWA | `Pi Web Desktop` |
+| `PI_WB_SKIP_VERSION_CHECK=1` | Disable Pi Web Desktop update checks | Unset |
+| `PI_WB_ALLOWED_HOSTS` | Other hostnames Pi Web Desktop answers to, such as a reverse proxy's, comma-separated | Unset |
+| `PI_WB_FRAME_ANCESTORS` | Origins allowed to embed Pi Web Desktop in an iframe, comma-separated | Same origin only |
 | `PI_WB_WORKTREE_BASE_SUFFIX` | Suffix of the folder new worktrees are created in | `-worktrees` |
 | `PI_WB_IDLE_TIMEOUT_MS` | Milliseconds before an idle session closes; `0` keeps it open | `600000` (10 min) |
 | `PI_WB_SHUTDOWN_DEADLINE_MS` | Milliseconds extensions get to handle `session_shutdown` | `5000` (5 s) |
@@ -109,7 +109,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@serve
 
 Open <http://127.0.0.1:40141> on the client while the tunnel is running. Another option is [Tailscale Serve with restricted access](./docs/docker.md#from-a-phone-or-another-computer). If a proxy forwards a custom hostname, add it to `PI_WB_ALLOWED_HOSTS`. This setting checks hostnames only. Configure user access separately.
 
-Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi WB Desktop over HTTP/2](./docs/http2.md).
+Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi Web Desktop over HTTP/2](./docs/http2.md).
 
 ### Docker
 
@@ -139,9 +139,9 @@ pi-wb
 
 ## Notes
 
-- **Shared with pi**: Pi WB Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and provider credentials are the same in both. To share sessions, run Pi WB Desktop where pi runs: the same machine, container or WSL.
-- **File access**: the file browser shows only the project folders Pi WB Desktop knows about, not the whole disk.
-- **Git worktrees**: see [Worktrees in Pi WB Desktop](./docs/worktrees.md).
+- **Shared with pi**: Pi Web Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and provider credentials are the same in both. To share sessions, run Pi Web Desktop where pi runs: the same machine, container or WSL.
+- **File access**: the file browser shows only the project folders Pi Web Desktop knows about, not the whole disk.
+- **Git worktrees**: see [Worktrees in Pi Web Desktop](./docs/worktrees.md).
 - **Web cards for extensions**: a pi extension can draw its tool calls and commands as cards in the chat or a side tab, and keeps its TUI in the pi CLI. Try the two examples, then start a new session; it tells you what to run:
 
   ```bash
@@ -150,14 +150,14 @@ pi-wb
   ```
 
   `/ask-user-demo` has the agent ask you multiple-choice questions in a card; `/tic-tac-toe` opens a board you play against the agent. Writing your own: [Integration Hooks](./docs/integrations.md#web-cards-for-extension-tools-and-commands).
-- **pi plugins**: plugins written for the pi CLI work as they are. How to install them, where they show up, and what differs from the terminal: [Using pi Plugins in Pi WB Desktop](./docs/extensions.md).
-- **Integration hooks**: apps that embed Pi WB Desktop can replace the session row's context menu, and server-side pi extensions can keep a session from idle shutdown; see [Integration Hooks](./docs/integrations.md).
+- **pi plugins**: plugins written for the pi CLI work as they are. How to install them, where they show up, and what differs from the terminal: [Using pi Plugins in Pi Web Desktop](./docs/extensions.md).
+- **Integration hooks**: apps that embed Pi Web Desktop can replace the session row's context menu, and server-side pi extensions can keep a session from idle shutdown; see [Integration Hooks](./docs/integrations.md).
 
 ## Development
 
 ```bash
-git clone --branch main https://github.com/littlecabbage/pi-wb-desktop.git
-cd pi-wb-desktop
+git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
 npm ci
 npm run dev
 ```

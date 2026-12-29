@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build Pi WB Desktop for Windows: bundled Node.js + the pi-wb-desktop npm package + the tray
+# Build Pi Web Desktop for Windows: bundled Node.js + the pi-wb-desktop npm package + the tray
 # launcher (launcher/, C# for .NET Framework 4.8), zipped as
-# out/Pi-WB-Desktop-windows-<arch>.zip with one folder, "Pi WB Desktop", inside. Like the
+# out/Pi-Web-Desktop-windows-<arch>.zip with one folder, "Pi Web Desktop", inside. Like the
 # macOS zip, the name carries no version (releases/latest/download/<name>).
 #
 #   packaging/windows/build-app.sh
@@ -29,7 +29,7 @@ node_version="${NODE_VERSION:-$(tr -d '[:space:]' < "$here/../node-version")}"
 out="$here/out"
 work="$out/work-$arch"
 stage="$work/stage"
-root="$stage/Pi WB Desktop"
+root="$stage/Pi Web Desktop"
 payload="$root/payload"
 
 rm -rf "$work"
@@ -100,14 +100,14 @@ after="$(du -sk "$payload" | cut -f1)"
 echo "    $((before / 1024)) MB -> $((after / 1024)) MB"
 
 # Explorer's own unzip gives up on paths over 260 characters. Leave room for
-# C:\Users\<name>\Downloads\Pi-WB-Desktop-windows-x64\ in front of "Pi WB Desktop\...".
+# C:\Users\<name>\Downloads\Pi-Web-Desktop-windows-x64\ in front of "Pi Web Desktop\...".
 longest="$(cd "$stage" && find . -type f | awk '{ if (length($0) > max) { max = length($0); path = $0 } } END { print max " " path }')"
 echo "    longest path: $longest"
 (( ${longest%% *} <= 180 )) || { echo "a path in the payload is too long for Explorer's unzip" >&2; exit 1; }
 
 # Stops the server if the launcher is gone, behind the launcher's job.
 cp "$here/../exit-with-app.cjs" "$payload/"
-# The update check looks for this copy's own zip (Pi-WB-Desktop-windows-<arch>.zip).
+# The update check looks for this copy's own zip (Pi-Web-Desktop-windows-<arch>.zip).
 printf '%s\n' "$arch" > "$payload/arch"
 
 echo "==> Locales"
@@ -119,8 +119,8 @@ echo "==> Launcher"
 if command -v dotnet >/dev/null; then
   dotnet build "$here/launcher/PiWeb.csproj" -c Release --nologo -v quiet \
     -p:Version="$version" -o "$work/launcher"
-  cp "$work/launcher/Pi WB Desktop.exe" "$root/"
-  [[ -f "$work/launcher/Pi WB Desktop.exe.config" ]] && cp "$work/launcher/Pi WB Desktop.exe.config" "$root/"
+  cp "$work/launcher/Pi Web Desktop.exe" "$root/"
+  [[ -f "$work/launcher/Pi Web Desktop.exe.config" ]] && cp "$work/launcher/Pi Web Desktop.exe.config" "$root/"
 elif [[ "${REQUIRE_LAUNCHER:-}" == 1 ]]; then
   echo "dotnet is needed to build the launcher" >&2
   exit 1
@@ -131,11 +131,11 @@ fi
 
 echo "==> Zip"
 mkdir -p "$out"
-zip="$out/Pi-WB-Desktop-windows-$arch.zip"
+zip="$out/Pi-Web-Desktop-windows-$arch.zip"
 rm -f "$zip"
-if command -v 7z >/dev/null; then (cd "$stage" && 7z a -tzip -bso0 -bsp0 "$zip" "Pi WB Desktop")
-elif command -v zip >/dev/null; then (cd "$stage" && zip -qr "$zip" "Pi WB Desktop")
-else (cd "$stage" && powershell.exe -NoProfile -Command "Compress-Archive -Path 'Pi WB Desktop' -DestinationPath '$(cygpath -w "$zip")'"); fi
+if command -v 7z >/dev/null; then (cd "$stage" && 7z a -tzip -bso0 -bsp0 "$zip" "Pi Web Desktop")
+elif command -v zip >/dev/null; then (cd "$stage" && zip -qr "$zip" "Pi Web Desktop")
+else (cd "$stage" && powershell.exe -NoProfile -Command "Compress-Archive -Path 'Pi Web Desktop' -DestinationPath '$(cygpath -w "$zip")'"); fi
 rm -rf "$work"
 echo "    zip $(du -sh "$zip" | cut -f1)"
 echo "    $zip"
