@@ -4,6 +4,8 @@
 const { spawn } = require("child_process");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { getOpenUrl } = require("./run-records");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { childEnv } = require("./wb-env");
 
 // Next.js prints "Ready" before it has loaded its request handlers, and the
 // first request then also waits out the pi SDK import that instrumentation
@@ -19,19 +21,14 @@ function openInBrowser(url, platform = process.platform) {
   // security vulnerabilities, as the arguments are not escaped").
   // Pass a structured argv so Node.js handles escaping instead of
   // concatenating the args into a shell command string.
+  const options = { stdio: "ignore", detached: true, env: childEnv() };
   let opener;
   if (platform === "win32") {
     // `start` is a cmd.exe built-in, so invoke cmd directly. The empty
     // title argument is required by `start` before the target URL.
-    opener = spawn(process.env.ComSpec || "cmd.exe", ["/c", "start", "", url], {
-      stdio: "ignore",
-      detached: true,
-    });
+    opener = spawn(process.env.ComSpec || "cmd.exe", ["/c", "start", "", url], options);
   } else {
-    opener = spawn(platform === "darwin" ? "open" : "xdg-open", [url], {
-      stdio: "ignore",
-      detached: true,
-    });
+    opener = spawn(platform === "darwin" ? "open" : "xdg-open", [url], options);
   }
 
   opener.on("error", (error) => {
@@ -43,7 +40,7 @@ function openInBrowser(url, platform = process.platform) {
 
 // Resolves true once url has answered a GET with any HTTP status and the whole
 // body has arrived, or false when nothing answered within timeoutMs. Never
-// rejects. Redirects are followed: with PI_WEB_PASSWORD, / redirects to /login,
+// rejects. Redirects are followed: with PI_WB_PASSWORD, / redirects to /login,
 // the page the browser lands on, and the proxy sends that redirect while the
 // pi SDK import is still running.
 async function waitForFirstPage(url, {

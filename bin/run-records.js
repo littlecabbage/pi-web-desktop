@@ -1,8 +1,8 @@
 "use strict";
 
-// Records of running pi-web servers: one <agentDir>/pi-web-run/<launcher pid>.json
+// Records of running pi-wb servers: one <agentDir>/pi-wb-run/<launcher pid>.json
 // per server, written by the launcher once Next.js is ready and removed when it
-// exits. pi-web keeps all its state in pi's agent directory, so this does too.
+// exits. pi-wb keeps all its state in pi's agent directory, so this does too.
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { spawnSync } = require("child_process");
@@ -16,6 +16,8 @@ const os = require("os");
 const path = require("path");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { fileURLToPath } = require("url");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { childEnv } = require("./wb-env");
 
 // pi's getAgentDir(): PI_CODING_AGENT_DIR with `~` expanded, else ~/.pi/agent.
 function getAgentDir(env = process.env, home = os.homedir()) {
@@ -28,7 +30,7 @@ function getAgentDir(env = process.env, home = os.homedir()) {
 }
 
 function getRunDir(env = process.env, home = os.homedir()) {
-  return path.join(getAgentDir(env, home), "pi-web-run");
+  return path.join(getAgentDir(env, home), "pi-wb-run");
 }
 
 // The address a browser on this machine can open: wildcard binds become
@@ -62,8 +64,8 @@ function readProcessCommand(pid, { platform = process.platform, run = spawnSync,
     }
   }
   const result = platform === "win32"
-    ? run("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true, timeout: 5_000 })
-    : run("ps", ["-ww", "-p", String(pid), "-o", "args="], { encoding: "utf8", timeout: 5_000 });
+    ? run("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true, timeout: 5_000, env: childEnv() })
+    : run("ps", ["-ww", "-p", String(pid), "-o", "args="], { encoding: "utf8", timeout: 5_000, env: childEnv() });
   if (result.error) return null;
   const output = (result.stdout || "").trim();
   if (platform !== "win32") return output;
@@ -80,7 +82,7 @@ function isRecordProcess(pid, role, { platform = process.platform, readCommand =
   const command = readCommand(pid, { platform });
   if (command === null) return true;
   if (platform === "win32") return /^node/i.test(command);
-  return role === "launcher" ? command.includes("pi-web") : command.includes("next");
+  return role === "launcher" ? /(?:^|[\\/\s])(?:pi-wb|pi-web\.js)(?:\s|$)/.test(command) : command.includes("next");
 }
 
 function recordPath(dir, pid) {
@@ -126,7 +128,7 @@ function canConnect(url, timeoutMs) {
 // status matters, so the body is dropped: its connection is released now
 // instead of being left mid-response when the CLI exits (#1174). A request
 // that times out counts only when a plain TCP connection to the same address
-// opens: the server took it and is busy, as pi-web is while a request holds
+// opens: the server took it and is busy, as pi-wb is while a request holds
 // its event loop (#1584). A timeout alone may be a slow refusal (Windows
 // retries a refused loopback connect for about 2 s), an unreachable address or
 // a stuck name lookup, and `stop` must not then act on a recycled pid.
@@ -188,13 +190,13 @@ function selectRunRecord(records, port) {
   const matching = port === undefined ? records : records.filter((record) => String(record.port) === String(port));
   if (matching.length === 1) return { record: matching[0] };
   if (matching.length === 0) {
-    return { error: port === undefined ? "No pi-web server is running." : `No pi-web server is running on port ${port}.` };
+    return { error: port === undefined ? "No pi-wb server is running." : `No pi-wb server is running on port ${port}.` };
   }
   if (port !== undefined) {
-    return { error: `Several pi-web servers are running on port ${port}:\n${matching.map(formatRunRecord).join("\n")}` };
+    return { error: `Several pi-wb servers are running on port ${port}:\n${matching.map(formatRunRecord).join("\n")}` };
   }
   return {
-    error: `Several pi-web servers are running:\n${matching.map(formatRunRecord).join("\n")}\nPass --port <port> to choose one.`,
+    error: `Several pi-wb servers are running:\n${matching.map(formatRunRecord).join("\n")}\nPass --port <port> to choose one.`,
   };
 }
 
@@ -217,7 +219,7 @@ function createRunRecordTracker({ dir, record, parentProcess = process, warn = c
         runDir = typeof dir === "function" ? dir() : dir;
         writeRunRecord(runDir, record);
       } catch (error) {
-        warn(`[pi-web] could not write the run record (pi-web status/stop/open will not see this server): ${error.message}`);
+        warn(`[pi-wb] could not write the run record (pi-wb status/stop/open will not see this server): ${error.message}`);
         return;
       }
       parentProcess.once("exit", () => removeRunRecord(runDir, record.pid));

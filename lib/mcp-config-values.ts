@@ -8,7 +8,18 @@ import { isRecord } from "./is-record";
 // (re-exported by `lib/mcp-transport.ts`), so a change to which fields pi
 // resolves is made once.
 
+// Retain the legacy export used by the add pane. Security checks must cover both.
 export const WEB_PASSWORD_VARIABLE = "PI_WEB_PASSWORD";
+const PASSWORD_NAMES = ["PI_WB_PASSWORD", WEB_PASSWORD_VARIABLE];
+
+export function isWebPasswordVariable(name: string): boolean {
+  return PASSWORD_NAMES.includes(name.toUpperCase());
+}
+
+export function mentionedWebPassword(value: string): string | undefined {
+  const upper = value.toUpperCase();
+  return PASSWORD_NAMES.find((name) => upper.includes(name));
+}
 
 export interface McpResolvedConfigValue extends McpConfigFieldRef {
   value: string;
@@ -49,19 +60,22 @@ export function resolvedConfigValues(config: unknown): McpResolvedConfigValue[] 
 }
 
 /**
- * The value of `config` that references `PI_WEB_PASSWORD`, or undefined.
+ * The field referencing either login password variable and its name, if any.
  * Values resolve against this process's environment, which still holds the
  * password, so removing it from the server's environment is not enough. Names
  * compare case-insensitively, as Windows resolves them. A `!command` can read
  * the variable without a `$` reference, so any mention counts; the SDK still
  * runs it with this process's whole environment.
  */
-export function findWebPasswordField(config: unknown, parsers: McpConfigValueParsers): McpConfigFieldRef | undefined {
+export function webPasswordReference(config: unknown, parsers: McpConfigValueParsers) {
   for (const { value, ...field } of resolvedConfigValues(config)) {
-    const references = parsers.isCommandConfigValue(value)
-      ? value.toUpperCase().includes(WEB_PASSWORD_VARIABLE)
-      : parsers.getConfigValueEnvVarNames(value).some((name) => name.toUpperCase() === WEB_PASSWORD_VARIABLE);
-    if (references) return field;
+    const variable = parsers.isCommandConfigValue(value)
+      ? mentionedWebPassword(value)
+      : parsers.getConfigValueEnvVarNames(value).find(isWebPasswordVariable)?.toUpperCase();
+    if (variable) return { field, variable };
   }
-  return undefined;
+}
+
+export function findWebPasswordField(config: unknown, parsers: McpConfigValueParsers): McpConfigFieldRef | undefined {
+  return webPasswordReference(config, parsers)?.field;
 }

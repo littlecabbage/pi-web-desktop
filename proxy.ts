@@ -11,9 +11,11 @@ import {
 } from "@/lib/request-security";
 import { pageFramingHeaders } from "@/lib/frame-ancestors";
 import { SIGNED_OUT_CODE } from "@/lib/login-destination";
+import { APP_NAME } from "@/lib/brand";
 import {
   isValidWebSessionToken,
   isValidBasicAuthorization,
+  getWebPassword,
   isWebPasswordEnabled,
   PI_WEB_SESSION_COOKIE,
 } from "@/lib/web-auth";
@@ -85,7 +87,7 @@ function routeRequest(request: NextRequest): NextResponse {
     return NextResponse.json({ error: "Untrusted API request" }, { status: 403 });
   }
 
-  const password = process.env.PI_WEB_PASSWORD;
+  const password = getWebPassword();
   if (!isWebPasswordEnabled(password)) {
     if (request.nextUrl.pathname === "/login") {
       return NextResponse.redirect(new URL("/", request.url));
@@ -128,7 +130,7 @@ function routeRequest(request: NextRequest): NextResponse {
       status: 401,
       headers: {
         "Cache-Control": "no-store",
-        ...(isOwnPageRequest(request) ? {} : { "WWW-Authenticate": 'Basic realm="Pi Web", charset="UTF-8"' }),
+        ...(isOwnPageRequest(request) ? {} : { "WWW-Authenticate": `Basic realm="${APP_NAME}", charset="UTF-8"` }),
       },
     });
   }

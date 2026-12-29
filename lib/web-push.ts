@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import webpush from "web-push";
+import { wbEnv } from "../bin/wb-env.js";
+import { REPO_URL } from "./brand";
 import { writePrivateFileAtomicSync } from "./atomic-file";
 import { enLocale } from "./i18n/messages/en";
 import { getLocalePlugin } from "./i18n/registry";
@@ -64,7 +66,7 @@ type PushPayload = { title: string; body: string; url: string; tag: string; reno
 const MAX_PUSH_BODY_CHARS = 160;
 
 function stateFilePath(): string {
-  return join(getAgentDir(), "web-push.json");
+  return join(getAgentDir(), "pi-wb-push.json");
 }
 
 /**
@@ -72,12 +74,12 @@ function stateFilePath(): string {
  * service rejects requests whose subject is not a syntactically valid URL
  * (e.g. the previously used `mailto:pi-web@localhost`, which Apple answers
  * with 403 BadJwtToken), so default to the project homepage and let operators
- * override it via PI_WEB_PUSH_SUBJECT.
+ * override it via PI_WB_PUSH_SUBJECT.
  */
 export function vapidSubject(): string {
-  const configured = process.env.PI_WEB_PUSH_SUBJECT?.trim();
+  const configured = wbEnv("PUSH_SUBJECT")?.trim();
   if (configured) return configured;
-  return "https://github.com/agegr/pi-web";
+  return REPO_URL;
 }
 
 // Ask the push service to deliver immediately. Lower urgencies let idle
@@ -216,14 +218,14 @@ export function createWebPushNotifier(environment: WebPushEnvironment): WebPushN
 }
 
 declare global {
-  var __piWebPushNotifier: Promise<WebPushNotifier> | undefined;
+  var __piWbPushNotifier: Promise<WebPushNotifier> | undefined;
 }
 
 function getNotifier(): Promise<WebPushNotifier> {
-  if (!globalThis.__piWebPushNotifier) {
-    globalThis.__piWebPushNotifier = Promise.resolve().then(() => createWebPushNotifier(getDefaultEnvironment()));
+  if (!globalThis.__piWbPushNotifier) {
+    globalThis.__piWbPushNotifier = Promise.resolve().then(() => createWebPushNotifier(getDefaultEnvironment()));
   }
-  return globalThis.__piWebPushNotifier;
+  return globalThis.__piWbPushNotifier;
 }
 
 export function getVapidPublicKey(): Promise<string> {

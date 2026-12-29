@@ -4,6 +4,7 @@ import { createJiti } from "jiti";
 import { NextRequest } from "next/server.js";
 
 const originalPassword = process.env.PI_WEB_PASSWORD;
+const originalWb = process.env.PI_WB_PASSWORD;
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() },
   interopDefault: true,
@@ -12,10 +13,15 @@ const jiti = createJiti(import.meta.url, {
 const { GET, POST, DELETE } = await jiti.import("./route.ts");
 const { recordAuthSuccess } = await import("../../../lib/auth-throttle.ts");
 
-before(() => { process.env.PI_WEB_PASSWORD = "correct horse battery staple"; });
+before(() => {
+  process.env.PI_WEB_PASSWORD = "legacy";
+  process.env.PI_WB_PASSWORD = "correct horse battery staple";
+});
 beforeEach(() => { recordAuthSuccess(); });
 after(() => {
   recordAuthSuccess();
+  if (originalWb === undefined) delete process.env.PI_WB_PASSWORD;
+  else process.env.PI_WB_PASSWORD = originalWb;
   if (originalPassword === undefined) delete process.env.PI_WEB_PASSWORD;
   else process.env.PI_WEB_PASSWORD = originalPassword;
 });
@@ -35,7 +41,7 @@ function request(method, body, headers = {}) {
 }
 
 test("logs in with one password and reports the signed session", async () => {
-  let response = await POST(request("POST", { password: "wrong" }));
+  let response = await POST(request("POST", { password: "legacy" }));
   assert.equal(response.status, 401);
   assert.equal(response.headers.has("set-cookie"), false);
   assert.equal(response.headers.get("retry-after"), "1");
@@ -44,7 +50,7 @@ test("logs in with one password and reports the signed session", async () => {
   response = await POST(request("POST", { password: "correct horse battery staple" }));
   assert.equal(response.status, 200);
   const cookie = response.headers.get("set-cookie");
-  assert.match(cookie, /^pi_web_session=v1\./);
+  assert.match(cookie, /^pi_wb_session=v1\./);
   assert.match(cookie, /HttpOnly/i);
   assert.match(cookie, /SameSite=Lax/i);
   assert.match(cookie, /Path=\//i);
@@ -55,7 +61,7 @@ test("logs in with one password and reports the signed session", async () => {
 });
 
 test("blocks further attempts after a failure, even with the right password", async () => {
-  let response = await POST(request("POST", { password: "wrong" }));
+  let response = await POST(request("POST", { password: "legacy" }));
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Invalid password", retryAfterMs: 1000 });
 
@@ -86,7 +92,7 @@ test("attempts sent together get one password check, not one each", async () => 
 test("logout clears the session cookie", async () => {
   const response = await DELETE(request("DELETE"));
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("set-cookie"), /pi_web_session=;/);
+  assert.match(response.headers.get("set-cookie"), /pi_wb_session=;/);
   assert.match(response.headers.get("set-cookie"), /Max-Age=0/i);
 });
 

@@ -3,10 +3,10 @@ import { homedir } from "node:os";
 import { isAbsolute, resolve } from "node:path";
 import { getAgentDir, type McpServerConfig } from "@earendil-works/pi-coding-agent";
 import type { McpErrorResponse, McpRefusalReason, McpScope } from "./api-types";
-import { isMcpDisabledByOperator, MCP_DISABLE_VARIABLE } from "./builtin-extensions";
+import { isMcpDisabledByOperator, mcpDisableVariable } from "./builtin-extensions";
 import { getAllowedFileRoots, isExistingFilePathAllowed } from "./file-access";
 import { readMcpServerDefinition, readMcpServerEntry } from "./mcp-config-read";
-import { findWebPasswordField } from "./mcp-transport";
+import { webPasswordReference } from "./mcp-config-values";
 import { loadPiSdkInternals, type PiSdkInternals } from "./pi-sdk-internals";
 import { getProjectTrustStatus } from "./project-trust";
 import { hasJsonContentType, isApiRequestAllowed } from "./request-security";
@@ -136,7 +136,7 @@ export async function validateMcpProject(value: unknown): Promise<McpRequestProj
  * still works. `doing` ends the operator's message ("so Pi Web …").
  */
 export async function mcpInternalsOrRefusal(doing: string): Promise<PiSdkInternals | McpEntryRefusal> {
-  if (isMcpDisabledByOperator()) return mcpEntryRefusal(409, "mcp-off", `${MCP_DISABLE_VARIABLE} is set, so Pi Web ${doing}`);
+  if (isMcpDisabledByOperator()) return mcpEntryRefusal(409, "mcp-off", `${mcpDisableVariable()} is set, so Pi Web ${doing}`);
   const internals = await loadPiSdkInternals();
   if (!internals.ok) return mcpEntryRefusal(409, "mcp-off", `Pi Web cannot load the SDK's MCP modules: ${internals.reason}`);
   return internals;
@@ -230,8 +230,9 @@ export async function readConnectableMcpEntry(req: Request): Promise<McpConnecta
     const resolved = readMcpServerConfig({ agentDir, project, internals, scope, name });
     if (typeof resolved === "string") return mcpEntryRefusal(409, "server-invalid", resolved, { name });
     const { config, configKey } = resolved;
-    if (findWebPasswordField(config, internals)) {
-      return mcpEntryRefusal(409, "web-password", `"${name}" references PI_WEB_PASSWORD, so Pi Web does not connect it`, { name });
+    const password = webPasswordReference(config, internals);
+    if (password) {
+      return mcpEntryRefusal(409, "web-password", `"${name}" references ${password.variable}, so Pi Web does not connect it`, { name });
     }
     return {
       scope,

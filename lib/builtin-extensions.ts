@@ -28,7 +28,9 @@ import { errorMessage } from "./errors";
 // the runtimes used to list models. Chat-only sessions load
 // none of them; a subagent only what its profile turns on.
 
-export const MCP_DISABLE_VARIABLE = "PI_WEB_DISABLE_MCP";
+export function mcpDisableVariable(environment: NodeJS.ProcessEnv = process.env): string {
+  return environment.PI_WB_DISABLE_MCP !== undefined ? "PI_WB_DISABLE_MCP" : "PI_WEB_DISABLE_MCP";
+}
 
 export type BuiltinFeatureStatus = { available: true } | { available: false; reason: string };
 
@@ -38,7 +40,7 @@ export type BuiltinFeatureStatus = { available: true } | { available: false; rea
  * be undone by spelling `yes` instead of `1`.
  */
 export function isMcpDisabledByOperator(environment: NodeJS.ProcessEnv = process.env): boolean {
-  const value = environment[MCP_DISABLE_VARIABLE]?.trim().toLowerCase();
+  const value = environment[mcpDisableVariable(environment)]?.trim().toLowerCase();
   return value !== undefined && value !== "" && value !== "0" && value !== "false";
 }
 
@@ -217,7 +219,7 @@ export function mcpRuntimeFromInternals(
   environment: NodeJS.ProcessEnv = process.env,
 ): McpRuntimeResult {
   if (isMcpDisabledByOperator(environment)) {
-    return { available: false, reason: `${MCP_DISABLE_VARIABLE} is set` };
+    return { available: false, reason: `${mcpDisableVariable(environment)} is set` };
   }
   if (!internals.ok) return { available: false, reason: internals.reason };
   return { available: true, internals };

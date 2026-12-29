@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-// The route keeps its records in the agent dir's web-push.json: a scratch one.
+// The route keeps its records in the agent dir's pi-wb-push.json: a scratch one.
 const scratch = await mkdtemp(join(tmpdir(), "pi-web-push-subscribe-route-"));
 const agentDir = join(scratch, "agent");
 const originalEnv = new Map(["HOME", "USERPROFILE", "PI_CODING_AGENT_DIR"].map((key) => [key, process.env[key]]));
@@ -37,11 +37,16 @@ function request(method, body) {
 }
 
 async function stored() {
-  return JSON.parse(await readFile(join(agentDir, "web-push.json"), "utf8")).subscriptions;
+  return JSON.parse(await readFile(join(agentDir, "pi-wb-push.json"), "utf8")).subscriptions;
 }
 
 test("a subscription records the kinds the browser asked for, both on when it names none", async () => {
+  await mkdir(agentDir, { recursive: true });
+  const legacy = join(agentDir, "web-push.json");
+  const record = JSON.stringify({ vapidKeys: { publicKey: "old", privateKey: "old" }, subscriptions: [{ endpoint: "old" }] });
+  await writeFile(legacy, record);
   assert.equal((await request("POST", { subscription: SUBSCRIPTION, locale: "zh-CN" })).status, 200);
+  assert.equal(await readFile(legacy, "utf8"), record);
   assert.deepEqual(await stored(), [{ ...SUBSCRIPTION, locale: "zh-CN", turnComplete: true, needsInput: true }]);
 
   // A switch turned off re-sends the same subscription: it replaces the record.

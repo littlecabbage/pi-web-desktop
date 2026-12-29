@@ -2,6 +2,8 @@
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { parseArgs } = require("util");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { wbEnv } = require("./wb-env");
 
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 
@@ -30,7 +32,7 @@ function normalizePort(value) {
 }
 
 // Subcommands and their own options. Matched only as the first argument, so a
-// bare `pi-web [options]` still starts the server.
+// bare `pi-wb [options]` still starts the server.
 const COMMAND_OPTIONS = {
   version: {},
   status: {},
@@ -40,34 +42,34 @@ const COMMAND_OPTIONS = {
 };
 
 function getHelpText() {
-  return `Usage: pi-web [command] [options]
+  return `Usage: pi-wb [command] [options]
 
-Start the Pi Web UI server, or run one of the commands below.
+Start the Pi WB Desktop server, or run one of the commands below.
 
 Commands:
-  version                    Print the installed Pi Web version (also -v, --version)
-  status                     List running Pi Web servers
+  version                    Print the installed Pi WB Desktop version (also -v, --version)
+  status                     List running Pi WB Desktop servers
   stop [--port <port>]       Stop a running server
   open [--port <port>]       Open a running server in the browser
-  update [--check]           Update a global npm install to the latest version
+  update [--check]           Update a global install from the latest GitHub release
 
 Options:
-  -p, --port <port>          Server port (default: 30141, or PORT)
-  -H, --hostname <host>      Bind hostname (default: 127.0.0.1, or PI_WEB_HOSTNAME)
+  -p, --port <port>          Server port (default: 30141)
+  -H, --hostname <host>      Bind hostname (default: 127.0.0.1)
       --no-open              Do not open a browser automatically
   -h, --help                 Show this help message and exit
 
-Environment:
-  PORT                       Default port when --port is omitted
-  PI_WEB_HOSTNAME            Default hostname when --hostname is omitted
-  PI_WEB_NO_OPEN             Set to 1/true/yes/on to disable browser open
-  PI_WEB_APP_NAME            PWA manifest name (trimmed; default Pi Web)
-  PI_WEB_PASSWORD            Enable browser password login and API Basic Auth
-  PI_WEB_ALLOWED_HOSTS       Extra exact proxy/custom hostnames, comma-separated
-  PI_WEB_FRAME_ANCESTORS     Other origins allowed to embed Pi Web in an iframe, comma-separated
-  PI_WEB_SKIP_VERSION_CHECK  Set to 1 to disable Pi Web update checks
-  PI_WEB_IDLE_TIMEOUT_MS     Session idle timeout in ms (0 disables; default 600000)
-  PI_WEB_SHUTDOWN_DEADLINE_MS  Shutdown wait for extensions in ms (default 5000)
+Environment (PI_WB_* takes precedence over legacy PI_WEB_*):
+  PI_WB_PORT                 Default port when --port is omitted (fallback: PORT)
+  PI_WB_HOSTNAME             Default hostname when --hostname is omitted
+  PI_WB_NO_OPEN              Set to 1/true/yes/on to disable browser open
+  PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi WB Desktop)
+  PI_WB_PASSWORD             Enable browser password login and API Basic Auth
+  PI_WB_ALLOWED_HOSTS        Extra exact proxy/custom hostnames, comma-separated
+  PI_WB_FRAME_ANCESTORS      Other origins allowed to embed the app, comma-separated
+  PI_WB_SKIP_VERSION_CHECK   Set to 1 to disable automatic update checks
+  PI_WB_IDLE_TIMEOUT_MS      Session idle timeout in ms (0 disables; default 600000)
+  PI_WB_SHUTDOWN_DEADLINE_MS Shutdown wait for extensions in ms (default 5000)
 `;
 }
 
@@ -133,9 +135,9 @@ function parseLaunchOptions(args = process.argv.slice(2), env = process.env) {
 
   return {
     help: false,
-    port: normalizePort(values.port ?? env.PORT ?? "30141"),
-    hostname: values.hostname ?? env.PI_WEB_HOSTNAME ?? "127.0.0.1",
-    openBrowser: !values["no-open"] && !isEnabled(env.PI_WEB_NO_OPEN),
+    port: normalizePort(values.port ?? wbEnv("PORT", env) ?? env.PORT ?? "30141"),
+    hostname: values.hostname ?? wbEnv("HOSTNAME", env) ?? "127.0.0.1",
+    openBrowser: !values["no-open"] && !isEnabled(wbEnv("NO_OPEN", env)),
   };
 }
 

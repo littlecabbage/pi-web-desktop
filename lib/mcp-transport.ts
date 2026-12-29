@@ -1,6 +1,6 @@
 import type { McpServerConfig, McpTransportFactory } from "@earendil-works/pi-coding-agent";
 import type { McpConfigFieldRef } from "./api-types";
-import { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE, type McpResolvedConfigValue } from "./mcp-config-values";
+import { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE, webPasswordReference, type McpResolvedConfigValue } from "./mcp-config-values";
 import type { PiSdkInternals } from "./pi-sdk-internals";
 import { sanitizeProjectCommandEnvironment } from "./project-command-env";
 
@@ -75,9 +75,9 @@ export function createPiWebMcpTransportFactory(
 ): McpTransportFactory {
   const platform = options.platform ?? process.platform;
   return (entry, cwd, authProvider) => {
-    const field = findWebPasswordReference(entry.config, internals);
-    if (field) {
-      throw new Error(`MCP server "${entry.name}" ${field} references ${WEB_PASSWORD_VARIABLE}, which Pi Web does not pass to MCP servers`);
+    const reference = webPasswordReference(entry.config, internals);
+    if (reference) {
+      throw new Error(`MCP server "${entry.name}" ${describeConfigField(reference.field)} references ${reference.variable}, which Pi WB Desktop does not pass to MCP servers`);
     }
     const transport = internals.createDefaultTransport(entry, cwd, authProvider);
     if ("url" in entry.config) return transport;

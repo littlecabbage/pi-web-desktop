@@ -1,8 +1,10 @@
+import { wbEnv } from "../bin/wb-env.js";
+
 // Which pages may put Pi Web's own pages (`/`, `/login`) in a frame. The app
 // drives an agent that runs commands, and with no password set it needs no
 // cookie, so a site that frames it gets a working UI it can lay its own
 // content over and steer clicks and drops into. Only Pi Web's own origin may
-// frame it unless PI_WEB_FRAME_ANCESTORS names more: a launcher or portal
+// frame it unless PI_WB_FRAME_ANCESTORS names more: a launcher or portal
 // that embeds Pi Web in an iframe from another origin.
 
 // One CSP source expression: a scheme (`https:`), `*`, or a host with an
@@ -13,13 +15,13 @@ const SOURCE_EXPRESSION = /^(?:\*|[a-z][a-z0-9+.-]*:|(?:[a-z][a-z0-9+.-]*:\/\/)?
 
 let warnedValue: string | undefined;
 
-export function frameAncestorSources(value = process.env.PI_WEB_FRAME_ANCESTORS): string[] {
+export function frameAncestorSources(value = wbEnv("FRAME_ANCESTORS")): string[] {
   const entries = (value ?? "").split(",").map((entry) => entry.trim()).filter(Boolean);
   const valid = entries.filter((entry) => SOURCE_EXPRESSION.test(entry));
   if (valid.length !== entries.length && warnedValue !== value) {
     warnedValue = value;
     const invalid = entries.filter((entry) => !valid.includes(entry));
-    console.warn(`[pi-web] PI_WEB_FRAME_ANCESTORS: ignoring ${invalid.map((entry) => JSON.stringify(entry)).join(", ")}`);
+    console.warn(`[pi-web] PI_WB_FRAME_ANCESTORS: ignoring ${invalid.map((entry) => JSON.stringify(entry)).join(", ")}`);
   }
   return valid;
 }
@@ -27,11 +29,11 @@ export function frameAncestorSources(value = process.env.PI_WEB_FRAME_ANCESTORS)
 // Documents Pi Web serves for its own frames (the DOCX preview, an SVG
 // opened as a document) name the same ancestors: frame-ancestors checks every ancestor up to the top page, so
 // 'self' alone blanks them once a launcher embeds Pi Web.
-export function frameAncestorsDirective(value = process.env.PI_WEB_FRAME_ANCESTORS): string {
+export function frameAncestorsDirective(value = wbEnv("FRAME_ANCESTORS")): string {
   return ["frame-ancestors", "'self'", ...frameAncestorSources(value)].join(" ");
 }
 
-export function pageFramingHeaders(value = process.env.PI_WEB_FRAME_ANCESTORS): [string, string][] {
+export function pageFramingHeaders(value = wbEnv("FRAME_ANCESTORS")): [string, string][] {
   const sources = frameAncestorSources(value);
   const headers: [string, string][] = [
     ["Content-Security-Policy", frameAncestorsDirective(value)],

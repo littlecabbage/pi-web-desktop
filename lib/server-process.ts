@@ -4,7 +4,7 @@
  */
 
 /** Set by bin/pi-web.js on the server it starts, together with an IPC channel. */
-export const LAUNCHER_IPC_ENV = "PI_WEB_LAUNCHER_IPC";
+export const LAUNCHER_IPC_ENV = "PI_WB_LAUNCHER_IPC";
 
 /** The launcher's own force-kill delay after it forwards SIGTERM (bin/process-lifecycle.js). */
 export const LAUNCHER_GONE_EXIT_MS = 5_000;
@@ -34,10 +34,11 @@ interface ServerProcess {
  * `next dev`, and a plain `next start`, carry no marker and are left alone.
  */
 export function exitWithLauncher(proc: ServerProcess = process, deadlineMs = LAUNCHER_GONE_EXIT_MS): void {
-  if (proc.env[LAUNCHER_IPC_ENV] !== "1") return;
+  const marker = proc.env[LAUNCHER_IPC_ENV] ?? proc.env.PI_WEB_LAUNCHER_IPC;
   // The marker is for this process alone, not for the shells and tools it starts.
   delete proc.env[LAUNCHER_IPC_ENV];
-  if (typeof proc.send !== "function") return;
+  delete proc.env.PI_WEB_LAUNCHER_IPC;
+  if (marker !== "1" || typeof proc.send !== "function") return;
 
   const shutDown = () => {
     setTimeout(() => proc.exit(143), deadlineMs).unref();

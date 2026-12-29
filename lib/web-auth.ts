@@ -1,7 +1,26 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { webPassword } from "../bin/wb-env.js";
+
+// The SDK runs synchronous !commands with the entire process environment,
+// even before a sanitized MCP transport is constructed. Keep the credential
+// in the server process, shared by Next's separate bundles, not in child envs.
+const PASSWORD_KEY = Symbol.for("pi-wb:login-password");
+const server = process as NodeJS.Process & { [PASSWORD_KEY]?: string };
+
+export function isolateWebPassword(): void {
+  const password = webPassword();
+  if (password) Object.defineProperty(server, PASSWORD_KEY, { value: password, configurable: true });
+  delete process.env.PI_WB_PASSWORD;
+  delete process.env.PI_WEB_PASSWORD;
+}
+
+export function getWebPassword(): string | undefined {
+  // Also enforce both names in a proxy or handler running without instrumentation.
+  return server[PASSWORD_KEY] ?? webPassword();
+}
 
 export const PI_WEB_AUTH_USERNAME = "pi";
-export const PI_WEB_SESSION_COOKIE = "pi_web_session";
+export const PI_WEB_SESSION_COOKIE = "pi_wb_session";
 export const PI_WEB_SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
 function hashSecret(value: string): Buffer {
@@ -13,21 +32,21 @@ function secretsEqual(actual: string, expected: string): boolean {
 }
 
 export function isWebPasswordEnabled(
-  password: string | undefined = process.env.PI_WEB_PASSWORD,
+  password: string | undefined = getWebPassword(),
 ): password is string {
   return typeof password === "string" && password.length > 0;
 }
 
 export function isValidWebPassword(
   suppliedPassword: string,
-  password = process.env.PI_WEB_PASSWORD,
+  password = getWebPassword(),
 ): boolean {
   return isWebPasswordEnabled(password) && secretsEqual(suppliedPassword, password);
 }
 
 export function isValidBasicAuthorization(
   authorization: string | null,
-  password = process.env.PI_WEB_PASSWORD,
+  password = getWebPassword(),
 ): boolean {
   if (!isWebPasswordEnabled(password) || !authorization) return false;
 
@@ -54,7 +73,7 @@ export function isValidBasicAuthorization(
 }
 
 function sessionSignature(payload: string, password: string): string {
-  return createHmac("sha256", password).update(`pi-web-session:${payload}`, "utf8").digest("hex");
+  return createHmac("sha256", password).update(`pi-wb-session:${payload}`, "utf8").digest("hex");
 }
 
 export function createWebSessionToken(
@@ -68,7 +87,7 @@ export function createWebSessionToken(
 
 export function isValidWebSessionToken(
   token: string | undefined,
-  password = process.env.PI_WEB_PASSWORD,
+  password = getWebPassword(),
   now = Date.now(),
 ): boolean {
   if (!token || !isWebPasswordEnabled(password)) return false;

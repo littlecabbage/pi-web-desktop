@@ -10,9 +10,15 @@ const path = require("path");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { name: packageName } = require("../package.json");
 
-const NPM_LATEST_URL = `https://registry.npmjs.org/${packageName.replace("/", "%2F")}/latest`;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { childEnv } = require("./wb-env");
+
+// The installed CLI ships without lib/brand.ts. npm publication is optional;
+// a release tarball must never be silently replaced by a registry package.
+const REPOSITORY = "littlecabbage/pi-wb-desktop";
+const TARBALL = "pi-wb-desktop.tgz";
+const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const FETCH_TIMEOUT_MS = 10_000;
-const MANUAL_COMMAND = `npm install -g ${packageName}@latest`;
 
 // Port of lib/app-update.ts (bin cannot import TypeScript).
 function parseStableVersion(version) {
@@ -35,14 +41,19 @@ function isNewerStableVersion(candidate, current) {
 }
 
 async function fetchLatestVersion() {
-  const response = await fetch(NPM_LATEST_URL, {
-    headers: { Accept: "application/json" },
+  const response = await fetch(LATEST_RELEASE_URL, {
+    headers: { Accept: "application/vnd.github+json" },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`npm registry returned HTTP ${response.status}`);
-  const { version } = await response.json();
-  if (typeof version !== "string" || !parseStableVersion(version)) {
-    throw new Error("npm registry returned an invalid version");
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GitHub Releases returned HTTP ${response.status}`);
+  const { tag_name: tag, draft, prerelease, assets } = await response.json();
+  const version = typeof tag === "string" && tag.startsWith("v") ? tag.slice(1) : "";
+  if (draft || prerelease || !parseStableVersion(version)) {
+    throw new Error("GitHub Releases returned an invalid version");
+  }
+  if (!Array.isArray(assets) || !assets.some((asset) => asset?.name === TARBALL)) {
+    throw new Error(`Release ${tag} is missing ${TARBALL}`);
   }
   return version;
 }
@@ -80,16 +91,16 @@ function getGlobalNpmRoot() {
   const invocation = findNpmInvocation(["root", "-g"]);
   if (!invocation) return null;
   try {
-    return execFileSync(invocation.command, invocation.args, { encoding: "utf8", timeout: 30_000 }).trim();
+    return execFileSync(invocation.command, invocation.args, { encoding: "utf8", timeout: 30_000, env: childEnv() }).trim();
   } catch {
     return null;
   }
 }
 
-function runNpmInstall(version) {
-  const invocation = findNpmInvocation(["install", "-g", `${packageName}@${version}`]);
+function runNpmInstall(tarball) {
+  const invocation = findNpmInvocation(["install", "-g", tarball]);
   if (!invocation) return null;
-  const result = spawnSync(invocation.command, invocation.args, { stdio: "inherit" });
+  const result = spawnSync(invocation.command, invocation.args, { stdio: "inherit", env: childEnv() });
   return result.status ?? 1;
 }
 
@@ -113,33 +124,40 @@ async function runUpdate({
     error(`Could not check for updates: ${fetchError.message}`);
     return 1;
   }
-  if (!isNewerStableVersion(latest, currentVersion)) {
-    log(`pi-web ${currentVersion} is up to date.`);
+  if (latest === null) {
+    log("No stable Pi WB Desktop release is available.");
     return 0;
   }
-  log(`pi-web ${latest} is available (installed: ${currentVersion}).`);
+  if (!isNewerStableVersion(latest, currentVersion)) {
+    log(`pi-wb ${currentVersion} is up to date.`);
+    return 0;
+  }
+  log(`pi-wb ${latest} is available (installed: ${currentVersion}).`);
   if (check) return 0;
 
   // A running `next start` has .next/ open; never replace it underneath.
   const running = await listRecords();
   if (running.length > 0) {
-    error(`pi-web is running:\n${running.map(formatRecord).join("\n")}\nRun \`pi-web stop\` first, then update.`);
+    error(`pi-wb is running:\n${running.map(formatRecord).join("\n")}\nRun \`pi-wb stop\` first, then update.`);
     return 1;
   }
 
+  // Pin the exact stable tag we checked, never a URL supplied in metadata.
+  const tarball = `https://github.com/${REPOSITORY}/releases/download/v${latest}/${TARBALL}`;
+  const manualCommand = `npm install -g ${tarball}`;
   const kind = getInstallKind({ pkgDir, npmRoot: getNpmRoot(), realpath });
   if (kind === "npx") {
-    error(`This pi-web runs from the npx cache. Run \`npx ${packageName}@latest\` instead.`);
+    error(`This pi-wb runs from the npx cache. Run \`npx ${tarball}\` instead.`);
     return 1;
   }
   if (kind !== "global") {
-    error(`This pi-web is not a global npm install. Update it yourself, for example: ${MANUAL_COMMAND}`);
+    error(`This pi-wb is not a global npm install. Update it yourself, for example: ${manualCommand}`);
     return 1;
   }
 
-  const code = install(latest);
+  const code = install(tarball);
   if (code === null) {
-    error(`Could not find npm. Run: ${MANUAL_COMMAND}`);
+    error(`Could not find npm. Run: ${manualCommand}`);
     return 1;
   }
   return code;

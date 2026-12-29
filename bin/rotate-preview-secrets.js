@@ -1,7 +1,7 @@
 "use strict";
 
 // Next skips proxy for on-demand revalidation. A published previewModeId
-// would therefore defeat Pi Web's password and request-origin checks.
+// would therefore defeat Pi WB Desktop's password and request-origin checks.
 // Since Next 16.4, NextServer.getPreviewProps() loads the server copy.
 // Replace both copies with the same secrets before spawning Next on every
 // launch, including installs that skipped npm lifecycle scripts.
@@ -90,7 +90,7 @@ function preparePreviewSecrets(nextDir) {
     unwritable: "could not be replaced",
   }[reason];
   console.error(
-    `Cannot start pi-web safely. ${path.join(".next", file)} ${detail}. ` +
+    `Cannot start pi-wb safely. ${path.join(".next", file)} ${detail}. ` +
     "Run from a complete installation in a writable directory.",
   );
   process.exitCode = 1;

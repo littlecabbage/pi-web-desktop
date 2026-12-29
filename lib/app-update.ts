@@ -1,5 +1,6 @@
+import { REPOSITORY, REPO_URL } from "./brand";
+
 const STABLE_VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
-const REPOSITORY = "littlecabbage/pi-web";
 export const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 
 export function releaseVersion(tag: unknown): string | null {
@@ -32,5 +33,5 @@ export function isNewerStableVersion(candidate: string, current: string): boolea
 
 export function getPiWebReleaseUrl(version: string): string | null {
   if (!parseStableVersion(version)) return null;
-  return `https://github.com/${REPOSITORY}/releases/tag/v${version}`;
+  return `${REPO_URL}/releases/tag/v${version}`;
 }

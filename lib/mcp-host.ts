@@ -1,5 +1,6 @@
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { wbEnv } from "../bin/wb-env.js";
 import {
   CONFIG_DIR_NAME,
   type ExtensionAPI,
@@ -51,7 +52,7 @@ export { canonicalJson };
 //   servers with `direct` tools still connecting, and Stop ends that wait;
 //   other servers connect in the background, and the SDK's extension waits
 //   for them when a codemode script or `tool_search` needs them.
-// - A host that has not prompted for PI_WEB_MCP_IDLE_MS unregisters its servers.
+// - A host that has not prompted for PI_WB_MCP_IDLE_MS unregisters its servers.
 // - Project trust is read fresh on every sync too, never taken from the
 //   wrapper (see desiredServers()).
 //
@@ -81,15 +82,15 @@ const LIST_METHODS = new Set(["tools/list"]);
 const STATELESS_PROTOCOL_VERSION = "2026-07-28";
 
 /**
- * PI_WEB_MCP_IDLE_MS: how long a session's MCP servers stay connected after its
+ * PI_WB_MCP_IDLE_MS: how long a session's MCP servers stay connected after its
  * last run. Unset or blank is 10 minutes, `0` keeps them until the session
  * closes, and invalid values fall back to the default with a warning.
  */
-export function resolveMcpIdleMs(rawValue: string | undefined = process.env.PI_WEB_MCP_IDLE_MS): number {
+export function resolveMcpIdleMs(rawValue: string | undefined = wbEnv("MCP_IDLE_MS")): number {
   if (rawValue !== undefined && rawValue.trim() !== "") {
     const parsed = Number(rawValue);
     if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 2_147_483_647) return parsed;
-    console.warn(`[pi-web] invalid PI_WEB_MCP_IDLE_MS "${rawValue}", falling back to 10 minutes`);
+    console.warn(`[pi-web] invalid PI_WB_MCP_IDLE_MS "${rawValue}", falling back to 10 minutes`);
   }
   return DEFAULT_MCP_IDLE_MS;
 }

@@ -31,6 +31,8 @@ const { createRunRecordTracker, getOpenUrl, getRunDir } = require("./run-records
 const { checkStartPort, getPackageVersion, runCommand } = require("./pi-web-commands");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { formatReachableAddresses } = require("./network-addresses");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { webPassword } = require("./wb-env");
 
 let launchOptions;
 try {
@@ -95,7 +97,7 @@ function startServer({ port, hostname, openBrowser }) {
   }
 
   const loopbackHostnames = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-  const passwordEnabled = Boolean(process.env.PI_WEB_PASSWORD);
+  const passwordEnabled = Boolean(webPassword());
 
   if (!fs.existsSync(nextDir)) {
     console.error("Build artifacts not found. Please report this issue.");
@@ -108,11 +110,11 @@ function startServer({ port, hostname, openBrowser }) {
   if (!loopbackHostnames.has(hostname)) {
     if (passwordEnabled) {
       console.warn(
-        `Warning: pi-web is listening on ${hostname} with password authentication over HTTP. Use HTTPS or a trusted VPN to protect the password in transit.`,
+        `Warning: pi-wb is listening on ${hostname} with password authentication over HTTP. Use HTTPS or a trusted VPN to protect the password in transit.`,
       );
     } else {
       console.warn(
-        `Warning: pi-web is listening on ${hostname} without authentication. Only use this on a trusted network.`,
+        `Warning: pi-wb is listening on ${hostname} without authentication. Only use this on a trusted network.`,
       );
     }
   }
@@ -131,7 +133,7 @@ function startServer({ port, hostname, openBrowser }) {
   const child = spawn(process.execPath, getNextNodeArgs(nextBin, nextArgs), {
     cwd: pkgDir,
     stdio: ["inherit", "pipe", "inherit", "ipc"],
-    env: { ...process.env, PI_WEB_HOSTNAME: hostname, PI_WEB_LAUNCHER_IPC: "1" },
+    env: { ...process.env, PI_WB_HOSTNAME: hostname, PI_WB_LAUNCHER_IPC: "1" },
     windowsHide: true,
   });
   wireChildProcessLifecycle(child);

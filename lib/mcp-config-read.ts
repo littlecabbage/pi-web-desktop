@@ -17,7 +17,7 @@ import type {
 } from "./api-types";
 import {
   isMcpDisabledByOperator,
-  MCP_DISABLE_VARIABLE,
+  mcpDisableVariable,
   peekCodemodeSandbox,
   readBuiltinExtensionSwitches,
   type BuiltinExtensionName,
@@ -39,7 +39,7 @@ import { isMcpOverrideEntry, MCP_OVERRIDE_KEYS, mcpOverrideRefusal } from "./mcp
 import { maskArgs, maskCommand, maskUrl } from "./mcp-secrets";
 import { mcpOAuthStoreKeys } from "./mcp-sign-out";
 import { readMcpHostInactive, withMcpStatuses } from "./mcp-status";
-import { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE } from "./mcp-transport";
+import { findWebPasswordField, resolvedConfigValues, mentionedWebPassword } from "./mcp-config-values";
 import { realPathOrResolved, samePath } from "./paths";
 import { hasParentDirectorySegment, isPathWithinRoots, resolveRealRoots } from "./path-security";
 import { loadPiSdkInternals, type PiSdkInternals } from "./pi-sdk-internals";
@@ -495,7 +495,7 @@ function describeServer(
     .filter((reference) => reference.variables.length > 0);
   const webPasswordField = internals
     ? findWebPasswordField(config, internals)
-    : values.find((field) => field.value.toUpperCase().includes(WEB_PASSWORD_VARIABLE));
+    : values.find((field) => mentionedWebPassword(field.value));
   if (webPasswordField) info.webPasswordField = fieldRef(webPasswordField);
 
   const sendsProviderToken = "url" in config && Boolean(config.auth);
@@ -765,7 +765,7 @@ function mcpAvailability(
   mcpSwitch: BuiltinExtensionSwitch | undefined,
 ): McpAvailability {
   if (isMcpDisabledByOperator(environment)) {
-    return { available: false, reason: "operator-disabled", error: `${MCP_DISABLE_VARIABLE} is set` };
+    return { available: false, reason: "operator-disabled", error: `${mcpDisableVariable(environment)} is set` };
   }
   if (!internals.ok) {
     return {
