@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 test("CI stamps just the desktop crate in the manifest and lockfile", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "pi-web-version-"));
+  const dir = mkdtempSync(join(tmpdir(), "pi-wb-version-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, "src-tauri"));
   const paths = ["src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
@@ -18,12 +18,12 @@ test("CI stamps just the desktop crate in the manifest and lockfile", (t) => {
   const run = (version) => spawnSync(process.execPath, ["ci-version.mjs", version], { cwd: dir, encoding: "utf8" });
   assert.notEqual(run("v1.0.1-beta").status, 0);
   assert.deepEqual(read(), original);
-  for (const version of ["0.25.0", "0.25.1678", "0.25.1678"]) {
+  for (const version of ["0.26.1", "0.26.1678", "0.26.1678"]) {
     const result = run(version);
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(read(), original.map((s) => s.replace(
-      /name = "pi-web-desktop"\nversion = "[^"]+"/,
-      'name = "pi-web-desktop"\nversion = "' + version + '"',
+      /name = "pi-wb-desktop"\nversion = "[^"]+"/,
+      'name = "pi-wb-desktop"\nversion = "' + version + '"',
     )));
   }
 });

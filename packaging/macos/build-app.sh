@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Build "Pi Web.app": bundled Node.js + the pi-web npm package + a small Swift
-# launcher, ad-hoc signed, zipped as out/Pi-Web-macos-<arch>.zip. The zip name
+# Build "Pi WB Menu.app": bundled Node.js + the pi-wb-desktop npm package + a small Swift
+# launcher, ad-hoc signed, zipped as out/Pi-WB-Menu-macos-<arch>.zip. The zip name
 # carries no version, so releases/latest/download/<name> always works, and the
 # app's updater finds its asset by that name.
 #
 #   packaging/macos/build-app.sh
 #
 # ARCH            arm64 (default) or x64; either builds on either Mac
-# PI_WEB_TARBALL  bundle this `npm pack` tarball (CI: the release's own build)
-# PI_WEB_VERSION  else this npm version (default: this checkout's package.json)
+# PI_WB_TARBALL   bundle this `npm pack` tarball (CI: the release's own build)
+# PI_WB_VERSION   else this npm version (default: this checkout's package.json)
+# PI_WEB_TARBALL and PI_WEB_VERSION are accepted as fallbacks.
 # NODE_VERSION    Node.js to download from nodejs.org (default: packaging/node-version,
 #                 shared by both apps: bump it for each Node.js security release)
 # NODE_DIR        use an installed official Node.js instead (e.g. /usr/local)
@@ -24,12 +25,12 @@ case "$arch" in
   x64) swift_arch=x86_64 ;;
   *) echo "ARCH must be arm64 or x64" >&2; exit 1 ;;
 esac
-version="${PI_WEB_VERSION:-$(node -p "require('$repo/package.json').version")}"
+version="${PI_WB_VERSION:-${PI_WEB_VERSION:-$(cd "$repo" && node -p "require('./package.json').version")}}"
 node_version="${NODE_VERSION:-$(tr -d '[:space:]' < "$here/../node-version")}"
 
 out="$here/out"
 work="$out/work-$arch"
-app="$out/Pi Web.app"
+app="$out/Pi WB Menu.app"
 payload="$app/Contents/Resources/payload"
 
 rm -rf "$work" "$app"
@@ -54,6 +55,7 @@ if lipo -archs "$node_src/bin/node" | grep -q " "; then
 else
   cp "$node_src/bin/node" "$payload/node/bin/node"
 fi
+lipo "$payload/node/bin/node" -verify_arch "$swift_arch"
 # npm and npx come along: pi installs packages with them, stdio MCP servers
 # start through npx, and lib/node-cli.ts finds them next to the node binary.
 cp -R "$node_src/lib/node_modules" "$payload/node/lib/"
@@ -62,9 +64,14 @@ ln -s ../lib/node_modules/npm/bin/npm-cli.js "$payload/node/bin/npm"
 ln -s ../lib/node_modules/npm/bin/npx-cli.js "$payload/node/bin/npx"
 
 package_name="$(cd "$repo" && node -p "require('./package.json').name")"
-if [[ -n "${PI_WEB_TARBALL:-}" ]]; then
-  spec="$(cd "$(dirname "$PI_WEB_TARBALL")" && pwd)/$(basename "$PI_WEB_TARBALL")"
-  version="$(tar -xOzf "$spec" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")"
+tarball="${PI_WB_TARBALL:-${PI_WEB_TARBALL:-}}"
+if [[ -n "$tarball" ]]; then
+  spec="$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")"
+  version="$(tar -xOzf "$spec" package/package.json | node -p '
+    const pkg = JSON.parse(require("fs").readFileSync(0));
+    if (pkg.name !== process.argv[1]) throw new Error("Expected tarball for " + process.argv[1]);
+    pkg.version
+  ' "$package_name")"
 else
   spec="$package_name@$version"
 fi
@@ -75,7 +82,7 @@ echo '{"private":true}' > "$payload/app/package.json"
 npm install --prefix "$payload/app" --omit=dev --no-audit --no-fund --no-package-lock \
   --os=darwin --cpu="$arch" "$spec"
 rm -f "$payload/app/package.json"
-# pi-web's postinstall (bin/prepare-terminal.js) marks the host's spawn-helper
+# pi-wb's postinstall (bin/prepare-terminal.js) marks the host's spawn-helper
 # executable; on a cross-arch build that is not the one this app runs.
 chmod +x "$payload/app/node_modules/node-pty/prebuilds/darwin-$arch/spawn-helper"
 
@@ -94,7 +101,7 @@ find "$payload" -name "*.map" -type f -delete
 # (a loose HISTORY* took caniuse-lite's features/history.js) (about a third of
 # the files: fewer to unzip, copy and delete). pi's own packages stay whole:
 # pi points the model at its README, docs and examples (getReadmePath,
-# getDocsPath), and pi-web is the app itself. Licenses stay everywhere.
+# getDocsPath), and pi-wb-desktop is the app itself. Licenses stay everywhere.
 find "$payload" \( -path "*/node_modules/@earendil-works" -o -path "*/node_modules/$package_name" \) -prune -o \
   -type f \( -name "*.d.ts" -o -name "*.d.mts" -o -name "*.d.cts" \
     -o -iname "README" -o -iname "README.md" -o -iname "README.markdown" -o -iname "README.txt" \
@@ -106,7 +113,7 @@ after="$(du -sk "$payload" | cut -f1)"
 echo "    $((before / 1024)) MB -> $((after / 1024)) MB"
 
 cp "$here/../exit-with-app.cjs" "$payload/"
-echo "$version-$(date -u +%Y%m%d%H%M%S)" > "$payload/payload-id"
+echo "$version-$arch-$(date -u +%Y%m%d%H%M%S)" > "$payload/payload-id"
 
 echo "==> Launcher"
 # The app claims the macOS that its Node.js needs (13.5 for Node 24): below
@@ -115,7 +122,7 @@ echo "==> Launcher"
 min_macos="$(otool -l "$payload/node/bin/node" | awk '/LC_BUILD_VERSION/ { found = 1 } found && $1 == "minos" { print $2; exit }')"
 [[ -n "$min_macos" ]] || { echo "no minimum macOS in the node binary" >&2; exit 1; }
 echo "    macOS $min_macos or later"
-swiftc -O -target "$swift_arch-apple-macos$min_macos" -o "$app/Contents/MacOS/PiWeb" "$here"/launcher/*.swift
+swiftc -O -target "$swift_arch-apple-macos$min_macos" -o "$app/Contents/MacOS/PiWBMenu" "$here"/launcher/*.swift
 
 iconset="$work/AppIcon.iconset"
 mkdir -p "$iconset"
@@ -137,10 +144,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Pi Web</string>
-  <key>CFBundleDisplayName</key><string>Pi Web</string>
-  <key>CFBundleIdentifier</key><string>io.github.littlecabbage.pi-web</string>
-  <key>CFBundleExecutable</key><string>PiWeb</string>
+  <key>CFBundleName</key><string>Pi WB Menu</string>
+  <key>CFBundleDisplayName</key><string>Pi WB Menu</string>
+  <key>CFBundleIdentifier</key><string>io.github.littlecabbage.pi-wb-menu</string>
+  <key>CFBundleExecutable</key><string>PiWBMenu</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
@@ -180,13 +187,13 @@ codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 
 echo "==> Zip"
-zip="$out/Pi-Web-macos-$arch.zip"
+zip="$out/Pi-WB-Menu-macos-$arch.zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
 # Unpack it as a download or the app's updater would, and check the seal.
 mkdir "$work/unzipped"
 ditto -x -k "$zip" "$work/unzipped"
-codesign --verify --strict "$work/unzipped/Pi Web.app"
+codesign --verify --strict "$work/unzipped/Pi WB Menu.app"
 rm -rf "$work"
 echo "    app $(du -sh "$app" | cut -f1), zip $(du -sh "$zip" | cut -f1)"
 echo "    $zip"

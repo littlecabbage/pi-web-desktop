@@ -1,6 +1,6 @@
 // Access from other devices: the π menu's switch binds the server to every
-// interface (PI_WEB_HOSTNAME=0.0.0.0) behind a password the user sets
-// (PI_WEB_PASSWORD). Never one without the other.
+// interface (PI_WB_HOSTNAME=0.0.0.0) behind a password the user sets
+// (PI_WB_PASSWORD). Never one without the other.
 //
 // The password lives in a file only the user can read, as pi keeps its API
 // keys in ~/.pi/agent/auth.json. Not in the Keychain: the app is ad-hoc
@@ -10,7 +10,7 @@
 import Foundation
 
 enum RemoteAccess {
-    /// Short enough to type on a phone; pi-web throttles wrong passwords
+    /// Short enough to type on a phone; pi-wb throttles wrong passwords
     /// (lib/auth-throttle.ts), which is what keeps guessing slow.
     static let minimumLength = 8
     private static let enabledKey = "remoteAccess"
@@ -43,7 +43,7 @@ enum RemoteAccess {
         guard rename(temp.path, passwordURL.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
     }
 
-    /// The IPv4 addresses other devices can reach, as pi-web prints them
+    /// The IPv4 addresses other devices can reach, as pi-wb prints them
     /// under "Reachable at" (bin/network-addresses.js).
     static func addresses() -> [String] {
         var list: UnsafeMutablePointer<ifaddrs>?

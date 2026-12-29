@@ -1,6 +1,6 @@
 name: Windows App
 
-# desktop.yml calls this workflow for merged PRs and release tags.
+# desktop.yml calls this workflow for main builds and release tags.
 # Packaging PRs and manual runs can still build this platform on its own.
 on:
   workflow_call:
@@ -9,6 +9,7 @@ on:
         type: boolean
         default: false
   pull_request:
+    branches: [main]
     paths:
       - "packaging/windows/**"
       - "packaging/locales/**"
@@ -22,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Merged PRs share a base ref. Give each its own group so none get dropped.
+  # Pushes can share a ref. Give each its own group so none get dropped.
   group: windows-app-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -34,7 +35,7 @@ jobs:
       run:
         shell: bash
     env:
-      PI_WEB_TARBALL: pi-web.tgz
+      PI_WB_TARBALL: pi-wb-desktop.tgz
     steps:
       - uses: actions/checkout@v7
         if: ${{ !inputs.use-package }}
@@ -47,7 +48,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: inputs.use-package
         with:
-          name: pi-web-npm
+          name: pi-wb-desktop-npm
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -60,14 +61,14 @@ jobs:
           npm ci
           npm run build
           tarball=$(npm pack --silent)
-          mv "$tarball" "$PI_WEB_TARBALL"
+          mv "$tarball" "$PI_WB_TARBALL"
 
-      - name: Build Pi Web (x64)
+      - name: Build Pi WB Desktop (x64)
         run: ARCH=x64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
-      - name: Build Pi Web (arm64)
+      - name: Build Pi WB Desktop (arm64)
         run: ARCH=arm64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
 
-      # Unzip it as a user would and start it, three times:
+      # Unzip it as a user would and start it twice:
       # 1. it serves the page, notices a newer release in a local feed (its
       #    log says so) without opening any window (UI Automation finds none:
       #    the tray icon's red dot is the whole notice), and when the launcher
@@ -82,14 +83,16 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Security
-          $dir = Join-Path $env:RUNNER_TEMP "pi-web-app"
-          Expand-Archive packaging/windows/out/Pi-Web-windows-x64.zip -DestinationPath $dir
-          $exe = Join-Path $dir "Pi Web\Pi Web.exe"
-          $log = Join-Path $env:LOCALAPPDATA "Pi Web\Logs\server.log"
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $dir = Join-Path $env:RUNNER_TEMP "pi-wb-desktop-app"
+          Expand-Archive packaging/windows/out/Pi-WB-Desktop-windows-x64.zip -DestinationPath $dir
+          $exe = Join-Path $dir "Pi WB Desktop\Pi WB Desktop.exe"
+          $launcher = Join-Path $dir "Pi WB Desktop\payload\app\node_modules\@littlecabbage\pi-wb-desktop\bin\pi-web.js"
+          if (-not (Test-Path $launcher -PathType Leaf)) { throw "missing packaged pi-wb launcher" }
+          $log = Join-Path $env:LOCALAPPDATA "Pi WB Desktop\Logs\server.log"
           $port = 30199
           $env:PORT = "$port"
-          $env:PI_WEB_NO_OPEN = "1"
+          $env:PI_WB_NO_OPEN = "1"
           $env:PI_CODING_AGENT_DIR = Join-Path $env:RUNNER_TEMP "pi-agent"
           $ours = { @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.ExecutablePath -like "$dir*" }) }
 
@@ -117,12 +120,12 @@ jobs:
           $feed = Join-Path $env:RUNNER_TEMP "feed"
           $feedLog = Join-Path $env:RUNNER_TEMP "feed.log"
           New-Item -ItemType Directory $feed | Out-Null
-          Set-Content (Join-Path $feed "latest.json") '{"tag_name":"v99.0.0","assets":[{"name":"Pi-Web-windows-x64.zip","browser_download_url":"http://127.0.0.1:8765/Pi-Web-windows-x64.zip"}]}'
+          Set-Content (Join-Path $feed "latest.json") '{"tag_name":"v99.0.0","assets":[{"name":"Pi-WB-Desktop-windows-x64.zip","browser_download_url":"http://127.0.0.1:8765/Pi-WB-Desktop-windows-x64.zip"}]}'
           $server = Start-Process python -ArgumentList "-m", "http.server", "8765", "--bind", "127.0.0.1" -WorkingDirectory $feed -PassThru -WindowStyle Hidden -RedirectStandardError $feedLog
-          $env:PI_WEB_UPDATE_URL = "http://127.0.0.1:8765/latest.json"
+          $env:PI_WB_UPDATE_URL = "http://127.0.0.1:8765/latest.json"
           # The app asks once, 5 s after it starts, then a day later: a feed
           # that is not up yet on a slow runner would never be noticed.
-          $null = Wait-Page $env:PI_WEB_UPDATE_URL
+          $null = Wait-Page $env:PI_WB_UPDATE_URL
           $app = Start-Process -FilePath $exe -PassThru
           $seconds = Wait-Page "http://127.0.0.1:$port/"
           if (Test-Path $log) { Get-Content $log }
@@ -130,7 +133,7 @@ jobs:
           $noticed = $false
           for ($i = 0; $i -lt 60 -and -not $noticed; $i++) {
             Start-Sleep -Milliseconds 500
-            $noticed = [bool](Select-String -Path $log -Pattern "Pi Web 99.0.0 is available" -SimpleMatch -Quiet)
+            $noticed = [bool](Select-String -Path $log -Pattern "Pi WB Desktop 99.0.0 is available" -SimpleMatch -Quiet)
           }
           if (-not $noticed) {
             "requests to the feed (the first is this script's):"
@@ -142,23 +145,23 @@ jobs:
           if ($windows.Count) { throw "the update opened a window: $($windows[0].Current.Name)" }
           Stop-App $app
           Stop-Process -Id $server.Id -Force
-          Remove-Item Env:PI_WEB_UPDATE_URL
+          Remove-Item Env:PI_WB_UPDATE_URL
 
           # 2. Access from other devices.
           $password = "ci-remote-password"
-          $entropy = [System.Text.Encoding]::UTF8.GetBytes("io.github.agegr.pi-web remote access")
-          $sealed = [System.Security.Cryptography.ProtectedData]::Protect([System.Text.Encoding]::UTF8.GetBytes($password), $entropy, "CurrentUser")
-          [System.IO.File]::WriteAllBytes((Join-Path $env:LOCALAPPDATA "Pi Web\remote-access-password"), $sealed)
-          New-Item -Path "HKCU:\Software\Pi Web" -Force | Out-Null
-          Set-ItemProperty -Path "HKCU:\Software\Pi Web" -Name RemoteAccess -Value 1 -Type DWord
+          # Store the fixture with the built launcher's own DPAPI settings.
+          $remote = [Reflection.Assembly]::LoadFrom($exe).GetTypes() | Where-Object { $_.Name -eq "RemoteAccess" }
+          $remote.GetProperty("Password").SetValue($null, $password, $null)
+          New-Item -Path "HKCU:\Software\Pi WB Desktop" -Force | Out-Null
+          Set-ItemProperty -Path "HKCU:\Software\Pi WB Desktop" -Name RemoteAccess -Value 1 -Type DWord
           $port = 30198
-          Set-ItemProperty -Path "HKCU:\Software\Pi Web" -Name Port -Value $port -Type DWord
+          Set-ItemProperty -Path "HKCU:\Software\Pi WB Desktop" -Name Port -Value $port -Type DWord
           $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
           if (-not (Test-Path $run)) { New-Item -Path $run | Out-Null }
-          Set-ItemProperty -Path $run -Name "Pi Web" -Value '"C:\moved\Pi Web.exe" --login'
+          Set-ItemProperty -Path $run -Name "Pi WB Desktop" -Value '"C:\moved\Pi WB Desktop.exe" --login'
           $app = Start-Process -FilePath $exe -ArgumentList "--login" -PassThru
           $null = Wait-Page "http://127.0.0.1:$port/login"
-          $entry = (Get-ItemProperty -Path $run)."Pi Web"
+          $entry = (Get-ItemProperty -Path $run)."Pi WB Desktop"
           "starts at login: $entry"
           if ($entry -ne "`"$exe`" --login") { throw "the login entry did not follow the app" }
           $listen = @(Get-NetTCPConnection -LocalPort $port -State Listen | ForEach-Object { $_.LocalAddress })
@@ -174,22 +177,24 @@ jobs:
           $wrong = & curl.exe -s -o NUL -w "%{http_code}" -H "Content-Type: application/json" -H "Origin: $url" --data "@$body" "$url/api/web-auth"
           Set-Content $body "{`"password`":`"$password`"}" -NoNewline
           Start-Sleep -Seconds 2
-          $right = & curl.exe -s -o NUL -w "%{http_code}" -H "Content-Type: application/json" -H "Origin: $url" --data "@$body" "$url/api/web-auth"
+          $headers = Join-Path $env:RUNNER_TEMP "login-headers.txt"
+          $right = & curl.exe -s -o NUL -D $headers -w "%{http_code}" -H "Content-Type: application/json" -H "Origin: $url" --data "@$body" "$url/api/web-auth"
           "wrong password -> $wrong, right password -> $right"
           if ($wrong -ne "401" -or $right -ne "200") { throw "the password check did not hold" }
+          if (-not (Select-String -Path $headers -Pattern "^Set-Cookie: pi_wb_session=" -Quiet)) { throw "missing session cookie" }
           Stop-App $app
 
       # One artifact per architecture, so a tester downloads only the one
       # they need (an artifact downloads as a zip of everything in it).
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-web-windows-x64
-          path: packaging/windows/out/Pi-Web-windows-x64.zip
+          name: pi-wb-desktop-windows-x64
+          path: packaging/windows/out/Pi-WB-Desktop-windows-x64.zip
           if-no-files-found: error
           overwrite: true
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-web-windows-arm64
-          path: packaging/windows/out/Pi-Web-windows-arm64.zip
+          name: pi-wb-desktop-windows-arm64
+          path: packaging/windows/out/Pi-WB-Desktop-windows-arm64.zip
           if-no-files-found: error
           overwrite: true

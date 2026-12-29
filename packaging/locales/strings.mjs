@@ -2,6 +2,7 @@
 // read by the macOS launcher (Foundation) and the Windows one (its own
 // parser, the same rules as parseStrings below). Keys are what the
 // launchers' L("key") / L.T("key") calls ask for; %@ marks each argument.
+// {appName} is the native product name, different on macOS and Windows.
 //
 //   node packaging/locales/strings.mjs    checks every table, exits 1 on a problem
 

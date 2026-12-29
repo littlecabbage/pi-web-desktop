@@ -8,7 +8,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Expected a numeric deskto
 const files = ["Cargo.toml", "Cargo.lock"].map((name) => {
   const path = new URL("./src-tauri/" + name, import.meta.url);
   const source = readFileSync(path, "utf8");
-  const pattern = /^(name = "pi-web-desktop"\nversion = ")(\d+\.\d+\.\d+)"$/gm;
+  const pattern = /^(name = "pi-wb-desktop"\nversion = ")(\d+\.\d+\.\d+)"$/gm;
   const matches = [...source.matchAll(pattern)];
   if (matches.length !== 1) throw new Error("Unexpected desktop package in " + name);
   return { path, previous: matches[0][2], content: source.replace(pattern, (_, prefix) => prefix + version + '"') };

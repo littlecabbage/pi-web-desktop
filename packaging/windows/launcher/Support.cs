@@ -19,12 +19,12 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace PiWeb
+namespace PiWBDesktop
 {
-    /// HKCU\Software\Pi Web for switches, %LOCALAPPDATA%\Pi Web for files.
+    /// HKCU\Software\Pi WB Desktop for switches, %LOCALAPPDATA%\Pi WB Desktop for files.
     static class Settings
     {
-        const string Key = @"Software\Pi Web";
+        const string Key = @"Software\Pi WB Desktop";
 
         public static string DataDir
         {
@@ -180,17 +180,17 @@ namespace PiWeb
     }
 
     /// Access from other devices: the tray menu's switch binds the server to
-    /// every interface (PI_WEB_HOSTNAME=0.0.0.0) behind a password the user
-    /// sets (PI_WEB_PASSWORD). Never one without the other.
+    /// every interface (PI_WB_HOSTNAME=0.0.0.0) behind a password the user
+    /// sets (PI_WB_PASSWORD). Never one without the other.
     ///
     /// The password is kept encrypted for this Windows user (DPAPI), so only
     /// their login can read it back, and an app update does not lose it.
     static class RemoteAccess
     {
-        /// Short enough to type on a phone; pi-web throttles wrong passwords
+        /// Short enough to type on a phone; pi-wb throttles wrong passwords
         /// (lib/auth-throttle.ts), which is what keeps guessing slow.
         public const int MinimumLength = 8;
-        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("io.github.agegr.pi-web remote access");
+        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("io.github.littlecabbage.pi-wb-desktop remote access");
 
         static string PasswordPath
         {
@@ -225,7 +225,7 @@ namespace PiWeb
             }
         }
 
-        /// The IPv4 addresses other devices can reach, as pi-web prints them
+        /// The IPv4 addresses other devices can reach, as pi-wb prints them
         /// under "Reachable at" (bin/network-addresses.js).
         public static List<string> Addresses()
         {
@@ -254,12 +254,13 @@ namespace PiWeb
     }
 
     /// The latest published release (a draft is not one) of the repository,
-    /// and this app's zip in it: Pi-Web-windows-<arch>.zip.
+    /// and this app's zip in it: Pi-WB-Desktop-windows-<arch>.zip.
     sealed class UpdateCheck
     {
-        /// Set PI_WEB_UPDATE_URL to try it against a local copy of the feed.
-        readonly string feed = Environment.GetEnvironmentVariable("PI_WEB_UPDATE_URL")
-            ?? "https://api.github.com/repos/littlecabbage/pi-web/releases/latest";
+        /// Set PI_WB_UPDATE_URL to try it against a local copy of the feed.
+        readonly string feed = Environment.GetEnvironmentVariable("PI_WB_UPDATE_URL")
+            ?? Environment.GetEnvironmentVariable("PI_WEB_UPDATE_URL")
+            ?? "https://api.github.com/repos/littlecabbage/pi-wb-desktop/releases/latest";
         static readonly HttpClient Http = CreateClient();
 
         public AvailableUpdate Available { get; private set; }
@@ -268,7 +269,7 @@ namespace PiWeb
         {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             // api.github.com refuses a request without one.
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Pi-Web/" + Current);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Pi-WB-Desktop/" + Current);
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             return client;
         }
@@ -309,7 +310,7 @@ namespace PiWeb
             if (release.Tag == null) throw new InvalidDataException("no tag_name in the feed");
             var version = release.Tag.TrimStart('v');
             if (!IsNewer(version, Current)) return null;
-            var name = "Pi-Web-windows-" + Arch + ".zip";
+            var name = "Pi-WB-Desktop-windows-" + Arch + ".zip";
             var asset = (release.Assets ?? new Asset[0]).FirstOrDefault(a => a.Name == name);
             if (asset == null || asset.Url == null) throw new InvalidDataException("no " + name + " in " + release.Tag);
             Available = new AvailableUpdate { Version = version, Url = asset.Url };

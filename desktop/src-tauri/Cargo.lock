@@ -2277,8 +2277,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "pi-web-desktop"
-version = "0.25.1580"
+name = "pi-wb-desktop"
+version = "0.26.0"
 dependencies = [
  "anyhow",
  "libc",

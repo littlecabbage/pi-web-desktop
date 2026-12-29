@@ -1,6 +1,6 @@
 [package]
-name = "pi-web-desktop"
-version = "0.25.1580"
+name = "pi-wb-desktop"
+version = "0.26.0"
 edition = "2021"
 publish = false
 

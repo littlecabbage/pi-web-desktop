@@ -30,15 +30,17 @@ enum LoginItem {
     /// Set for the new app when an update replaces one that starts at login.
     /// The app is ad-hoc signed: every version has another identity, which
     /// macOS may not take for the one it registered.
-    private static let keepVariable = "PI_WEB_KEEP_LOGIN_ITEM"
+    /// A private hand-off, not a user preference: never adopt another app's login item.
+    private static let keepVariable = "PI_WB_KEEP_LOGIN_ITEM"
 
     static func passOn(to environment: inout [String: String]) {
-        environment[keepVariable] = "1"
+        environment[keepVariable] = Bundle.main.bundleIdentifier
     }
 
     static func restoreAfterUpdate() {
-        guard getenv(keepVariable) != nil else { return }
+        let requested = ProcessInfo.processInfo.environment[keepVariable]
         unsetenv(keepVariable)
+        guard let id = Bundle.main.bundleIdentifier, requested == id else { return }
         try? SMAppService.mainApp.register()
     }
 }

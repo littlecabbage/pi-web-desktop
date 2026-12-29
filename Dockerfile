@@ -18,8 +18,8 @@ FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     HOME=/home/node \
     PORT=30141 \
-    PI_WEB_HOSTNAME=0.0.0.0 \
-    PI_WEB_NO_OPEN=1
+    PI_WB_HOSTNAME=0.0.0.0 \
+    PI_WB_NO_OPEN=1
 
 # git is used by project tools; bash is needed by the agent's shell tool and terminal;
 # openssh-client gives git its ssh transport plus ssh-keygen and ssh-keyscan.
@@ -29,7 +29,7 @@ RUN apt-get update \
     && mkdir -p /home/node/.pi/agent /home/node/.agents/skills /home/node/pi-cwd \
     && chown -R node:node /home/node/.pi /home/node/.agents /home/node/pi-cwd
 
-# pi-web's web terminal opens $SHELL
+# Pi WB Desktop's web terminal opens $SHELL
 ENV SHELL=/bin/bash
 
 WORKDIR /app

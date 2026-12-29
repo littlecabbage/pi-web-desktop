@@ -1,4 +1,4 @@
-// Exercise a real release payload separately from any running Pi Web. No
+// Exercise a real release payload separately from any running Pi WB Desktop. No
 // provider credentials, user sessions, persistent projects or model requests.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
@@ -9,9 +9,9 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const source = process.argv[2] || fileURLToPath(new URL("./out/Pi Web Desktop.app", import.meta.url));
+const source = process.argv[2] || fileURLToPath(new URL("./out/Pi WB Desktop.app", import.meta.url));
 const resources = path.resolve(source, "Contents/Resources");
-const temp = fs.mkdtempSync("/private/tmp/pi-web-smoke-");
+const temp = fs.mkdtempSync("/private/tmp/pi-wb-smoke-");
 const runtime = path.join(temp, "payload");
 const cwd = path.join(temp, "project");
 let launcher;
@@ -45,14 +45,14 @@ async function check() {
   const origin = "http://127.0.0.1:" + port;
   launcher = spawn(path.join(runtime, "node/bin/node"), [
     "-r", path.join(runtime, "exit-with-app.cjs"), "-r", path.join(resources, "bootstrap.cjs"),
-    path.join(runtime, "app/node_modules/@littlecabbage/pi-web/bin/pi-web.js"),
+    path.join(runtime, "app/node_modules/@littlecabbage/pi-wb-desktop/bin/pi-web.js"),
     "--hostname", "127.0.0.1", "--port", String(port), "--no-open",
   ], {
     cwd, stdio: ["ignore", "pipe", "inherit"],
     env: {
       HOME: temp, SHELL: "/bin/sh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
       PI_CODING_AGENT_DIR: path.join(temp, "agent"), NEXT_TELEMETRY_DISABLED: "1",
-      PI_WEB_APP_PID: String(process.pid), PI_WEB_DESKTOP_PORT: String(port),
+      PI_WB_APP_PID: String(process.pid), PI_WB_DESKTOP_PORT: String(port),
     },
   });
   const timeout = setTimeout(() => launcher.kill(), 55000);
@@ -60,16 +60,20 @@ async function check() {
   const request = async (url, body, method = body ? "POST" : "GET") => {
     const response = await fetch(origin + url, {
       method, redirect: "manual", signal: AbortSignal.timeout(16000),
-      headers: { cookie: "pi_web_session=" + token, origin, "content-type": "application/json" },
+      headers: { cookie: "pi_wb_session=" + token, origin, "content-type": "application/json" },
       body: body && JSON.stringify(body),
     });
     assert.equal(response.status, 200, method + " " + url + " returned " + response.status);
     return response;
   };
+  assert.ok(fs.existsSync(path.join(temp, "agent", "pi-wb-run", launcher.pid + ".json")));
   assert.equal((await fetch(origin + "/api/sessions")).status, 401);
+  assert.equal((await fetch(origin + "/api/sessions", {
+    headers: { cookie: "pi_web_session=" + token },
+  })).status, 401);
   const status = await (await request("/api/web-auth")).json();
   assert.deepEqual(status, { enabled: true, authenticated: true });
-  assert.match(await (await request("/")).text(), /Pi Web/);
+  assert.match(await (await request("/")).text(), /Pi WB Desktop/);
   const { sessions } = await (await request("/api/sessions?summary=1")).json();
   assert.equal(sessions.length, 0);
   console.log("OK authentication, home, empty isolated session list");

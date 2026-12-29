@@ -6,6 +6,21 @@ import test from "node:test";
 import vm from "node:vm";
 import desktop from "../desktop/bootstrap.cjs";
 
+test("the login shell cannot override the private server or its SDK directory", () => {
+  const env = { PI_CODING_AGENT_DIR: "/isolated" };
+  const shell = {
+    PORT: "7777", HOSTNAME: "external", NODE_OPTIONS: "-r bad", PI_DESKTOP_SESSION: "external",
+    HOME: "/external", PI_CODING_AGENT_DIR: "/external", PATH: "/tools", LANG: "en_US.UTF-8",
+  };
+  for (const prefix of ["PI_WEB_", "PI_WB_"]) {
+    for (const key of ["HOSTNAME", "PASSWORD", "DESKTOP_PORT", "PORT", "APP_PID", "ALLOWED_HOSTS", "NO_OPEN"]) {
+      shell[prefix + key] = "external";
+    }
+  }
+  desktop.mergeLoginEnvironment(env, shell);
+  assert.deepEqual(env, { PI_CODING_AGENT_DIR: "/isolated", PATH: "/tools", LANG: "en_US.UTF-8" });
+});
+
 test("the desktop accepts only a fresh matching launch record", () => {
   const start = Date.now();
   const record = {
@@ -21,16 +36,17 @@ test("the desktop accepts only a fresh matching launch record", () => {
   }
 });
 
-test("desktop authentication rejects redirects, unsuccessful or missing sessions", async (t) => {
+test("desktop authentication rejects redirects, unsuccessful, missing and legacy sessions", async (t) => {
   let calls = 0;
   const server = http.createServer((req, res) => {
     assert.equal(req.method, "POST");
     assert.equal(req.url, "/api/web-auth");
     assert.equal(req.headers.origin, "http://" + req.headers.host);
-    const headers = { "Set-Cookie": "pi_web_session=v1.999.aabb.ccdd; Path=/; HttpOnly; SameSite=Lax" };
+    const headers = { "Set-Cookie": "pi_wb_session=v1.999.aabb.ccdd; Path=/; HttpOnly; SameSite=Lax" };
     if (++calls === 1) res.writeHead(307, { ...headers, Location: "/should-not-follow" });
     else if (calls === 2) res.writeHead(401, headers);
     else if (calls === 3) res.writeHead(200);
+    else if (calls === 4) res.writeHead(200, { "Set-Cookie": "pi_web_session=v1.999.aaaa.bbbb; Path=/; HttpOnly" });
     else res.writeHead(200, headers);
     res.end();
   });
@@ -38,11 +54,11 @@ test("desktop authentication rejects redirects, unsuccessful or missing sessions
   await once(server, "listening");
   t.after(() => server.close());
   const { port } = server.address();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await assert.rejects(desktop.authenticate(port, "example"), /Desktop sign-in failed/);
   }
   assert.equal(await desktop.authenticate(port, "example"), "v1.999.aabb.ccdd");
-  assert.equal(calls, 4);
+  assert.equal(calls, 5);
 });
 
 test("desktop links preserve internal navigation and explicit downloads", () => {

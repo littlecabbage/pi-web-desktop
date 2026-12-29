@@ -11,7 +11,8 @@ use tauri::{
     AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
-const TITLE: &str = "Pi Web Desktop";
+const TITLE: &str = "Pi WB Desktop";
+const SESSION_COOKIE: &str = "pi_wb_session";
 
 fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let new = MenuItemBuilder::with_id("new", "新建会话")
@@ -165,7 +166,7 @@ fn open_window(app: &AppHandle, port: u16, token: String) -> Result<()> {
             })
             .build()?;
     // Install the session in WKWebView's cookie store before the first request.
-    let cookie = Cookie::build(("pi_web_session", token.clone()))
+    let cookie = Cookie::build((SESSION_COOKIE, token.clone()))
         .domain("127.0.0.1")
         .path("/")
         .http_only(true)
@@ -173,13 +174,10 @@ fn open_window(app: &AppHandle, port: u16, token: String) -> Result<()> {
     window.set_cookie(cookie)?;
     // cookies_for_url uses Url::domain(), which is None for an IP literal.
     ensure!(
-        window
-            .cookies()?
-            .iter()
-            .any(|c| c.name() == "pi_web_session"
-                && c.domain() == Some("127.0.0.1")
-                && c.value() == token
-                && c.http_only() == Some(true)),
+        window.cookies()?.iter().any(|c| c.name() == SESSION_COOKIE
+            && c.domain() == Some("127.0.0.1")
+            && c.value() == token
+            && c.http_only() == Some(true)),
         "无法建立 WebKit 私有会话"
     );
     window.navigate(home)?;
@@ -243,7 +241,7 @@ fn menu_action(app: &AppHandle, id: &str) {
                 if id == "settings" {
                     let _ = window.eval("window.dispatchEvent(new Event('pi-desktop-settings'))");
                 } else if id == "new" {
-                    // Delegate to Pi Web's existing shortcut and its active-project logic.
+                    // Delegate to Pi WB Desktop's existing shortcut and its active-project logic.
                     let _ = window.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'n',code:'KeyN',ctrlKey:true,altKey:true,cancelable:true}))");
                 } else {
                     let _ = window.reload();
@@ -269,10 +267,10 @@ fn main() -> Result<()> {
         })
         .setup(|app| {
             let menu = MenuBuilder::new(app)
-                .text("show", "显示 Pi Web Desktop")
+                .text("show", "显示 Pi WB Desktop")
                 .text("log", "查看运行日志")
                 .separator()
-                .text("quit", "退出 Pi Web Desktop")
+                .text("quit", "退出 Pi WB Desktop")
                 .build()?;
             TrayIconBuilder::with_id("desktop")
                 .title("π …")

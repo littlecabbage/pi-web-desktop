@@ -16,7 +16,7 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-const LAUNCHER: &str = "app/node_modules/@littlecabbage/pi-web/bin/pi-web.js";
+const LAUNCHER: &str = "app/node_modules/@littlecabbage/pi-wb-desktop/bin/pi-web.js";
 const NODE: &str = "node/bin/node";
 const DEFAULT_PORT: u16 = 30142;
 
@@ -48,7 +48,7 @@ fn valid_runtime(dir: &Path) -> bool {
         NODE,
         LAUNCHER,
         "exit-with-app.cjs",
-        "app/node_modules/@littlecabbage/pi-web/.next/BUILD_ID",
+        "app/node_modules/@littlecabbage/pi-wb-desktop/.next/BUILD_ID",
     ]
     .iter()
     .all(|file| dir.join(file).is_file())
@@ -112,6 +112,15 @@ fn available_port(start: u16) -> Result<u16> {
         .context("找不到可用的本地端口")
 }
 
+// Neither Finder nor a parent CLI may configure the private server.
+// bootstrap.cjs enforces the same boundary when merging the login shell.
+fn host_option(name: &str) -> bool {
+    name.starts_with("PI_WB_")
+        || name.starts_with("PI_WEB_")
+        || name.starts_with("PI_DESKTOP_")
+        || matches!(name, "PORT" | "HOSTNAME" | "NODE_OPTIONS" | "NODE_PATH")
+}
+
 #[derive(Default)]
 pub struct Server {
     child: Mutex<Option<Child>>,
@@ -126,16 +135,14 @@ impl Server {
         let port = available_port(DEFAULT_PORT)?;
         let mut command = Command::new(dir.join(NODE));
         for (name, _) in env::vars_os() {
-            if name.to_string_lossy().starts_with("PI_WEB_") {
+            if host_option(&name.to_string_lossy()) {
                 command.env_remove(name);
             }
         }
         command
             .current_dir(app.path().home_dir()?)
-            .env_remove("NODE_OPTIONS")
-            .env_remove("NODE_PATH")
-            .env("PI_WEB_APP_PID", std::process::id().to_string())
-            .env("PI_WEB_DESKTOP_PORT", port.to_string())
+            .env("PI_WB_APP_PID", std::process::id().to_string())
+            .env("PI_WB_DESKTOP_PORT", port.to_string())
             .env("NEXT_TELEMETRY_DISABLED", "1")
             .arg("-r")
             .arg(dir.join("exit-with-app.cjs"))
@@ -228,6 +235,33 @@ impl Server {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn private_server_ignores_both_host_namespaces_but_keeps_sdk_settings() {
+        for prefix in ["PI_WB_", "PI_WEB_"] {
+            for key in [
+                "PASSWORD",
+                "HOSTNAME",
+                "DESKTOP_PORT",
+                "APP_PID",
+                "ALLOWED_HOSTS",
+            ] {
+                assert!(host_option(&format!("{prefix}{key}")));
+            }
+        }
+        for name in [
+            "PORT",
+            "HOSTNAME",
+            "PI_DESKTOP_SESSION",
+            "NODE_OPTIONS",
+            "NODE_PATH",
+        ] {
+            assert!(host_option(name));
+        }
+        for name in ["PI_CODING_AGENT_DIR", "PATH", "HOME"] {
+            assert!(!host_option(name));
+        }
+    }
 
     #[test]
     fn skips_an_existing_listener() {

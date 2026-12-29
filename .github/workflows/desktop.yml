@@ -2,89 +2,65 @@ name: Desktop
 
 on:
   push:
-    branches: [dev-zengzihui]
+    branches: [main]
     tags: ["v*"]
 
 permissions:
   contents: read
 
 jobs:
-  source:
-    if: github.event.deleted == false
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      pr: ${{ steps.merged.outputs.pr }}
-    steps:
-      - name: Match the pushed commit to a merged pull request
-        if: github.ref_type == 'branch'
-        id: merged
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # The merge record may take a moment to appear after the push.
-          for wait in 0 5 10; do
-            sleep "$wait"
-            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
-              --jq '.[] | select(.merged_at) | [.number,.merge_commit_sha,.base.repo.full_name,.base.ref] | @tsv')
-            while read -r number commit repo branch; do
-              if [[ "$number" =~ ^[0-9]+$ && "$commit" == "$GITHUB_SHA" && "$repo" == "$GITHUB_REPOSITORY" && "$branch" == "$GITHUB_REF_NAME" ]]; then
-                echo "pr=$number" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-            done <<< "$pulls"
-          done
-          echo "No merged PR for this push. Skipping release."
-
   package:
-    needs: source
-    if: github.ref_type == 'tag' || needs.source.outputs.pr != ''
+    if: github.event.deleted == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
       commit: ${{ steps.version.outputs.commit }}
-      pr: ${{ needs.source.outputs.pr }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - name: Set the desktop and npm version
+      - name: Check the exact commit and package version
         id: version
+        shell: bash
         run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD)
+          [[ "$commit" == "$GITHUB_SHA" ]] || { echo "::error::Checkout does not match push"; exit 1; }
           version=$(node -p "require('./package.json').version")
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            # Both native updaters compare numeric components. First-parent
-            # height follows merge order, even on retries and rebased PRs.
-            version="${version%.*}.$(git rev-list --first-parent --count HEAD)"
-            npm version "$version" --no-git-tag-version --ignore-scripts --allow-same-version
-          elif [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Invalid package version"; exit 1; }
+          jq -e --arg version "$version" '
+            .version == $version and .packages[""].version == $version and
+            .name == "@littlecabbage/pi-wb-desktop" and .packages[""].name == .name
+          ' package-lock.json > /dev/null
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF" != "refs/tags/v$version" ]]; then
             echo "::error::Tag must match package.json version $version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - run: npm ci
       - run: npm run build
-      - name: Pack Pi Web once for both platforms
+      - name: Pack Pi WB Desktop once for both platforms
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           tarball=$(npm pack --silent)
-          mv "$tarball" pi-web.tgz
+          mv "$tarball" pi-wb-desktop.tgz
+          tar -xOzf pi-wb-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
+            .name == "@littlecabbage/pi-wb-desktop" and .version == $version and .bin["pi-wb"] == "bin/pi-web.js"'
+          tar -tzf pi-wb-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
       - uses: actions/upload-artifact@v7
         with:
-          name: pi-web-npm
-          path: pi-web.tgz
+          name: pi-wb-desktop-npm
+          path: pi-wb-desktop.tgz
           if-no-files-found: error
           overwrite: true
       - uses: actions/upload-artifact@v7
@@ -114,73 +90,53 @@ jobs:
 
   release:
     needs: [package, macos, windows]
+    if: >-
+      github.repository == 'littlecabbage/pi-wb-desktop' &&
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      startsWith(github.ref, 'refs/tags/v') && github.event.created &&
+      !github.event.deleted && !github.event.forced
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
-    # Only serialize publication. Keep all waiting releases when builds finish together.
     concurrency:
       group: desktop-releases
       queue: max
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: pi-web-*
+          pattern: pi-wb-*
           merge-multiple: true
-      - name: Publish all seven assets together
+      - name: Create a draft for manual review and publication
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.package.outputs.version }}
           COMMIT: ${{ needs.package.outputs.commit }}
-          PR_NUMBER: ${{ needs.package.outputs.pr }}
         run: |
           set -euo pipefail
-          assets=(pi-web.tgz Pi-Web-{macos,windows}-{arm64,x64}.zip Pi-Web-Desktop-macos-{arm64,x64}.zip)
+          tag="v$VERSION"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF" == "refs/tags/$tag" ]] || { echo "::error::Tag does not match build version"; exit 1; }
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match push"; exit 1; }
+          assets=(pi-wb-desktop.tgz Pi-WB-Desktop-{macos,windows}-{arm64,x64}.zip Pi-WB-Menu-macos-{arm64,x64}.zip)
           for file in "${assets[@]}"; do
             [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
           done
-          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          tag="v$VERSION"
-          title="Pi Web $tag"
-          notes="Built from $COMMIT."
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
-            notes="Merged #$PR_NUMBER into dev-zengzihui ($COMMIT)."
-            # GitHub ignores --target if a tag already exists.
-            ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
-              --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
-            [[ -z "$ref" || "$ref" == "$COMMIT" ]] || { echo "::error::$tag points elsewhere"; exit 1; }
-          fi
 
-          notes="$notes"$'\n\n'"macOS standalone window: Pi-Web-Desktop-macos-arm64.zip (Apple silicon) or Pi-Web-Desktop-macos-x64.zip (Intel). Pi-Web-macos-* is the menu bar app."
+          # List drafts too. Neither a retry nor a slow older build may replace a candidate.
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          while read -r other; do
+            [[ "$other" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+            if [[ "$other" == "$tag" || $(printf '%s\n' "$tag" "$other" | sort -V | tail -1) != "$tag" ]]; then
+              echo "::error::Release or draft $other already exists; refusing $tag"
+              exit 1
+            fi
+          done <<< "$releases"
 
-          # Resume an interrupted draft, but never rewrite a published release.
-          if release=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.targetCommitish, .isDraft] | @tsv'); then
-            read -r target draft <<< "$release"
-            if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-              [[ "$target" == "$COMMIT" ]] || { echo "::error::Unexpected target for $tag"; exit 1; }
-            fi
-            if [[ "$draft" == false ]]; then
-              echo "$tag is already published"
-              exit 0
-            fi
-            [[ "$draft" == true ]]
-          else
-            gh release create "$tag" --draft --target "$COMMIT" --title "$title" --notes "$notes"
-          fi
-          gh release upload "$tag" "${assets[@]}" --clobber
-
-          # A manually pushed version tag still leaves a draft for release notes.
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            latest=$(gh api graphql -F owner='{owner}' -F repo='{repo}' \
-              -f query='query($owner:String!, $repo:String!) {
-                repository(owner:$owner, name:$repo) { latestRelease { tagName } }
-              }' --jq '.data.repository.latestRelease.tagName // ""')
-            promote=true
-            if [[ -n "$latest" ]] && [[ $(printf '%s\n' "$tag" "$latest" | sort -V | tail -1) != "$tag" ]]; then
-              promote=false
-            fi
-            gh release edit "$tag" --draft=false --latest="$promote"
-          fi
+          # --target alone cannot pin a pre-existing tag. Resolve annotated tags to commits too.
+          current=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
+          [[ "$current" == "$COMMIT" ]] || { echo "::error::$tag moved"; exit 1; }
+          gh release create "$tag" --verify-tag --draft --target "$COMMIT" \
+            --title "Pi WB Desktop $tag" --notes "Built from $COMMIT. Pi WB Menu is the macOS menu bar app." \
+            "${assets[@]}"

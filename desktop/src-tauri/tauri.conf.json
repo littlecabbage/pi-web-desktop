@@ -1,6 +1,6 @@
 {
-  "productName": "Pi Web Desktop",
-  "identifier": "io.github.littlecabbage.pi-web.desktop",
+  "productName": "Pi WB Desktop",
+  "identifier": "io.github.littlecabbage.pi-wb-desktop",
   "app": {
     "windows": [],
     "security": { "capabilities": [] },
