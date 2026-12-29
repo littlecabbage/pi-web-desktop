@@ -7,6 +7,7 @@ import { useI18n } from "@/hooks/useI18n";
 import type { EnabledModelsView } from "@/lib/enabled-models";
 import type { ModelsData } from "@/lib/models-cache";
 import { listenForStackedDialogEscape } from "@/lib/stacked-dialog";
+import { PromptModelSettings } from "../prompt-optimization/PromptModelSettings";
 import { clearTitleModel, setTitleModel, useTitleModel } from "./client";
 import { titleModelLabels } from "./labels";
 import { modelOptions } from "./model";
@@ -56,12 +57,14 @@ export function PersonalizationSettings({ cwd }: { cwd: string | null }) {
   const labels = titleModelLabels[locale];
   const choice = useTitleModel();
   const url = cwd ? `/api/models?cwd=${encodeURIComponent(cwd)}` : "/api/models/enabled";
-  const { data, loading, failed } = useDebouncedQuery<ModelsData | EnabledModelsView>(url, 0);
+  const [retry, setRetry] = useState(0);
+  const { data, loading, failed } = useDebouncedQuery<ModelsData | EnabledModelsView>(retry ? url + "#" + retry : url, 0);
+  const loadFailed = failed || !!data?.modelError;
   const options = modelOptions(data);
   const unavailable = choice && !loading && !options.some(
     (option) => option.provider === choice.provider && option.modelId === choice.id,
   );
-  const error = failed || data?.modelError ? labels.loadError : unavailable && labels.unavailable;
+  const error = loadFailed ? labels.loadError : unavailable && labels.unavailable;
 
   return (
     <div className="settings-general">
@@ -78,8 +81,11 @@ export function PersonalizationSettings({ cwd }: { cwd: string | null }) {
             onChange={setTitleModel} onClear={clearTitleModel}
           />
         </div>
-        {error && <p className="settings-general-error" role="alert">{error}</p>}
+        {error && <p className="settings-general-error" role="alert">{error} {loadFailed && (
+          <button type="button" className="config-button config-button-small config-button-secondary" onClick={() => setRetry((n) => n + 1)}>{t("i18n.refresh")}</button>
+        )}</p>}
       </section>
+      <PromptModelSettings options={options} loading={loading} failed={loadFailed} />
     </div>
   );
 }

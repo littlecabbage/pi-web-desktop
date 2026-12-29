@@ -1,6 +1,8 @@
 "use client";
 
 import type { MessageKey } from "@/lib/i18n/types";
+import dynamic from "next/dynamic";
+import { loadPagePart } from "@/lib/page-part";
 import React, {
   memo,
   useRef,
@@ -96,6 +98,8 @@ import type { AttachedImage } from "@/lib/composer-images";
 export type { AttachedImage };
 export { filterModelOptions } from "./ModelSelector";
 
+const PromptOptimizer = dynamic(() => loadPagePart(() => import("@/features/prompt-optimization/PromptOptimizer")), { ssr: false });
+
 interface Props {
   onSend: (message: string, images?: AttachedImage[]) => void;
   onAbort: () => void;
@@ -178,6 +182,8 @@ interface Props {
   onSoundToggle?: () => void;
   onAudioUnlock?: () => void;
   draftKey?: string;
+  sessionId?: string;
+  onOptimizationSettings?: (section: "personalization") => void;
   /** Session working directory — enables the @ file autocomplete menu */
   cwd?: string | null;
   /** Files picked with the attach button, handled like files dropped onto the chat. Without it the button takes images only. */
@@ -473,7 +479,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   onBuiltinCommand,
   soundEnabled, onSoundToggle, onAudioUnlock,
   onPromptWithStreamingBehavior,
-  draftKey,
+  draftKey, sessionId, onOptimizationSettings,
   cwd,
   onAttachFiles,
   compact = false,
@@ -535,6 +541,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     : {};
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [composerHost, setComposerHost] = useState<HTMLDivElement | null>(null);
   const toolDropdownRef = useRef<HTMLDivElement>(null);
   const thinkingDropdownRef = useRef<HTMLDivElement>(null);
   const controlsMenuRef = useRef<HTMLDivElement>(null);
@@ -596,7 +603,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     });
   }, []);
 
-  useImperativeHandle(ref, () => ({
+  const inputHandle: ChatInputHandle = {
     addSessionReference,
     setText(text: string) {
       const ta = textareaRef.current;
@@ -818,7 +825,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     addImages(files: File[]) {
       processImageFiles(files);
     },
-  }));
+  };
+  useImperativeHandle(ref, () => inputHandle);
 
   const processImageFiles = useCallback(async (files: File[]) => {
     if (compact) return;
@@ -2104,7 +2112,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         )}
 
         {/* Main input */}
-        <div style={{ position: "relative", minWidth: 0 }}>
+        <div ref={setComposerHost} style={{ position: "relative", minWidth: 0 }}>
           {historyMenuOpen && !extensionUiOpen && inputHistory.length > 0 && (
             <div
               ref={historyMenuRef}
@@ -2650,6 +2658,17 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 <rect x="1.5" y="1.5" width="7" height="7" rx="1.5" fill="currentColor" />
               </svg>
             </button>
+          )}
+          {!compact && composerHost && cwd && value.trim() && (
+            <PromptOptimizer
+              host={composerHost} draft={value} draftKey={draftKey} cwd={cwd} sessionId={sessionId}
+              model={model} modelSwitching={modelSwitching} chatOnly={toolPreset === "none"}
+              commands={slashCommands} commandsLoading={slashCommandsLoading} images={attachedImages} references={attachedReferences}
+              blocked={builtinCommandPending || extensionUiOpen || extensionUiWaiting || awaitsAnswer || !!missingCwd
+                || historyMenuOpen || argumentCompletionVisible || slashMenuOpen || atMenuOpen || hashMenuOpen}
+              mobile={isMobile} composing={isComposingRef} textarea={textareaRef}
+              replace={inputHandle.setText} openSettings={onOptimizationSettings}
+            />
           )}
           {isStreaming && !bashMode ? (
             <div

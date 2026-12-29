@@ -23,6 +23,7 @@ import { cardModuleSource, checkExtensionDialogSizing, checkExtensionDialogs, ex
 import { checkChatAppearance } from "./chat-appearance.mjs";
 import { checkChatBidi } from "./chat-bidi.mjs";
 import { checkComposerFastTyping, checkComposerFocus, checkComposerPageKeys } from "./composer-focus.mjs";
+import { checkPromptOptimization } from "../features/prompt-optimization/composer.e2e.mjs";
 import { checkCodeBackground } from "./code-background.mjs";
 import { checkFoldsFromAnywhere } from "./fold-in-place.mjs";
 import { checkMinimapPreviewOpensAtReadingTurn } from "./minimap-preview.mjs";
@@ -902,6 +903,14 @@ try {
     await checkChatBidi(page);
     await checkStreamingMetrics(page);
     await checkModelSelector(page, { base, project, artifacts });
+    // Opening personalization remembers that section. Keep it out of the shared settings tests.
+    const rewritePage = await browser.newPage({ viewport, locale: "en-US" });
+    try {
+      rewritePage.on("pageerror", (error) => errors.push(error.message));
+      await checkPromptOptimization(rewritePage, { base, project });
+    } finally {
+      await rewritePage.close();
+    }
     assert.deepEqual(errors, [], `Browser errors at width ${viewport.width}`);
     console.log(`PASS: ${viewport.width}px browser pagination, branch, markdown, code, tool call, and compaction navigation`);
     await context.tracing.stop();
