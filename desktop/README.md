@@ -2,6 +2,15 @@
 
 双击 `Pi Web Desktop.app` 后，Tauri 2 在独立的 macOS 窗口中加载 Pi Web。应用包内含 Node、Next.js 生产构建和 Pi SDK。正常启动不打开浏览器，用户点击外部网页链接时交给 Google Chrome。
 
+## 下载安装
+
+在 [GitHub Releases](https://github.com/littlecabbage/pi-web/releases/latest) 下载对应架构的独立窗口版（macOS 13.5 及以上）。
+
+- [Apple 芯片 · Pi-Web-Desktop-macos-arm64.zip](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip)
+- [Intel · Pi-Web-Desktop-macos-x64.zip](https://github.com/littlecabbage/pi-web/releases/latest/download/Pi-Web-Desktop-macos-x64.zip)
+
+解压后把 `Pi Web Desktop.app` 拖到「应用程序」。无需安装菜单栏版。安装包采用临时签名，尚未通过 Apple 公证。更新时先结束任务并退出 Desktop，再从同一发布页下载新版本替换。文件名不带 `Desktop` 的 macOS 包是菜单栏版。
+
 ## 使用
 
 | 操作 | 行为 |
@@ -17,7 +26,7 @@
 
 ## 构建
 
-本地体验版面向 macOS 13.5 及以上，使用当前 Mac 的架构和本地签名。需要 Rust、Xcode 命令行工具，以及来自可信来源、架构相同的本仓库 Pi Web 发布包。首次版本锁定了与 `89af1325` 对应的 `0.25.1580`。更新运行包时同步修改 Cargo 的包版本及锁文件，核对登录、设置入口与快捷键。
+本地构建面向 macOS 13.5 及以上，使用当前 Mac 的架构和本地签名。需要 Rust、Xcode 命令行工具，以及来自可信来源、架构相同的本仓库 Pi Web 发布包。本地脚本默认锁定了与 `89af1325` 对应的 `0.25.1580`。更新运行包时同步修改 Cargo 的包版本及锁文件，核对登录、设置入口与快捷键。
 
 在仓库根目录运行以下命令。可以传入解压后的发布包或 `packaging/macos/build-app.sh` 的输出，参数使用绝对路径。
 
@@ -26,7 +35,9 @@ desktop/build-macos.sh "/Applications/Pi Web.app"
 open "desktop/out/Pi Web Desktop.app"
 ```
 
-脚本校验输入签名、包名、架构和版本，只复用运行包与图标。安装后不依赖源应用、仓库、开发服务器或系统 Node。此流程不会自动包含工作树中未打包的 Web 改动。发布前仍需另行配置 Developer ID 签名、公证和更新渠道。
+脚本校验输入签名、包名、架构和版本，只复用运行包与图标。安装后不依赖源应用、仓库、开发服务器或系统 Node。此流程不会自动包含工作树中未打包的 Web 改动。Developer ID 签名、公证与应用内更新尚未接入。
+
+GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用本次发布的运行包版本同步 Cargo 清单与锁文件。每种架构解压最终 ZIP 后校验签名、架构和版本，再运行 `smoke.mjs`。
 
 ## 运行方式与排查
 
