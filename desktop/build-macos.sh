@@ -1,0 +1,50 @@
+#!/bin/bash
+# Reuse the tested release payload, never the Swift launcher. Pass the path
+# produced by packaging/macos/build-app.sh or an extracted release app.
+set -euo pipefail
+cd "$(dirname "$0")"
+source_app="/Applications/Pi Web.app"
+if [[ $# -gt 0 ]]; then source_app="$1"; fi
+source_contents="$source_app/Contents"
+payload="$source_contents/Resources/payload"
+version="$(awk -F '"' '/^version = /{print $2; exit}' src-tauri/Cargo.toml)"
+name="Pi Web Desktop"
+identifier="$(plutil -extract identifier raw src-tauri/tauri.conf.json)"
+package="$payload/app/node_modules/@littlecabbage/pi-web"
+codesign --verify --strict "$source_app"
+[[ "$(plutil -extract CFBundleIdentifier raw "$source_contents/Info.plist")" == io.github.littlecabbage.pi-web ]]
+[[ "$(plutil -extract name raw "$package/package.json")" == @littlecabbage/pi-web ]]
+if [[ "$(plutil -extract version raw "$package/package.json")" != "$version" ]]; then
+  echo "Expected Pi Web $version. Check the source .app and Cargo.toml." >&2
+  exit 1
+fi
+test -s "$package/.next/BUILD_ID"
+test -x "$payload/node/bin/node"
+lipo -verify_arch "$(uname -m)" "$payload/node/bin/node"
+export MACOSX_DEPLOYMENT_TARGET=13.5
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+mkdir -p out
+stage="$(mktemp -d "$PWD/out/build.XXXXXX")"
+app="$stage/$name.app"
+contents="$app/Contents"
+mkdir -p "$contents/MacOS" "$contents/Resources"
+cp src-tauri/target/release/pi-web-desktop "$contents/MacOS/"
+cp bootstrap.cjs "$source_contents/Resources/AppIcon.icns" "$contents/Resources/"
+cp -cR "$payload" "$contents/Resources/payload" || ditto "$payload" "$contents/Resources/payload"
+plist="$contents/Info.plist"
+cp "$source_contents/Info.plist" "$plist"
+plutil -remove LSUIElement "$plist"
+plutil -replace CFBundleExecutable -string pi-web-desktop "$plist"
+plutil -replace CFBundleIdentifier -string "$identifier" "$plist"
+plutil -replace CFBundleName -string "$name" "$plist"
+plutil -replace CFBundleDisplayName -string "$name" "$plist"
+plutil -replace CFBundleShortVersionString -string "$version" "$plist"
+plutil -replace CFBundleVersion -string "$version" "$plist"
+plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$plist"
+plutil -lint "$plist"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+if [[ -d "out/$name.app" ]]; then mv "out/$name.app" "$stage/previous.app"; fi
+mv "$app" out/
+rm -rf "$stage"
+echo "$PWD/out/$name.app"

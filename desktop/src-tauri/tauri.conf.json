@@ -1,0 +1,14 @@
+{
+  "productName": "Pi Web Desktop",
+  "identifier": "io.github.littlecabbage.pi-web.desktop",
+  "app": {
+    "windows": [],
+    "security": { "capabilities": [] },
+    "withGlobalTauri": false
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["../../public/icons/icon-192.png"],
+    "macOS": { "minimumSystemVersion": "13.5" }
+  }
+}
