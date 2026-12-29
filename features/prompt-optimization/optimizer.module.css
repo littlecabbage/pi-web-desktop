@@ -1,0 +1,81 @@
+.controls, .actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.controls button, .popup button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.controls button + button { padding-inline: 4px; }
+.controls button:only-child { width: 36px; min-height: 36px; }
+.controls button:disabled, .popup button:disabled { opacity: .5; cursor: default; }
+
+.controls button:enabled:hover, .controls button[aria-expanded="true"], .popup button:enabled:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.popup {
+  position: absolute;
+  z-index: 12;
+  inset-inline-end: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: 100%;
+  padding: 5px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgb(0 0 0 / 16%);
+}
+
+.popup[data-kind="menu"] {
+  width: 276px;
+  max-height: max(146px, calc(var(--app-viewport-height, 100dvh) * .45));
+  overflow-y: auto;
+}
+
+.popup[data-kind="menu"] button {
+  flex-direction: column;
+  width: 100%;
+  align-items: flex-start;
+  text-align: start;
+  padding: 8px 10px;
+  gap: 2px;
+}
+
+.popup button:has(small) { color: var(--text); }
+.popup small { color: var(--text-muted); overflow-wrap: anywhere; }
+
+.popup[data-kind="running"], .popup[data-kind="review"] { width: 100%; }
+.text {
+  padding: 8px 10px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: min(300px, calc(var(--app-viewport-height, 100dvh) * .3));
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-inline-start: 8px;
+}
+.actions span { margin-inline-end: auto; padding-inline-end: 8px; }
+.actions [role="alert"] { color: var(--danger); }
+.actions .apply { background: var(--accent); color: var(--bg); }
