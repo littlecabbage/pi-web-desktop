@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pi Web Desktop: a local interface for the pi coding agent</title>
-  <meta name="description" content="Use the pi coding agent in a standalone Mac window or a browser. Compare the Mac, Windows tray and CLI options for Pi Web Desktop.">
+  <meta name="description" content="Use the pi coding agent in a standalone window on Apple silicon Macs and Windows PCs, or run Pi Web Desktop in your browser with the CLI.">
   <meta name="color-scheme" content="light only">
   <meta name="theme-color" content="#f7f7f7">
   <link rel="icon" type="image/png" href="icon.png">
@@ -35,14 +35,14 @@
           <i aria-hidden="true"></i><span id="release-text"></span>
         </a>
         <h1 data-i18n="hero.title">A desktop for the pi coding agent</h1>
-        <p class="lede" data-i18n="hero.lede">Pick up a terminal session, review a diff or switch models in a Mac window or your browser. Pi Web Desktop shares your local pi configuration and sessions.</p>
+        <p class="lede" data-i18n="hero.lede">Resume a terminal session, review a diff or switch models on Mac, Windows or in your browser. Pi Web Desktop shares your local pi configuration and sessions.</p>
         <div class="actions">
           <a class="button primary" id="primary-download" href="#install" data-i18n="hero.get">Installation options</a>
           <a class="button" href="https://github.com/littlecabbage/pi-web-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/README.zh-CN.md" data-i18n="hero.guide">Read the guide</a>
         </div>
         <p class="meta" id="download-meta" hidden>
           <span id="download-arch"></span>
-          <span id="download-other"></span>
+          <span id="download-other" hidden></span>
         </p>
         <div class="first-launch" id="first-launch" hidden>
           <p data-i18n="hero.firstLaunch">The first time you open it:</p>
@@ -88,7 +88,7 @@
       <div class="feature">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v1h-2zM5 2h2v1h-2zM9 2h2v1h-2zM3 3h2v1h-2zM11 3h2v1h-2zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h3v1h-3zM12 5h3v1h-3zM1 6h1v1h-1zM4 6h2v1h-2zM10 6h2v1h-2zM14 6h1v1h-1zM1 7h1v1h-1zM6 7h4v1h-4zM14 7h1v1h-1zM1 8h1v1h-1zM7 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM7 9h2v1h-2zM14 9h1v1h-1zM1 10h2v1h-2zM7 10h2v1h-2zM13 10h2v1h-2zM3 11h2v1h-2zM7 11h2v1h-2zM11 11h2v1h-2zM5 12h6v1h-6zM7 13h2v1h-2z"/></svg>
         <h3 data-i18n="f.settings.t">Models and plugins</h3>
-        <p data-i18n="f.settings.d">Sign in to providers, choose models, and install plugins and skills, all in the browser.</p>
+        <p data-i18n="f.settings.d">Sign in to providers, choose models, and install plugins and skills without leaving your workspace.</p>
       </div>
       <div class="feature">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h1v1h-1zM9 2h1v1h-1zM4 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM9 4h1v1h-1zM2 5h10v1h-10zM2 6h1v1h-1zM11 6h1v1h-1zM2 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM10 8h1v1h-1zM4 9h6v1h-6zM6 10h2v1h-2zM6 11h2v1h-2zM6 12h2v1h-2z"/></svg>
@@ -104,40 +104,33 @@
 
     <section class="wrap install" id="install">
       <h2 data-i18n="install.title">Install</h2>
-      <p class="lede" id="release-notice" data-i18n-html="install.notice">Pi Web Desktop 0.26.0 is not yet released. Check <a href="https://github.com/littlecabbage/pi-web-desktop/releases">GitHub Releases</a> for publication and downloads.</p>
+      <p class="lede" id="release-notice" data-i18n-html="install.notice">Pi Web Desktop 0.26.0 is not yet available as a stable release. For a preview, look for <a href="https://github.com/littlecabbage/pi-web-desktop/releases">nightly on GitHub Releases</a>. Successful builds from main update this prerelease automatically.</p>
       <div class="cards">
         <article class="card" id="install-mac">
           <h3>Mac</h3>
-          <p class="req" data-i18n="mac.req">Standalone Tauri window · macOS 13.5 or later</p>
+          <p class="req" data-i18n="mac.req">Standalone Tauri window · Apple silicon only · macOS 13.5 or later</p>
           <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="macos-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="macos-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip">Intel</a>
+            <a class="button small" data-installer="macos-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg" data-i18n="mac.arm">Apple silicon · DMG</a>
           </p>
-          <p class="hint" data-i18n-html="mac.which">Not sure which? Apple menu → About This Mac: <b>Chip</b> means Apple silicon, <b>Processor</b> means Intel.</p>
+          <p class="hint" data-i18n-html="mac.which">Check the chip in <b>Apple menu → About This Mac</b>.</p>
           <ol class="steps">
-            <li data-i18n-html="mac.s1">Unzip and drag <b>Pi Web Desktop.app</b> into Applications.</li>
-            <li data-i18n="mac.s2">Open the app. No separate menu bar launcher is needed.</li>
+            <li data-i18n-html="mac.s1">Open the DMG and drag <b>Pi Web Desktop.app</b> into Applications.</li>
+            <li data-i18n="mac.s2">The app is ad-hoc signed, not notarized by Apple. Verify the source, then open it from Applications.</li>
           </ol>
-          <p class="hint" data-i18n-html="mac.menu">Prefer a browser? Choose the transitional <b>Pi WB Menu.app</b> instead.</p>
-          <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="menu-macos-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="menu-macos-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip">Intel</a>
-          </p>
           <a class="more" href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/macos-app.md" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/macos-app.zh-CN.md" data-i18n="guide.mac">Mac guide</a>
         </article>
 
         <article class="card" id="install-windows">
           <h3>Windows</h3>
-          <p class="req" data-i18n="win.req">Tray launcher · Windows 10 or 11</p>
+          <p class="req" data-i18n="win.req">Standalone Tauri window · Windows 10 or 11</p>
           <p class="downloads" data-release-only hidden>
-            <a class="button small" data-zip="windows-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip">x64</a>
-            <a class="button small" data-zip="windows-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip">Arm64</a>
+            <a class="button small" data-installer="windows-x64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe">x64</a>
+            <a class="button small" data-installer="windows-arm64" href="https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe">Arm64</a>
           </p>
           <p class="hint" data-i18n-html="win.which">Not sure which? Settings → System → About: <b>System type</b> says x64 or ARM.</p>
           <ol class="steps">
-            <li data-i18n="win.s1">Extract the zip to a folder you keep, not Program Files.</li>
-            <li data-i18n-html="win.s2">Run <b>Pi Web Desktop.exe</b> to open your browser.</li>
-            <li data-i18n="win.s3">Use the tray icon to reopen the page or quit the server.</li>
+            <li data-i18n="win.s1">Verify the source, then run the matching Setup.exe installer. It is unsigned and may trigger SmartScreen.</li>
+            <li data-i18n-html="win.s2">Open Pi Web Desktop from Start. The installed app (<b>Pi Web Desktop.exe</b>) runs in its own window.</li>
           </ol>
           <p class="hint" data-i18n-html="win.bash">pi runs commands with Bash: install <a href="https://git-scm.com/download/win">Git for Windows</a>, or turn on PowerShell in Settings → General.</p>
           <a class="more" href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/windows-app.md" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/windows-app.zh-CN.md" data-i18n="guide.win">Windows guide</a>
@@ -145,12 +138,13 @@
 
         <article class="card" id="install-npm">
           <h3 data-i18n="npm.title">CLI and servers</h3>
-          <p class="req" data-i18n="npm.req">Node.js 22.19 or later</p>
+          <p class="req" data-i18n="npm.req">Browser interface · Node.js 22.19 or later</p>
           <div class="command" data-release-only hidden>
-            <code><span class="prompt" aria-hidden="true">$ </span>npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz</code>
-            <button type="button" class="copy" data-copy="npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz" data-i18n="copy">Copy</button>
+            <code><span class="prompt" aria-hidden="true">$ </span>npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz</code>
+            <button type="button" class="copy" data-copy="npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz" data-i18n="copy">Copy</button>
           </div>
-          <p class="hint" data-i18n-html="npm.global" data-release-only hidden>Or install the <code>pi-wb</code> command: <code>npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz</code></p>
+          <p class="hint" data-i18n-html="npm.global" data-release-only hidden>Or install the <code>pi-web-desktop</code> command: <code>npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz</code></p>
+          <p class="hint" data-i18n-html="npm.local">The <code>@littlecabbage/pi-web-desktop</code> CLI listens on <code>127.0.0.1:30141</code> by default. Change the port with <code>PI_WEB_DESKTOP_PORT</code>. Keep it local: there is no built-in web login.</p>
           <p class="hint" data-i18n-html="npm.docker">Registry releases on npm and GHCR are optional. You can <a href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/docker.md">build with Docker Compose</a>.</p>
           <a class="more" href="https://github.com/littlecabbage/pi-web-desktop#readme" data-href-zh="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
         </article>

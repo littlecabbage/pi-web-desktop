@@ -6,13 +6,13 @@ Pi Web Desktop — локальная рабочая среда для [pi codin
 
 [littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) — независимый проект с открытым исходным кодом на основе [agegr/pi-web](https://github.com/agegr/pi-web). У него свои версии и релизы, а исходный [текст лицензии MIT](../LICENSE) сохранён. Сообщайте об ошибках и предлагайте улучшения в разделе [Issues](https://github.com/littlecabbage/pi-web-desktop/issues).
 
-**Версия 0.26.0 ещё не выпущена.** [Запуск из исходного кода](#быстрый-старт) · [История изменений](../CHANGELOG.md) · [Сообщить об уязвимости](../SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**Первая стабильная версия 0.26.0 ещё не выпущена.** [Запуск из исходного кода](#быстрый-старт) · [История изменений](../CHANGELOG.md) · [Сообщить об уязвимости](../SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Главная страница Pi Web Desktop с недавними проектами и сессиями](./screenshot2.png)
 
 ## Возможности
 
-В macOS самостоятельное приложение запускает локальный сервис и открывает рабочую область в отдельном окне Tauri. Переходная версия для строки меню macOS и приложение в системном трее Windows открывают её в браузере по умолчанию.
+На Mac с чипом Apple и на компьютерах с Windows приложение запускает собственный локальный сервис и открывает рабочую область в отдельном окне Tauri. Для работы в браузере используйте CLI.
 
 - **Главная**: закрепляйте проекты, продолжайте недавние сессии прямо из карточек проектов, ищите по всем сессиям или открывайте новую папку.
 - **Несколько машин**: добавьте доверенные серверы Pi Web Desktop в разделе «Настройки → Удалённые машины». На боковой панели видна их доступность. Откройте сервер в новой вкладке или, если он разрешает встраивание, в текущем окне. Сессии остаются на своих машинах.
@@ -46,37 +46,39 @@ npm run dev
 
 Откройте [http://127.0.0.1:30141](http://127.0.0.1:30141) в браузере и на главной странице выберите проект или продолжите сессию. Если в pi ещё нет доступных моделей, подключите поставщика в разделе «Настройки → Модели». Чтобы остановить сервер разработки, нажмите `Ctrl+C` в терминале.
 
-Чтобы попробовать настольное приложение из `main`, проверьте [предварительную сборку nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly). Успешная сборка Desktop для последнего коммита в `main` обновляет `nightly`, сохраняя **Latest** за стабильной версией.
+Чтобы попробовать сборку из `main`, найдите **nightly** в [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). После слияния в `main` и успешной сборки Desktop предварительная версия обновляется автоматически. Метка **Latest** остаётся за стабильной версией.
+
+- **Настольное приложение:** см. инструкции для [DMG на Mac](./macos-app.md) или [установщика Windows](./windows-app.md).
+- **Браузер:** скачайте `pi-web-desktop.tgz` из того же выпуска. С Node.js 22.19.0 или новее выполните в папке загрузки `npm install -g ./pi-web-desktop.tgz`, затем `pi-web-desktop`.
 
 <details>
 <summary>Скачивание настольного приложения и установка CLI (только после релиза)</summary>
 
-Ссылки и команды ниже относятся к стабильной версии с пометкой **Latest**. При отправке нового тега `vX.Y.Z`, совпадающего с версией пакета, стабильная версия публикуется автоматически после успешной сборки.
+Ссылки и команды ниже работают только после публикации стабильной версии с пометкой **Latest**. Сама по себе отправка тега не запускает публикацию. Сопровождающий должен [вручную запустить Desktop](./release.md) для ветки `main` (`workflow_dispatch`). Укажите в поле `tag` существующий тег `vX.Y.Z` последнего коммита `main`. В поле `confirm_sha` введите полный SHA этого коммита. Для публикации коммит должен пройти CI.
 
 ### Настольное приложение
 
 | | Скачать | Требования |
 | --- | --- | --- |
-| **Mac · Tauri** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) | macOS 13.5 или новее |
-| **Mac · меню (переходный вариант)** | [Apple silicon](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) · [Intel](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) | macOS 13.5 или новее |
-| **Windows · трей** | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64.zip) · [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64.zip) | Windows 10 или 11 |
+| **Mac · Tauri** | [Apple silicon · DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) | macOS 13.5 или новее |
+| **Windows · Tauri** | [Установщик x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) · [Установщик Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) | Windows 10 или 11 |
 
-- **[Mac](./macos-app.md)**: перенесите `Pi Web Desktop.app` в «Программы» для работы в отдельном окне Tauri. Для запуска в браузере есть отдельное приложение `Pi WB Menu.app` в строке меню.
-- **[Windows](./windows-app.md)**: распакуйте весь архив в доступную для записи папку и запустите `Pi Web Desktop.exe`. Приложение в трее открывает браузер.
+- **[Mac](./macos-app.md)**: откройте DMG и перетащите `Pi Web Desktop.app` в «Программы». У приложения только локальная подпись ad hoc, оно не прошло нотариальное заверение Apple.
+- **[Windows](./windows-app.md)**: проверьте источник, запустите `Setup.exe` для своей архитектуры, затем откройте Pi Web Desktop (`Pi Web Desktop.exe`) из меню «Пуск». Установщики не подписаны, поэтому SmartScreen может показать предупреждение.
 
 ### Установка CLI из GitHub Releases
 
 Установите опубликованный архив с помощью Node.js 22.19.0 или новее. Публикация в реестре npm необязательна и выполняется вручную.
 
 ```bash
-npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
-pi-wb
+npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
+pi-web-desktop
 ```
 
 Чтобы попробовать эту же версию без глобальной установки, используйте `npx`.
 
 ```bash
-npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-wb-desktop.tgz
+npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
 ```
 
 Если браузер не открылся, перейдите на [http://127.0.0.1:30141](http://127.0.0.1:30141).
@@ -84,13 +86,14 @@ npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-
 #### Управление глобальной установкой
 
 ```bash
-pi-wb version          # вывести установленную версию
-pi-wb status           # список запущенных серверов
-pi-wb stop [--port N]  # остановить запущенный сервер
-pi-wb open [--port N]  # открыть запущенный сервер в браузере
+pi-web-desktop version          # вывести установленную версию
+pi-web-desktop status           # список запущенных серверов
+pi-web-desktop stop [--port N]  # остановить запущенный сервер
+pi-web-desktop open [--port N]  # открыть запущенный сервер в браузере
+pi-web-desktop update --check   # проверить наличие новой стабильной версии на GitHub
 ```
 
-Для обновления завершите текущие задачи, выполните `pi-wb stop` и повторите установку. Для удаления выполните `npm uninstall -g @littlecabbage/pi-wb-desktop`. Команда `npm install -g @littlecabbage/pi-wb-desktop` доступна только после отдельной публикации нужной версии в npm.
+Для обновления завершите текущие задачи, выполните `pi-web-desktop stop`, затем `pi-web-desktop update`. Для удаления выполните `npm uninstall -g @littlecabbage/pi-web-desktop`. Команда `npm install -g @littlecabbage/pi-web-desktop` доступна только после отдельной публикации нужной версии в npm.
 
 </details>
 
@@ -98,7 +101,7 @@ pi-wb open [--port N]  # открыть запущенный сервер в б�
 
 1. Сохраните старое приложение или установщик. Завершите задачи, отключите автозапуск старого приложения и закройте его. Для старого CLI выполните `pi-web stop`. Перед переходом сохраните резервную копию каталога данных pi в безопасном месте.
 2. Используйте ту же учётную запись и каталог `~/.pi/agent` (или `PI_CODING_AGENT_DIR`). Импортировать сессии не нужно. Не изменяйте одну сессию одновременно с двух серверов. При смене порта или переходе на Tauri черновики и настройки браузера могут не перенестись автоматически.
-3. Новая программа запуска хранит сведения о процессах в `pi-wb-run` внутри каталога данных pi. Для отката закройте новое приложение или выполните `pi-wb stop`, затем запустите старое приложение или `pi-web` с прежними настройками. Сохраните общие данные pi.
+3. Новый CLI отдельно хранит сведения о своих процессах в каталоге данных pi. Для отката закройте новое приложение или выполните `pi-web-desktop stop`, затем запустите старое приложение или `pi-web` с прежними настройками. Сохраните общие данные pi.
 
 **Перенос данных браузера между разными адресами**
 
@@ -112,43 +115,43 @@ pi-wb open [--port N]  # открыть запущенный сервер в б�
 
 ## Настройка
 
-Параметры CLI имеют приоритет над `PI_WB_*`, а те — над соответствующими старыми переменными `PI_WEB_*`.
+Параметры CLI имеют приоритет над `PI_WEB_DESKTOP_*`. Переменные `PI_WEB_*` из исходного проекта поддерживаются для совместимости и имеют самый низкий приоритет. Переменная pi `PI_CODING_AGENT_DIR` не меняется.
 
-**Адрес прослушивания:** из старой переменной `PI_WEB_HOSTNAME` CLI принимает только адреса обратной петли (loopback). При другом значении, например `0.0.0.0`, CLI выдаёт предупреждение и использует `127.0.0.1`. Чтобы слушать на другом интерфейсе, нужно явно задать `PI_WB_HOSTNAME` или передать `--hostname` (`-H`). Ни один из этих параметров не включает веб-аутентификацию. См. [Удалённый доступ](#удалённый-доступ).
+**Адрес прослушивания:** из старой переменной `PI_WEB_HOSTNAME` CLI принимает только адреса обратной петли (loopback). При другом значении, например `0.0.0.0`, CLI выдаёт предупреждение и использует `127.0.0.1`. Чтобы слушать на другом интерфейсе, нужно явно задать `PI_WEB_DESKTOP_HOSTNAME` или передать `--hostname` (`-H`). Ни один из этих параметров не включает веб-аутентификацию. См. [Удалённый доступ](#удалённый-доступ).
 
 | Параметр или переменная окружения | Назначение | Значение по умолчанию |
 | --- | --- | --- |
 | `--help`, `-h` | Показать параметры запуска и выйти | — |
-| `--port <port>`, `-p <port>`, `PI_WB_PORT` или `PORT` | Порт сервера | `30141` |
-| `--hostname <host>`, `-H <host>` или `PI_WB_HOSTNAME` | Имя хоста для привязки | `127.0.0.1` |
-| `--no-open` или `PI_WB_NO_OPEN=1` | Не открывать браузер автоматически | Браузер открывается |
-| `PI_WB_APP_NAME` | Имя установленного PWA | `Pi Web Desktop` |
-| `PI_WB_SKIP_VERSION_CHECK=1` | Отключить проверку обновлений Pi Web Desktop | Не задано |
-| `PI_WB_ALLOWED_HOSTS` | Другие имена хостов, на которые отвечает Pi Web Desktop, например имя обратного прокси, через запятую | Не задано |
-| `PI_WB_FRAME_ANCESTORS` | Источники, которым разрешено встраивать Pi Web Desktop в iframe, через запятую | Только тот же источник |
-| `PI_WB_WORKTREE_BASE_SUFFIX` | Окончание имени папки, в которой Pi Web Desktop создаёт worktree | `-worktrees` |
-| `PI_WB_IDLE_TIMEOUT_MS` | Через сколько миллисекунд простоя сессия закрывается; `0` — не закрывать | `600000` (10 мин) |
-| `PI_WB_SHUTDOWN_DEADLINE_MS` | Сколько миллисекунд расширения получают на обработку `session_shutdown` | `5000` (5 с) |
+| `--port <port>`, `-p <port>`, `PI_WEB_DESKTOP_PORT` или `PORT` | Порт сервера | `30141` |
+| `--hostname <host>`, `-H <host>` или `PI_WEB_DESKTOP_HOSTNAME` | Имя хоста для привязки | `127.0.0.1` |
+| `--no-open` или `PI_WEB_DESKTOP_NO_OPEN=1` | Не открывать браузер автоматически | Браузер открывается |
+| `PI_WEB_DESKTOP_APP_NAME` | Имя установленного PWA | `Pi Web Desktop` |
+| `PI_WEB_DESKTOP_SKIP_VERSION_CHECK=1` | Отключить проверку обновлений Pi Web Desktop | Не задано |
+| `PI_WEB_DESKTOP_ALLOWED_HOSTS` | Другие имена хостов, на которые отвечает Pi Web Desktop, например имя обратного прокси, через запятую | Не задано |
+| `PI_WEB_DESKTOP_FRAME_ANCESTORS` | Источники, которым разрешено встраивать Pi Web Desktop в iframe, через запятую | Только тот же источник |
+| `PI_WEB_DESKTOP_WORKTREE_BASE_SUFFIX` | Окончание имени папки, в которой Pi Web Desktop создаёт worktree | `-worktrees` |
+| `PI_WEB_DESKTOP_IDLE_TIMEOUT_MS` | Через сколько миллисекунд простоя сессия закрывается. Значение `0` отключает тайм-аут | `600000` (10 мин) |
+| `PI_WEB_DESKTOP_SHUTDOWN_DEADLINE_MS` | Сколько миллисекунд расширения получают на обработку `session_shutdown` | `5000` (5 с) |
 | `PI_CODEMODE_MAX_WORKERS` | Сколько скриптов codemode может выполняться одновременно во всех сессиях; каждому доступно до 256 МБ | `8` |
 
 Пример:
 
 ```bash
-pi-wb -p 8080 --no-open
-PI_WB_APP_NAME='Work Pi' pi-wb
+pi-web-desktop -p 8080 --no-open
+PI_WEB_DESKTOP_APP_NAME='Work Pi' pi-web-desktop
 ```
 
 ### Удалённый доступ
 
 Любой, кто может подключиться к сервису, может выполнять команды на вашем компьютере. **Не открывайте сервис напрямую в интернет.** Настольные приложения принимают только локальные подключения. Для CLI оставьте адрес по умолчанию `127.0.0.1` и разрешите доступ только доверенным пользователям.
 
-Чтобы создать [SSH-туннель](https://man.openbsd.org/ssh.1#L), запустите на сервере `pi-wb --no-open --hostname 127.0.0.1 --port 30141`. На клиенте замените `user@server` на имя пользователя и адрес SSH-сервера и выполните команду.
+Чтобы создать [SSH-туннель](https://man.openbsd.org/ssh.1#L), запустите на сервере `pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141`. На клиенте замените `user@server` на имя пользователя и адрес SSH-сервера и выполните команду.
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
 ```
 
-Пока туннель открыт, перейдите на <http://127.0.0.1:40141> на клиенте. Можно также использовать [Tailscale Serve с ограничением доступа](./docker.md#from-a-phone-or-another-computer). Если прокси передаёт собственное имя хоста, добавьте его в `PI_WB_ALLOWED_HOSTS`. Эта настройка проверяет только имя хоста. Права пользователей нужно настроить отдельно.
+Пока туннель открыт, перейдите на <http://127.0.0.1:40141> на клиенте. Можно также использовать [Tailscale Serve с ограничением доступа](./docker.md#from-a-phone-or-another-computer). Если прокси передаёт собственное имя хоста, добавьте его в `PI_WEB_DESKTOP_ALLOWED_HOSTS`. Эта настройка проверяет только имя хоста. Права пользователей нужно настроить отдельно.
 
 По обычному HTTP браузер открывает не больше шести соединений, поэтому при множестве открытых чатов, терминалов или предпросмотров запросы ждут; см. [Serving Pi Web Desktop over HTTP/2](./http2.md).
 
@@ -166,7 +169,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@serve
 HTTP_PROXY=http://127.0.0.1:7890 \
 HTTPS_PROXY=http://127.0.0.1:7890 \
 NO_PROXY=localhost,127.0.0.1 \
-pi-wb
+pi-web-desktop
 ```
 
 В Windows PowerShell:
@@ -175,7 +178,7 @@ pi-wb
 $env:HTTP_PROXY = "http://127.0.0.1:7890"
 $env:HTTPS_PROXY = "http://127.0.0.1:7890"
 $env:NO_PROXY = "localhost,127.0.0.1"
-pi-wb
+pi-web-desktop
 ```
 
 ## Примечания
@@ -220,8 +223,8 @@ hooks/           Состояние клиента и обработчики в�
 lib/             Логика сессий, агента, моделей, файлов, Git и безопасности
 public/          Статические ресурсы и файлы PWA
 bin/             Точка входа npm CLI и разбор параметров запуска
-desktop/         Отдельное окно macOS (Tauri)
-packaging/       Строка меню macOS и трей Windows
+desktop/         Приложение Tauri для macOS и Windows
+packaging/       Упаковка среды выполнения и проверка дистрибутивов
 docs/            Тематические руководства для пользователей и участников
 site/            Статический сайт (публикация вручную)
 ```

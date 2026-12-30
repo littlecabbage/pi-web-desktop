@@ -52,12 +52,12 @@ and you create branch `codex/worktree-help`, the worktree is created under:
 /Users/alex/Documents/Workspace/pi-web-desktop-worktrees/codex-worktree-help
 ```
 
-`PI_WB_WORKTREE_BASE_SUFFIX` replaces the `-worktrees` in that path, and it is `-worktrees` when the variable is unset or blank. The same value names a removed worktree's repository, so checkouts made under a value the server no longer has group as a project of their own. Restart after changing it; existing worktrees stay where they are.
+`PI_WEB_DESKTOP_WORKTREE_BASE_SUFFIX` replaces the `-worktrees` in that path, and it is `-worktrees` when the variable is unset or blank. The same value names a removed worktree's repository, so checkouts made under a value the server no longer has group as a project of their own. Restart after changing it; existing worktrees stay where they are.
 
 A value that starts with `/` puts the folder inside the repository, for a parent folder you want to keep to repositories only:
 
 ```bash
-PI_WB_WORKTREE_BASE_SUFFIX=/.worktrees pi-wb
+PI_WEB_DESKTOP_WORKTREE_BASE_SUFFIX=/.worktrees pi-web-desktop
 ```
 
 The worktree above is then `/Users/alex/Documents/Workspace/pi-web-desktop/.worktrees/codex-worktree-help`. Git shows `.worktrees/` as untracked in the main checkout until you ignore it, in the repository's `.gitignore`, or in `.git/info/exclude` to keep that to yourself.

@@ -1,6 +1,6 @@
 name: macOS App
 
-# desktop.yml calls this workflow for main builds and release tags.
+# desktop.yml calls this workflow for main builds and confirmed stable releases.
 # Packaging PRs and manual runs can still build this platform on its own.
 on:
   workflow_call:
@@ -15,7 +15,6 @@ on:
       - "public/icons/icon-192.png"
       - "public/icons/icon-512.png"
       - "packaging/macos/**"
-      - "packaging/locales/**"
       - "packaging/node-version"
       - "packaging/exit-with-app.cjs"
       - "packaging/slim-next.mjs"
@@ -32,13 +31,13 @@ concurrency:
 
 jobs:
   build:
-    # Both hosts cross-compile both architectures. Try the other pool on a
-    # retry if GitHub cannot assign a runner (e.g. run 52122219336).
-    runs-on: ${{ github.run_attempt == 1 && 'macos-15' || 'macos-15-intel' }}
+    runs-on: macos-15
     timeout-minutes: 55
     env:
-      PI_WB_TARBALL: pi-wb-desktop.tgz
+      PI_WEB_DESKTOP_TARBALL: pi-web-desktop.tgz
     steps:
+      - name: Require a native Apple Silicon runner
+        run: test "$RUNNER_ARCH" = ARM64
       - uses: actions/checkout@v7
         if: ${{ !inputs.use-package }}
         with:
@@ -63,58 +62,15 @@ jobs:
           npm ci
           npm run build
           tarball=$(npm pack --silent)
-          mv "$tarball" "$PI_WB_TARBALL"
+          mv "$tarball" "$PI_WEB_DESKTOP_TARBALL"
 
-      - name: Build Pi WB Menu.app (arm64)
-        run: ARCH=arm64 bash packaging/macos/build-app.sh
-      - name: Build Pi WB Menu.app (x64)
-        run: ARCH=x64 bash packaging/macos/build-app.sh
-
-      # One artifact per architecture, so a tester downloads only the one
-      # they need (an artifact downloads as a zip of everything in it).
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pi-wb-menu-macos-arm64
-          path: packaging/macos/out/Pi-WB-Menu-macos-arm64.zip
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pi-wb-menu-macos-x64
-          path: packaging/macos/out/Pi-WB-Menu-macos-x64.zip
-          if-no-files-found: error
-          overwrite: true
-      - name: Build Pi Web Desktop.app (arm64)
-        run: bash desktop/package-macos.sh arm64
+      - name: Match the Tauri crate to this build in the disposable checkout
+        run: node desktop/ci-version.mjs "$(plutil -extract version raw package.json)"
+      - name: Build, mount, verify and smoke-test the arm64 DMG
+        run: bash desktop/package-macos.sh
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-macos-arm64
-          path: desktop/out/Pi-Web-Desktop-macos-arm64.zip
-          if-no-files-found: error
-          overwrite: true
-      - name: Build Pi Web Desktop.app (x64)
-        run: bash desktop/package-macos.sh x64
-      - name: Check both app identities and launch paths in the actual archives
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=$(node -p "require('./package.json').version")
-          check_app() {
-            local zip="$1" contents="$2.app/Contents" identifier="$3" plist="$RUNNER_TEMP/app.plist"
-            unzip -p "$zip" "$contents/Info.plist" > "$plist"
-            [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == "$identifier" ]] || exit 1
-            [[ "$(plutil -extract CFBundleName raw "$plist")" == "$2" ]] || exit 1
-            [[ "$(plutil -extract CFBundleDisplayName raw "$plist")" == "$2" ]] || exit 1
-            [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]] || exit 1
-            unzip -tq "$zip" "$contents/Resources/payload/app/node_modules/@littlecabbage/pi-wb-desktop/bin/pi-web.js"
-          }
-          for arch in arm64 x64; do
-            check_app "packaging/macos/out/Pi-WB-Menu-macos-$arch.zip" "Pi WB Menu" io.github.littlecabbage.pi-wb-menu
-            check_app "desktop/out/Pi-Web-Desktop-macos-$arch.zip" "Pi Web Desktop" io.github.littlecabbage.pi-wb-desktop
-          done
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pi-web-desktop-macos-x64
-          path: desktop/out/Pi-Web-Desktop-macos-x64.zip
+          path: desktop/out/Pi-Web-Desktop-macos-arm64.dmg
           if-no-files-found: error
           overwrite: true

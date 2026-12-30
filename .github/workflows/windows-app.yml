@@ -1,6 +1,6 @@
 name: Windows App
 
-# desktop.yml calls this workflow for main builds and release tags.
+# desktop.yml calls this workflow for main builds and confirmed stable releases.
 # Packaging PRs and manual runs can still build this platform on its own.
 on:
   workflow_call:
@@ -11,8 +11,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "desktop/**"
+      - "public/icons/icon-192.png"
+      - "public/icons/icon-512.png"
       - "packaging/windows/**"
-      - "packaging/locales/**"
       - "packaging/node-version"
       - "packaging/exit-with-app.cjs"
       - "packaging/slim-next.mjs"
@@ -30,15 +32,20 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 100
     defaults:
       run:
         shell: bash
     env:
-      PI_WB_TARBALL: pi-wb-desktop.tgz
+      PI_WEB_DESKTOP_TARBALL: pi-web-desktop.tgz
     steps:
       - uses: actions/checkout@v7
         if: ${{ !inputs.use-package }}
+        env:
+          # Keep Git Bash scripts LF, as in the Linux-built desktop-sources.
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.autocrlf
+          GIT_CONFIG_VALUE_0: "false"
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v8
@@ -56,134 +63,61 @@ jobs:
 
       - name: Build a local tarball for standalone checks
         if: ${{ !inputs.use-package }}
-        shell: bash
         run: |
           npm ci
           npm run build
           tarball=$(npm pack --silent)
-          mv "$tarball" "$PI_WB_TARBALL"
+          mv "$tarball" "$PI_WEB_DESKTOP_TARBALL"
 
-      - name: Build Pi Web Desktop (x64)
-        run: ARCH=x64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
-      - name: Build Pi Web Desktop (arm64)
-        run: ARCH=arm64 REQUIRE_LAUNCHER=1 bash packaging/windows/build-app.sh
-
-      # Unzip it as a user would and start it twice:
-      # 1. it serves the page, notices a newer release in a local feed (its
-      #    log says so) without opening any window (UI Automation finds none:
-      #    the tray icon's red dot is the whole notice), and when the launcher
-      #    is ended the hard way (as Task Manager does) its job takes node.exe
-      #    and next-server with it;
-      # 2. on a login launch, a stale network setting and inherited bind
-      #    addresses cannot expose the service. The stored port wins over
-      #    PORT and the startup entry follows the app to its new folder.
-      - name: Start the x64 app
-        shell: powershell
+      - name: Sync the desktop crate in this disposable build directory
         run: |
-          $ErrorActionPreference = "Stop"
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-          $dir = Join-Path $env:RUNNER_TEMP "pi-web-desktop-app"
-          Expand-Archive packaging/windows/out/Pi-Web-Desktop-windows-x64.zip -DestinationPath $dir
-          $exe = Join-Path $dir "Pi Web Desktop\Pi Web Desktop.exe"
-          if ((Get-Item $exe).VersionInfo.ProductName -ne "Pi Web Desktop") { throw "wrong product name" }
-          $launcher = Join-Path $dir "Pi Web Desktop\payload\app\node_modules\@littlecabbage\pi-wb-desktop\bin\pi-web.js"
-          if (-not (Test-Path $launcher -PathType Leaf)) { throw "missing packaged pi-wb launcher" }
-          # The display name changed, but existing logs and startup settings must stay in place.
-          $log = Join-Path $env:LOCALAPPDATA "Pi WB Desktop\Logs\server.log"
-          $port = 30199
-          $env:PORT = "$port"
-          $env:PI_WB_NO_OPEN = "1"
-          $env:PI_CODING_AGENT_DIR = Join-Path $env:RUNNER_TEMP "pi-agent"
-          $ours = { @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.ExecutablePath -like "$dir*" }) }
+          version=$(node -p "require('./package.json').version")
+          node desktop/ci-version.mjs "$version"
 
-          function Wait-Page($url) {
-            for ($i = 0; $i -lt 120; $i++) {
-              try { if ((Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 2 $url).StatusCode -eq 200) { return $i } } catch { Start-Sleep -Seconds 1 }
-            }
-            if (Test-Path $log) { Get-Content $log }
-            throw "no answer on $url"
+      - name: Check MSVC ARM64 tools and Inno Setup 6.3+
+        shell: pwsh
+        run: |
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          $vs = & "$installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC not found' }
+          if (!(Test-Path "$vs\VC\Tools\MSVC\*\bin\Hostx64\arm64\link.exe")) {
+            $options = "modify --installPath `"$vs`" --add Microsoft.VisualStudio.Component.VC.Tools.ARM64 --quiet --norestart"
+            $setup = Start-Process "$installer\setup.exe" -ArgumentList $options -Wait -PassThru
+            if ($setup.ExitCode -notin 0, 3010) { throw "MSVC ARM64 installation failed: $($setup.ExitCode)" }
           }
-          function Stop-App($app) {
-            Stop-Process -Id $app.Id -Force
-            Start-Sleep -Seconds 3
-            $left = & $ours
-            if ($left.Count) { throw "node.exe outlived the app: $($left.ProcessId -join ', ')" }
-            $client = New-Object System.Net.Sockets.TcpClient
-            try { $client.Connect("127.0.0.1", $port); throw "port $port still answers" } catch [System.Net.Sockets.SocketException] { "port closed" } finally { $client.Dispose() }
+          function Find-Iscc {
+            Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+              Where-Object { $_.VersionInfo.FileVersionRaw -ge [version]'6.3.0' } |
+              Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
           }
-          function Get-Windows($processId) {
-            $byProcess = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $processId
-            @([System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $byProcess))
+          $iscc = Find-Iscc
+          if (!$iscc) {
+            choco upgrade innosetup -y --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
+            $iscc = Find-Iscc
           }
+          if (!$iscc) { throw 'Inno Setup 6.3+ not found' }
+          $iscc.DirectoryName >> $env:GITHUB_PATH
+      - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+      - name: Build Pi Web Desktop (x64)
+        run: ARCH=x64 bash packaging/windows/build-app.sh
+      - name: Test native desktop process cleanup (x64)
+        run: cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path desktop/src-tauri/Cargo.toml
+      - name: Build Pi Web Desktop (arm64)
+        run: ARCH=arm64 bash packaging/windows/build-app.sh
+      - name: Install x64, verify the WebView2 window, port selection and shutdown, then uninstall
+        shell: powershell
+        run: ./packaging/windows/smoke.ps1
 
-          # 1. The page, the update notice, and the hard stop.
-          $feed = Join-Path $env:RUNNER_TEMP "feed"
-          $feedLog = Join-Path $env:RUNNER_TEMP "feed.log"
-          New-Item -ItemType Directory $feed | Out-Null
-          Set-Content (Join-Path $feed "latest.json") '{"tag_name":"v99.0.0","assets":[{"name":"Pi-Web-Desktop-windows-x64.zip","browser_download_url":"http://127.0.0.1:8765/Pi-Web-Desktop-windows-x64.zip"}]}'
-          $server = Start-Process python -ArgumentList "-m", "http.server", "8765", "--bind", "127.0.0.1" -WorkingDirectory $feed -PassThru -WindowStyle Hidden -RedirectStandardError $feedLog
-          $env:PI_WB_UPDATE_URL = "http://127.0.0.1:8765/latest.json"
-          # The app asks once, 5 s after it starts, then a day later: a feed
-          # that is not up yet on a slow runner would never be noticed.
-          $null = Wait-Page $env:PI_WB_UPDATE_URL
-          $app = Start-Process -FilePath $exe -PassThru
-          $seconds = Wait-Page "http://127.0.0.1:$port/"
-          if (Test-Path $log) { Get-Content $log }
-          "ready after about $seconds s, node.exe from the app: $((& $ours).Count)"
-          $noticed = $false
-          for ($i = 0; $i -lt 60 -and -not $noticed; $i++) {
-            Start-Sleep -Milliseconds 500
-            $noticed = [bool](Select-String -Path $log -Pattern "Pi Web Desktop 99.0.0 is available" -SimpleMatch -Quiet)
-          }
-          if (-not $noticed) {
-            "requests to the feed (the first is this script's):"
-            Get-Content $feedLog
-            throw "the app did not notice v99.0.0"
-          }
-          $windows = Get-Windows $app.Id
-          "update noticed; windows open: $($windows.Count)"
-          if ($windows.Count) { throw "the update opened a window: $($windows[0].Current.Name)" }
-          Stop-App $app
-          Stop-Process -Id $server.Id -Force
-          Remove-Item Env:PI_WB_UPDATE_URL
-
-          # 2. An upgrade must keep even a previously shared app on loopback.
-          $env:PI_WB_HOSTNAME = "0.0.0.0"
-          $env:PI_WEB_HOSTNAME = "0.0.0.0"
-          $env:PI_WB_ALLOWED_HOSTS = "desktop.example.test"
-          New-Item -Path "HKCU:\Software\Pi WB Desktop" -Force | Out-Null
-          Set-ItemProperty -Path "HKCU:\Software\Pi WB Desktop" -Name RemoteAccess -Value 1 -Type DWord
-          $port = 30198
-          Set-ItemProperty -Path "HKCU:\Software\Pi WB Desktop" -Name Port -Value $port -Type DWord
-          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-          if (-not (Test-Path $run)) { New-Item -Path $run | Out-Null }
-          Set-ItemProperty -Path $run -Name "Pi WB Desktop" -Value '"C:\moved\Pi WB Desktop.exe" --login'
-          $app = Start-Process -FilePath $exe -ArgumentList "--login" -PassThru
-          $null = Wait-Page "http://127.0.0.1:$port/"
-          $entry = (Get-ItemProperty -Path $run)."Pi WB Desktop"
-          "starts at login: $entry"
-          if ($entry -ne "`"$exe`" --login") { throw "the login entry did not follow the app" }
-          $listen = @(Get-NetTCPConnection -LocalPort $port -State Listen | ForEach-Object { $_.LocalAddress })
-          "listening on: $($listen -join ', ')"
-          if ($listen.Count -ne 1 -or $listen[0] -ne "127.0.0.1") { throw "not listening on loopback only" }
-          # A private proxy can still forward its configured Host header.
-          $url = "http://127.0.0.1:$port/"
-          $allowed = & curl.exe -s -o NUL -w "%{http_code}" -H "Host: desktop.example.test" $url
-          $denied = & curl.exe -s -o NUL -w "%{http_code}" -H "Host: other.example.test" $url
-          if ($allowed -ne "200" -or $denied -ne "403") { throw "unexpected proxy host results: $allowed / $denied" }
-          Stop-App $app
-
-      # One artifact per architecture, so a tester downloads only the one
-      # they need (an artifact downloads as a zip of everything in it).
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-windows-x64
-          path: packaging/windows/out/Pi-Web-Desktop-windows-x64.zip
+          path: packaging/windows/out/Pi-Web-Desktop-windows-x64-Setup.exe
           if-no-files-found: error
           overwrite: true
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-windows-arm64
-          path: packaging/windows/out/Pi-Web-Desktop-windows-arm64.zip
+          path: packaging/windows/out/Pi-Web-Desktop-windows-arm64-Setup.exe
           if-no-files-found: error
           overwrite: true

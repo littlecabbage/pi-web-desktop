@@ -1,0 +1,167 @@
+# Only for a clean, disposable x64 Windows runner. Test the installed product,
+# not a cargo binary or any node.exe already on PATH.
+$ErrorActionPreference = 'Stop'
+$setup = Join-Path $PSScriptRoot 'out\Pi-Web-Desktop-windows-x64-Setup.exe'
+$dir = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop'
+$exe = Join-Path $dir 'Pi Web Desktop.exe'
+$package = Join-Path $dir 'payload\app\node_modules\@littlecabbage\pi-web-desktop'
+$marker = Join-Path $dir 'payload\payload-id'
+$uninstaller = Join-Path $dir 'unins000.exe'
+$version = (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\..\package.json') | ConvertFrom-Json).version
+$shortcuts = @('Programs', 'DesktopDirectory') | ForEach-Object {
+  Join-Path ([Environment]::GetFolderPath($_)) 'Pi Web Desktop.lnk'
+}
+$env:PI_CODING_AGENT_DIR = Join-Path $env:RUNNER_TEMP 'desktop-smoke-agent'
+$env:PI_WEB_DESKTOP_HOSTNAME = '0.0.0.0'
+$env:PI_WEB_HOSTNAME = '0.0.0.0'
+$silent = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+
+function Install-App {
+  $proc = Start-Process -FilePath $setup -ArgumentList "$silent /TASKS=desktopicon" -Wait -PassThru
+  if ($proc.ExitCode -ne 0) { throw "Setup failed: $($proc.ExitCode)" }
+  foreach ($file in @($exe, $marker, $uninstaller, "$dir\bootstrap.cjs", "$dir\payload\node\node.exe",
+      "$dir\payload\exit-with-app.cjs", "$package\bin\pi-web.js", "$package\.next\BUILD_ID")) {
+    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing installed file: $file" }
+  }
+  if ((Get-Item -LiteralPath $exe).VersionInfo.ProductName -ne 'Pi Web Desktop') { throw 'Wrong product name' }
+  $id = (Get-Content -Raw -LiteralPath $marker).Trim()
+  if ($id -notmatch ('^' + [regex]::Escape($version) + '-x64-[a-f0-9]{24}$')) { throw 'Invalid payload-id' }
+  $shell = New-Object -ComObject WScript.Shell
+  foreach ($link in $shortcuts) {
+    if ($shell.CreateShortcut($link).TargetPath -ne $exe) { throw "Broken shortcut: $link" }
+  }
+}
+
+function Assert-AppMutex {
+  # Exercise the actual locked single-instance plugin, not just the config string.
+  $mutex = [Threading.Mutex]::OpenExisting('io.github.littlecabbage.pi-web-desktop-sim')
+  $mutex.Dispose()
+}
+
+function Test-SingleInstance($app) {
+  if (!$app.CloseMainWindow()) { throw 'Could not close the desktop window' }
+  $deadline = [datetime]::UtcNow.AddSeconds(10)
+  do {
+    Start-Sleep -Milliseconds 200
+    $app.Refresh()
+    if ($app.HasExited) { throw 'Closing the window must hide it, not quit' }
+  } while ($app.MainWindowHandle -ne [IntPtr]::Zero -and [datetime]::UtcNow -lt $deadline)
+  if ($app.MainWindowHandle -ne [IntPtr]::Zero) { throw 'Window did not hide' }
+  Assert-AppMutex
+
+  $second = Start-Process -FilePath $exe -PassThru
+  if (!$second.WaitForExit(15000)) { throw 'Second instance did not exit' }
+  # Refresh the original process, not the new process or an arbitrary matching name.
+  $deadline = [datetime]::UtcNow.AddSeconds(10)
+  do {
+    Start-Sleep -Milliseconds 200
+    $app.Refresh()
+    if ($app.HasExited) { throw 'Original instance exited' }
+    if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -like '*Pi Web Desktop*') { return }
+  } while ([datetime]::UtcNow -lt $deadline)
+  throw "Window did not return on original PID $($app.Id)"
+}
+
+function Test-Launch([switch]$CheckSingleton) {
+  $app = Start-Process -FilePath $exe -PassThru
+  try {
+    # A listening server alone would also pass for the former browser launcher.
+    # Require the visible top-level window and this GUI's own WebView2 process.
+    $webview = $null
+    $deadline = [datetime]::UtcNow.AddMinutes(2)
+    do {
+      Start-Sleep -Milliseconds 500
+      $app.Refresh()
+      if ($app.HasExited) { throw "Desktop exited during startup: $($app.ExitCode)" }
+      if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -like '*Pi Web Desktop*') {
+        $webview = Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe' AND ParentProcessId = $($app.Id)"
+        if ($webview) { break }
+      }
+    } while ([datetime]::UtcNow -lt $deadline)
+    if (!$webview) { throw 'No Pi Web Desktop WebView2 window' }
+    Assert-AppMutex
+
+    # The launcher writes <pid>.json before bootstrap lets the GUI open. Do not
+    # assume a fixed port, run-directory name or runtime cache location.
+    $launchers = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ParentProcessId = $($app.Id)")
+    if ($launchers.Count -ne 1) { throw 'Expected one desktop launcher' }
+    $launcher = $launchers[0]
+    $files = @(Get-ChildItem -LiteralPath $env:PI_CODING_AGENT_DIR -File -Recurse -Filter "$($launcher.ProcessId).json")
+    if ($files.Count -ne 1) { throw 'Missing or ambiguous launcher record' }
+    $record = Get-Content -Raw -LiteralPath $files[0].FullName | ConvertFrom-Json
+    $port = [int]$record.port
+    if ($record.pid -ne $launcher.ProcessId -or $record.hostname -ne '127.0.0.1' -or $record.version -ne $version -or
+        $port -lt 1 -or $port -gt 65535) { throw 'Unexpected launch record' }
+    $server = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ProcessId = $($record.nextPid) AND ParentProcessId = $($record.pid)"
+    if (!$server -or $server.ExecutablePath -ne $launcher.ExecutablePath) { throw 'Unexpected server process' }
+    $nodes = @($record.pid, $record.nextPid)
+    $listen = @(Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in $nodes })
+    if ($listen.Count -ne 1 -or $listen[0].OwningProcess -ne $record.nextPid -or
+        $listen[0].LocalAddress -ne '127.0.0.1' -or $listen[0].LocalPort -ne $port) { throw 'Not on private loopback' }
+    $page = Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 20 -Uri "http://127.0.0.1:$port/"
+    if ($page.StatusCode -ne 200) { throw 'Desktop home failed' }
+    Write-Host "WebView2 window ready on loopback port $port"
+
+    if ($CheckSingleton) { Test-SingleInstance $app }
+    # Capture descendants before their parents disappear, including WebView2.
+    # Kill only the original GUI; the entire tree must go with it.
+    $snapshot = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId
+    $tree = @($app.Id)
+    do {
+      $children = @($snapshot | Where-Object { $_.ParentProcessId -in $tree -and $_.ProcessId -notin $tree } |
+        ForEach-Object { $_.ProcessId })
+      $tree += $children
+    } while ($children.Count)
+    if ($record.pid -notin $tree -or $record.nextPid -notin $tree) { throw 'Lost the original server tree' }
+    Stop-Process -Id $app.Id -Force
+    if (!$app.WaitForExit(15000)) { throw 'Desktop did not exit' }
+    $deadline = [datetime]::UtcNow.AddSeconds(30)
+    while ($left = @(Get-Process -Id $tree -ErrorAction SilentlyContinue)) {
+      if ([datetime]::UtcNow -ge $deadline) { throw "Desktop left processes running: $($left.Id -join ', ')" }
+      Start-Sleep -Milliseconds 250
+    }
+    if (Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq $port }) { throw "Port $port still listening" }
+    return $port
+  } finally {
+    if (!$app.HasExited) { Stop-Process -Id $app.Id -Force }
+    $app.Dispose()
+  }
+}
+
+if (Test-Path -LiteralPath $dir) { throw 'Expected a clean runner' }
+Install-App
+try {
+  $initial = Test-Launch -CheckSingleton
+  $busy = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $initial)
+  try {
+    $busy.Start()
+    $fallback = Test-Launch
+    if ($fallback -eq $initial) { throw 'Did not skip occupied port' }
+  } finally {
+    $busy.Stop()
+  }
+
+  # An arbitrary directory with a copy of the marker must not be overwritten.
+  $other = Join-Path $env:RUNNER_TEMP 'Other application'
+  New-Item -ItemType Directory -Path "$other\payload" | Out-Null
+  Copy-Item -LiteralPath $exe -Destination $other
+  Copy-Item -LiteralPath $marker -Destination "$other\payload"
+  $sentinel = "$other\payload\unrelated.txt"
+  Set-Content -LiteralPath $sentinel -Value 'keep'
+  $refused = Start-Process $setup -ArgumentList "$silent /DIR=`"$other`"" -Wait -PassThru
+  if ($refused.ExitCode -eq 0 -or !(Test-Path -LiteralPath $sentinel)) { throw 'Setup accepted an unrelated payload' }
+
+  $obsolete = "$dir\payload\obsolete.txt"
+  Set-Content -LiteralPath $obsolete -Value 'old runtime'
+  Install-App
+  if (Test-Path -LiteralPath $obsolete) { throw 'Stale files survived upgrade' }
+  # Keep the last successful origin for WebView2 localStorage, even after the
+  # original port becomes free and the installer replaces the payload.
+  if ((Test-Launch) -ne $fallback) { throw 'Last successful port changed after upgrade' }
+} finally {
+  $uninstall = Start-Process $uninstaller -ArgumentList $silent -Wait -PassThru
+  if ($uninstall.ExitCode -ne 0) { throw "Uninstall failed: $($uninstall.ExitCode)" }
+}
+foreach ($path in @($exe, "$dir\bootstrap.cjs", "$dir\payload", $uninstaller) + $shortcuts) {
+  if (Test-Path -LiteralPath $path) { throw "Uninstall left $path" }
+}

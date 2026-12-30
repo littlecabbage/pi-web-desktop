@@ -1,36 +1,46 @@
 #!/usr/bin/env bash
-# Build Pi Web Desktop for Windows: bundled Node.js + the pi-wb-desktop npm package + the tray
-# launcher (launcher/, C# for .NET Framework 4.8), zipped as
-# out/Pi-Web-Desktop-windows-<arch>.zip with one folder, "Pi Web Desktop", inside. Like the
-# macOS zip, the name carries no version (releases/latest/download/<name>).
+# Build the per-user Tauri installer in Git Bash on Windows. Requires Node,
+# npm, the matching Rust/MSVC target and Inno Setup 6.3+ (ISCC.exe on PATH).
 #
-#   packaging/windows/build-app.sh
-#
-# ARCH            x64 (default) or arm64
-# PI_WB_TARBALL   bundle this `npm pack` tarball (CI: the release's own build)
-# PI_WB_VERSION   else this npm version (default: this checkout's package.json)
+# ARCH                    x64 (default) or arm64
+# PI_WEB_DESKTOP_TARBALL  bundle this `npm pack` tarball (CI: this run's build)
+# PI_WEB_DESKTOP_VERSION  else this npm version (default: package.json)
 # PI_WEB_TARBALL and PI_WEB_VERSION are accepted as fallbacks.
-# NODE_VERSION    Node.js to download from nodejs.org (default: packaging/node-version,
-#                 shared by both apps: bump it for each Node.js security release)
-#
-# Needs node, npm and curl. The launcher needs the .NET SDK (`dotnet`); without
-# it (a Mac, say) the payload is built and checked but no zip is made, unless
-# REQUIRE_LAUNCHER=1 turns that into an error.
+# NODE_VERSION            defaults to the shared packaging/node-version
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 arch="${ARCH:-x64}"
-case "$arch" in x64 | arm64) ;; *) echo "ARCH must be x64 or arm64" >&2; exit 1 ;; esac
-# Relative: Git Bash turns a /d/... argument into D:\..., not one inside a script.
-version="${PI_WB_VERSION:-${PI_WEB_VERSION:-$(cd "$repo" && node -p "require('./package.json').version")}}"
+case "$arch" in
+  x64) target=x86_64-pc-windows-msvc ;;
+  arm64) target=aarch64-pc-windows-msvc ;;
+  *) echo "ARCH must be x64 or arm64" >&2; exit 1 ;;
+esac
+version="${PI_WEB_DESKTOP_VERSION:-${PI_WEB_VERSION:-$(cd "$repo" && node -p "require('./package.json').version")}}"
 node_version="${NODE_VERSION:-$(tr -d '[:space:]' < "$here/../node-version")}"
+package_name="@littlecabbage/pi-web-desktop"
+tarball="${PI_WEB_DESKTOP_TARBALL:-${PI_WEB_TARBALL:-}}"
+if [[ -n "$tarball" ]]; then
+  spec="$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")"
+  version="$(tar -xOzf "$spec" package/package.json | node -p '
+    const pkg = JSON.parse(require("fs").readFileSync(0));
+    if (pkg.name !== process.argv[1]) throw new Error("Expected tarball for " + process.argv[1]);
+    pkg.version
+  ' "$package_name")"
+else
+  spec="$package_name@$version"
+fi
+crate="$repo/desktop/src-tauri"
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$version" != "$(awk -F '"' '/^version = /{print $2; exit}' "$crate/Cargo.toml")" ]]; then
+  echo "Expected a numeric release matching desktop/src-tauri/Cargo.toml, got $version" >&2
+  exit 1
+fi
 
+# Keep the staging path short: npm's tree is several directories deep.
 out="$here/out"
-work="$out/work-$arch"
-stage="$work/stage"
-root="$stage/Pi Web Desktop"
-payload="$root/payload"
+work="$out/$arch"
+payload="$work/payload"
 
 rm -rf "$work"
 mkdir -p "$payload/app"
@@ -54,23 +64,11 @@ mv "$work/$name" "$payload/node"
 # through npx, lib/node-cli.ts finds them next to node.exe); corepack goes.
 rm -rf "$payload/node/node_modules/corepack" "$payload/node"/corepack*
 
-package_name="$(cd "$repo" && node -p "require('./package.json').name")"
-tarball="${PI_WB_TARBALL:-${PI_WEB_TARBALL:-}}"
-if [[ -n "$tarball" ]]; then
-  spec="$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")"
-  version="$(tar -xOzf "$spec" package/package.json | node -p '
-    const pkg = JSON.parse(require("fs").readFileSync(0));
-    if (pkg.name !== process.argv[1]) throw new Error("Expected tarball for " + process.argv[1]);
-    pkg.version
-  ' "$package_name")"
-else
-  spec="$package_name@$version"
-fi
 echo "==> $package_name@$version"
 echo '{"private":true}' > "$payload/app/package.json"
-# The host's npm, told the target: it picks the Windows native packages
-# whatever system builds this.
-npm install --prefix "$payload/app" --omit=dev --no-audit --no-fund --no-package-lock \
+# Use the shipped prebuilds. Running node-pty's postinstall on the x64
+# host would copy x64 console binaries even for the arm64 installer.
+npm install --prefix "$payload/app" --omit=dev --ignore-scripts --no-audit --no-fund --no-package-lock \
   --os=win32 --cpu="$arch" "$spec"
 rm -f "$payload/app/package.json"
 
@@ -86,9 +84,8 @@ rm -rf "$mods/next/dist/docs"
 find "$payload" \( -name "*.map" -o -name "._*" \) -type f -delete
 # Type declarations and READMEs nothing reads at run time, by exact name
 # (a loose HISTORY* took caniuse-lite's features/history.js) (about a third of
-# the files: fewer to unzip, copy and delete). pi's own packages stay whole:
-# pi points the model at its README, docs and examples (getReadmePath,
-# getDocsPath), and pi-wb-desktop is the app itself. Licenses stay everywhere.
+# the files: fewer to install and remove). Keep the app and pi's own docs
+# and examples (getReadmePath, getDocsPath). Licenses stay everywhere.
 find "$payload" \( -path "*/node_modules/@earendil-works" -o -path "*/node_modules/$package_name" \) -prune -o \
   -type f \( -name "*.d.ts" -o -name "*.d.mts" -o -name "*.d.cts" \
     -o -iname "README" -o -iname "README.md" -o -iname "README.markdown" -o -iname "README.txt" \
@@ -99,43 +96,37 @@ rm -rf "$payload/node/node_modules/npm/docs" "$payload/node/node_modules/npm/man
 after="$(du -sk "$payload" | cut -f1)"
 echo "    $((before / 1024)) MB -> $((after / 1024)) MB"
 
-# Explorer's own unzip gives up on paths over 260 characters. Leave room for
-# C:\Users\<name>\Downloads\Pi-Web-Desktop-windows-x64\ in front of "Pi Web Desktop\...".
-longest="$(cd "$stage" && find . -type f | awk '{ if (length($0) > max) { max = length($0); path = $0 } } END { print max " " path }')"
-echo "    longest path: $longest"
-(( ${longest%% *} <= 180 )) || { echo "a path in the payload is too long for Explorer's unzip" >&2; exit 1; }
-
-# Stops the server if the launcher is gone, behind the launcher's job.
 cp "$here/../exit-with-app.cjs" "$payload/"
-# The update check looks for this copy's own zip (Pi-Web-Desktop-windows-<arch>.zip).
-printf '%s\n' "$arch" > "$payload/arch"
+cp "$repo/desktop/bootstrap.cjs" "$work/"
 
-echo "==> Locales"
-node "$here/../locales/strings.mjs"
-mkdir -p "$payload/locales"
-cp -R "$here"/../locales/*.lproj "$payload/locales/"
+echo "==> Tauri ($target)"
+(
+  cd "$crate"
+  cargo build --locked --release --target "$target"
+  cp "target/$target/release/pi-web-desktop.exe" "$work/Pi Web Desktop.exe"
+)
+longest="$(node "$here/check-stage.mjs" "$work" "$arch" "$version")"
+[[ "$longest" =~ ^[0-9]+$ ]] || exit 1
 
-echo "==> Launcher"
-if command -v dotnet >/dev/null; then
-  dotnet build "$here/launcher/PiWeb.csproj" -c Release --nologo -v quiet \
-    -p:Version="$version" -o "$work/launcher"
-  cp "$work/launcher/Pi Web Desktop.exe" "$root/"
-  [[ -f "$work/launcher/Pi Web Desktop.exe.config" ]] && cp "$work/launcher/Pi Web Desktop.exe.config" "$root/"
-elif [[ "${REQUIRE_LAUNCHER:-}" == 1 ]]; then
-  echo "dotnet is needed to build the launcher" >&2
-  exit 1
-else
-  echo "    skipped: no dotnet here, so no zip either (payload left in $stage)"
-  exit 0
-fi
+echo "==> Microsoft WebView2 Evergreen Bootstrapper"
+(
+  cd "$work"
+  curl -fsSL --proto '=https' -o MicrosoftEdgeWebView2Setup.exe 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+  powershell.exe -NoProfile -NonInteractive -Command '
+    $iscc = Get-Command ISCC.exe -ErrorAction Stop
+    if ($iscc.FileVersionInfo.FileVersionRaw -lt [version]"6.3.0") { throw "Inno Setup 6.3+ required" }
+    $signature = Get-AuthenticodeSignature -LiteralPath .\MicrosoftEdgeWebView2Setup.exe
+    if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "^CN=Microsoft Corporation,") {
+      throw "Invalid Microsoft WebView2 bootstrapper signature"
+    }'
+)
 
-echo "==> Zip"
-mkdir -p "$out"
-zip="$out/Pi-Web-Desktop-windows-$arch.zip"
-rm -f "$zip"
-if command -v 7z >/dev/null; then (cd "$stage" && 7z a -tzip -bso0 -bsp0 "$zip" "Pi Web Desktop")
-elif command -v zip >/dev/null; then (cd "$stage" && zip -qr "$zip" "Pi Web Desktop")
-else (cd "$stage" && powershell.exe -NoProfile -Command "Compress-Archive -Path 'Pi Web Desktop' -DestinationPath '$(cygpath -w "$zip")'"); fi
+echo "==> Inno Setup"
+cd "$here"
+# Pass native ISCC switches literally, not as paths rooted in Git Bash.
+MSYS2_ARG_CONV_EXCL='*' ISCC.exe /Qp "/DArch=$arch" "/DAppVersion=$version" \
+  "/DLongestPath=$longest" "/DPayloadId=$(<"$payload/payload-id")" installer.iss
+setup="$out/Pi-Web-Desktop-windows-$arch-Setup.exe"
+test -s "$setup"
 rm -rf "$work"
-echo "    zip $(du -sh "$zip" | cut -f1)"
-echo "    $zip"
+echo "    $setup"

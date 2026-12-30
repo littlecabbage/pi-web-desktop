@@ -1,62 +1,56 @@
-// Exercise a real release payload separately from any running Pi Web Desktop. No
-// provider credentials, user sessions, persistent projects or model requests.
+// Launch the actual Tauri executable, not a second implementation of its Node
+// command. The shell must copy the read-only runtime and load its own WebView.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
-import net from "node:net";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { createInterface } from "node:readline";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const source = process.argv[2] || fileURLToPath(new URL("./out/Pi Web Desktop.app", import.meta.url));
-const resources = path.resolve(source, "Contents/Resources");
-const temp = fs.mkdtempSync("/private/tmp/pi-wb-smoke-");
-const runtime = path.join(temp, "payload");
+const contents = path.resolve(source, "Contents");
+const { getRunDir } = createRequire(import.meta.url)(path.join(contents,
+  "Resources/payload/app/node_modules/@littlecabbage/pi-web-desktop/bin/run-records.js"));
+const temp = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), "pi-web-desktop-smoke-")));
 const cwd = path.join(temp, "project");
-let launcher;
+const log = path.join(temp, "Library/Logs/io.github.littlecabbage.pi-web-desktop/server.log");
+const env = {
+  HOME: temp, CFFIXED_USER_HOME: temp, TMPDIR: temp, SHELL: "/bin/sh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
+  PI_CODING_AGENT_DIR: path.join(temp, "agent"), NEXT_TELEMETRY_DISABLED: "1",
+};
+const runDir = getRunDir(env);
+const records = () => fs.existsSync(runDir) ? fs.readdirSync(runDir).filter((name) => /^\d+\.json$/.test(name)) : [];
+let app;
 
-async function freePort() {
-  const listener = net.createServer().listen(0, "127.0.0.1");
-  await once(listener, "listening");
-  const { port } = listener.address();
-  await new Promise((resolve) => listener.close(resolve));
-  return port;
-}
-
-async function waitForReady(child, port) {
-  const lines = createInterface({ input: child.stdout });
-  try {
-    for await (const line of lines) {
-      if (line === "PI_DESKTOP_READY=" + port) return;
+async function start() {
+  app = spawn(path.join(contents, "MacOS/Pi Web Desktop"), [], { cwd, stdio: "inherit", env });
+  await once(app, "spawn");
+  for (let i = 0; i < 600; i++) {
+    assert.ok(app.exitCode === null && app.signalCode === null, "Tauri exited before loading its window");
+    if (fs.existsSync(log) && fs.readFileSync(log, "utf8").includes("[desktop] Page loaded")) {
+      const files = records();
+      assert.equal(files.length, 1, "Expected one isolated launcher");
+      const record = JSON.parse(fs.readFileSync(path.join(runDir, files[0]), "utf8"));
+      assert.equal(record.hostname, "127.0.0.1");
+      assert.ok(Number.isInteger(record.port) && record.port > 0 && record.port <= 65535);
+      assert.equal(files[0], record.pid + ".json");
+      const parent = execFileSync("/bin/ps", ["-p", String(record.pid), "-o", "ppid="], { encoding: "utf8" });
+      assert.equal(Number(parent), app.pid, "Launcher does not belong to this app");
+      console.log("OK Tauri window and isolated launcher");
+      return "http://127.0.0.1:" + record.port;
     }
-    throw new Error("Launcher exited before the home page was ready");
-  } finally {
-    lines.close();
-    child.stdout.resume();
+    await delay(200);
   }
+  throw new Error("Timed out waiting for the Tauri window to load");
 }
 
 async function check() {
   fs.mkdirSync(cwd);
   fs.writeFileSync(path.join(cwd, "test.txt"), "desktop-test");
-  execFileSync("/bin/cp", ["-cR", path.join(resources, "payload"), runtime]);
-  const port = await freePort();
-  const origin = "http://127.0.0.1:" + port;
-  launcher = spawn(path.join(runtime, "node/bin/node"), [
-    "-r", path.join(runtime, "exit-with-app.cjs"), "-r", path.join(resources, "bootstrap.cjs"),
-    path.join(runtime, "app/node_modules/@littlecabbage/pi-wb-desktop/bin/pi-web.js"),
-    "--hostname", "127.0.0.1", "--port", String(port), "--no-open",
-  ], {
-    cwd, stdio: ["ignore", "pipe", "inherit"],
-    env: {
-      HOME: temp, SHELL: "/bin/sh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
-      PI_CODING_AGENT_DIR: path.join(temp, "agent"), NEXT_TELEMETRY_DISABLED: "1",
-      PI_WB_APP_PID: String(process.pid), PI_WB_DESKTOP_PORT: String(port),
-    },
-  });
-  const timeout = setTimeout(() => launcher.kill(), 55000);
-  await waitForReady(launcher, port).finally(() => clearTimeout(timeout));
+  const origin = await start();
   const request = async (url, body, method = body ? "POST" : "GET") => {
     const response = await fetch(origin + url, {
       method, redirect: "manual", signal: AbortSignal.timeout(16000),
@@ -66,7 +60,6 @@ async function check() {
     assert.equal(response.status, 200, method + " " + url + " returned " + response.status);
     return response;
   };
-  assert.ok(fs.existsSync(path.join(temp, "agent", "pi-wb-run", launcher.pid + ".json")));
   const home = await request("/");
   assert.equal(home.headers.has("set-cookie"), false);
   assert.match(await home.text(), /Pi Web Desktop/);
@@ -107,13 +100,20 @@ async function check() {
   }
 }
 
+async function stop() {
+  if (app?.pid && app.exitCode === null && app.signalCode === null) {
+    const exited = once(app, "exit");
+    app.kill("SIGTERM");
+    const timeout = setTimeout(() => app.kill("SIGKILL"), 8000);
+    await exited.finally(() => clearTimeout(timeout));
+  }
+  // Even on a hard quit, exit-with-app must reap the launcher and Next server.
+  for (let i = 0; i < 100 && records().length; i++) await delay(100);
+  assert.deepEqual(records(), [], "Launcher outlived the app");
+}
+
 try {
   await check();
 } finally {
-  if (launcher && launcher.exitCode === null && launcher.signalCode === null) {
-    const exited = once(launcher, "exit");
-    launcher.kill("SIGTERM");
-    await exited;
-  }
-  fs.rmSync(temp, { recursive: true, force: true });
+  await stop().finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 }));
 }

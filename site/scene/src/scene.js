@@ -83,8 +83,8 @@ function srgb(hex) {
   return new T.Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-// Same 512-unit grid as public/icons/pi-wb.svg, with y up in world space.
-function workbenchIcon() {
+// Same 512-unit grid as public/icons/pi-web-desktop.svg, with y up in world space.
+function desktopIcon() {
   const group = new T.Group();
   const tile = new T.Shape();
   const e = 0.94, c = 0.53;
@@ -163,7 +163,7 @@ export function mount(container, { reducedMotion = false } = {}) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const logo = workbenchIcon();
+  const logo = desktopIcon();
   logo.scale.setScalar(1.3);
   scene.add(logo);
 

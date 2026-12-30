@@ -40,14 +40,23 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Expected main"; exit 1; }
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Expected vX.Y.Z"; exit 1; }
           repo="repos/$GITHUB_REPOSITORY"
           release=$(gh api "$repo/releases/latest")
           commit=$(gh api "$repo/commits/tags/$TAG" --jq .sha)
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Invalid release commit"; exit 1; }
-          digest=$(jq -er --arg tag "$TAG" --arg commit "$commit" '
+          # main can advance between the stable release and a registry dispatch.
+          if [[ "$commit" != "$GITHUB_SHA" ]]; then
+            base=$(gh api "$repo/compare/$commit...$GITHUB_SHA" --jq .merge_base_commit.sha)
+            [[ "$base" == "$commit" ]] || { echo "::error::Release is not on main"; exit 1; }
+          fi
+          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe)
+          digest=$(jq -er --arg tag "$TAG" --arg commit "$commit" --args '
             select(.tag_name == $tag and .target_commitish == $commit and .draft == false and .prerelease == false)
-            | .assets[] | select(.name == "pi-wb-desktop.tgz") | .digest' <<< "$release")
+            | select(all(.assets[]; .state == "uploaded" and .size > 0) and
+                ([.assets[].name] | sort) == ($ARGS.positional | sort))
+            | .assets[] | select(.name == "pi-web-desktop.tgz") | .digest' "${assets[@]}" <<< "$release")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Invalid package digest"; exit 1; }
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
@@ -64,7 +73,7 @@ jobs:
         run: |
           [[ "$(git rev-parse HEAD)" == "$COMMIT" ]] || { echo "::error::Checkout does not match release"; exit 1; }
           jq -e --arg version "$VERSION" '
-            .name == "@littlecabbage/pi-wb-desktop" and .version == $version and .bin["pi-wb"] == "bin/pi-web.js"' package.json
+            .name == "@littlecabbage/pi-web-desktop" and .version == $version and .bin == {"pi-web-desktop": "bin/pi-web.js"}' package.json
 
   npm:
     if: inputs.target == 'npm'
@@ -89,15 +98,15 @@ jobs:
           DIGEST: ${{ needs.check-tag.outputs.digest }}
         run: |
           set -euo pipefail
-          gh release download "v$VERSION" --pattern pi-wb-desktop.tgz
-          echo "$DIGEST  pi-wb-desktop.tgz" | sha256sum --check
-          tar -xOzf pi-wb-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
-            .name == "@littlecabbage/pi-wb-desktop" and .version == $version and .bin["pi-wb"] == "bin/pi-web.js"'
+          gh release download "v$VERSION" --pattern pi-web-desktop.tgz
+          echo "$DIGEST  pi-web-desktop.tgz" | sha256sum --check
+          tar -xOzf pi-web-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
+            .name == "@littlecabbage/pi-web-desktop" and .version == $version and .bin == {"pi-web-desktop": "bin/pi-web.js"}'
           # Trusted Publishing requires a bootstrapped package.
-          npm view @littlecabbage/pi-wb-desktop versions --json | jq -e --arg version "$VERSION" '
+          npm view @littlecabbage/pi-web-desktop versions --json | jq -e --arg version "$VERSION" '
             all(.[] | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"));
               (split(".") | map(tonumber)) < ($version | split(".") | map(tonumber)))'
-      - run: npm publish ./pi-wb-desktop.tgz --access public --ignore-scripts
+      - run: npm publish ./pi-web-desktop.tgz --access public --ignore-scripts
 
   container:
     if: inputs.target == 'ghcr'

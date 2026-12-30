@@ -9,7 +9,7 @@ Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的
 ## Pi Web Desktop 做什么
 
 - **让本地工作区更好用**。用户可以从首页回到项目，切换机器，在会话、中央文件标签和停靠终端之间切换。手机端保留单个全屏面板的操作方式。
-- **做好桌面与浏览器集成**。区分 macOS 独立窗口、过渡菜单栏版、Windows 托盘版和浏览器 CLI。远程访问需要在应用外配置访问控制。
+- **做好桌面与浏览器集成**。区分 Apple 芯片 Mac 和 Windows x64/Arm64 的 Tauri 独立应用与 `pi-web-desktop` 启动的浏览器界面。远程访问需要在应用外配置访问控制。
 - **保持与 pi 兼容**。与 CLI 共用 SDK、会话格式和扩展。用户在发送前可选择优化草稿，也可以单独选择生成会话标题的模型。这些功能由客户端提供，保持 pi 的提示模板展开、工具行为和会话语义不变。扩展请求的含义以 pi 的 TUI（`@earendil-works/pi-tui`）为准。
 
 ## 不在范围内
@@ -48,4 +48,4 @@ Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的
 - **阅读相关的专题笔记**：[AGENTS.md](../AGENTS.md) 列出了代码各部分对应的 `docs/agents/` 笔记，改动哪些文件，就读哪些笔记。
 - **尽量不引入新的运行时依赖**；确实需要时请说明理由。
 
-合入 `main` 后，Desktop 构建成功会更新 `nightly` 预发布版。推送与包版本一致的新 `vX.Y.Z` 标签后，构建成功即自动发布正式版。修改安装包时请核对[发布清单](./release.md)、同步相关指南，说明哪些平台未测试。不要改动封存的演示项目。
+合入 `main` 后，Desktop 构建成功会自动更新 `nightly` 预发布版。单独推送标签不会发布。正式版须在 `main` 上手动运行 Desktop（`workflow_dispatch`），`tag` 填写已指向 `main` 最新提交的版本标签，`confirm_sha` 填写该提交的完整 SHA，且该提交必须通过 CI。修改安装包时请核对[发布清单](./release.md)、同步相关指南，说明哪些平台未测试。不要改动封存的演示项目。

@@ -1,3 +1,11 @@
+// Both native menus (Cmd+N / Ctrl+N) use the web app's existing shortcut,
+// including its active-project and missing-folder handling.
+window.addEventListener("pi-desktop-new", () => {
+  window.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "n", code: "KeyN", ctrlKey: true, altKey: true, cancelable: true,
+  }));
+});
+
 // The pinned Web release's sidebar footer ends with the General settings
 // icon and label. Invoke its existing handler, including when it's collapsed.
 window.addEventListener("pi-desktop-settings", () => {

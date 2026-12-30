@@ -6,7 +6,7 @@ Pi Web Desktop already lets go of a hidden tab's idle streams after 30 seconds, 
 
 ## Locally, with Caddy
 
-Run `pi-wb` with the default loopback address. Save the following as `Caddyfile` and start Caddy in a second terminal with `caddy run --config Caddyfile`. The [bind directive](https://caddyserver.com/docs/caddyfile/directives/bind) keeps the proxy on the same machine.
+Run `pi-web-desktop` with the default loopback address. Save the following as `Caddyfile` and start Caddy in a second terminal with `caddy run --config Caddyfile`. The [bind directive](https://caddyserver.com/docs/caddyfile/directives/bind) keeps the proxy on the same machine.
 
 ```caddyfile
 {
@@ -27,4 +27,4 @@ To check, open the browser's developer tools, Network panel, and look at the Pro
 
 The web service has no login. Anyone who can reach it can execute commands. Keep Pi Web Desktop bound to `127.0.0.1` and never expose it directly to the internet.
 
-Use [Tailscale Serve with restricted access](./docker.md#from-a-phone-or-another-computer) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WB_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.
+Use [Tailscale Serve with restricted access](./docker.md#from-a-phone-or-another-computer) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WEB_DESKTOP_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.

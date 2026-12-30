@@ -1,9 +1,17 @@
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+
 mod server;
+#[cfg(windows)]
+mod windows;
 
 use anyhow::Result;
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use server::{log, Server};
-use std::{fs, process::Command, sync::atomic::Ordering, thread};
+#[cfg(target_os = "macos")]
+use std::process::Command;
+use std::{fs, sync::atomic::Ordering, thread};
+#[cfg(windows)]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{
     menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder},
     tray::TrayIconBuilder,
@@ -13,6 +21,7 @@ use tauri::{
 
 const TITLE: &str = "Pi Web Desktop";
 
+#[cfg(target_os = "macos")]
 fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let new = MenuItemBuilder::with_id("new", "新建会话")
         .accelerator("Cmd+N")
@@ -60,8 +69,27 @@ fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .build()
 }
 
+#[cfg(windows)]
+fn menus(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let mut menu = SubmenuBuilder::new(app, TITLE);
+    for (id, text, key) in [
+        ("new", "新建会话", "Ctrl+N"),
+        ("settings", "设置…", "Ctrl+Comma"),
+        ("reload", "重新加载", "Ctrl+R"),
+        ("hide", "隐藏窗口", "Ctrl+W"),
+        ("quit", "退出 Pi Web Desktop", "Ctrl+Q"),
+    ] {
+        let item = MenuItemBuilder::with_id(id, text)
+            .accelerator(key)
+            .build(app)?;
+        menu = menu.item(&item);
+    }
+    MenuBuilder::new(app).item(&menu.build()?).build()
+}
+
 fn show(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
+        #[cfg(target_os = "macos")]
         let _ = app.show();
         let _ = window.unminimize();
         let _ = window.show();
@@ -98,6 +126,17 @@ fn web_link(url: &Url) -> bool {
         && url.password().is_none()
 }
 
+fn open_external(url: Url) {
+    #[cfg(windows)]
+    windows::open(url.as_str().as_ref());
+    #[cfg(target_os = "macos")]
+    thread::spawn(move || {
+        let _ = Command::new("/usr/bin/open")
+            .args(["--", url.as_str()])
+            .status();
+    });
+}
+
 fn open_window(app: &AppHandle, port: u16) -> Result<()> {
     let home = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
     let origin = home.origin();
@@ -114,7 +153,7 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
         // Navigation callbacks also see iframe requests (machines and previews).
         // Only this main-frame script handles external links, without native IPC.
         .initialization_script(format!(
-            "if (location.origin === '{}') {{ {} }}",
+            "if (window === window.top && location.origin === '{}') {{ {} }}",
             origin.ascii_serialization(),
             include_str!("../../window.js")
         ))
@@ -136,11 +175,7 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
         })
         .on_new_window(move |url, _| {
             if web_link(&url) && url.origin() != origin {
-                thread::spawn(move || {
-                    let _ = Command::new("/usr/bin/open")
-                        .args(["-a", "Google Chrome", "--", url.as_str()])
-                        .status();
-                });
+                open_external(url);
             }
             NewWindowResponse::Deny
         })
@@ -161,6 +196,7 @@ fn supervise(app: AppHandle) {
             .start(&app)
             .and_then(|port| open_window(&app, port))
             .and_then(|_| {
+                #[cfg(target_os = "macos")]
                 if let Some(tray) = app.tray_by_id("desktop") {
                     let _ = tray.set_title(Some("π"));
                 }
@@ -175,16 +211,24 @@ fn supervise(app: AppHandle) {
                 let _ = window.destroy();
             }
             server.stop();
+            #[cfg(target_os = "macos")]
             if let Some(tray) = app.tray_by_id("desktop") {
                 let _ = tray.set_title(Some("π !"));
             }
+            let menu = if cfg!(windows) {
+                "系统托盘"
+            } else {
+                "菜单栏"
+            };
             let answer = MessageDialog::new()
                 .set_level(MessageLevel::Error)
                 .set_title(TITLE)
-                .set_description(format!("{error:#}\n可从菜单栏查看运行日志。"))
+                .set_description(format!("{error:#}\n可从{menu}查看运行日志。"))
                 .set_buttons(MessageButtons::OkCancelCustom("重试".into(), "退出".into()))
                 .show();
-            if answer != MessageDialogResult::Custom("重试".into()) {
+            if answer != MessageDialogResult::Ok
+                && answer != MessageDialogResult::Custom("重试".into())
+            {
                 app.exit(1);
                 return;
             }
@@ -195,25 +239,30 @@ fn supervise(app: AppHandle) {
 fn menu_action(app: &AppHandle, id: &str) {
     match id {
         "show" => show(app),
+        "hide" => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.close(); // CloseRequested saves the size and hides.
+            }
+        }
         "quit" => app.exit(0),
         "log" => {
             if let Ok(dir) = app.path().app_log_dir() {
-                let _ = Command::new("/usr/bin/open")
-                    .arg("-R")
-                    .arg(dir.join("server.log"))
-                    .spawn();
+                let path = dir.join("server.log");
+                #[cfg(windows)]
+                windows::open(path.as_os_str());
+                #[cfg(target_os = "macos")]
+                let _ = Command::new("/usr/bin/open").arg("-R").arg(path).spawn();
             }
         }
         "new" | "reload" | "settings" => {
             if let Some(window) = app.get_webview_window("main") {
                 show(app);
-                if id == "settings" {
-                    let _ = window.eval("window.dispatchEvent(new Event('pi-desktop-settings'))");
-                } else if id == "new" {
-                    // Delegate to Pi Web Desktop's existing shortcut and its active-project logic.
-                    let _ = window.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'n',code:'KeyN',ctrlKey:true,altKey:true,cancelable:true}))");
-                } else {
+                if id == "reload" {
                     let _ = window.reload();
+                } else {
+                    let _ = window.eval(format!(
+                        "window.dispatchEvent(new Event('pi-desktop-{id}'))"
+                    ));
                 }
             }
         }
@@ -241,17 +290,33 @@ fn main() -> Result<()> {
                 .separator()
                 .text("quit", "退出 Pi Web Desktop")
                 .build()?;
-            TrayIconBuilder::with_id("desktop")
-                .title("π …")
+            let tray = TrayIconBuilder::with_id("desktop")
                 .tooltip(TITLE)
-                .menu(&menu)
-                .build(app)?;
+                .menu(&menu);
+            #[cfg(target_os = "macos")]
+            let tray = tray.title("π …");
+            #[cfg(windows)]
+            let tray = tray
+                .icon(app.default_window_icon().ok_or("缺少托盘图标")?.clone())
+                .show_menu_on_left_click(false)
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show(tray.app_handle());
+                    }
+                });
+            tray.build(app)?;
             let handle = app.handle().clone();
             thread::spawn(move || supervise(handle));
             Ok(())
         })
         .build(tauri::generate_context!())?;
     app.run(|app, event| match event {
+        #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show(app),
         RunEvent::ExitRequested {
             code: None, api, ..

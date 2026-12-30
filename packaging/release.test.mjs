@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -9,37 +9,84 @@ import { load } from "js-yaml";
 const workflow = (name) => load(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
 const desktop = workflow("desktop");
 const publish = workflow("publish");
-const release = desktop.jobs.release;
+const { verify, package: build, release } = desktop.jobs;
+const preflight = verify.steps.find((s) => s.id === "version");
+const pack = build.steps.find((s) => s.run?.includes("npm pack"));
 const check = publish.jobs["check-tag"];
 const repo = "littlecabbage/pi-web-desktop";
-const packageName = "@littlecabbage/pi-wb-desktop";
 const commit = "a".repeat(40);
+const previous = "b".repeat(40);
 const version = "0.26.0";
 const tag = `v${version}`;
-const assets = ["pi-wb-desktop.tgz", ...["Pi-Web-Desktop-macos", "Pi-Web-Desktop-windows", "Pi-WB-Menu-macos"].flatMap((app) =>
-  ["arm64", "x64"].map((arch) => `${app}-${arch}.zip`))];
+const manifest = { name: "@littlecabbage/pi-web-desktop", version, bin: { "pi-web-desktop": "bin/pi-web.js" } };
+const assets = ["pi-web-desktop.tgz", "Pi-Web-Desktop-macos-arm64.dmg",
+  "Pi-Web-Desktop-windows-x64-Setup.exe", "Pi-Web-Desktop-windows-arm64-Setup.exe"];
 const bash = { skip: process.platform === "win32" };
 
-test("only main and newly created version tags can publish after the complete Desktop build", () => {
+test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI independently", () => {
   const ci = workflow("ci");
-  assert.deepEqual(ci.on, { push: { branches: ["main"] }, pull_request: { branches: ["main"] } });
+  assert.deepEqual(ci.on, { workflow_call: null, pull_request: { branches: ["main"] } });
   assert.deepEqual(ci.permissions, { contents: "read" });
-  assert.deepEqual(desktop.on, { push: { branches: ["main"], tags: ["v*"] } });
+  assert.deepEqual(desktop.jobs.ci, { needs: "verify", uses: "./.github/workflows/ci.yml" });
+  assert.equal(build.needs, "verify");
+  assert.match(ci.concurrency.group, /github.run_id/);
+  for (const job of [verify, build, ci.jobs.checks, ci.jobs.e2e]) {
+    const [checkout] = job.steps;
+    assert.match(checkout.uses, /^actions\/checkout@/);
+    assert.deepEqual(checkout.with, { ref: "${{ github.sha }}", "persist-credentials": false });
+    assert.ok(!job["continue-on-error"] && job.steps.every((s) => !s["continue-on-error"]));
+  }
+  for (const [job, commands] of [[ci.jobs.checks, ["npm run lint", "npx tsc --noEmit", "npm test"]],
+    [ci.jobs.e2e, ["npm run build", "npm run test:e2e"]]]) {
+    assert.ok(!job.if);
+    for (const command of commands) assert.ok(job.steps.some((s) => s.run === command && !s.if), command);
+  }
+  assert.deepEqual(release.needs, ["verify", "ci", "package", "macos", "windows"]);
+});
+
+test("only main pushes and explicit main dispatches can publish after CI and both platforms succeed", () => {
+  assert.deepEqual(Object.keys(desktop.on), ["push", "workflow_dispatch"]);
+  assert.deepEqual(desktop.on.push, { branches: ["main"] });
+  const { inputs } = desktop.on.workflow_dispatch;
+  for (const key of ["tag", "confirm_sha"]) {
+    assert.equal(inputs[key].required, true);
+    assert.equal(inputs[key].type, "string");
+    assert.equal(inputs[key].default, undefined);
+  }
+  for (const step of [preflight, release.steps.at(-1)]) {
+    assert.equal(step.env.TAG, "${{ inputs.tag }}");
+    assert.equal(step.env.CONFIRM_SHA, "${{ inputs.confirm_sha }}");
+    assert.doesNotMatch(step.run, /\$\{\{/);
+  }
   assert.deepEqual(desktop.permissions, { contents: "read" });
   assert.deepEqual(Object.keys(desktop.jobs).filter((key) => desktop.jobs[key].permissions), ["release"]);
-  assert.equal(desktop.jobs.package.if, "github.event.deleted == false");
-  const [checkout] = desktop.jobs.package.steps;
-  assert.equal(checkout.with.ref, "${{ github.sha }}");
-  assert.equal(checkout.with["persist-credentials"], false);
-  assert.deepEqual(release.needs, ["package", "macos", "windows"]);
+  assert.match(verify.if, /github.ref == 'refs\/heads\/main' &&/);
+  assert.match(verify.if, /github.event_name == 'push' && !github.event.deleted/);
+  assert.equal(pack.env.VERSION, "${{ needs.verify.outputs.version }}");
+  assert.equal(release.steps.at(-1).env.VERSION, pack.env.VERSION);
+  assert.equal(release.steps.at(-1).env.COMMIT, "${{ needs.verify.outputs.commit }}");
   assert.deepEqual(release.permissions, { contents: "write" });
   assert.equal(release.if.replace(/\s+/g, " "),
-    `github.repository == '${repo}' && github.event_name == 'push' && !github.event.deleted && ` +
-    "(github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && " +
-    "github.event.created && !github.event.forced))");
+    `github.repository == '${repo}' && github.ref == 'refs/heads/main' && needs.ci.result == 'success' && ` +
+    "((github.event_name == 'push' && !github.event.deleted) || github.event_name == 'workflow_dispatch')");
   assert.deepEqual(release.concurrency, { group: "desktop-releases", queue: "max" });
-  assert.deepEqual(release.steps[0].with, { pattern: "pi-{web-desktop,wb-menu}-*", "merge-multiple": true });
-  assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|packages: write/);
+  assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|"packages":"write"/);
+});
+
+test("both platforms get the full source bundle but only four named artifacts enter the release", () => {
+  const uploads = build.steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@"));
+  assert.ok(uploads.every((s) => s.with["if-no-files-found"] === "error" && s.with.overwrite));
+  assert.equal(uploads.find((s) => s.with.name === "pi-web-desktop-npm").with.path, assets[0]);
+  const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
+  assert.deepEqual(sources.sort(), ["package.json", "package-lock.json", "packaging/", "desktop/", "public/icons/"].sort());
+  for (const os of ["macos", "windows"]) {
+    assert.equal(desktop.jobs[os].needs, "package");
+    assert.equal(desktop.jobs[os].uses, `./.github/workflows/${os}-app.yml`);
+    assert.equal(desktop.jobs[os].with["use-package"], true);
+  }
+  assert.deepEqual(release.steps[0].with, {
+    pattern: "pi-web-desktop-{npm,macos-arm64,windows-x64,windows-arm64}", "merge-multiple": true,
+  });
 });
 
 test("registry writes are opt-in, isolated and bound to the reviewed package or pinned commit", () => {
@@ -58,7 +105,7 @@ test("registry writes are opt-in, isolated and bound to the reviewed package or 
   assert.equal(container.if, "inputs.target == 'ghcr'");
   assert.deepEqual(npm.permissions, { contents: "read", "id-token": "write" });
   assert.deepEqual(container.permissions, { contents: "read", packages: "write" });
-  assert.match(npm.steps.at(-1).run, /^npm publish .\/pi-wb-desktop\.tgz --access public/);
+  assert.equal(npm.steps.at(-1).run, "npm publish ./pi-web-desktop.tgz --access public --ignore-scripts");
   assert.equal(container.steps[0].with.ref, "${{ needs.check-tag.outputs.commit }}");
   assert.equal(container.env.IMAGE, `ghcr.io/${repo}`);
   assert.equal(container.steps.at(-1).with.platforms, "linux/amd64,linux/arm64");
@@ -82,7 +129,7 @@ test("Pages only assembles the site and its scene on a main dispatch", () => {
 // Execute the actual workflow scripts with fixture files and shell functions.
 // No runner credentials, checkout, repository writes, or network calls.
 function fixture(t) {
-  const cwd = mkdtempSync(join(tmpdir(), "pi-wb-release-"));
+  const cwd = mkdtempSync(join(tmpdir(), "pi-web-desktop-release-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   return cwd;
 }
@@ -92,67 +139,113 @@ function run(cwd, script, env = {}, fail = false) {
   writeFileSync(output, "");
   const result = spawnSync("bash", ["--norc", "-ec", script], {
     cwd, encoding: "utf8",
-    env: { PATH: process.env.PATH, GITHUB_REPOSITORY: repo, GH_REPO: repo, COMMIT: commit,
-      GITHUB_SHA: commit, VERSION: version, TAG: tag, GITHUB_REF: `refs/tags/${tag}`, GITHUB_REF_TYPE: "tag",
+    env: { PATH: process.env.PATH, TMPDIR: cwd, GITHUB_REPOSITORY: repo, GH_REPO: repo, COMMIT: commit,
+      GITHUB_SHA: commit, GITHUB_REF: "refs/heads/main", GITHUB_EVENT_NAME: "workflow_dispatch",
+      VERSION: version, TAG: tag, CONFIRM_SHA: commit, TAG_SHA: commit, HEAD_SHA: commit, ERROR: "",
       GITHUB_OUTPUT: output, GITHUB_ENV: output, ...env },
   });
   assert.ifError(result.error);
+  assert.doesNotMatch(result.stderr, /unexpected gh |unbound variable|syntax error|command not found/);
   assert.equal(result.status === 0, !fail, result.stdout + result.stderr);
   return result.stdout + readFileSync(output, "utf8");
 }
 
-test("builds preserve package.json and reject a mismatched tag or checkout", bash, (t) => {
-  const cwd = fixture(t);
-  const root = { name: packageName, version };
-  writeFileSync(join(cwd, "package.json"), JSON.stringify(root));
-  writeFileSync(join(cwd, "package-lock.json"), JSON.stringify({ ...root, packages: { "": root } }));
-  const step = desktop.jobs.package.steps.find((s) => s.id === "version");
-  const script = `git() { echo "$COMMIT"; }\n` + step.run;
-  for (const ref of [{}, { GITHUB_REF_TYPE: "branch", GITHUB_REF: "refs/heads/main" }]) {
-    assert.equal(run(cwd, script, ref), `version=${version}\ncommit=${commit}\n`);
+// Run the same negative cases on both sides of the build. Even a failed API
+// call that emitted a plausible SHA must stop the run before any mutation.
+const invalidDispatches = [
+  { GITHUB_REF: "refs/heads/other" }, { GITHUB_REF: `refs/tags/${tag}` }, { GITHUB_REF: `refs/tags/${tag}`, GITHUB_EVENT_NAME: "push" },
+  { GITHUB_EVENT_NAME: "pull_request" }, { TAG: "" }, { TAG: "nightly" }, { TAG: "v0.26.1" }, { TAG: "v0.26.0-rc1" },
+  { CONFIRM_SHA: "" }, { CONFIRM_SHA: commit.slice(0, 7) }, { CONFIRM_SHA: previous },
+  { COMMIT: previous }, { GITHUB_SHA: previous }, { HEAD_SHA: previous }, { TAG_SHA: previous },
+  { TAG_SHA: previous, CONFIRM_SHA: previous }, { TAG_SHA: "" }, { ERROR: "tag" }, { ERROR: "head" },
+];
+const stableApi = `
+  gh() {
+    case "$*" in
+      "api repos/$GH_REPO/commits/tags/$TAG --jq .sha") echo "$TAG_SHA"; [[ "$ERROR" != tag ]] ;;
+      "api repos/$GH_REPO/git/ref/heads/main --jq .object.sha") echo "$HEAD_SHA"; [[ "$ERROR" != head ]] ;;
+      "api --paginate repos/$GH_REPO/releases?per_page=100 --jq .[].tag_name") echo "$RELEASES"; [[ "$ERROR" != list ]] ;;
+      "release create "*) echo "$*" >> "$GITHUB_OUTPUT"; [[ "$ERROR" != upload ]] ;;
+      *) echo "unexpected gh $*" >&2; return 1 ;;
+    esac
   }
-  run(cwd, script, { GITHUB_REF: "refs/tags/v0.26.1" }, true);
-  run(cwd, script, { COMMIT: "b".repeat(40) }, true);
-  writeFileSync(join(cwd, "package-lock.json"), JSON.stringify({ ...root, packages: { "": { ...root, version: "0.25.0" } } }));
+`;
+
+test("preflight requires the reviewed main SHA, an existing tag and matching npm and native versions", bash, (t) => {
+  const cwd = fixture(t);
+  const script = 'git() { [[ "$*" == "rev-parse HEAD" ]] && echo "$COMMIT"; }\n' + stableApi + preflight.run;
+  const lock = { name: manifest.name, version, packages: { "": manifest } };
+  writeFileSync(join(cwd, "package.json"), JSON.stringify(manifest));
+  writeFileSync(join(cwd, "package-lock.json"), JSON.stringify(lock));
+  const native = join(cwd, "desktop/src-tauri");
+  mkdirSync(native, { recursive: true });
+  const files = ["Cargo.toml", "Cargo.lock"];
+  const crate = (v) => `name = "pi-web-desktop"\nversion = "${v}"\n`;
+  for (const file of files) writeFileSync(join(native, file), crate(version));
+  const expected = `version=${version}\ncommit=${commit}\n`;
+  assert.equal(run(cwd, script), expected);
+  assert.equal(run(cwd, script, { GITHUB_EVENT_NAME: "push", TAG: "", CONFIRM_SHA: "", ERROR: "tag" }), expected);
+  for (const env of invalidDispatches) assert.doesNotMatch(run(cwd, script, env, true), /version=|commit=|release create/);
+  for (const file of files) {
+    writeFileSync(join(native, file), crate("0.25.0"));
+    run(cwd, script, {}, true);
+    writeFileSync(join(native, file), crate(version));
+  }
+  for (const change of [{ version: "0.25.0" }, { bin: {} }, { name: "other" }]) {
+    writeFileSync(join(cwd, "package-lock.json"), JSON.stringify({ ...lock, packages: { "": { ...manifest, ...change } } }));
+    run(cwd, script, {}, true);
+  }
+  assert.deepEqual(JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")), manifest);
+});
+
+test("packing checks the actual tarball's package, executable and production build", bash, (t) => {
+  const cwd = fixture(t);
+  const script = `
+    npm() {
+      [[ "$*" == "pack --silent" ]] || return 1
+      tar -czf packed.tgz package || return 1
+      echo packed.tgz
+    }
+  ` + pack.run;
+  const root = join(cwd, "package");
+  mkdirSync(join(root, "bin"), { recursive: true });
+  mkdirSync(join(root, ".next"));
+  writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
+  writeFileSync(join(root, "bin/pi-web.js"), "test");
   run(cwd, script, {}, true);
+  writeFileSync(join(root, ".next/BUILD_ID"), "test");
+  run(cwd, script);
+  for (const change of [{ version: "0.25.0" }, { name: "other" }, { bin: { other: "bin/pi-web.js" } }]) {
+    writeFileSync(join(root, "package.json"), JSON.stringify({ ...manifest, ...change }));
+    run(cwd, script, {}, true);
+  }
 });
 
 function stable(t, { missing, env, fail } = {}) {
   const cwd = fixture(t);
   for (const file of assets) if (file !== missing) writeFileSync(join(cwd, file), "test");
-  const stub = `
-    gh() {
-      case "$1 $2 $3" in
-        "api --paginate repos/$GH_REPO/releases?per_page=100") echo "$RELEASES"; [[ "$ERROR" != list ]] ;;
-        "api repos/$GH_REPO/commits/tags/$TAG --jq") echo "$TAG_SHA" ;;
-        "release create $TAG") echo "$*"; [[ "$ERROR" != upload ]] ;;
-        *) echo "unexpected gh $*" >&2; return 1 ;;
-      esac
-    }
-  `;
-  return run(cwd, stub + release.steps.at(-1).run, { RELEASES: "", ERROR: "", TAG_SHA: commit, ...env }, fail);
+  return run(cwd, stableApi + release.steps.at(-1).run, { RELEASES: "", ...env }, fail);
 }
 
-test("the first tag and a newer tag publish all seven files as Latest, ignoring nightly", bash, (t) => {
+test("only a confirmed first or newer stable version publishes the four files as Latest", bash, (t) => {
   for (const RELEASES of ["", "nightly\nv0.9.0\nv0.25.99"]) {
     const result = stable(t, { env: { RELEASES } }).trim().split("\n");
     assert.equal(result.length, 1);
     assert.ok(result[0].startsWith(`release create ${tag} --verify-tag --latest --target ${commit} `));
     assert.doesNotMatch(result[0], /--draft|--prerelease/);
-    assert.deepEqual(result[0].split(" ").slice(-7), assets);
+    assert.deepEqual(result[0].split(" ").slice(-assets.length), assets);
   }
 });
 
 test("incomplete, duplicate, moved and stale releases fail closed, including API failures", bash, (t) => {
   for (const missing of assets) assert.doesNotMatch(stable(t, { missing, fail: true }), /release create/);
-  for (const env of [{ RELEASES: tag }, { RELEASES: "v0.25.0\nv0.100.0" }, { ERROR: "list" },
-    { TAG_SHA: "b".repeat(40) }, { GITHUB_SHA: "c".repeat(40) }, { GITHUB_REF: "refs/heads/main" }, { VERSION: "0.25.0" }]) {
+  for (const env of [...invalidDispatches, { RELEASES: tag }, { RELEASES: "v0.25.0\nv0.100.0" }, { ERROR: "list" },
+    { VERSION: "0.25.0" }, { VERSION: "00.26.0", TAG: "v00.26.0" }]) {
     assert.doesNotMatch(stable(t, { env, fail: true }), /release create/);
   }
   assert.match(stable(t, { env: { ERROR: "upload" }, fail: true }), /--latest/);
 });
 
-const previous = "b".repeat(40);
 const stage = "nightly-build-123-1";
 const uploaded = assets.map((name) => ({ name, size: 4, state: "uploaded" }));
 const oldRelease = { id: 10, tag_name: "nightly", draft: false, prerelease: true };
@@ -186,10 +279,10 @@ function nightly(t, { first = false, missing, env, fail } = {}) {
     }
   `;
   return run(cwd, stub + release.steps.at(-1).run, {
-    GITHUB_REF: "refs/heads/main", GITHUB_REF_TYPE: "branch", GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "1",
+    GITHUB_EVENT_NAME: "push", TAG: "", CONFIRM_SHA: "", GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "1",
     RELEASES: JSON.stringify(first ? [] : [oldRelease]), OLD_SHA: first ? "" : previous, LAST_TAG: first ? "" : previous,
     DRAFT: JSON.stringify({ tag_name: stage, draft: true, prerelease: true, assets: uploaded }),
-    HEAD_SHA: commit, LAST_HEAD: commit, ERROR: "", PENDING: "true", ...env,
+    LAST_HEAD: commit, PENDING: "true", ...env,
   }, fail).trim().split("\n");
 }
 
@@ -222,8 +315,9 @@ test("stale and repeated builds skip publication, protected or incomplete nightl
 });
 
 test("a failed or superseded upload discards only the private candidate", bash, (t) => {
-  const incomplete = { tag_name: stage, draft: true, prerelease: true, assets: uploaded.slice(1) };
-  for (const env of [{ LAST_HEAD: previous }, { LAST_TAG: commit }, { ERROR: "upload" }, { DRAFT: JSON.stringify(incomplete) }]) {
+  const badUploads = [uploaded.slice(1), [...uploaded, uploaded[0]], [{ ...uploaded[0], size: 0 }, ...uploaded.slice(1)]];
+  const invalidDrafts = badUploads.map((assets) => ({ DRAFT: JSON.stringify({ tag_name: stage, draft: true, prerelease: true, assets }) }));
+  for (const env of [{ LAST_HEAD: previous }, { LAST_TAG: commit }, { ERROR: "upload" }, ...invalidDrafts]) {
     const lines = nightly(t, { env, fail: !env.LAST_HEAD });
     assert.match(lines.at(-1), /DELETE .*releases\/20$/);
     assert.doesNotMatch(lines.join("\n"), /PATCH|releases\/10/);
@@ -244,36 +338,42 @@ test("manual publishing rejects unpublished, older or retargeted releases and un
   const cwd = fixture(t);
   const digest = "b".repeat(64);
   const latest = { tag_name: tag, target_commitish: commit, draft: false, prerelease: false,
-    assets: [{ name: assets[0], digest: `sha256:${digest}` }] };
+    assets: [{ ...uploaded[0], digest: `sha256:${digest}` }, ...uploaded.slice(1)] };
   const script = `
     gh() {
       case "$2" in
         "repos/$GH_REPO/releases/latest") echo "$LATEST" ;;
         "repos/$GH_REPO/commits/tags/$TAG") echo "$COMMIT" ;;
-        *) return 1 ;;
+        "repos/$GH_REPO/compare/$COMMIT...$GITHUB_SHA") echo "$BASE" ;;
+        *) echo "unexpected gh $*" >&2; return 1 ;;
       esac
     }
   ` + check.steps[0].run;
   const env = { LATEST: JSON.stringify(latest) };
-  assert.equal(run(cwd, script, env), `commit=${commit}\nversion=${version}\ndigest=${digest}\n`);
-  for (const change of [{ draft: true }, { prerelease: true }, { tag_name: "v0.26.1" }, { target_commitish: "main" }, { assets: [] }]) {
+  const expected = `commit=${commit}\nversion=${version}\ndigest=${digest}\n`;
+  assert.equal(run(cwd, script, env), expected);
+  const advanced = { ...env, GITHUB_SHA: "c".repeat(40), BASE: commit };
+  assert.equal(run(cwd, script, advanced), expected);
+  run(cwd, script, { ...advanced, BASE: previous }, true);
+  run(cwd, script, { ...env, GITHUB_REF: "refs/heads/other" }, true);
+  for (const change of [{ draft: true }, { prerelease: true }, { tag_name: "v0.26.1" }, { target_commitish: "main" },
+    { assets: uploaded }, { assets: latest.assets.slice(0, -1) }, { assets: [...latest.assets, uploaded[1]] }]) {
     run(cwd, script, { LATEST: JSON.stringify({ ...latest, ...change }) }, true);
   }
   run(cwd, script, { ...env, TAG: "main" }, true);
-  const verify = 'git() { echo "$COMMIT"; }\n' + check.steps.at(-1).run;
-  const manifest = { name: packageName, version, bin: { "pi-wb": "bin/pi-web.js" } };
+  const checkPackage = 'git() { echo "$COMMIT"; }\n' + check.steps.at(-1).run;
   writeFileSync(join(cwd, "package.json"), JSON.stringify(manifest));
-  run(cwd, verify);
-  run(cwd, verify, { VERSION: "0.25.0" }, true);
+  run(cwd, checkPackage);
+  run(cwd, checkPackage, { VERSION: "0.25.0" }, true);
 });
 
 test("registry checks reject duplicate or newer versions by numeric components", bash, (t) => {
   const cwd = fixture(t);
   const npm = `
-    gh() { [[ "$*" == "release download v$VERSION --pattern pi-wb-desktop.tgz" ]]; }
-    sha256sum() { grep -Fx "$DIGEST  pi-wb-desktop.tgz"; }
+    gh() { [[ "$*" == "release download v$VERSION --pattern pi-web-desktop.tgz" ]]; }
+    sha256sum() { grep -Fx "$DIGEST  pi-web-desktop.tgz"; }
     tar() { echo "$MANIFEST"; }
-    npm() { echo "$VERSIONS"; }
+    npm() { [[ "$*" == "view @littlecabbage/pi-web-desktop versions --json" ]] && echo "$VERSIONS"; }
   ` + publish.jobs.npm.steps[1].run;
   const container = `
     gh() {
@@ -284,7 +384,6 @@ test("registry checks reject duplicate or newer versions by numeric components",
       esac
     }
   ` + publish.jobs.container.steps[1].run;
-  const manifest = { name: packageName, version, bin: { "pi-wb": "bin/pi-web.js" } };
   for (const other of ["0.9.0", version, "0.100.0"]) {
     const fail = other !== "0.9.0";
     run(cwd, npm, { DIGEST: "test", MANIFEST: JSON.stringify(manifest), VERSIONS: JSON.stringify([other]) }, fail);

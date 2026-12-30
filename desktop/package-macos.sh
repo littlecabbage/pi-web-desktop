@@ -1,35 +1,66 @@
 #!/bin/bash
-# Both architectures share one runner. Only execute binaries native to the host.
+# PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/package-macos.sh
+# The same build, mount and smoke gate runs locally and on the macOS runner.
 set -euo pipefail
-cd "$(dirname "$0")"
-arch="${1:?expected arm64 or x64}"
-case "$arch" in
-  arm64) cpu=arm64; target=aarch64-apple-darwin ;;
-  x64) cpu=x86_64; target=x86_64-apple-darwin ;;
-  *) echo "Unknown architecture: $arch" >&2; exit 1 ;;
-esac
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-ditto -x -k "../packaging/macos/out/Pi-WB-Menu-macos-$arch.zip" "$work/input"
-source_app="$work/input/Pi WB Menu.app"
-version="$(plutil -extract CFBundleShortVersionString raw "$source_app/Contents/Info.plist")"
-node ci-version.mjs "$version"
-export MACOSX_DEPLOYMENT_TARGET=13.5
-rustup target add "$target"
-bash build-macos.sh "$source_app" "$arch"
 
-zip="out/Pi-Web-Desktop-macos-$arch.zip"
-ditto -c -k --keepParent "out/Pi Web Desktop.app" "$zip"
-ditto -x -k "$zip" "$work/check"
-app="$work/check/Pi Web Desktop.app"
-plist="$app/Contents/Info.plist"
+desktop="$(cd "$(dirname "$0")" && pwd)"
+bash "$desktop/build-macos.sh" "$@"
+crate="$desktop/src-tauri"
+MACOSX_DEPLOYMENT_TARGET="$(plutil -extract bundle.macOS.minimumSystemVersion raw "$crate/tauri.conf.json")"
+export MACOSX_DEPLOYMENT_TARGET
+cargo test --release --locked --target aarch64-apple-darwin --manifest-path "$crate/Cargo.toml" --target-dir "${CARGO_TARGET_DIR:-$crate/target}"
+
+name='Pi Web Desktop'
+out="$desktop/out"
+work="$(mktemp -d "$out/dmg.XXXXXX")"
+image="$work/Pi-Web-Desktop-macos-arm64.dmg"
+volume="$work/volume"
+mounted=false
+cleanup() {
+  if [[ "$mounted" == true ]]; then
+    # A failed smoke or a busy first detach must not leave the image mounted.
+    hdiutil detach "$volume" || hdiutil detach -force "$volume"
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# Stage exactly the app and the drag-to-install shortcut, not the entire out/.
+mkdir "$work/root" "$volume"
+ditto "$out/$name.app" "$work/root/$name.app"
+ln -s /Applications "$work/root/Applications"
+hdiutil create -volname "$name" -srcfolder "$work/root" -fs HFS+ -format UDZO "$image"
+hdiutil verify "$image"
+hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$image"
+mounted=true
+
+# Check the actual read-only image, including the app's sealed resources.
+[[ "$(readlink "$volume/Applications")" == /Applications ]]
+app="$volume/$name.app"
+contents="$app/Contents"
+plist="$contents/Info.plist"
+payload="$contents/Resources/payload"
+package="$payload/app/node_modules/@littlecabbage/pi-web-desktop"
+version="$(plutil -extract version raw "$desktop/../package.json")"
 codesign --verify --strict "$app"
-[[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == io.github.littlecabbage.pi-wb-desktop ]]
+[[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == io.github.littlecabbage.pi-web-desktop ]]
+for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
+  [[ "$(plutil -extract "$key" raw "$plist")" == "$name" ]]
+done
 [[ "$(plutil -extract CFBundleShortVersionString raw "$plist")" == "$version" ]]
-[[ "$(plutil -extract CFBundleExecutable raw "$plist")" == pi-wb-desktop ]]
-lipo "$app/Contents/MacOS/pi-wb-desktop" -verify_arch "$cpu"
-lipo "$app/Contents/Resources/payload/node/bin/node" -verify_arch "$cpu"
-if [[ "$(uname -m)" == "$cpu" ]]; then
-  cargo test --manifest-path src-tauri/Cargo.toml --locked --release --target "$target"
-  node smoke.mjs "$app"
-fi
+[[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$version" ]]
+[[ "$(plutil -extract version raw "$package/package.json")" == "$version" ]]
+[[ "$(<"$payload/payload-id")" == "${version}-arm64-"* ]]
+test -s "$package/.next/BUILD_ID"
+test -s "$package/bin/pi-web.js"
+test -s "$contents/Resources/bootstrap.cjs"
+test -s "$payload/exit-with-app.cjs"
+lipo "$contents/MacOS/$name" -verify_arch arm64
+lipo "$payload/node/bin/node" -verify_arch arm64
+codesign --verify --strict "$payload/node/bin/node"
+node "$desktop/smoke.mjs" "$app"
+
+hdiutil detach "$volume"
+mounted=false
+mv "$image" "$out/"
+echo "$out/${image##*/}"

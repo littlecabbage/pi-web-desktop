@@ -1,60 +1,53 @@
-# Pi Web Desktop · macOS
+# Pi Web Desktop · macOS 与 Windows
 
-双击 `Pi Web Desktop.app` 后，Tauri 2 在独立的 macOS 窗口中加载 Pi Web Desktop。应用包内含 Node、Next.js 生产构建和 Pi SDK。正常启动不打开浏览器，用户点击外部网页链接时交给 Google Chrome。
+Pi Web Desktop 使用 Tauri 2 独立窗口。应用自带 Node.js、Next.js 生产构建和 pi SDK，正常启动不打开浏览器，不依赖开发服务器或系统 Node.js。浏览器版由 `@littlecabbage/pi-web-desktop` 提供的 `pi-web-desktop` 命令启动。
 
 ## 下载安装
 
-首版尚未发布。发布后可在 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) 下载对应架构的独立窗口版（macOS 13.5 及以上）。以下链接在发布后生效。
+首个正式版 0.26.0 尚未发布。合入 `main` 并通过 Desktop 构建后，[GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) 中的 `nightly` 预发布版会自动更新。请核对来源、提交和架构。
 
-- [Apple 芯片 · Pi-Web-Desktop-macos-arm64.zip](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip)
-- [Intel · Pi-Web-Desktop-macos-x64.zip](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip)
+| 平台 | 安装文件 | 安装方式 |
+| --- | --- | --- |
+| [macOS 13.5 及以上，仅 Apple 芯片](../docs/macos-app.zh-CN.md) | `Pi-Web-Desktop-macos-arm64.dmg` | 打开 DMG，将 `Pi Web Desktop.app` 拖入「应用程序」。应用使用临时签名，未经 Apple 公证。 |
+| [Windows 10/11 x64](../docs/windows-app.zh-CN.md) | `Pi-Web-Desktop-windows-x64-Setup.exe` | 运行安装器，从「开始」菜单启动 Pi Web Desktop（`Pi Web Desktop.exe`）。 |
+| [Windows 10/11 Arm64](../docs/windows-app.zh-CN.md) | `Pi-Web-Desktop-windows-arm64-Setup.exe` | 安装方式同上。两种 Windows 安装器均未签名，可能触发 SmartScreen 提示。 |
 
-解压后把 `Pi Web Desktop.app` 拖到「应用程序」。无需安装菜单栏版。安装包采用临时签名，尚未通过 Apple 公证。更新时先结束任务并退出 Desktop，再从同一发布页下载新版本替换。文件名含 `Pi-WB-Menu` 的 macOS 包是菜单栏版。
-
-## 使用
-
-| 操作 | 行为 |
-| --- | --- |
-| ⌘N | 新建会话，需要先选中项目 |
-| ⌘, | 打开设置 |
-| ⌘R | 重新加载窗口 |
-| ⌘W 或红色关闭按钮 | 隐藏窗口，保留后台服务 |
-| 点击 Dock 图标、从菜单栏选择显示或再次启动 | 恢复原窗口 |
-| ⌘Q 或从菜单栏退出 | 关闭桌面端和它创建的本地服务，运行中的任务也会结束 |
-
-旧的菜单栏版 `Pi Web.app` 可以保留。桌面版默认读取 Pi 的配置和会话目录，应用的网页存储与 Chrome 分开。不要在两个服务里同时修改同一个会话。从旧版独立窗口切换时，请先按 [Mac 迁移说明](../docs/macos-app.zh-CN.md#迁移更新与回退)保存未发送的草稿。从浏览器迁移草稿、机器列表和标题模型时，先以新版打开原来的地址，在「设置 → 常规 → 迁移浏览器数据」中导出 JSON，再在新窗口同一位置导入。文件含明文草稿，请妥善保管。需要回退时退出 Desktop，打开原版即可。
+桌面端和 pi CLI 共用 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`）。不要在两个服务里同时修改同一个会话。窗口和浏览器的草稿、机器列表等数据分开保存。升级前请阅读[迁移与回退](../docs/README.zh-CN.md#从-pi-web-迁移与回退)；从旧版独立窗口切换时，请先按 [Mac 迁移说明](../docs/macos-app.zh-CN.md#迁移更新与回退)保存未发送的草稿。
 
 ## 构建
 
-本地构建面向 macOS 13.5 及以上，使用当前 Mac 的架构和本地签名。需要 Rust、Xcode 命令行工具，以及来自可信来源、架构相同的本仓库菜单栏应用 `Pi WB Menu.app`。运行包版本须与 `desktop/src-tauri/Cargo.toml` 一致。更新运行包时同步修改 Cargo 的包版本及锁文件，核对首页、设置入口与快捷键。
+- 应用显示名称与安装后的可执行文件名为 `Pi Web Desktop`（Windows 带 `.exe`）。Tauri 标识为 `io.github.littlecabbage.pi-web-desktop`，Rust 包名和二进制目标均为 `pi-web-desktop`。
+- 桌面端打包使用同一次构建的 CLI 压缩包 `pi-web-desktop.tgz`。核对 npm 包、锁文件、Cargo 清单和锁文件的版本。CI 输入和各平台产物见[发布清单](../docs/release.md)。
 
-在仓库根目录运行以下命令。可以传入解压后的发布包或 `packaging/macos/build-app.sh` 的输出，参数使用绝对路径。
+### macOS arm64
+
+在 Apple 芯片 Mac 上准备 Rust、Xcode 命令行工具和对应版本的 `pi-web-desktop.tgz`。将压缩包放在仓库根目录，在该目录按目标选一条命令：
 
 ```sh
-desktop/build-macos.sh "/Applications/Pi WB Menu.app"
-open "desktop/out/Pi Web Desktop.app"
+# 只构建 Pi Web Desktop.app
+PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/build-macos.sh
+
+# 构建发布用的 DMG
+PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/package-macos.sh
 ```
 
-脚本校验输入签名、包名、架构和版本，只复用运行包与图标。安装后不依赖源应用、仓库、开发服务器或系统 Node。此流程不会自动包含工作树中未打包的 Web 改动。Developer ID 签名、公证与应用内更新尚未接入。
+打包使用指定压缩包里的 Web 运行环境，不会自动包含工作树中未打包的 Web 改动。请勿在运行开发服务器的工作树里构建生产包。临时签名可用于检查完整性，不代表 Developer ID 签名或 Apple 公证。
 
-GitHub Actions 在独立构建目录中调用 `desktop/package-macos.sh`，用本次构建的运行包版本同步 Cargo 清单与锁文件。同一台 Mac 交叉编译两种架构，分别解压最终 ZIP 并校验签名、架构和版本。与构建机同架构的版本还会执行 Rust 测试和 `smoke.mjs`。
+### Windows x64 与 arm64
 
-## 运行方式与排查
+Windows 构建为两种架构分别生成安装器。测试时在对应架构的 Windows 环境中执行安装、启动、退出、更新和卸载，核对已安装的 `Pi Web Desktop.exe`。交叉编译或静态检查不能替代实机验证。
 
-- 首次启动把运行包复制到 `~/Library/Caches/io.github.littlecabbage.pi-wb-desktop/runtime/<payload-id>`，供 Next.js 轮换预览密钥。应用包本身保持只读。
-- 只监听回环地址。优先用 `127.0.0.1:30142`，遇到占用依次探测到 `30162`。端口变动会切换网页存储的来源。
-- 启动器继承交互式登录 Shell 的工具路径，核对本次启动记录、端口和实际监听进程。首页完整返回后，WebKit 直接打开本地地址。页面没有获得 Tauri 命令权限。
-- 本地服务无需登录。同一台电脑上能访问该端口的其他进程也可以调用接口，包括读写文件和使用终端。请仅在可信的本机环境运行。
-- 退出时只通知应用自己的启动器，后者负责转发信号并回收 Next.js。如应用异常退出，原有的父进程检测与 IPC 断开处理负责收尾。
-- 菜单栏可定位 `~/Library/Logs/io.github.littlecabbage.pi-wb-desktop/server.log`。服务启动失败或异常退出时，可以在提示中重试。退出后可删除对应版本的运行缓存以便下次启动重新复制。
+## 运行方式与验证
 
-## 验证
+- 服务只监听回环地址，网页和 API 没有内置登录验证。同机能访问该端口的进程也能调用文件和终端接口，请仅在可信环境运行。
+- macOS 上 ⌘N 新建会话（先选项目），⌘, 打开设置，⌘R 重新加载，⌘W 隐藏窗口，点击 Dock 图标恢复。⌘Q 停止应用自己的服务，请先结束任务。
+- 首次启动时，macOS 将运行包复制到 `~/Library/Caches/io.github.littlecabbage.pi-web-desktop/runtime/<payload-id>`，供 Next.js 轮换预览密钥，应用包本身保持只读。启动失败时检查 `~/Library/Logs/io.github.littlecabbage.pi-web-desktop/server.log`。切换端口会改变网页存储的来源。
 
 ```sh
 cargo test --manifest-path desktop/src-tauri/Cargo.toml --locked --release
-node --test packaging/tauri-macos.test.mjs packaging/exit-with-app.test.mjs lib/pi-web-options.test.mjs lib/pi-web-cli-commands.test.mjs lib/pi-web-node-args.test.mjs lib/process-lifecycle.test.mjs
-node desktop/smoke.mjs "/Applications/Pi Web Desktop.app"
+# macOS：检查从最终 DMG 安装的应用
 codesign --verify --strict "/Applications/Pi Web Desktop.app"
+node desktop/smoke.mjs "/Applications/Pi Web Desktop.app"
 ```
 
-集成测试从指定应用复制独立运行包，在临时目录验证直接访问首页、创建空 Pi 会话、SSE、文件列表与读取、终端输入和输出，不发送模型请求。窗口、快捷键、端口冲突、重复启动及退出需要在 macOS 上实测。
+在隔离的测试环境中检查首页、会话、SSE、文件读取和终端输入输出。手动验证窗口、端口冲突、重复启动及退出后的进程回收。记录实测平台和未覆盖项。

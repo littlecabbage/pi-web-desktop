@@ -15,7 +15,7 @@ import pkg from "../package.json" with { type: "json" };
 // it from npm on first start when it is missing. Node's own type stripping is
 // no way around that: Node refuses it for any file under node_modules
 // (ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING), which is where the apps keep
-// pi-wb-desktop. A next.config.mjs needs neither, and Next looks for it before the .ts.
+// pi-web-desktop. A next.config.mjs needs neither, and Next looks for it before the .ts.
 export async function writeNextConfigMjs(dir) {
   const source = join(dir, "next.config.ts");
   const target = join(dir, "next.config.mjs");

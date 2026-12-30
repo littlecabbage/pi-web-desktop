@@ -9,7 +9,7 @@ For a security concern, [request a private channel](./SECURITY.md) before sharin
 ## What Pi Web Desktop is for
 
 - **A local workspace for pi.** Help people return to projects from Home, switch machines, and move between a conversation, central file tabs and a docked terminal. Keep the phone layout usable with a single full-screen panel.
-- **Desktop and browser integration.** Distinguish the standalone macOS Tauri window, the transitional Mac menu bar app, the Windows tray app and the browser CLI. Remote use requires access controls outside the app.
+- **Desktop and browser integration.** Distinguish the standalone Tauri apps for Apple silicon Macs and Windows x64/Arm64 from the browser interface started by `pi-web-desktop`. Remote use requires access controls outside the app.
 - **Compatibility with pi.** Share the SDK, session format and extensions with the CLI. An optional rewrite of a draft before sending and a model choice for session titles belong to the client. Keep pi's own prompt expansion, tools and session semantics intact. Use pi's TUI (`@earendil-works/pi-tui`) as the reference for extension requests.
 
 ## Out of scope
@@ -48,4 +48,4 @@ For a security concern, [request a private channel](./SECURITY.md) before sharin
 - **Read the relevant topic notes.** [AGENTS.md](./AGENTS.md) maps each area of the code to a note in `docs/agents/`. Read the notes for every file you change.
 - **Avoid new runtime dependencies.** If one is needed, say why.
 
-Successful Desktop builds on `main` update the `nightly` prerelease. Pushing a new matching `vX.Y.Z` tag publishes a stable release after the build passes. For installer changes, check the [release checklist](./docs/release.md), update the linked guides and report untested platforms. Leave the archived demo untouched.
+Successful Desktop builds after merges to `main` automatically update the `nightly` prerelease. Pushing a tag alone does not publish. Stable releases require passing CI and a manual Desktop run on `main` (`workflow_dispatch`): `tag` must already point to the head of `main`, and `confirm_sha` must match its full commit SHA. For installer changes, check the [release checklist](./docs/release.md), update the linked guides and report untested platforms. Leave the archived demo untouched.

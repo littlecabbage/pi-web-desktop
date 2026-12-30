@@ -2,37 +2,27 @@
 
 [简体中文](./macos-app.zh-CN.md)
 
-> **0.26.0 is not yet released.** These instructions are for use after publication.
+> **The first stable release (0.26.0) is still pending.** To try a preview, check **nightly** on [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). The stable download below is for use after publication.
 
-## Choose one app
+## Install on Apple silicon
 
-**Desktop** runs the local service in its own Tauri window. It includes the runtime and does not require the menu bar app, a separate Node installation or a browser. **Menu** is the transitional launcher for people who prefer to work in their default browser.
+The standalone Tauri app requires **Apple silicon (arm64) and macOS 13.5 or later**. Check **Apple menu → About This Mac → Chip**. The app includes its own local service and Node.js runtime. To use a browser instead, see the [CLI and source instructions](../README.md#quick-start).
 
-Use macOS 13.5 or later. In **Apple menu → About This Mac**, check for an Apple chip or an Intel processor. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) first: the links below work only once the corresponding ZIPs have been published.
+1. If you're switching from another version, [save your drafts and the old app first](#switch-update-or-roll-back). Both apps may be named `Pi Web Desktop.app`.
+2. Download `Pi-Web-Desktop-macos-arm64.dmg` from the release you chose. [Stable DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) requires a release marked **Latest**.
+3. Open the DMG, drag `Pi Web Desktop.app` to **Applications**, eject the disk image and open the app from **Applications**.
 
-| Edition | Apple silicon | Intel |
-| --- | --- | --- |
-| `Pi Web Desktop.app` · Tauri | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-x64.zip) |
-| `Pi WB Menu.app` · transitional | [arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-arm64.zip) | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-WB-Menu-macos-x64.zip) |
+The app is **ad-hoc signed, not Developer ID signed or notarized by Apple**. Gatekeeper may warn. Check the repository, release and file before deciding whether to use **System Settings → Privacy & Security → Open Anyway**. Do not bypass warnings for damaged or unexpected downloads.
 
-The old 0.25.x fork and this project both use the filename `Pi Web Desktop.app`. If you want to keep the old app for rollback, save it in another folder first. Its bundle ID is `io.github.littlecabbage.pi-web.desktop`. This project keeps `io.github.littlecabbage.pi-wb-desktop` from the previous build.
+## Use the standalone window
 
-Unzip your choice, drag the app into **Applications**, then open it. If macOS blocks it, verify the source and the release's signing notes before considering **System Settings → Privacy & Security → Open Anyway**. Do not bypass a warning for an unexpected or damaged download.
-
-## Using the apps
-
-- **Desktop** (`io.github.littlecabbage.pi-wb-desktop`): the service listens on loopback only. Closing the window with ⌘W hides it; click the Dock icon to return. ⌘Q quits and stops its service. Finish tasks first.
-- **Menu** (`io.github.littlecabbage.pi-wb-menu`): use the menu bar icon to reopen the page, inspect the server log, change the port or quit. Closing the tab does not stop the server. The default port, 30141, is also the CLI default.
-- Both apps listen only on `127.0.0.1`. Menu ignores the old network sharing setting. To reach Menu from another device, follow the [remote access guide](../README.md#remote-access) and restrict Tailscale Serve to trusted devices. Anyone who can reach the page can run commands on this Mac.
+- The app starts its own service on `127.0.0.1` and opens a Tauri window, not a browser tab. ⌘W hides the window; click the Dock icon to return. Finish tasks before pressing ⌘Q, which quits the app and stops its service.
+- There is no built-in web login. Anyone who can reach the service can run commands on this Mac. For another device, use a separate CLI instance and follow the [remote access guide](../README.md#remote-access).
 
 ## Switch, update or roll back
 
-**Moving from a browser or the menu bar app.** Stop the old service and open the **new version at the old address** in the same browser profile. Export via **Settings → General → Transfer browser data**. Import at the new address or in the new desktop window. If the destination is full, [make space and retry the same file](../README.md#migrating-from-pi-web-and-rolling-back).
-
-**Moving from a 0.25.x standalone window.** The old app has no export action. Opening the same address in a browser does not give it access to the window’s private storage. Copy any unsent drafts you need and record your machine shortcuts before switching. Keep the previous app until you have checked your data.
-
-Keep the previous app and a private backup of pi's data. Finish tasks, disable the old login item and quit Pi Web (or use `pi-web stop` for the old CLI). Install the new app separately. Both editions use pi's existing `~/.pi/agent` or `PI_CODING_AGENT_DIR`. Never edit a session in two services at once.
-
-Browser drafts, site preferences and launcher settings are stored separately from pi's sessions. Check them and your login items after switching apps or ports.
-
-To update, quit and replace the **same edition** with its published ZIP. To roll back, quit the new app and reopen the saved version. To uninstall, remove only the app; keep the shared pi directory. See [CLI migration](../README.md#migrating-from-pi-web-and-rolling-back) and the [release checklist](./release.md).
+- **From a browser:** finish tasks, disable the old login item and stop the old service (`pi-web stop` for the upstream CLI). Run the **new CLI at the old address** in the same browser profile. Export JSON via **Settings → General → Transfer browser data**, keep it private, then import it in the new desktop window. If the destination is full, [make space and retry the same file](../README.md#migrating-from-pi-web-and-rolling-back).
+- **Upgrading an earlier nightly** can change the app identifier and leave the previous window’s storage behind. Export JSON from the old window before replacing the app, quit it, then import in the new window. If the old build has no export action, save drafts and machine shortcuts manually first.
+- **From a 0.25.x standalone window:** the old app has no export action. A browser at the same address cannot read the window's private storage. Copy unsent drafts and note machine shortcuts before switching. Back up the old app in another folder. Its bundle ID was `io.github.littlecabbage.pi-web.desktop`; the new one is `io.github.littlecabbage.pi-web-desktop`.
+- **Shared data:** back up `~/.pi/agent` (or `PI_CODING_AGENT_DIR`) securely. Pi Web Desktop reuses pi's sessions. Never edit the same session from two services at once. Check preferences and drafts separately after changing apps or ports.
+- **Update or roll back:** quit the app, then replace it from a newer DMG or reopen your saved version. To uninstall, remove only the app, not the shared pi directory. See the [release checklist](./release.md) and [desktop build guide](../desktop/README.md).

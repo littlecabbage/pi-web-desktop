@@ -12,7 +12,7 @@ test("the login shell cannot override the private server or its SDK directory", 
     PORT: "7777", HOSTNAME: "external", NODE_OPTIONS: "-r bad", PI_DESKTOP_NODE: "external",
     HOME: "/external", PI_CODING_AGENT_DIR: "/external", PATH: "/tools", LANG: "en_US.UTF-8",
   };
-  for (const prefix of ["PI_WEB_", "PI_WB_"]) {
+  for (const prefix of ["PI_WEB_", "PI_WEB_DESKTOP_"]) {
     for (const key of ["HOSTNAME", "DESKTOP_PORT", "PORT", "APP_PID", "ALLOWED_HOSTS", "NO_OPEN"]) {
       shell[prefix + key] = "external";
     }

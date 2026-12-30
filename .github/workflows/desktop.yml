@@ -3,19 +3,81 @@ name: Desktop
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable tag on the current main commit (vX.Y.Z)
+        required: true
+        type: string
+      confirm_sha:
+        description: Full 40-character SHA of the reviewed main commit
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  package:
-    if: github.event.deleted == false
+  # Reject an invalid dispatch before either the CI build or packaging starts.
+  verify:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && !github.event.deleted) ||
+       (github.event_name == 'workflow_dispatch' && github.repository == 'littlecabbage/pi-web-desktop'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
       commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check the exact commit, package version and stable release inputs
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Expected main"; exit 1; }
+          commit=$(git rev-parse HEAD)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ && "$commit" == "$GITHUB_SHA" ]] || { echo "::error::Checkout does not match run"; exit 1; }
+          version=$(jq -er .version package.json)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Invalid package version"; exit 1; }
+          jq -es --arg version "$version" '
+            .[0] as $pkg | .[1] as $lock |
+            $pkg.name == "@littlecabbage/pi-web-desktop" and $pkg.bin == {"pi-web-desktop": "bin/pi-web.js"} and
+            $pkg.version == $version and $lock.version == $version and $lock.packages[""].version == $version and
+            $lock.name == $pkg.name and $lock.packages[""].name == $pkg.name and $lock.packages[""].bin == $pkg.bin
+          ' package.json package-lock.json > /dev/null
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$TAG" == "v$version" && "$CONFIRM_SHA" == "$commit" ]] || { echo "::error::Expected v$version and the reviewed SHA"; exit 1; }
+            for file in desktop/src-tauri/{Cargo.toml,Cargo.lock}; do
+              native=$(awk -F'"' '/^name = "pi-web-desktop"$/ { getline; if (/^version = "/) print $2 }' "$file")
+              [[ "$native" == "$version" ]] || { echo "::error::$file does not match v$version"; exit 1; }
+            done
+            # The commits API peels annotated tags as well as lightweight tags.
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)
+            head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            [[ "$tagged" == "$commit" && "$head" == "$commit" ]] || { echo "::error::Tag and main must point to the reviewed SHA"; exit 1; }
+          elif [[ "$GITHUB_EVENT_NAME" != push ]]; then
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,42 +87,23 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Check the exact commit and package version
-        id: version
-        shell: bash
-        run: |
-          set -euo pipefail
-          commit=$(git rev-parse HEAD)
-          [[ "$commit" == "$GITHUB_SHA" ]] || { echo "::error::Checkout does not match push"; exit 1; }
-          version=$(node -p "require('./package.json').version")
-          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Invalid package version"; exit 1; }
-          jq -e --arg version "$version" '
-            .version == $version and .packages[""].version == $version and
-            .name == "@littlecabbage/pi-wb-desktop" and .packages[""].name == .name
-          ' package-lock.json > /dev/null
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF" != "refs/tags/v$version" ]]; then
-            echo "::error::Tag must match package.json version $version"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-
       - run: npm ci
       - run: npm run build
       - name: Pack Pi Web Desktop once for both platforms
         shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
+          set -euo pipefail
           tarball=$(npm pack --silent)
-          mv "$tarball" pi-wb-desktop.tgz
-          tar -xOzf pi-wb-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
-            .name == "@littlecabbage/pi-wb-desktop" and .version == $version and .bin["pi-wb"] == "bin/pi-web.js"'
-          tar -tzf pi-wb-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
+          mv "$tarball" pi-web-desktop.tgz
+          tar -xOzf pi-web-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
+            .name == "@littlecabbage/pi-web-desktop" and .version == $version and .bin == {"pi-web-desktop": "bin/pi-web.js"}'
+          tar -tzf pi-web-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-npm
-          path: pi-wb-desktop.tgz
+          path: pi-web-desktop.tgz
           if-no-files-found: error
           overwrite: true
       - uses: actions/upload-artifact@v7
@@ -71,8 +114,7 @@ jobs:
             package-lock.json
             packaging/
             desktop/
-            public/icons/icon-192.png
-            public/icons/icon-512.png
+            public/icons/
           if-no-files-found: error
           overwrite: true
 
@@ -89,13 +131,11 @@ jobs:
       use-package: true
 
   release:
-    needs: [package, macos, windows]
+    needs: [verify, ci, package, macos, windows]
     if: >-
-      github.repository == 'littlecabbage/pi-web-desktop' &&
-      github.event_name == 'push' && !github.event.deleted &&
-      (github.ref == 'refs/heads/main' ||
-       (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') &&
-        github.event.created && !github.event.forced))
+      github.repository == 'littlecabbage/pi-web-desktop' && github.ref == 'refs/heads/main' &&
+      needs.ci.result == 'success' &&
+      ((github.event_name == 'push' && !github.event.deleted) || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -106,26 +146,29 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: "pi-{web-desktop,wb-menu}-*"
+          pattern: "pi-web-desktop-{npm,macos-arm64,windows-x64,windows-arm64}"
           merge-multiple: true
       - name: Publish the complete Desktop build to nightly or a new stable version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.package.outputs.version }}
-          COMMIT: ${{ needs.package.outputs.commit }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          TAG: ${{ inputs.tag }}
+          CONFIRM_SHA: ${{ inputs.confirm_sha }}
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid package version"; exit 1; }
-          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match push"; exit 1; }
-          assets=(pi-wb-desktop.tgz Pi-Web-Desktop-{macos,windows}-{arm64,x64}.zip Pi-WB-Menu-macos-{arm64,x64}.zip)
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Expected main"; exit 1; }
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Invalid package version"; exit 1; }
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match run"; exit 1; }
+          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe)
           for file in "${assets[@]}"; do
-            [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
+            [[ -f "$file" && -s "$file" && ! -L "$file" ]] || { echo "::error::Missing or invalid $file"; exit 1; }
           done
 
-          if [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF" == refs/heads/main ]]; then
-            api="repos/$GH_REPO"
+          api="repos/$GH_REPO"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             nightly_tag() {
               gh api "$api/git/matching-refs/tags/nightly" --jq '.[] | select(.ref == "refs/tags/nightly") | .object.sha'
             }
@@ -156,11 +199,11 @@ jobs:
               [[ "$prior" != "$COMMIT" ]] || { echo "Already published nightly for $COMMIT"; exit 0; }
             fi
 
-            # Stage all seven files privately before touching the current download.
+            # Stage all four files privately before touching the current download.
             stage="nightly-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             draft=$(gh api "$api/releases" -f tag_name="$stage" -f target_commitish="$COMMIT" \
               -F draft=true -F prerelease=true -f name="Pi Web Desktop Nightly" \
-              -f body="Preview build from main at $COMMIT (v$VERSION). Pi WB Menu is the macOS menu bar app." --jq .id)
+              -f body="Preview build from main at $COMMIT (v$VERSION)." --jq .id)
             [[ "$draft" =~ ^[0-9]+$ ]] || exit 1
             switching=false
             discard_draft() {
@@ -200,21 +243,23 @@ jobs:
             exit 0
           fi
 
-          tag="v$VERSION"
-          [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF" == "refs/tags/$tag" ]] || { echo "::error::Tag does not match build version"; exit 1; }
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$TAG" == "v$VERSION" && "$CONFIRM_SHA" == "$COMMIT" ]] || {
+            echo "::error::Stable releases require an explicit tag and reviewed SHA on main"; exit 1;
+          }
           # List drafts too. Neither a retry nor a slow older build may replace a version.
-          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          releases=$(gh api --paginate "$api/releases?per_page=100" --jq '.[].tag_name')
           while read -r other; do
             [[ "$other" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
-            if [[ "$other" == "$tag" || $(printf '%s\n' "$tag" "$other" | sort -V | tail -1) != "$tag" ]]; then
-              echo "::error::Release or draft $other already exists; refusing $tag"
+            if [[ "$other" == "$TAG" || $(printf '%s\n' "$TAG" "$other" | sort -V | tail -1) != "$TAG" ]]; then
+              echo "::error::Release or draft $other already exists; refusing $TAG"
               exit 1
             fi
           done <<< "$releases"
 
-          # --target alone cannot pin a pre-existing tag. Resolve annotated tags to commits too.
-          current=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
-          [[ "$current" == "$COMMIT" ]] || { echo "::error::$tag moved"; exit 1; }
-          gh release create "$tag" --verify-tag --latest --target "$COMMIT" \
-            --title "Pi Web Desktop $tag" --notes "Built from $COMMIT. Pi WB Menu is the macOS menu bar app." \
+          # Re-resolve both refs after CI, platform builds and the release queue.
+          tagged=$(gh api "$api/commits/tags/$TAG" --jq .sha)
+          head=$(gh api "$api/git/ref/heads/main" --jq .object.sha)
+          [[ "$tagged" == "$COMMIT" && "$head" == "$COMMIT" ]] || { echo "::error::Tag or main moved since review"; exit 1; }
+          gh release create "$TAG" --verify-tag --latest --target "$COMMIT" \
+            --title "Pi Web Desktop $TAG" --notes "Built from reviewed main commit $COMMIT." \
             "${assets[@]}"

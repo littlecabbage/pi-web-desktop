@@ -1,5 +1,5 @@
 [package]
-name = "pi-wb-desktop"
+name = "pi-web-desktop"
 version = "0.26.0"
 edition = "2021"
 publish = false
@@ -9,11 +9,23 @@ tauri-build = "2"
 
 [dependencies]
 anyhow = "1"
-libc = "0.2"
 serde_json = "1"
 tauri = { version = "2", features = ["tray-icon", "custom-protocol"] }
 tauri-plugin-single-instance = "2"
 rfd = { version = "0.18", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 strip = true

@@ -53,8 +53,8 @@ function startApp({ appLifeMs, passPid = true, stalled = false }) {
     const { spawn } = require("node:child_process");
     const env = { ...process.env };
     delete env.PI_WEB_APP_PID;
-    delete env.PI_WB_APP_PID;
-    if (${passPid}) env.PI_WB_APP_PID = String(process.pid);
+    delete env.PI_WEB_DESKTOP_APP_PID;
+    if (${passPid}) env.PI_WEB_DESKTOP_APP_PID = String(process.pid);
     const child = spawn(process.execPath, ${JSON.stringify(childArgs)}, { env, stdio: "ignore" });
     process.stdout.write(String(child.pid) + "\\n");
     setTimeout(() => process.exit(0), ${appLifeMs});
@@ -71,11 +71,11 @@ function startApp({ appLifeMs, passPid = true, stalled = false }) {
 
 test("the preload prefers the new PID, accepts the legacy PID and consumes both", () => {
   const check = `
-    if ("PI_WB_APP_PID" in process.env || "PI_WEB_APP_PID" in process.env) process.exit(1);
+    if ("PI_WEB_DESKTOP_APP_PID" in process.env || "PI_WEB_APP_PID" in process.env) process.exit(1);
   `;
   const run = (env) => spawnSync(process.execPath, ["-r", preload, "-e", check], { env });
   const current = String(process.pid);
-  assert.equal(run({ PI_WB_APP_PID: current, PI_WEB_APP_PID: "1" }).status, 0);
+  assert.equal(run({ PI_WEB_DESKTOP_APP_PID: current, PI_WEB_APP_PID: "1" }).status, 0);
   assert.equal(run({ PI_WEB_APP_PID: current }).status, 0);
   assert.notEqual(run({ PI_WEB_APP_PID: "1" }).status, 0);
 });
@@ -92,7 +92,7 @@ test("an app gone before the preload ran still stops the server", async () => {
   assert.equal(await waitForExit(pid, 2_500), true, "a server outlived an app that quit at once");
 });
 
-test("without the app's pid (pi-wb from npm) nothing is watched", async () => {
+test("without the app's pid (pi-web-desktop from npm) nothing is watched", async () => {
   const pid = await startApp({ appLifeMs: 0, passPid: false });
   await sleep(1_500);
   assert.equal(isAlive(pid), true);
