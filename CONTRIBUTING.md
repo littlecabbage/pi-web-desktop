@@ -12,16 +12,19 @@ For a security concern, [request a private channel](./SECURITY.md) before sharin
 - **Desktop and browser integration.** Distinguish the standalone Tauri apps for Apple silicon Macs and Windows x64/Arm64 from the browser interface started by `pi-web-desktop`. Remote use requires access controls outside the app.
 - **Compatibility with pi.** Share the SDK, session format and extensions with the CLI. An optional rewrite of a draft before sending and a model choice for session titles belong to the client. Keep pi's own prompt expansion, tools and session semantics intact. Use pi's TUI (`@earendil-works/pi-tui`) as the reference for extension requests.
 
-## Out of scope
+## Proposing a feature
 
-- **Changes to what pi itself does.** This covers the system prompt, tool behavior, prompt template expansion, retries, compaction, and what gets written to session files. Propose these upstream in pi.
-- **Features that could be a pi extension.** Examples are scheduled messages, custom commands and new providers. An extension works in pi and in Pi Web Desktop.
-- **Pi Web Desktop-only configuration or extension API.** This means new config files only Pi Web Desktop reads, new `ctx.ui.*` options or `extension_ui_request` fields, and new meanings for existing fields. The web client decides how to display what pi's protocol already expresses. The one exception is an extension's web card, for a tool or for a command's `ctx.ui.custom()`: two `pi-web/v1/*` messages on pi's event bus, which the pi CLI ignores ([ADR 0008](docs/adr/0008-web-plugins.md)). A field Pi Web Desktop's server sets on an event for its own page, which no extension sets or reads (`webCard`), is display, not extension API.
-- **IDE or Git client features.** This covers an editor beyond in-place text editing ([ADR 0009](docs/adr/0009-in-place-text-editing.md)), creating files, copying, batch operations on several files, commit history and a second diff view. The file viewer edits one existing text file at a time in a plain textarea, and the file tree's management stops at New folder, Rename, Move (drag) and Delete. Anything more is left to the agent or to your own editor.
-- **New subsystems or operating modes.** Examples are schedulers, long-running background agents, UI slots beyond an extension's web card ([ADR 0008](docs/adr/0008-web-plugins.md)), a second "lite" mode, and arbitrary split-pane layout builders. Improvements to the existing file tabs and terminal dock are welcome.
-- **Visual customization beyond the built-in themes.** That rules out custom themes, skins, chat backgrounds and extra accent colors. Appearance is one of the built-in themes (Light, Mist, Rose, Sand, Lilac, Dark, Pine, Slate, Dusk, Ember, high contrast light or dark, Zenburn, or following the system), plus a few typography settings.
-- **New session management workflows.** Discuss changes beyond the existing Home and sidebar actions in an issue first.
-- **Patching pi's private methods or internal state.** These change without notice between pi releases. Ask upstream for an API instead.
+Start with a task a person needs to complete in a pi project. Describe the steps today and show how the change helps. For example, a proposal to open a commit from the diff viewer should explain how the user gets back to the current session.
+
+- **Workspace features.** We review proposals for file editing, Git, session management, layouts and themes based on the task. [ADR 0009](docs/adr/0009-in-place-text-editing.md) describes today's editor. It edits one existing text file at a time. Explain how new file operations would respect project boundaries and protect unsaved work.
+- **Extensions and settings.** Prefer a pi extension for behavior that should also work in the CLI, such as a custom command or provider. For a client preference, describe where it lives and how existing installations pick it up.
+- **Background work.** For scheduling or long-running tasks, explain what runs, on which machine, how the user grants access and how they stop it.
+
+## Compatibility with pi
+
+- Keep pi's system prompts, tools, template expansion, retries, compaction and session file format compatible with the CLI. Propose changes to pi itself in the [pi repository](https://github.com/earendil-works/pi).
+- Use public SDK APIs. Do not patch pi's private methods or internal state.
+- Preserve the fields and meanings of `ctx.ui.*` and `extension_ui_request`. Render requests in the client. Web cards use the two existing `pi-web/v1/*` event bus messages described in [ADR 0008](docs/adr/0008-web-plugins.md). The server adds `webCard` for its own page. Extensions never set or read it.
 
 ## What gets merged easily
 
@@ -36,7 +39,7 @@ For a security concern, [request a private channel](./SECURITY.md) before sharin
 - Show each fact once, in the place where pi produces it.
 - One good default beats a setting. Add a switch only when both choices are common.
 - Keep the top bar and the composer quiet. Configuration belongs in Settings.
-- Use the existing theme tokens in `app/globals.css`. Do not add new colors.
+- Reuse the theme tokens in `app/globals.css`. Check contrast in light, dark and high-contrast themes.
 
 ## Before you open a pull request
 
