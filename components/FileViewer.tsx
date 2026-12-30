@@ -1227,10 +1227,6 @@ function TextFileViewer({
     autoDiffAppliedRef.current = false;
     setDisplayMode(requestedInitialDisplayMode);
     setWrapLines(initialWrapLines);
-
-    return () => {
-      onStateChangeRef.current?.({ ...viewerStateRef.current });
-    };
   }, [
     filePath,
     sourceSessionId,
@@ -1239,6 +1235,12 @@ function TextFileViewer({
     initialScrollTop,
     initialScrollLeft,
   ]);
+
+  // A remounted viewer can receive the previous instance's saved state.
+  // Only hand state back on unmount, or each restore publishes stale values.
+  useEffect(() => () => {
+    onStateChangeRef.current?.({ ...viewerStateRef.current });
+  }, []);
 
   const fetchContent = useCallback((filePath: string, offset = 0) => {
     const requestId = ++contentRequestRef.current;

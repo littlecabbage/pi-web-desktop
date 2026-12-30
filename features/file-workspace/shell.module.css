@@ -1,0 +1,126 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.workspace[data-right-dock] {
+  flex-direction: row;
+}
+
+.explorer:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.header {
+  flex-wrap: wrap;
+}
+
+.header > :global(.top-bar-actions) {
+  order: 1;
+  flex-basis: 100% !important;
+  height: var(--top-bar-height) !important;
+  border-top: 1px solid var(--border);
+}
+
+.tabs {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tabs :global([role="tab"][aria-selected="true"]) {
+  border-top: 2px solid var(--accent);
+  padding-bottom: 2px;
+}
+
+.session,
+.scope,
+.dockBar > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--top-bar-height);
+  padding-inline: 14px;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border: none;
+  border-right: 1px solid var(--border);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.scope {
+  padding-inline: 12px;
+  border-left: 1px solid var(--border);
+  border-right: none;
+}
+
+.scope select {
+  background: var(--bg-panel);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  max-width: 150px;
+  border: none;
+}
+
+.session:hover, .scope:hover, .dockBar > button:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.session[aria-pressed="true"] {
+  box-shadow: inset 0 2px var(--accent);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dock:not([hidden]) {
+  flex: 0 0 min(288px, 43%);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.workspace[data-right-dock] .dock {
+  flex-basis: min(547px, 46%);
+  border-top: none;
+  border-left: 1px solid var(--border);
+}
+
+.dockBar {
+  display: flex;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.dockBar > button {
+  min-width: var(--top-bar-height);
+  padding-inline: 10px;
+}
+
+.terminalBody {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .workspace[data-right-dock] .dock {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(547px, calc(100vw - 48px));
+    background: var(--bg);
+    z-index: 250;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 18%);
+  }
+}

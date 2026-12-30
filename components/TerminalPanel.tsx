@@ -150,7 +150,14 @@ export function TerminalPanel({ tab, active, onNew, onRestart, onClosed, onClose
       writer.resize(Math.max(2, cols), Math.max(2, rows));
     });
     refitRef.current = fitAndResize;
-    const resizeObserver = new ResizeObserver(fitAndResize);
+    // On reveal xterm resumes its paused renderer in an IntersectionObserver,
+    // after ResizeObserver. Fitting before then uses the old row count to clamp
+    // scrollback, moving a live prompt offscreen after a font change.
+    let fitFrame = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(fitFrame);
+      fitFrame = requestAnimationFrame(fitAndResize);
+    });
     resizeObserver.observe(container);
     const updateFont = () => {
       if (disposed) return;
@@ -237,6 +244,7 @@ export function TerminalPanel({ tab, active, onNew, onRestart, onClosed, onClose
       detach();
       void writer.stop();
       resizeObserver.disconnect();
+      cancelAnimationFrame(fitFrame);
       unsubscribeFonts();
       onData.dispose();
       onResize.dispose();

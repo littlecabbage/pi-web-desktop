@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
+import "./__fixtures__/css-modules.mjs";
 
 // The composer as a phone renders it, with useIsMobile aliased to a fixture, in
 // a process of its own (SessionSidebar.tabs.test.mjs says why, and why the
@@ -54,4 +55,9 @@ test("a phone's `!` draft during a run keeps Stop", () => {
 test("an idle phone's row is the draft and Send", () => {
   const { row } = render({ isStreaming: false });
   assert.deepEqual(row, ["Send"]);
+});
+
+test("the desktop workspace terminal does not enter the phone controls", () => {
+  const { controls } = render({ onSoundToggle() {}, onToggleTerminal() {}, isStreaming: false });
+  assert.doesNotMatch(controls, /Open workspace terminal/);
 });

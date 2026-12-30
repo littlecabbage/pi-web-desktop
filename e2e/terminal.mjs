@@ -57,7 +57,7 @@ try {
     assert.ok(i < 120 && server.exitCode === null, "Server did not become ready");
     await delay(500);
   }
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: process.env.PI_WB_E2E_BROWSER_CHANNEL });
   // E2E_ONLY=touch-paste runs only that part.
   const only = process.env.E2E_ONLY?.split(",");
   for (const viewport of only && !only.includes("basic") ? [] : [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -91,21 +91,37 @@ try {
       const button = page.getByRole("button", { name: "Show sidebar", exact: true });
       if (await button.count()) await button.click();
     };
-    // The explorer and its terminal button are in the sidebar's files, the
-    // session rows in its sessions: one above the other on a desktop, tabs on a phone.
-    const showTab = (name) => (name === "Files" ? showSidebarFiles(page) : showSidebarSessions(page));
+    const desktop = viewport.width > 640;
     const filesPanel = page.locator("#session-sidebar-panel-files");
-    const showPanel = () => page.getByRole("button", { name: "Show file panel", exact: true }).click();
+    const dock = page.locator("[data-terminal-dock]");
+    const controls = page.locator(".chat-input-controls");
+    const openTerminal = async () => {
+      if (!desktop) {
+        await showSidebar();
+        await showSidebarFiles(page);
+      }
+      await (desktop ? controls : filesPanel).getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+    };
+    const showPanel = () => desktop ? openTerminal() : page.getByRole("button", { name: "Show file panel", exact: true }).click();
     const hidePanel = async () => {
+      if (desktop) {
+        if (await dock.isVisible()) await dock.getByRole("button", { name: "Hide terminal", exact: true }).click();
+        return;
+      }
       const button = page.locator("#file-panel").getByRole("button", { name: "Hide file panel", exact: true, includeHidden: true });
       if (await button.getAttribute("aria-expanded") === "true") await button.click();
+    };
+    const openGeneralSettings = async () => {
+      await hidePanel();
+      await showSidebar();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      // A phone opens the Settings list before the selected section.
+      if (!desktop) await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "General", exact: true }).click();
     };
     try {
       await page.goto(`${base}/?session=terminal-a1`);
       await page.getByText("Terminal session one message", { exact: true }).waitFor();
-      await showSidebar();
-      await showTab("Files");
-      await page.getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+      await openTerminal();
       await ready();
       await run("export PR695_TOKEN=alive; printf '\\nTOKEN:%s:%s\\n' \"$PR695_TOKEN\" \"$$\"");
       await waitOutput("TOKEN:alive:[0-9]+");
@@ -119,9 +135,32 @@ try {
         if (/\/api\/terminal(?:$|\/events)/.test(new URL(request.url()).pathname)) fontConnections.push(request.url());
       };
       page.on("request", trackFontConnections);
-      await hidePanel();
-      await showSidebar();
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      if (desktop) {
+        // Moving the same dock must preserve the DOM, the process and its event stream.
+        const terminal = await dock.locator(".xterm").elementHandle();
+        const composer = page.locator(".chat-input-textarea:visible");
+        await page.locator('[data-terminal-dock="bottom"]').waitFor();
+        const below = await dock.boundingBox();
+        const input = await composer.boundingBox();
+        assert.ok(below.y >= input.y + input.height, "terminal starts below the composer");
+        await dock.getByRole("button", { name: "Dock terminal on the right" }).click();
+        await page.locator('[data-terminal-dock="right"]').waitFor();
+        const beside = await dock.boundingBox();
+        const narrow = await composer.boundingBox();
+        assert.ok(beside.x >= narrow.x + narrow.width, "terminal moves to the right of the composer");
+        await run("printf '\\nDOCK:%s:%s\\n' \"$PR695_TOKEN\" \"$$\"");
+        await waitOutput(`DOCK:alive:${pid}`);
+        await dock.getByRole("button", { name: "Dock terminal at the bottom" }).click();
+        await page.locator('[data-terminal-dock="bottom"]').waitFor();
+        await controls.getByRole("button", { name: "Hide terminal", exact: true }).click();
+        await dock.waitFor({ state: "hidden" });
+        await openTerminal();
+        await ready();
+        assert.ok(await terminal.evaluate((el) => el.isConnected), "xterm remains mounted");
+        await terminal.dispose();
+        assert.deepEqual(fontConnections, [], "docking and hiding keep the shell and stream");
+      }
+      await openGeneralSettings();
       await page.getByRole("textbox", { name: "Monospace font", exact: true }).fill("monospace");
       await page.getByRole("slider", { name: "Monospace font weight", exact: true }).fill("600");
       await page.keyboard.press("Escape");
@@ -141,16 +180,23 @@ try {
 
       await hidePanel();
       await showSidebar();
-      await showTab("Files");
-      await page.getByText("note.txt", { exact: true }).click();
+      if (!desktop) await showSidebarFiles(page);
+      await filesPanel.getByText("note.txt", { exact: true }).click();
       await page.getByText("File viewer fixture", { exact: true }).waitFor();
       assert.equal(await page.locator(".terminal-panel").count(), 1);
       assert.equal(await page.locator(".terminal-panel").isVisible(), false);
-      await page.getByRole("tab", { name: "Terminal: workspace-a", exact: true }).click();
-      await ready();
+      if (desktop) {
+        await openTerminal();
+        await ready();
+        await page.locator("[data-workspace-viewer]:visible").waitFor();
+        await page.locator("[data-workspace-bar]").getByRole("button", { name: "Session", exact: true }).click();
+      } else {
+        await page.getByRole("tab", { name: "Terminal: workspace-a", exact: true }).click();
+        await ready();
+      }
       await hidePanel();
       await showSidebar();
-      await showTab("Sessions");
+      await showSidebarSessions(page);
       await page.getByText("Terminal session two", { exact: true }).click();
       await showPanel();
       await run("printf '\\nSESSION:%s:%s\\n' \"$PR695_TOKEN\" \"$$\"");
@@ -204,16 +250,19 @@ try {
       const columnsBefore = await ptyColumns("COLS_BEFORE");
       fontConnections.length = 0;
       page.on("request", trackFontConnections);
-      await hidePanel();
-      await showSidebar();
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await openGeneralSettings();
       await page.getByRole("slider", { name: "Chat & terminal font size", exact: true }).fill("18");
       await page.keyboard.press("Escape");
       if (viewport.width <= 640) {
         await page.locator(".sidebar-overlay-backdrop").click({ position: { x: viewport.width - 5, y: 100 } });
       }
+      // Hidden xterm is still "ready" before its ResizeObserver refits the PTY.
+      const refitted = desktop && page.waitForResponse((response) =>
+        new URL(response.url()).pathname === `/api/terminal/${id}` && response.request().method() === "POST" &&
+        response.request().postDataJSON().type === "resize" && response.ok());
       await showPanel();
       await ready();
+      await refitted;
       assert.equal(await xtermFontSize(), "17px");
       assert.ok(await ptyColumns("COLS_AFTER") < columnsBefore, "A larger font must refit the PTY to fewer columns");
       page.off("request", trackFontConnections);
@@ -227,6 +276,20 @@ try {
       });
       assert.ok(dimensions.screenWidth > 100 && dimensions.screenHeight > 100 && dimensions.fits, JSON.stringify(dimensions));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+      if (desktop) {
+        // Reopening the short dock should also leave a reader in scrollback.
+        await run("printf 'HISTORY:%s\\n' {1..120}");
+        await waitOutput("HISTORY:120");
+        await page.keyboard.press("Shift+PageUp");
+        await page.waitForFunction(() => !document.querySelector(".xterm-rows").textContent.includes("HISTORY:120"));
+        const history = await text();
+        await hidePanel();
+        await openTerminal();
+        await ready();
+        await dock.locator(".xterm-screen").waitFor();
+        assert.equal(await text(), history);
+      }
 
       await page.getByRole("button", { name: "Restart terminal", exact: true }).click();
       await page.waitForFunction((oldId) => {
@@ -250,18 +313,14 @@ try {
         await route.fulfill({ response });
       });
       await hidePanel();
-      await showSidebar();
-      await showTab("Files");
-      await page.getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+      await openTerminal();
       await page.getByRole("button", { name: "Terminate terminal workspace-a", exact: true }).click();
       releaseCreation();
       await page.locator(".terminal-panel").waitFor({ state: "detached" });
       await page.unroute("**/api/terminal");
       for (const terminalId of created) assert.equal((await fetch(`${base}/api/terminal/${terminalId}`)).status, 404);
 
-      await showSidebar();
-      await showTab("Files");
-      await page.getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+      await openTerminal();
       await ready();
       await run("export PR695_WORKSPACE=retained");
 
@@ -283,11 +342,9 @@ try {
       await page.getByRole("tab", { name: "Terminal: workspace-a", exact: true }).click();
       await run("printf '\\nFIRST_AGAIN:%s\\n' \"$PR695_WORKSPACE\"");
       await waitOutput("FIRST_AGAIN:retained");
-      // The Files pane's terminal button still shows the folder's terminal and starts no other.
+      // Opening the folder's terminal again reuses the existing shell.
       await hidePanel();
-      await showSidebar();
-      await showTab("Files");
-      await page.getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+      await openTerminal();
       await ready();
       assert.equal(created.size, createdBeforeSecond + 1, "the terminal button must not start another shell");
       await page.getByRole("tab", { name: "Terminal: workspace-a (2)", exact: true }).click();
@@ -297,13 +354,19 @@ try {
       await ready();
       await hidePanel();
       await showSidebar();
-      // Switch projects with the files' project menu (its button and items carry the root as title;
-      // the menu is portaled to the body, outside the panel).
-      await showTab("Files");
-      await filesPanel.getByRole("button").and(page.getByTitle(workspace, { exact: true })).first().click();
-      await page.getByRole("menuitemradio").and(page.getByTitle(otherWorkspace, { exact: true })).click();
-      await page.waitForFunction((root) => document.querySelector("#session-sidebar-panel-files .project-picker-button.is-project")?.title === root, otherWorkspace);
-      await page.getByRole("button", { name: "Open workspace terminal", exact: true }).click();
+      if (desktop) {
+        // The desktop terminal opens in the conversation's working directory.
+        const project = page.locator(".session-tree-group-toggle").and(page.getByTitle(otherWorkspace, { exact: true }));
+        if (await project.getAttribute("aria-expanded") !== "true") await project.click();
+        await page.getByText("Other workspace session", { exact: true }).click();
+        await page.getByText("Other workspace session message", { exact: true }).waitFor();
+      } else {
+        await showSidebarFiles(page);
+        await filesPanel.getByRole("button").and(page.getByTitle(workspace, { exact: true })).first().click();
+        await page.getByRole("menuitemradio").and(page.getByTitle(otherWorkspace, { exact: true })).click();
+        await page.waitForFunction((root) => document.querySelector("#session-sidebar-panel-files .project-picker-button.is-project")?.title === root, otherWorkspace);
+      }
+      await openTerminal();
       await ready();
       const workspaceTabs = await page.evaluate(() => JSON.parse(sessionStorage.getItem("pi-web:terminal-tabs")).tabs);
       assert.deepEqual(workspaceTabs.map((tab) => tab.cwd).sort(), [workspace, otherWorkspace].sort());

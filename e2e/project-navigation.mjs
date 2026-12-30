@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
+import { openFilePreview, showSidebarSessions } from "./sidebar.mjs";
 import { filePanelFixture } from "./file-panel.mjs";
 
 /** Seed before the server starts: a real linked worktree and an empty project. */
@@ -43,8 +43,9 @@ export function createProjectNavigationFixtures({ agentDir, sessionDir, timestam
 async function checkFilesRightClick(page, fixture) {
   const files = page.locator("#session-sidebar-panel-files");
   const menu = page.getByRole("menu", { name: "File actions", exact: true });
-  const changes = files.getByRole("button", { name: "2 changed files", exact: true });
-  await changes.click();
+  const git = files.getByTitle("2 changed files", { exact: true });
+  await git.click();
+  assert.equal(await git.getAttribute("aria-pressed"), "true");
   const menuOf = async (name) => {
     await files.locator(".file-tree-row").filter({ hasText: name }).click({ button: "right" });
     await menu.waitFor();
@@ -62,7 +63,7 @@ async function checkFilesRightClick(page, fixture) {
   await menuOf("project-note.html");
   assert.deepEqual(await menuOf("removed-note.txt"), ["Insert path into chat", "Copy absolute path"]);
   await page.keyboard.press("Escape");
-  await changes.click();
+  await files.getByRole("button", { name: "Files", exact: true }).click();
   await files.getByTitle(fixture.note.replace(/\\/g, "/"), { exact: true }).waitFor();
 
   await files.locator(".project-picker button[aria-haspopup]").last().click();
@@ -171,14 +172,17 @@ export async function checkProjectNavigation({ browser, base, artifacts, fixture
         await page.getByText("E2E linked-worktree answer", { exact: true }).waitFor();
         await input.fill("Keep this source-tab draft");
         await showSessions();
+        await selected(page).waitFor();
+        // The second project may sit beyond the first five visible groups.
+        const more = page.locator('[data-row-key="projects-more"] [data-more-action="more"]');
+        while (!(await group(other.projectKey).count()) && await more.isVisible()) await more.click();
         const sourceUrl = page.url();
         const sourceCwd = await page.locator(".sidebar-new-button").getAttribute("title");
         let fileFrame;
         let fileInstance;
         if (!mobile) {
-          await showSidebarFiles(page);
-          await page.getByTitle(fixture.note.replace(/\\/g, "/"), { exact: true }).click();
-          const iframe = page.locator("#file-panel iframe:visible");
+          const viewer = await openFilePreview(page, fixture.note);
+          const iframe = viewer.locator("iframe:visible");
           await iframe.waitFor();
           fileFrame = await (await iframe.elementHandle()).contentFrame();
           await fileFrame.locator("#notes").fill("Keep this file preview");
@@ -203,7 +207,8 @@ export async function checkProjectNavigation({ browser, base, artifacts, fixture
           assert.equal(await page.locator(".sidebar-new-button").getAttribute("title"), sourceCwd);
           assert.equal(await group(key).locator(".session-tree-group-toggle").getAttribute("aria-expanded"), expanded);
           if (!mobile) {
-            assert.equal(await page.locator("#file-panel").isVisible(), true);
+            assert.equal(await page.locator("[data-desktop-files]").isVisible(), true);
+            assert.equal(await page.locator("[data-workspace-viewer]:visible").isVisible(), true);
             assert.equal(await fileFrame.evaluate(() => window.previewInstance), fileInstance, "the file preview was not remounted");
             assert.equal(await fileFrame.locator("#notes").inputValue(), "Keep this file preview");
           }
@@ -222,6 +227,7 @@ export async function checkProjectNavigation({ browser, base, artifacts, fixture
           await tab.close();
           console.log("PASS: an unavailable project's new tab shows the validation error once, not another session");
         }
+        if (!mobile) await page.locator("[data-workspace-bar]").getByRole("button", { name: "Session", exact: true }).click();
         // + still means New here, not another tab, and chooses the same worktree.
         await showSessions();
         await group(current.projectKey).hover();

@@ -16,7 +16,7 @@ function between(start, end) {
 
 const sync = between(
   "// The address carries this tab's choice",
-  "useEffect(() => {\n    if (!rightPanelOpen) return;",
+  "useEffect(() => {\n    if (!panelVisible) return;",
 );
 
 test("the sidebar's open state goes into this tab's address", () => {

@@ -45,7 +45,7 @@ test("the composer's column centres in the transcript's box, its scrollbar gutte
 test("the minimap's rail runs the chat's full height, beside the composer too (#2088)", () => {
   // On the chat's root, not in the transcript's row: it reached only down to
   // the composer, and the room the composer keeps beside it was empty.
-  assert.match(chatWindow, /const showsMinimapRail = !isMobile && !isEmptyNew;/);
+  assert.match(chatWindow, /const showsMinimapRail = !isMobile && !isEmptyNew && !fileActive;/);
   assert.match(chatWindow, /\{showsMinimapRail && \(\s*<div style=\{\{ position: "absolute", top: 0, right: 0, bottom: 0, display: "flex", width: CHAT_MINIMAP_WIDTH \}\}>\s*\{pendingScrollRestore \? null : \(\s*<ChatMinimap/);
   // An extension's status shelf spans the chat's width: it stops at the rail.
   assert.match(chatWindow, /marginRight: showsMinimapRail \? CHAT_MINIMAP_WIDTH : 0 \}\}>\s*<ExtensionStatusBar/);

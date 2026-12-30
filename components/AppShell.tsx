@@ -19,6 +19,7 @@ import { machineRailWidth, MachineProvider } from "@/features/machines/MachinePr
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
+import styles from "@/features/file-workspace/shell.module.css";
 import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
 import { useNoModelsAvailable } from "./ModelOnboarding";
 import { showsProjectPlaceholder } from "@/lib/model-onboarding";
@@ -84,10 +85,9 @@ import {
   workspaceKeyOf,
 } from "@/lib/workspace-memory";
 import {
-  getDefaultRightPanelWidth,
+  SPLIT_PANEL_MIN_WIDTH,
   getRightPanelMaxWidth,
   getSidebarMaxWidth,
-  RIGHT_PANEL_FALLBACK_WIDTH,
   RIGHT_PANEL_MAX_WIDTH,
   RIGHT_PANEL_MIN_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
@@ -334,6 +334,18 @@ export function AppShell() {
   // the reopening frame shows an empty panel.
   const [sidebarSettled, setSidebarSettled] = useState(false);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
+  // Mobile keeps its full-screen tab strip. On desktop the explorer, document
+  // and shell can all be visible independently of the auxiliary chat panel.
+  const [filesHost, setFilesHost] = useState<HTMLDivElement | null>(null);
+  const [filesOpen, setFilesOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= SPLIT_PANEL_MIN_WIDTH);
+  const [workspaceFileId, setWorkspaceFileId] = useState<string | null>(null);
+  const [followSession, setFollowSession] = useState(false);
+  const [dockRight, setDockRight] = useState(false);
+  const [dockId, setDockId] = useState<string | null>(null);
+  const dockVisible = !isMobile && !home.open && dockId !== null;
+  const rightDockVisible = dockVisible && dockRight && !rightPanelOpen;
+  const filesVisible = !isMobile && !home.open && filesOpen && !rightPanelOpen && !rightDockVisible;
+  const panelVisible = rightPanelOpen || filesVisible;
   const [rightPanelExpanded, setRightPanelExpanded] = useState(false);
   const rightPanelFullWidth = rightPanelOpen && rightPanelExpanded && !isMobile;
   useEffect(() => {
@@ -344,22 +356,19 @@ export function AppShell() {
   const moreControlsLabel = mobileToolbarMoreOpen ? translate("chat.close") : translate("chat.moreControls");
   const defaultSidebarWidth = SIDEBAR_DEFAULT_WIDTH + machineRailWidth();
   const sidebarWidthRef = useRef(defaultSidebarWidth);
-  const rightPanelWidthRef = useRef(RIGHT_PANEL_FALLBACK_WIDTH);
-  const getResponsiveRightPanelWidth = useCallback(
-    () => typeof window === "undefined"
-      ? RIGHT_PANEL_FALLBACK_WIDTH
-      : getDefaultRightPanelWidth(window.innerWidth),
-    [],
-  );
+  // The sidebar reads its saved width before the explorer reads its own.
+  // Only reserve the minimum here so a fresh tab never shrinks a saved layout.
+  const rightPanelWidthRef = useRef(RIGHT_PANEL_MIN_WIDTH);
+
   const getResponsiveSidebarMaxWidth = useCallback(
     () => typeof window === "undefined"
       ? SIDEBAR_MAX_WIDTH
       : getSidebarMaxWidth({
         viewportWidth: window.innerWidth,
-        rightPanelOpen,
+        rightPanelOpen: panelVisible,
         rightPanelWidth: rightPanelWidthRef.current,
       }),
-    [rightPanelOpen],
+    [panelVisible],
   );
   const getResponsiveRightPanelMaxWidth = useCallback(
     () => typeof window === "undefined"
@@ -385,8 +394,7 @@ export function AppShell() {
   const rightPanelResizer = useResizablePanel({
     ariaLabel: translate("layout.resizeFilePanel"),
     cssVariable: "--right-panel-width",
-    defaultWidth: RIGHT_PANEL_FALLBACK_WIDTH,
-    getDefaultWidth: getResponsiveRightPanelWidth,
+    defaultWidth: 360,
     getMaxWidth: getResponsiveRightPanelMaxWidth,
     growthDirection: "left",
     maxWidth: RIGHT_PANEL_MAX_WIDTH,
@@ -429,10 +437,10 @@ export function AppShell() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }, [isMobile, router, searchParams, sidebarOpen]);
   useEffect(() => {
-    if (!rightPanelOpen) return;
+    if (!panelVisible) return;
     reclampSidebarWidth();
     reclampRightPanelWidth();
-  }, [reclampRightPanelWidth, reclampSidebarWidth, rightPanelOpen]);
+  }, [reclampRightPanelWidth, reclampSidebarWidth, panelVisible]);
   const chatInputRef = useRef<ChatInputHandle | null>(null);
   // `/side <prompt>`: the text that seeds the side chat's composer, until its panel consumes it.
   const [sideChatPrompts, setSideChatPrompts] = useState<Record<string, string>>({});
@@ -612,7 +620,16 @@ export function AppShell() {
   // On a phone the drawer and the right panel cover the page. Settings, over
   // them, has its own Back.
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
-  const closeRightPanel = useCallback(() => setRightPanelOpen(false), []);
+  const closeRightPanel = useCallback(() => {
+    if (filesVisible) setFilesOpen(false);
+    else setRightPanelOpen(false);
+  }, [filesVisible]);
+  const openDesktopFiles = useCallback(() => {
+    closeHome();
+    if (dockRight) setDockId(null);
+    setRightPanelOpen(false);
+    setFilesOpen(true);
+  }, [closeHome, dockRight]);
   useBackToClose(isMobile && sidebarOpen && !settingsSection, closeSidebar);
   useBackToClose(isMobile && rightPanelOpen && !settingsSection, closeRightPanel);
 
@@ -621,9 +638,13 @@ export function AppShell() {
       setSidebarOpen(false);
       setActiveTopPanel(null);
       setMobileToolbarMoreOpen(false);
+      setRightPanelOpen((open) => !open);
+    } else if (panelVisible) {
+      closeRightPanel();
+    } else {
+      openDesktopFiles();
     }
-    setRightPanelOpen((open) => !open);
-  }, [isMobile]);
+  }, [isMobile, panelVisible, closeRightPanel, openDesktopFiles]);
 
   const handleRightPanelExpandToggle = useCallback(() => {
     setActiveTopPanel(null);
@@ -696,16 +717,17 @@ export function AppShell() {
   // playing with no control in sight.
   const [fileTabs, setFileTabs] = useState<Tab[]>([]);
   const [activeFileTabId, setActiveFileTabId] = useState<string | null>(null);
+  const viewerId = isMobile ? activeFileTabId : workspaceFileId;
   const [keptFileTabIds, setKeptFileTabIds] = useState<string[]>([]);
   const effectiveKeptFileTabIds = useMemo(
     () => updateKeptFileTabIds(
       keptFileTabIds,
-      fileTabs.filter((tab) => tab.id === activeFileTabId
+      fileTabs.filter((tab) => tab.id === viewerId
         || !tab.filePath
         || (!isAudioPath(tab.filePath) && !isVideoPath(tab.filePath))),
-      activeFileTabId,
+      viewerId,
     ),
-    [activeFileTabId, fileTabs, keptFileTabIds],
+    [viewerId, fileTabs, keptFileTabIds],
   );
   useEffect(() => {
     if (effectiveKeptFileTabIds !== keptFileTabIds) {
@@ -741,7 +763,7 @@ export function AppShell() {
     longLivedUiFeed?.getTabs ?? noLongLivedUiTabs,
     noLongLivedUiTabs,
   );
-  const panelTabs: Tab[] = orderPanelTabs([
+  const allTabs: Tab[] = orderPanelTabs([
     ...fileTabs,
     ...terminalTabs.map((tab) => ({
       id: tab.id,
@@ -767,28 +789,37 @@ export function AppShell() {
       kind: "extension" as const,
     })),
   ], panelTabOrder);
+  const panelTabs = isMobile ? allTabs : allTabs.filter((tab) => tab.kind && tab.kind !== "terminal");
+  const workspaceTabs = useMemo(() => orderPanelTabs(fileTabs, panelTabOrder), [fileTabs, panelTabOrder]);
+  const dockTabs = allTabs.filter((tab) => tab.kind === "terminal");
+  const reorderTab = (source: string, target: string, after: boolean) =>
+    setPanelTabOrder(movePanelTab(allTabs.map((tab) => tab.id), source, target, after));
   // A closed tab leaves the saved order, so reopening it appends it like any new tab.
   // A key that changes only with the ids, in JSON: a file tab's id holds its path, and a
   // path may hold any character a separator could be.
-  const panelTabIdsKey = JSON.stringify(panelTabs.map((tab) => tab.id));
+  const panelTabIdsKey = JSON.stringify(allTabs.map((tab) => tab.id));
   // The strip's tabs in the order it shows them: a closed shown tab gives way to the last one left.
-  const panelStripIds = useMemo(() => JSON.parse(panelTabIdsKey) as string[], [panelTabIdsKey]);
+  const stripKey = JSON.stringify(panelTabs.map((tab) => tab.id));
+  const panelStripIds = useMemo(() => JSON.parse(stripKey) as string[], [stripKey]);
   useEffect(() => {
-    const open = new Set(panelStripIds);
+    const open = new Set<string>(JSON.parse(panelTabIdsKey));
     setPanelTabOrder((order) => order.every((id) => open.has(id)) ? order : order.filter((id) => open.has(id)));
-  }, [panelStripIds]);
+  }, [panelTabIdsKey]);
 
-  // Before the first paint: a plain effect's update has React's idle priority
-  // on load, and the panel came after the chat. Not the states' own start: the
-  // sidebar's width is restored first, with the panel closed, or it would be cut
-  // to what a panel of the default width leaves, and saved so.
+  // Restore PTYs once, before first paint. Resizing past the phone breakpoint
+  // must never replay saved tabs over an already running terminal.
+  const mobileAtStartup = useRef(isMobile);
   useLayoutEffect(() => {
     try {
       const saved = restoreTerminalTabs(window.sessionStorage.getItem(TERMINAL_TABS_KEY));
       setTerminalTabs(saved.tabs);
       if (saved.activeId) {
-        setActiveFileTabId(saved.activeId);
-        setRightPanelOpen(saved.open);
+        if (mobileAtStartup.current) {
+          setActiveFileTabId(saved.activeId);
+          setRightPanelOpen(saved.open);
+        } else if (saved.open) {
+          setDockId(saved.activeId);
+        }
       }
     } catch { /* storage is optional */ }
     setTerminalsRestored(true);
@@ -799,11 +830,25 @@ export function AppShell() {
     try {
       window.sessionStorage.setItem(TERMINAL_TABS_KEY, JSON.stringify({
         tabs: terminalTabs.map(({ id, cwd, n }) => ({ id, cwd, n })),
-        activeId: activeFileTabId,
-        open: rightPanelOpen,
+        activeId: isMobile ? activeFileTabId : dockId,
+        open: isMobile ? rightPanelOpen : dockId !== null,
       }));
     } catch { /* storage is optional */ }
-  }, [terminalTabs, activeFileTabId, rightPanelOpen, terminalsRestored]);
+  }, [terminalTabs, activeFileTabId, rightPanelOpen, terminalsRestored, isMobile, dockId]);
+
+  // Move a phone's active tab back to its desktop location when widening.
+  const wasMobile = useRef(isMobile);
+  useLayoutEffect(() => {
+    const widening = wasMobile.current && !isMobile;
+    wasMobile.current = isMobile;
+    if (!widening || panelTabs.some((tab) => tab.id === activeFileTabId)) return;
+    if (rightPanelOpen && activeFileTabId) {
+      if (activeFileTabId.startsWith("file:")) setWorkspaceFileId(activeFileTabId);
+      else if (terminalTabs.some((tab) => tab.id === activeFileTabId)) setDockId(activeFileTabId);
+    }
+    setActiveFileTabId(null);
+    setRightPanelOpen(false);
+  }, [activeFileTabId, isMobile, panelTabs, rightPanelOpen, terminalTabs]);
 
   const rememberSideTabs = useCallback((key: string) => {
     try {
@@ -834,31 +879,63 @@ export function AppShell() {
     setFileTabs((prev) => saveFileViewerState(prev, tabId, viewerRevision, viewerState));
   }, []);
 
-  const changeFileWorkspace = useCallback((currentKey: string | null, nextKey: string) => {
-    if (currentKey === nextKey) return;
-    const activeFileId = activeFileTabId?.startsWith("file:") ? activeFileTabId : null;
-    const next = switchFileWorkspace(fileWorkspaceStatesRef.current, currentKey, nextKey, {
+  const swapFiles = useCallback((currentKey: string | null, nextKey: string, inherit = false) => {
+    const states = fileWorkspaceStatesRef.current;
+    const activeFileId = viewerId?.startsWith("file:") ? viewerId : null;
+    const current = {
       tabs: fileTabs,
       activeTabId: activeFileId,
-      open: rightPanelOpen && Boolean(activeFileId),
-    }, fileWorkspaceGenerationRef.current);
+      open: Boolean(activeFileId) && (!isMobile || rightPanelOpen),
+    };
+    // On the first explicit binding keep the files the user was looking at.
+    // Navigation to another session, in contrast, starts from that session's own list.
+    const copy = inherit && !states.has(nextKey);
+    const restored = switchFileWorkspace(states, currentKey, nextKey, current, fileWorkspaceGenerationRef.current);
+    const next = copy ? current : restored;
     fileWorkspaceGenerationRef.current += 1;
     setFileWorkspaceGeneration(fileWorkspaceGenerationRef.current);
     setFileTabs(next.tabs);
     setKeptFileTabIds(next.activeTabId ? [next.activeTabId] : []);
+    setWorkspaceFileId(next.activeTabId);
+    if (isMobile && (!activeFileTabId || activeFileId || activeFileTabId.startsWith("agent:"))) {
+      setActiveFileTabId(next.activeTabId);
+      if (currentKey) setRightPanelOpen(next.open);
+    }
+  }, [activeFileTabId, fileTabs, isMobile, rightPanelOpen, viewerId]);
+
+  // A new chat receives its permanent id without a remount. In that case
+  // adopt the new key in place, so the first send never empties its tabs.
+  const ownerKey = selectedSession ? `session:${selectedSession.id}` : `draft:${newSessionDraftId}`;
+  const ownerRef = useRef({ key: ownerKey, sessionKey });
+  useLayoutEffect(() => {
+    const previous = ownerRef.current;
+    ownerRef.current = { key: ownerKey, sessionKey };
+    if (!followSession || previous.key === ownerKey) return;
+    if (previous.key.startsWith("draft:") && previous.sessionKey === sessionKey && selectedSession) return;
+    swapFiles(previous.key, ownerKey);
+  }, [followSession, ownerKey, selectedSession, sessionKey, swapFiles]);
+
+  const selectFileScope = (bound: boolean) => {
+    const project = activeProjectKeyRef.current ?? activeCwd;
+    if (!project || bound === followSession) return;
+    swapFiles(bound ? project : ownerKey, bound ? ownerKey : project, true);
+    setFollowSession(bound);
+  };
+
+  const changeFileWorkspace = useCallback((currentKey: string | null, nextKey: string) => {
+    if (currentKey === nextKey) return;
+    if (!followSession) swapFiles(currentKey, nextKey);
     // Subagent tabs are project-scoped; side tabs are saved under their main session.
     setAgentTabs((tabs) => tabs.filter((tab) => tab.side));
     if (sideTabsReadyRef.current && sideTabOwnerRef.current) {
       rememberSideTabs(sideTabOwnerRef.current);
       sideTabsSavedOnWorkspaceSwitchRef.current = true;
     }
-    // Terminal tabs span workspaces and keep control of the panel while active.
-    if (!activeFileTabId || activeFileId || activeFileTabId.startsWith("agent:")) {
-      setActiveFileTabId(next.activeTabId);
-      // The page's first project parks nothing: a panel opened before it was known stays open.
-      if (currentKey) setRightPanelOpen(next.open);
+    if (!isMobile && activeFileTabId?.startsWith("agent:")) {
+      setActiveFileTabId(null);
+      if (currentKey) setRightPanelOpen(false);
     }
-  }, [activeFileTabId, fileTabs, rememberSideTabs, rightPanelOpen]);
+  }, [activeFileTabId, followSession, isMobile, rememberSideTabs, swapFiles]);
 
   // Same path format as the chat input's @ autocomplete.
   const handleAtMention = useCallback((relativePath: string, isDir: boolean) => {
@@ -919,14 +996,15 @@ export function AppShell() {
       if (nextId || activeFileTabId?.startsWith("agent:") || !activeFileTabId) {
         // With no session before (the page's load, a new chat) an empty panel lost no tab.
         const staysOpen = !previous && !activeFileTabId && rightPanelOpen;
-        setActiveFileTabId(nextId ?? fileTabs.at(-1)?.id ?? terminalTabs.at(-1)?.id ?? null);
-        setRightPanelOpen(staysOpen || (nextId ? restored.open : Boolean(fileTabs.length || terminalTabs.length) && rightPanelOpen));
+        const fallback = isMobile ? fileTabs.at(-1)?.id ?? terminalTabs.at(-1)?.id : null;
+        setActiveFileTabId(nextId ?? fallback ?? null);
+        setRightPanelOpen(staysOpen || (nextId ? restored.open : Boolean(fallback) && rightPanelOpen));
       }
       return;
     }
     if (sideTabOwner) rememberSideTabs(sideTabOwner);
     sideTabsSavedOnWorkspaceSwitchRef.current = false;
-  }, [activeFileTabId, catalogLoaded, fileTabs, initialSessionRestored, rememberSideTabs, rightPanelOpen, selectedSession?.id, sessionCatalog, sideTabOwner, terminalTabs]);
+  }, [activeFileTabId, catalogLoaded, fileTabs, initialSessionRestored, rememberSideTabs, rightPanelOpen, selectedSession?.id, sessionCatalog, sideTabOwner, terminalTabs, isMobile]);
   // sessionStorage is empty during SSR. Applying the tab's remembered session
   // in the useState initializer made the first client tree differ from the
   // server HTML (sidebar "select project" vs ""). Restore after mount instead.
@@ -1488,11 +1566,20 @@ export function AppShell() {
       sourceSessionId,
       tabId,
     }));
-    setActiveFileTabId(tabId);
-    setRightPanelOpen(true);
-    // On mobile the file panel is full-screen; close the drawer so it shows.
-    if (isMobile) setSidebarOpen(false);
-  }, [isMobile]);
+    if (isMobile) {
+      setActiveFileTabId(tabId);
+      setRightPanelOpen(true);
+      setSidebarOpen(false);
+    } else {
+      closeHome();
+      setActiveTopPanel(null);
+      setWorkspaceFileId(tabId);
+      if (window.innerWidth < SPLIT_PANEL_MIN_WIDTH) {
+        setFilesOpen(false);
+        setRightPanelOpen(false);
+      }
+    }
+  }, [closeHome, isMobile]);
 
   // The explorer moved, renamed or deleted an entry: open tabs of it (or of
   // anything below a folder) follow it or close, parked workspaces included.
@@ -1501,6 +1588,7 @@ export function AppShell() {
     setFileTabs((prev) => retargetFileTabs(prev, from, to));
     setKeptFileTabIds((ids) => ids.map((id) => retargetFileTabId(id, from, to)));
     setActiveFileTabId((id) => (id ? retargetFileTabId(id, from, to) : id));
+    setWorkspaceFileId((id) => (id ? retargetFileTabId(id, from, to) : id));
     setPanelTabOrder((order) => order.map((id) => retargetFileTabId(id, from, to)));
     for (const [key, workspace] of fileWorkspaceStatesRef.current) {
       fileWorkspaceStatesRef.current.set(key, {
@@ -1518,8 +1606,11 @@ export function AppShell() {
       const closing = fileTabs.filter((tab) => !remaining.includes(tab)).map((tab) => tab.id);
       const next = panelTabAfterClosing(panelStripIds, closing);
       setFileTabs(remaining);
-      setActiveFileTabId((id) => (id && closing.includes(id) ? next : id));
-      if (!next) setRightPanelOpen(false);
+      setWorkspaceFileId((id) => id && closing.includes(id) ? remaining.at(-1)?.id ?? null : id);
+      if (isMobile) {
+        setActiveFileTabId((id) => (id && closing.includes(id) ? next : id));
+        if (!next) setRightPanelOpen(false);
+      }
     }
     for (const [key, workspace] of fileWorkspaceStatesRef.current) {
       const tabs = dropDeletedFileTabs(workspace.tabs, deleted);
@@ -1527,7 +1618,7 @@ export function AppShell() {
       const activeTabId = tabs.some((tab) => tab.id === workspace.activeTabId) ? workspace.activeTabId : tabs.at(-1)?.id ?? null;
       fileWorkspaceStatesRef.current.set(key, { ...workspace, tabs, activeTabId, open: workspace.open && activeTabId !== null });
     }
-  }, [fileTabs, panelStripIds]);
+  }, [fileTabs, panelStripIds, isMobile]);
 
   const handleOpenLinkedFile = useCallback((filePath: string, target?: FileLinkTarget) => {
     handleOpenFile(filePath, getFileName(filePath), { sourceSessionId: selectedSession?.id ?? null, target });
@@ -1537,18 +1628,24 @@ export function AppShell() {
     const existing = terminalTabs.find((tab) => tab.cwd === cwd);
     const tab = existing ?? newTerminalTab(cwd);
     if (!existing) setTerminalTabs((tabs) => [...tabs, tab]);
-    setActiveFileTabId(tab.id);
-    setRightPanelOpen(true);
-    if (isMobile) setSidebarOpen(false);
-  }, [terminalTabs, isMobile]);
+    if (isMobile) {
+      setActiveFileTabId(tab.id);
+      setRightPanelOpen(true);
+      setSidebarOpen(false);
+    } else {
+      if (dockRight) setRightPanelOpen(false);
+      setDockId(tab.id);
+    }
+  }, [terminalTabs, isMobile, dockRight]);
 
   // A terminal's + button: another shell in the same folder, in a tab of its own.
   const handleNewTerminal = useCallback((cwd: string) => {
     const tab = newTerminalTab(cwd);
     // Numbered from the tabs as the update finds them, so two quick clicks get different numbers.
     setTerminalTabs((tabs) => [...tabs, { ...tab, n: nextTerminalNumber(tabs, cwd) }]);
-    setActiveFileTabId(tab.id);
-  }, []);
+    if (isMobile) setActiveFileTabId(tab.id);
+    else setDockId(tab.id);
+  }, [isMobile]);
 
   // Subagent work opens in a right-panel tab instead of hijacking the main chat.
   const handleOpenSubagentTab = useCallback((sessionId: string, label: string, side?: boolean) => {
@@ -1655,8 +1752,12 @@ export function AppShell() {
     const replacement = tab.closing === "restart" ? newTerminalTab(tab.cwd, tab.n) : null;
     const next = panelTabAfterClosing(panelStripIds, [tab.id], replacement?.id);
     setTerminalTabs((tabs) => tabs.flatMap((item) => item.id !== tab.id ? [item] : replacement ? [replacement] : []));
-    setActiveFileTabId((current) => current !== tab.id ? current : next);
-    if (!next) setRightPanelOpen(false);
+    const nextDock = panelTabAfterClosing(dockTabs.map((item) => item.id), [tab.id], replacement?.id);
+    setDockId((current) => current === tab.id ? nextDock : current);
+    if (isMobile) {
+      setActiveFileTabId((current) => current !== tab.id ? current : next);
+      if (!next) setRightPanelOpen(false);
+    }
   };
 
   // A long-lived UI opening shows its tab at once, as pi's TUI shows the component (a phone
@@ -1716,10 +1817,13 @@ export function AppShell() {
       setAgentTabs((tabs) => tabs.filter((tab) => `agent:${tab.sessionId}` !== tabId));
     } else {
       setFileTabs((tabs) => tabs.filter((tab) => tab.id !== tabId));
+      const nextFile = panelTabAfterClosing(workspaceTabs.map((tab) => tab.id), [tabId]);
+      setWorkspaceFileId((cur) => cur === tabId ? nextFile : cur);
+      if (!isMobile) return;
     }
     setActiveFileTabId((cur) => (cur === tabId ? next : cur));
     if (!next) setRightPanelOpen(false);
-  }, [terminalTabs, longLivedUiFeed, panelStripIds, fileTabs, translate]);
+  }, [terminalTabs, longLivedUiFeed, panelStripIds, fileTabs, translate, workspaceTabs, isMobile]);
 
   // An extension's ctx.shutdown() ended the session's runtime, as pi quits: leave it the
   // way a deleted session is left (the refreshed list shows whether its file remains).
@@ -1931,7 +2035,7 @@ export function AppShell() {
     if (cwd === projectTrustCwd) setProjectTrust(status);
   }, [projectTrustCwd]);
 
-  const activeFileTab = fileTabs.find((tab) => tab.id === activeFileTabId) ?? null;
+  const activeFileTab = fileTabs.find((tab) => tab.id === viewerId) ?? null;
   // Subagent work tabs: like files, only the active one is mounted.
   const activeAgentTab = agentTabs.find((tab) => `agent:${tab.sessionId}` === activeFileTabId) ?? null;
   const activeLongLivedTab = longLivedTabs.find((tab) => tab.id === activeFileTabId) ?? null;
@@ -1949,7 +2053,13 @@ export function AppShell() {
     return () => observer.disconnect();
   }, [windowTitle]);
 
-  const homeActions = useHomeWorkspaceActions(closeHome, handleSelectSession, handleSelectSideChat, handleNewSession);
+  const revealChat = useCallback(() => {
+    closeHome();
+    // A sidebar pick in project mode returns to the transcript, leaving the
+    // documents in the strip. Bound sessions restore their own active file.
+    if (!followSession) setWorkspaceFileId(null);
+  }, [closeHome, followSession]);
+  const homeActions = useHomeWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
   const openHome = () => {
     noteSessionNavigation();
     setActiveTopPanel(null);
@@ -1983,6 +2093,11 @@ export function AppShell() {
         controlRef={sidebarControlRef}
         onNewSessionContextChange={handleSidebarNewSessionContext}
         visible={sidebarOpen}
+        desktopFilesHost={isMobile ? undefined : filesHost}
+        desktopFilesVisible={filesVisible}
+        desktopActiveFilePath={activeFileTab?.filePath}
+        onDesktopFilesOpen={openDesktopFiles}
+        onDesktopFilesClose={closeRightPanel}
         initialSessionId={initialSessionId}
         initialSessionLinked={initialLinkedSessionId !== null}
         skipInitialProjectSelection={initialNavigation.requestedCwd !== null}
@@ -2674,10 +2789,10 @@ export function AppShell() {
         disabled={covered}
         tabIndex={covered ? -1 : undefined}
         aria-controls="file-panel"
-        aria-expanded={rightPanelOpen}
+        aria-expanded={panelVisible}
         aria-hidden={covered ? true : undefined}
-        title={rightPanelOpen ? translate("files.hidePanel") : translate("files.showPanel")}
-        aria-label={rightPanelOpen ? translate("files.hidePanel") : translate("files.showPanel")}
+        title={panelVisible ? translate("files.hidePanel") : translate("files.showPanel")}
+        aria-label={panelVisible ? translate("files.hidePanel") : translate("files.showPanel")}
         data-mobile-toolbar-file={mobile ? "true" : undefined}
         style={{
           // With a chat the Debug button is right-aligned instead (renderDebugButton).
@@ -2686,13 +2801,13 @@ export function AppShell() {
           width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
           visibility: covered ? "hidden" : "visible",
           pointerEvents: covered ? "none" : "auto",
-          background: rightPanelOpen ? "var(--bg-selected)" : "none",
+          background: panelVisible ? "var(--bg-selected)" : "none",
           border: "none", borderLeft: "1px solid var(--border)",
-          color: rightPanelOpen ? "var(--text)" : "var(--text-muted)",
+          color: panelVisible ? "var(--text)" : "var(--text-muted)",
           cursor: "pointer", flexShrink: 0,
         }}
         onMouseEnter={(event) => { if (!covered) event.currentTarget.style.color = "var(--text)"; }}
-        onMouseLeave={(event) => { event.currentTarget.style.color = rightPanelOpen ? "var(--text)" : "var(--text-muted)"; }}
+        onMouseLeave={(event) => { event.currentTarget.style.color = panelVisible ? "var(--text)" : "var(--text-muted)"; }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="15" y1="3" x2="15" y2="21" />
@@ -2747,6 +2862,64 @@ export function AppShell() {
     );
   };
 
+  const fileViewers = mountedFileTabs.map((tab) => {
+    const isActive = tab.id === viewerId;
+    const activeAndOpen = (isMobile ? rightPanelOpen : !home.open) && isActive;
+    const tabRevision = tab.viewerRevision ?? 0;
+    return (
+      <div
+        key={`${fileWorkspaceGeneration}:${tab.id}:${tabRevision}`}
+        data-workspace-viewer=""
+        hidden={!isActive}
+        style={{ width: "100%", height: "100%" }}
+      >
+        <FileViewer
+          filePath={tab.filePath!}
+          cwd={activeCwd ?? undefined}
+          sourceSessionId={tab.sourceSessionId}
+          gitRefreshKey={explorerRefreshKey}
+          initialDisplayMode={tab.initialDisplayMode ?? (isMobile ? undefined : "source")}
+          initialPage={tab.page}
+          initialLines={tab.lines}
+          initialState={tab.viewerState}
+          watchEnabled={activeAndOpen}
+          onStateChange={(viewerState) => handleFileViewerStateChange(
+            fileWorkspaceGeneration,
+            tab.id,
+            tabRevision,
+            viewerState,
+          )}
+          onMentionLines={activeAndOpen ? handleFileLineMention : undefined}
+          onAtMention={handleAtMention}
+          quoteActions={activeAndOpen ? fileQuoteActions : undefined}
+          onOpenFile={(filePath, target) => handleOpenFile(
+            filePath,
+            getFileName(filePath),
+            { sourceSessionId: tab.sourceSessionId, target },
+          )}
+        />
+      </div>
+    );
+  });
+
+  const terminalId = isMobile ? activeFileTabId : dockId;
+  const terminalVisible = isMobile ? rightPanelOpen : dockVisible && (!dockRight || rightDockVisible);
+  const terminals = terminalTabs.map((tab) => (
+    <div key={tab.id} hidden={tab.id !== terminalId} style={{ width: "100%", height: "100%" }}>
+      <TerminalPanel
+        tab={tab}
+        active={terminalVisible && tab.id === terminalId}
+        onNew={() => handleNewTerminal(tab.cwd)}
+        onRestart={() => setTerminalTabs((tabs) => tabs.map((item) => item.id === tab.id ? { ...item, closing: "restart" } : item))}
+        onClosed={() => handleTerminalClosed(tab)}
+        onCloseError={() => setTerminalTabs((tabs) => tabs.map((item) => item.id === tab.id ? { ...item, closing: undefined } : item))}
+      />
+    </div>
+  ));
+
+  const showFiles = (view: "files" | "git") => sidebarControlRef.current?.openDesktopFiles(view);
+  const workspaceBar = !isMobile && !home.open && showChat;
+  const fileActive = workspaceBar && Boolean(activeFileTab);
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
     <MachineProvider>
@@ -2807,11 +2980,15 @@ export function AppShell() {
         />
       )}
 
+      {/* Changing the dock is a flex-direction change. Its xterm instances
+          stay mounted with the same ids, even when the chat changes. */}
+      <div className={styles.workspace} data-right-dock={rightDockVisible || undefined}>
       {/* Center: chat */}
       <div inert={rightPanelFullWidth} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
         {/* Top bar with sidebar toggle */}
         <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg-panel)" }}>
-        <div style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: "1px solid var(--border)", height: "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+        <div className={workspaceBar ? styles.header : undefined} data-workspace-bar={workspaceBar || undefined}
+          style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
           <button
             onClick={handleSidebarToggle}
              title={sidebarOpen ? translate("sidebar.hide") : translate("sidebar.show")}
@@ -2835,6 +3012,34 @@ export function AppShell() {
               </svg>
             )}
           </button>
+          {workspaceBar && (
+            <>
+              <button className={styles.session} type="button" aria-pressed={!fileActive}
+                onClick={() => setWorkspaceFileId(null)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 4h16v12H9l-5 4z" />
+                </svg>
+                {translate("files.sessionTab")}
+              </button>
+              <div className={styles.tabs}>
+                <TabBar tabs={workspaceTabs} activeTabId={workspaceFileId ?? ""}
+                  onSelectTab={(id) => { setActiveTopPanel(null); setWorkspaceFileId(id); }}
+                  onCloseTab={handleCloseFileTab} onReorderTab={reorderTab} />
+              </div>
+              <label className={styles.scope}>
+                <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true">
+                  <path d="M9 7H7a5 5 0 0 0 0 10h2m6-10h2a5 5 0 0 1 0 10h-2" />
+                  <path d={followSession ? "M8 12h8" : "M10 4l4 16"} />
+                </svg>
+                <select data-file-scope="" value={followSession ? "session" : "project"}
+                  aria-label={translate("files.followSession")}
+                  onChange={(event) => selectFileScope(event.target.value === "session")}>
+                  <option value="project">{translate("files.independent")}</option>
+                  <option value="session">{translate("files.followSession")}</option>
+                </select>
+              </label>
+            </>
+          )}
           {home.open && <HomeToolbar onReturn={closeHome} />}
           {isMobile && !home.open && (
             <div
@@ -2918,7 +3123,7 @@ export function AppShell() {
             </div>
           )}
           {!isMobile && (
-            !home.open && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
+            !home.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
               {renderChatToolbarActions(false)}
               {renderTopBarSessionTitle()}
@@ -3201,7 +3406,7 @@ export function AppShell() {
           )}
 
         </div>
-        {!home.open && agentStripMembers && activeSessionFamily && selectedSession && (
+        {!home.open && !fileActive && agentStripMembers && activeSessionFamily && selectedSession && (
           // Hidden, not removed, under the open switcher: a press outside closes that on pointerdown,
           // and a strip coming back into the layout then moved the chat away from under the press.
           <div ref={agentStripRef} style={{ visibility: activeTopPanel === "agents" ? "hidden" : undefined }}>
@@ -3229,6 +3434,13 @@ export function AppShell() {
           {showChat ? (
             <ChatWindow
               key={sessionKey}
+              workspaceFile={isMobile ? undefined : fileViewers}
+              fileActive={fileActive}
+              terminalOpen={terminalVisible}
+              onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
+                if (terminalVisible) setDockId(null);
+                else handleOpenTerminal(chatCwd);
+              }}
               session={selectedSession}
               searchTarget={searchTarget?.sessionId === selectedSession?.id ? searchTarget : null}
               onSearchTargetHandled={handleSearchTargetHandled}
@@ -3334,13 +3546,42 @@ export function AppShell() {
           </HomeSurface>
         </div>
       </div>
+      {!isMobile && terminalTabs.length > 0 && (
+        <section className={styles.dock} hidden={!terminalVisible} aria-label={translate("terminal.title")} data-terminal-dock={dockRight ? "right" : "bottom"}>
+          <div className={styles.dockBar}>
+            {dockRight && <>
+              <button type="button" onClick={() => showFiles("files")}>{translate("sidebar.tabFiles")}</button>
+              <button type="button" onClick={() => showFiles("git")}>Git</button>
+            </>}
+            <div className={styles.tabs}>
+              <TabBar tabs={dockTabs} activeTabId={dockId ?? ""} onSelectTab={setDockId}
+                onCloseTab={handleCloseFileTab} onReorderTab={reorderTab} />
+            </div>
+            <button type="button" title={translate(dockRight ? "terminal.dockBottom" : "terminal.dockRight")}
+              aria-label={translate(dockRight ? "terminal.dockBottom" : "terminal.dockRight")}
+              onClick={() => { setRightPanelOpen(false); setDockRight(!dockRight); }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d={dockRight ? "M3 15h18" : "M15 3v18"} />
+              </svg>
+            </button>
+            <button type="button" aria-label={translate("terminal.hide")} title={translate("terminal.hide")} onClick={() => setDockId(null)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+          </div>
+          <div className={styles.terminalBody}>{terminals}</div>
+        </section>
+      )}
+      </div>
 
       <div
         aria-hidden="true"
-        className={`right-panel-overlay-backdrop${rightPanelOpen ? " is-open" : ""}`}
+        className={`right-panel-overlay-backdrop${panelVisible ? " is-open" : ""}`}
         onClick={closeRightPanel}
       />
-      {rightPanelOpen && (
+      {panelVisible && (
         <div
           {...rightPanelResizer.separatorProps}
           inert={rightPanelFullWidth}
@@ -3351,11 +3592,12 @@ export function AppShell() {
         />
       )}
 
-      {/* Right panel: file viewer — always mounted, width animated via CSS */}
+      {/* Keep the explorer mounted across chat, Git, and tool switches. */}
       <div
         ref={rightPanelResizer.panelRef}
         id="file-panel"
-        className={`right-panel-container${rightPanelOpen ? " right-panel-open" : " right-panel-closed"}${rightPanelFullWidth ? " right-panel-full-width" : ""}${rightPanelResizer.isResizing ? " right-panel-resizing" : ""}`}
+        inert={!panelVisible}
+        className={`right-panel-container${panelVisible ? " right-panel-open" : " right-panel-closed"}${rightPanelFullWidth ? " right-panel-full-width" : ""}${rightPanelResizer.isResizing ? " right-panel-resizing" : ""}`}
         style={{
           "--right-panel-width": `${rightPanelResizer.width}px`,
           display: "flex",
@@ -3364,9 +3606,13 @@ export function AppShell() {
           background: "var(--bg)",
         } as React.CSSProperties}
       >
-        {/* Right panel tab bar */}
+        {!isMobile && (
+          <div data-desktop-files="" className={styles.explorer} ref={setFilesHost} hidden={!filesVisible} />
+        )}
+        {/* Existing side chats and extension tabs remain reachable while the tree is open. */}
         <div style={{
-          display: "flex",
+          display: isMobile || panelTabs.length ? "flex" : "none",
+          order: filesVisible ? 1 : 0,
           alignItems: "center",
           flexShrink: 0,
           height: "calc(var(--top-bar-height) + env(safe-area-inset-top))",
@@ -3378,9 +3624,9 @@ export function AppShell() {
             <TabBar
               tabs={panelTabs}
               activeTabId={activeFileTabId ?? ""}
-              onSelectTab={setActiveFileTabId}
+              onSelectTab={(id) => { setActiveFileTabId(id); setRightPanelOpen(true); }}
               onCloseTab={handleCloseFileTab}
-              onReorderTab={(source, target, after) => setPanelTabOrder(movePanelTab(panelTabs.map((tab) => tab.id), source, target, after))}
+              onReorderTab={reorderTab}
             />
           </div>
           <button
@@ -3416,62 +3662,14 @@ export function AppShell() {
         {/* Keep up to 3 recent file viewers mounted (hidden when inactive) so switching
             tabs is instant and preserves iframe state; inactive tabs disable file watches
             and global selection/keyboard listeners. */}
-        <div style={{ flex: 1, minHeight: 0, overflow: "hidden", paddingBottom: "env(safe-area-inset-bottom)" }}>
-          {mountedFileTabs.map((tab) => {
-            const isActive = tab.id === activeFileTabId;
-            const activeAndOpen = rightPanelOpen && isActive;
-            const tabRevision = tab.viewerRevision ?? 0;
-            return (
-              <div
-                key={`${fileWorkspaceGeneration}:${tab.id}:${tabRevision}`}
-                hidden={!isActive}
-                style={{ width: "100%", height: "100%" }}
-              >
-                <FileViewer
-                  filePath={tab.filePath!}
-                  cwd={activeCwd ?? undefined}
-                  sourceSessionId={tab.sourceSessionId}
-                  gitRefreshKey={explorerRefreshKey}
-                  initialDisplayMode={tab.initialDisplayMode}
-                  initialPage={tab.page}
-                  initialLines={tab.lines}
-                  initialState={tab.viewerState}
-                  watchEnabled={activeAndOpen}
-                  onStateChange={(viewerState) => handleFileViewerStateChange(
-                    fileWorkspaceGeneration,
-                    tab.id,
-                    tabRevision,
-                    viewerState,
-                  )}
-                  onMentionLines={activeAndOpen ? handleFileLineMention : undefined}
-                  onAtMention={handleAtMention}
-                  quoteActions={activeAndOpen ? fileQuoteActions : undefined}
-                  onOpenFile={(filePath, target) => handleOpenFile(
-                    filePath,
-                    getFileName(filePath),
-                    { sourceSessionId: tab.sourceSessionId, target },
-                  )}
-                />
-              </div>
-            );
-          })}
+        <div hidden={!isMobile && !rightPanelOpen} style={{ flex: 1, minHeight: 0, overflow: "hidden", paddingBottom: "env(safe-area-inset-bottom)" }}>
+          {isMobile && fileViewers}
           {!activeFileTab?.filePath && !terminalTabs.some((tab) => tab.id === activeFileTabId) && !activeAgentTab && !activeLongLivedTab && (
             <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-dim)", fontSize: 12 }}>
                {translate("files.noneOpen")}
             </div>
           )}
-          {terminalTabs.map((tab) => (
-            <div key={tab.id} hidden={tab.id !== activeFileTabId} style={{ width: "100%", height: "100%" }}>
-              <TerminalPanel
-                tab={tab}
-                active={rightPanelOpen && tab.id === activeFileTabId}
-                onNew={() => handleNewTerminal(tab.cwd)}
-                onRestart={() => setTerminalTabs((tabs) => tabs.map((item) => item.id === tab.id ? { ...item, closing: "restart" } : item))}
-                onClosed={() => handleTerminalClosed(tab)}
-                onCloseError={() => setTerminalTabs((tabs) => tabs.map((item) => item.id === tab.id ? { ...item, closing: undefined } : item))}
-              />
-            </div>
-          ))}
+          {isMobile && terminals}
           {activeLongLivedTab && longLivedUiFeed && (
             <LongLivedUiTab key={activeLongLivedTab.id} feed={longLivedUiFeed} requestId={activeLongLivedTab.requestId} />
           )}

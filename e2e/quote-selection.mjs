@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { showSidebarFiles } from "./sidebar.mjs";
+import { openFilePreview } from "./sidebar.mjs";
 
 export async function checkQuoteSelection({ browser, base, session }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
@@ -69,12 +69,10 @@ export async function checkQuoteSelection({ browser, base, session }) {
 }
 
 export async function openPreview(page, filePath) {
-  const showSidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
   await page.locator(".chat-input-textarea").waitFor();
-  if (await showSidebar.isVisible()) await showSidebar.click();
-  await showSidebarFiles(page);
-  await page.getByTitle(filePath.replace(/\\/g, "/"), { exact: true }).click();
-  await page.locator("#file-panel .markdown-file-preview").waitFor();
+  const viewer = await openFilePreview(page, filePath);
+  await viewer.locator(".markdown-file-preview").waitFor();
+  return viewer;
 }
 
 // Issue #2347: the same popover for text selected in a file's Markdown preview.
@@ -82,16 +80,19 @@ export async function openPreview(page, filePath) {
 export async function checkQuoteFilePreview({ browser, base, project, sessionId }) {
   const file = join(project, "quote-plan.md");
   writeFileSync(file, "# Plan\n\nRewrite the parser first.\n");
-  for (const [where, width] of [["beside the chat", 1280], ["expanded over the chat", 1280], ["on a phone", 390]]) {
+  for (const [where, width] of [["between the two sidebars", 1280], ["with both sidebars closed", 1280], ["on a phone", 390]]) {
     const context = await browser.newContext({ viewport: { width, height: 800 }, locale: "en-US" });
     await context.addInitScript(() => localStorage.setItem("pi-quote-selection-enabled", "true"));
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
     try {
       await page.goto(`${base}/?session=${sessionId}`, { waitUntil: "domcontentloaded" });
-      await openPreview(page, file);
-      const panel = page.locator("#file-panel");
-      if (where.startsWith("expanded")) await panel.getByRole("button", { name: "Expand file panel", exact: true }).click();
+      const panel = await openPreview(page, file);
+      if (where === "with both sidebars closed") {
+        const bar = page.locator("[data-workspace-bar]");
+        await bar.getByRole("button", { name: "Hide file panel", exact: true }).click();
+        await bar.getByRole("button", { name: "Hide sidebar", exact: true }).click();
+      }
       await panel.getByText("Rewrite the parser first.").click({ clickCount: 3 });
       const popover = page.getByRole("toolbar", { name: "Selected text actions" });
       await popover.waitFor();

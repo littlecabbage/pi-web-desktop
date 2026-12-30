@@ -92,6 +92,7 @@ function model(projects) {
     unreadIds: new Set(),
     selectedSessionId: null,
     currentProject: null,
+    projectLimit: projects.length, // Exercise dragging through a fully expanded project list.
     groupExpansion: {},
     moreShown: {},
     pinnedCollapsed: false,

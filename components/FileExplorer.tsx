@@ -77,6 +77,9 @@ interface Props {
   onAtMentions?: (entries: Array<{ path: string; isDir: boolean }>) => void;
   onUploadBusyChange?: (busy: boolean) => void;
   changesCollapsed: boolean;
+  /** Dedicated Git tab stays on changes even when there are none. */
+  gitTab?: boolean;
+  activeFilePath?: string | null;
   onChangesCountChange?: (count: number) => void;
   fileSearchOpen?: boolean;
   onFileSearchOpenChange?: (open: boolean) => void;
@@ -119,6 +122,7 @@ export interface FileExplorerHandle {
 
 /** The explorer's create / rename / move / delete, shared with every row. */
 interface FileManageApi {
+  activeFilePath?: string;
   /** The row whose menu is open. */
   menuPath: string | null;
   /**
@@ -395,6 +399,15 @@ async function allowOutsideLink(linkPath: string, target: string): Promise<void>
   if (!res.ok) throw await responseError(res, "Failed to allow the linked folder");
 }
 
+const EMPTY_GIT_FILES: GitFileStatus[] = [];
+
+export function gitStatusMessage(status: GitStatusResponse | null | undefined) {
+  if (status === undefined) return "files.loading";
+  if (status === null) return "files.gitStatusFailed";
+  if (!status.isGitRepository) return "files.notGitRepository";
+  return status.files.length === 0 ? "files.gitClean" : null;
+}
+
 async function fetchGitStatus(cwd: string, signal: AbortSignal): Promise<GitStatusResponse> {
   const params = new URLSearchParams({ cwd });
   const res = await fetch(`/api/git/status?${params.toString()}`, { signal });
@@ -620,6 +633,7 @@ export function TreeNode({
   return (
     <div>
       <div
+        aria-current={manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath) || undefined}
         className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
         onClick={handleClick}
         onContextMenu={manage && !renaming ? (event) => {
@@ -937,6 +951,7 @@ function ChangeRow({
   const baseName = treeMode ? name : (lastSlash >= 0 ? rel.slice(lastSlash + 1) : rel);
   return (
     <div
+      aria-current={manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath) || undefined}
       className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
       onClick={() => onOpenFile(status.filePath, name, { modeHint: "diff" })}
       onContextMenu={manage ? (event) => {
@@ -1173,6 +1188,8 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   onAtMentions,
   onUploadBusyChange,
   changesCollapsed,
+  gitTab = false,
+  activeFilePath,
   onChangesCountChange,
   fileSearchOpen = false,
   onFileSearchOpenChange,
@@ -1190,8 +1207,12 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(new Set());
   const [treeRefreshKey, setTreeRefreshKey] = useState(0);
   const [highlightedPaths, setHighlightedPaths] = useState<Set<string>>(new Set());
-  const [gitFiles, setGitFiles] = useState<GitFileStatus[]>([]);
-  const [gitLineStats, setGitLineStats] = useState({ additions: 0, deletions: 0 });
+  const [gitResult, setGitResult] = useState<{ cwd: string; status: GitStatusResponse | null } | null>(null);
+  // Ignore the previous project's files during a switch. Null means a failed request.
+  const gitStatus = gitResult?.cwd === cwd ? gitResult.status : undefined;
+  const gitFiles = gitStatus?.isGitRepository ? gitStatus.files : EMPTY_GIT_FILES;
+  const gitLineStats = gitStatus ?? { additions: 0, deletions: 0 };
+  const gitNotice = gitTab ? gitStatusMessage(gitStatus) : null;
   const [changesViewMode, setChangesViewMode] = useState<ChangesViewMode>("list");
   // Folders stay open unless collapsed here, so a refresh or a newly changed folder never folds them.
   const [collapsedChangeDirs, setCollapsedChangeDirs] = useState<Set<string>>(() => new Set());
@@ -1547,6 +1568,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   performMoveRef.current = performMove;
 
   const manageApi = useMemo<FileManageApi>(() => ({
+    activeFilePath: activeFilePath ? normalizeFilePathSlashes(activeFilePath) : undefined,
     menuPath,
     openMenu: (node, anchor, opener, change) => setMenu({ node, anchor, opener, change }),
     mobile,
@@ -1587,7 +1609,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       setDropTargetPath(null);
       if (from) void performMove(from, directory, getFileName(from), false);
     },
-  }), [creatingIn, cwd, draggingPath, handleToggleExpanded, menuPath, mobile, notify, performMove, renamingPath]);
+  }), [activeFilePath, creatingIn, cwd, draggingPath, handleToggleExpanded, menuPath, mobile, notify, performMove, renamingPath]);
 
   const deleteNode = useCallback((node: FileNode) => {
     deleteFileEntry(node.fullPath, node.isDir)
@@ -1653,6 +1675,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   }, []);
 
   const handleExplorerDragEnter = useCallback((event: React.DragEvent) => {
+    if (gitTab) return;
     if (draggingPath !== null && event.dataTransfer.types.includes(FILE_ENTRY_DRAG_MIME)) {
       event.preventDefault();
       fileDragDepthRef.current += 1;
@@ -1663,9 +1686,14 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     event.preventDefault();
     fileDragDepthRef.current += 1;
     setFileDragActive(true);
-  }, [draggingPath]);
+  }, [draggingPath, gitTab]);
 
   const handleExplorerDragOver = useCallback((event: React.DragEvent) => {
+    if (gitTab) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+      return;
+    }
     if (draggingPath !== null && event.dataTransfer.types.includes(FILE_ENTRY_DRAG_MIME)) {
       // Below the rows: the project folder.
       setDropTargetPath((prev) => (prev === null ? prev : null));
@@ -1683,7 +1711,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     // Directory rows stop dragover propagation, so this handler only runs
     // while hovering the panel background: those uploads target the cwd.
     setDropTargetPath((prev) => (prev === null ? prev : null));
-  }, [cwd, draggingPath, manageApi]);
+  }, [cwd, draggingPath, gitTab, manageApi]);
 
   const handleExplorerDragLeave = useCallback(() => {
     if (fileDragDepthRef.current <= 0) return;
@@ -1704,6 +1732,11 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   }, [prepareUpload, resetFileDrag]);
 
   const handleExplorerDrop = useCallback((event: React.DragEvent) => {
+    if (gitTab) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (draggingPath !== null && event.dataTransfer.types.includes(FILE_ENTRY_DRAG_MIME)) {
       event.preventDefault();
       const target = dropTargetPath ?? cwd;
@@ -1715,7 +1748,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     event.preventDefault();
     event.stopPropagation();
     handleDropFiles(dropTargetPath ?? cwd, droppedItems(event.dataTransfer));
-  }, [cwd, draggingPath, dropTargetPath, handleDropFiles, manageApi]);
+  }, [cwd, draggingPath, dropTargetPath, gitTab, handleDropFiles, manageApi]);
 
   const handleDropTargetChange = useCallback((path: string | null) => {
     setDropTargetPath((prev) => (prev === path ? prev : path));
@@ -1785,18 +1818,10 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     const controller = new AbortController();
     fetchGitStatus(cwd, controller.signal)
       .then((status) => {
-        if (!cancelled) {
-          setGitFiles(status.isGitRepository ? status.files : []);
-          setGitLineStats(status.isGitRepository
-            ? { additions: status.additions, deletions: status.deletions }
-            : { additions: 0, deletions: 0 });
-        }
+        if (!cancelled) setGitResult({ cwd, status });
       })
       .catch(() => {
-        if (!cancelled) {
-          setGitFiles([]);
-          setGitLineStats({ additions: 0, deletions: 0 });
-        }
+        if (!cancelled) setGitResult({ cwd, status: null });
       });
     return () => {
       cancelled = true;
@@ -1964,6 +1989,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       </div>
       )}
 
+      {gitNotice && <div role="status" className="session-tree-message">{t(gitNotice)}</div>}
       {!changesCollapsed && gitFiles.length > 0 && (
         <div style={{ padding: "0 4px 2px" }}>
           <div
@@ -2018,7 +2044,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
         </div>
       )}
 
-      {(changesCollapsed || gitFiles.length === 0) && (!fileSearchOpen || !hasSearchQuery) && (
+      {!gitTab && (changesCollapsed || gitFiles.length === 0) && (!fileSearchOpen || !hasSearchQuery) && (
         <div style={{ padding: "2px 4px" }}>
           {loading ? (
             <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--text-dim)" }}>{t("files.loading")}</div>

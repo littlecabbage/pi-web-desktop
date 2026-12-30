@@ -23,6 +23,7 @@ import { cardModuleSource, checkExtensionDialogSizing, checkExtensionDialogs, ex
 import { checkChatAppearance } from "./chat-appearance.mjs";
 import { checkChatBidi } from "./chat-bidi.mjs";
 import { checkComposerFastTyping, checkComposerFocus, checkComposerPageKeys } from "./composer-focus.mjs";
+import { checkDesktopFileWorkspace } from "../features/file-workspace/desktop.e2e.mjs";
 import { checkPromptOptimization } from "../features/prompt-optimization/composer.e2e.mjs";
 import { checkCodeBackground } from "./code-background.mjs";
 import { checkFoldsFromAnywhere } from "./fold-in-place.mjs";
@@ -337,7 +338,12 @@ try {
     console.log("PASS: external session-file appends are visible on force/mount reads");
   }
 
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: process.env.PI_WB_E2E_BROWSER_CHANNEL });
+  context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: "en-US" });
+  page = await context.newPage();
+  await checkDesktopFileWorkspace(page, { project, baseURL: base, sessionA: BRANCH, sessionB: RICH });
+  await context.close();
+  context = page = null;
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     context = await browser.newContext({ viewport, locale: "en-US" });
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -861,16 +867,15 @@ try {
     await checkLargeHtmlStorage(page, largeStorageFile);
     await checkElementPick(page, elementPickFile);
     await checkExtensionDialogs(page, artifacts, viewport.width);
-    // Leave space for both the machine rail and all 118 monospace columns
-    // requested by the wide overlay. Keep the phone case at its actual width.
-    const dialogViewport = viewport.width > 600 ? { ...viewport, width: 1440 } : viewport;
-    if (dialogViewport !== viewport) await page.setViewportSize(dialogViewport);
-    await checkExtensionDialogSizing(page, dialogViewport.width);
-    if (dialogViewport !== viewport) await page.setViewportSize(viewport);
+    // Leave room for the 118-column overlay and the composer controls beside
+    // both sidebars. Keep the phone case at its actual width.
+    if (viewport.width > 600) await page.setViewportSize({ width: 1920, height: 1080 });
+    await checkExtensionDialogSizing(page, page.viewportSize().width);
     await checkComposerFocus(page, { base, sessionId: RICH });
     await checkComposerFastTyping(page, { base, sessionId: RICH });
     await checkComposerPageKeys(page, { base, sessionId: LONG });
     if (viewport.width > 600) {
+      await page.setViewportSize(viewport);
       await page.goto(`${base}/?session=${RICH}`, { waitUntil: "domcontentloaded" });
       await page.locator(".markdown-code-block pre").waitFor();
       await checkChatAppearance(page);
@@ -888,10 +893,8 @@ try {
         await page.waitForTimeout(200);
       }
       await hideSidebar.waitFor({ state: "visible" });
-      // The files sit below the sessions on a desktop; Settings › General ›
-      // File browser brings the tabs back, and goes back.
       await checkFilesPlacement(page);
-      console.log("PASS: files below the sessions by default, tabs from Settings and back");
+      console.log("PASS: desktop file pane next to the workspace");
       await checkModelDiscovery(page);
       await checkProviderKey(page);
     }

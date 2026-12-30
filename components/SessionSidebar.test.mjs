@@ -1,13 +1,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { createJiti } from "jiti";
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (!url.endsWith(".module.css")) return nextLoad(url, context);
+    return {
+      format: "module",
+      shortCircuit: true,
+      source: "export default new Proxy({}, { get: (_, key) => String(key) });",
+    };
+  },
+});
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 const { SessionSidebar, nearestEnabledKey, handOffDisabledKeyFocus, sameIdsOr } = await jiti.import("./SessionSidebar.tsx");
+const { DesktopFilesHeader, DesktopFileActions } = await jiti.import("@/features/file-workspace/DesktopFiles.tsx");
+const { FileExplorer } = await jiti.import("./FileExplorer.tsx");
 const { buildSessionTree, getRowOffsets, getVisibleRowIndices } = await jiti.import("@/lib/session-tree.ts");
 const { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } = await jiti.import("@/lib/panel-layout.ts");
 
@@ -71,6 +85,38 @@ function render(props = {}) {
     ...props,
   })));
 }
+
+test("the desktop rail reserves the left sidebar for sessions while its files host mounts", () => {
+  const html = render({ desktopFilesHost: null, onOpenTerminal: noop });
+  assert.match(html, /id="session-sidebar-panel-sessions" role="region"/);
+  assert.doesNotMatch(html, /session-sidebar-panel-files|sidebar-files-section|sidebar-tabs-list|sidebar-files-keys/);
+});
+
+test("the desktop Git button stays available with no changes and shows the count when present", () => {
+  const header = (git, count) => renderToStaticMarkup(h(I18nProvider, null,
+    h(DesktopFilesHeader, { git, count, onChange: noop, onClose: noop })));
+  const files = header(false, 0);
+  assert.match(files, /aria-pressed="true"[^>]*>.*Files<\/button>/);
+  assert.match(files, /aria-pressed="false"[^>]*>.*Git<\/button>/);
+  assert.doesNotMatch(files, /disabled|sidebar-tab-count|Terminal/);
+  const git = header(true, 2);
+  assert.match(git, /aria-pressed="true"[^>]*>.*Git<span class="sidebar-tab-count" aria-hidden="true">2<\/span>/);
+  assert.match(git, /aria-label="Hide file panel"/);
+});
+
+test("desktop file search and the secondary menu are separate controls", () => {
+  const html = renderToStaticMarkup(h(I18nProvider, null,
+    h(DesktopFileActions, { searchOpen: true, onSearch: noop, onRefresh: noop, showIgnored: false, onToggleIgnored: noop })));
+  assert.match(html, /aria-expanded="true" aria-controls="file-search-input"/);
+  assert.match(html, /aria-label="More actions" aria-haspopup="menu"/);
+});
+
+test("the desktop Git tab never falls through to the file browser during a request", () => {
+  const html = renderToStaticMarkup(h(I18nProvider, null,
+    h(FileExplorer, { cwd: "/work/alpha", onOpenFile: noop, changesCollapsed: false, gitTab: true })));
+  assert.match(html, /role="status" class="session-tree-message">Loading files/);
+  assert.equal(html.split("Loading files").length - 1, 1);
+});
 
 /** The opening tag of the element with this id. */
 function openingTag(html, id) {
@@ -141,7 +187,7 @@ test("only Shift skips the session deletion confirmation", () => {
   );
 });
 
-test("on a desktop the files sit below the sessions by default, both in view", () => {
+test("without a separate desktop rail the sidebar defaults to showing both sections", () => {
   // The server renders the default placement on a desktop (useFilesPlacement
   // and useIsMobile's server snapshots): the stacked layout.
   const html = render({ selectedCwd: "/work/alpha", onOpenTerminal: noop });
