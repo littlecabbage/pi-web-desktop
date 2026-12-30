@@ -171,8 +171,8 @@ export async function checkSavedLayout({ browser, base, project, session }) {
   try {
     await context.addInitScript((cwd) => {
       const id = "1".repeat(32);
-      localStorage.setItem("pi-wb:sidebar-list-mode", "recent");
-      localStorage.setItem("pi-wb:sidebar-files-collapsed", "true");
+      localStorage.setItem("pi-web-desktop:sidebar-list-mode", "recent");
+      localStorage.setItem("pi-web-desktop:sidebar-files-collapsed", "true");
       localStorage.setItem("pi-sidebar-width", "400");
       localStorage.setItem("pi-right-panel-width", "340");
       sessionStorage.setItem("pi-web:terminal-tabs", JSON.stringify({ tabs: [{ id, cwd, n: 1 }], activeId: id, open: true }));

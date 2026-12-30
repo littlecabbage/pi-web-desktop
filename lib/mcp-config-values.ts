@@ -1,3 +1,4 @@
+import { previousEnv } from "../bin/legacy-identifiers.js";
 import type { McpConfigFieldRef } from "./api-types";
 import { isRecord } from "./is-record";
 
@@ -11,7 +12,7 @@ import { isRecord } from "./is-record";
 // Old deployments can still export these secrets. Keep blocking references
 // so an MCP transport cannot send their values to a third party.
 export const WEB_PASSWORD_VARIABLE = "PI_WEB_PASSWORD";
-const PASSWORD_NAMES = ["PI_WB_PASSWORD", WEB_PASSWORD_VARIABLE];
+const PASSWORD_NAMES = ["PI_WEB_DESKTOP_PASSWORD", WEB_PASSWORD_VARIABLE, previousEnv + "_PASSWORD"];
 
 export function isWebPasswordVariable(name: string): boolean {
   return PASSWORD_NAMES.includes(name.toUpperCase());

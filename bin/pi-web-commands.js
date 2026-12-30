@@ -13,7 +13,7 @@ const { runUpdate } = require("./pi-web-update");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const records = require("./run-records");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { childEnv } = require("./wb-env");
+const { childEnv } = require("./desktop-env");
 
 const STOP_TIMEOUT_MS = 10_000;
 const STOP_POLL_MS = 200;
@@ -51,18 +51,18 @@ async function stopServer(record, {
     else kill(pid, "SIGTERM");
   } catch (killError) {
     if (killError.code !== "ESRCH") {
-      error(`Could not stop pi-wb (pid ${pid}): ${killError.message}`);
+      error(`Could not stop pi-web-desktop (pid ${pid}): ${killError.message}`);
       return 1;
     }
   }
   for (let waited = 0; isAlive(pid); waited += STOP_POLL_MS) {
     if (waited >= timeoutMs) {
-      error(`pi-wb on ${record.url} (pid ${pid}) is still running after ${timeoutMs / 1000} s.`);
+      error(`pi-web-desktop on ${record.url} (pid ${pid}) is still running after ${timeoutMs / 1000} s.`);
       return 1;
     }
     await wait(STOP_POLL_MS);
   }
-  log(`Stopped pi-wb on ${record.url} (pid ${pid}).`);
+  log(`Stopped pi-web-desktop on ${record.url} (pid ${pid}).`);
   return 0;
 }
 
@@ -83,8 +83,8 @@ async function runCommand(options, {
     case "status": {
       const running = await list();
       log(running.length === 0
-        ? "No pi-wb server is running."
-        : `Running pi-wb servers:\n${running.map(records.formatRunRecord).join("\n")}`);
+        ? "No pi-web-desktop server is running."
+        : `Running pi-web-desktop servers:\n${running.map(records.formatRunRecord).join("\n")}`);
       return 0;
     }
     case "stop":
@@ -132,8 +132,8 @@ function isPortInUse(port, hostname) {
 
 // Runs before a start does anything a second start must not (rotating the
 // running server's preview secrets in the shared .next). Returns null to go on,
-// or the exit code when the port is taken. That stays 1 even when it is a Pi
-// Web: a supervisor restarting a server that is still going down must retry.
+// or the exit code when the port is taken. That stays 1 even for Pi Web Desktop:
+// a supervisor restarting a server that is still going down must retry.
 async function checkStartPort({ port, hostname, openBrowser }, {
   runDir = records.getRunDir(),
   inUse = isPortInUse,

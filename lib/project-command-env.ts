@@ -1,3 +1,4 @@
+import { previousEnv } from "../bin/legacy-identifiers.js";
 import {
   createBashToolDefinition,
   createLocalBashOperations,
@@ -41,9 +42,11 @@ function isHostRuntimeVariable(name: string, platform: NodeJS.Platform): boolean
     || comparableName === "NODE_ENV"
     || comparableName.startsWith("NEXT_")
     // Older installations may still export secrets to the host environment.
-    || comparableName === "PI_WB_PASSWORD"
+    || comparableName === "PI_WEB_DESKTOP_PASSWORD"
     || comparableName === "PI_WEB_PASSWORD"
-    || comparableName === "PI_WB_LAUNCHER_IPC"
+    || comparableName === previousEnv + "_PASSWORD"
+    || comparableName === previousEnv + "_LAUNCHER_IPC"
+    || comparableName === "PI_WEB_DESKTOP_LAUNCHER_IPC"
     || comparableName === "PI_WEB_LAUNCHER_IPC";
 }
 

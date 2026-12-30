@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createJiti } from "jiti";
 
-const { DRAFT_PREFIX, MAX_STORED_DRAFTS } = await createJiti(import.meta.url).import("../features/migration/storage.ts");
+const jiti = createJiti(import.meta.url);
+const { DRAFT_PREFIX, MAX_STORED_DRAFTS } = await jiti.import("../features/migration/storage.ts");
+const { NIGHTLY_STORAGE_PREFIX } = await jiti.import("../features/migration/legacy.ts");
 
 // Use separate browser profiles so the receiving workspace cannot see the
 // source's localStorage. Only the downloaded file crosses that boundary.
@@ -22,11 +24,13 @@ export async function checkBrowserMigration({ browser, base }) {
   const source = await browser.newContext(options);
   const target = await browser.newContext(options);
   try {
-    await source.addInitScript(() => {
-      localStorage.setItem("pi-web:draft:sample", JSON.stringify({ text: "Resume my review", at: Date.now() }));
+    await source.addInitScript((nightly) => {
+      localStorage.setItem("pi-web:draft:sample", JSON.stringify({ text: "Earlier version", at: Date.now() }));
+      localStorage.setItem(nightly + "draft:sample", JSON.stringify({ text: "Resume my review", at: 2 }));
       localStorage.setItem("pi-web:draft:deferred", JSON.stringify({ text: "Continue later", at: 1 }));
+      localStorage.setItem(nightly + "prompt-optimization:v1:quick", JSON.stringify({ provider: "private-rewrite", id: "example" }));
       localStorage.setItem("pi-web:password", "excluded-test-value");
-    });
+    }, NIGHTLY_STORAGE_PREFIX);
     const from = await openGeneral(source);
     const [download] = await Promise.all([
       from.waitForEvent("download"),
@@ -35,17 +39,20 @@ export async function checkBrowserMigration({ browser, base }) {
     const path = await download.path();
     assert.equal(download.suggestedFilename(), "pi-web-desktop-browser.json");
     const text = await readFile(path, "utf8");
-    assert.doesNotMatch(text, /excluded-test-value/);
-    assert.equal(JSON.parse(text).drafts.find((item) => item.key === "sample")?.text, "Resume my review");
-    assert.ok(await from.evaluate(() => localStorage.getItem("pi-web:draft:sample")));
+    assert.doesNotMatch(text, /excluded-test-value|private-rewrite|Earlier version/);
+    const exported = JSON.parse(text);
+    assert.equal(exported.format, "pi-web-desktop/browser");
+    assert.equal(exported.drafts.find((item) => item.key === "sample")?.text, "Resume my review");
+    assert.equal(await from.evaluate(() => JSON.parse(localStorage.getItem("pi-web:draft:sample")).text), "Earlier version");
+    assert.ok(await from.evaluate((prefix) => localStorage.getItem(prefix + "draft:sample"), NIGHTLY_STORAGE_PREFIX));
 
-    const to = await openGeneral(target);
-    // Only the newest of the two drafts will fit on the first attempt.
-    await to.evaluate(({ prefix, limit }) => {
-      for (let i = 1; i < limit; i++) {
+    await target.addInitScript(({ prefix, limit }) => {
+      for (let i = 0; i < limit; i++) {
         localStorage.setItem(prefix + "existing-" + i, JSON.stringify({ text: "Keep", at: i }));
       }
+      localStorage.setItem("pi-web:draft:waiting", JSON.stringify({ text: "Same origin", at: 1 }));
     }, { prefix: DRAFT_PREFIX, limit: MAX_STORED_DRAFTS });
+    const to = await openGeneral(target);
     const readDraft = (id) => to.evaluate((key) => JSON.parse(localStorage.getItem(key)), DRAFT_PREFIX + id);
     const clearDraft = (id) => to.evaluate((key) => localStorage.removeItem(key), DRAFT_PREFIX + id);
     assert.equal(await readDraft("sample"), null);
@@ -61,7 +68,14 @@ export async function checkBrowserMigration({ browser, base }) {
       await dialog.accept();
     };
     await upload();
+    await to.getByRole("status").filter({ hasText: /Drafts skipped: 2\..*same JSON file/ }).waitFor();
+    assert.equal(await readDraft("waiting"), null);
+    // The pending same-origin draft takes one freed slot before the JSON retry.
+    await clearDraft("existing-0");
+    await clearDraft("existing-2");
+    await upload();
     await to.getByRole("status").filter({ hasText: /Drafts skipped: 1\..*same JSON file/ }).waitFor();
+    assert.equal((await readDraft("waiting")).text, "Same origin");
     assert.equal((await readDraft("sample")).text, "Resume my review");
     assert.equal(await readDraft("deferred"), null);
     await clearDraft("sample");

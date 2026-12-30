@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { wbEnv } from "../bin/wb-env.js";
+import { desktopEnv } from "../bin/desktop-env.js";
 import { HTML_PREVIEW_PATH_PREFIX } from "./html-preview-sandbox";
 
 function normalizeHostname(value: string): string {
@@ -48,8 +48,8 @@ function isLoopbackHostname(hostname: string): boolean {
 
 function configuredHostnamesFromEnvironment(): string[] {
   return [
-    wbEnv("HOSTNAME"),
-    ...(wbEnv("ALLOWED_HOSTS")?.split(",") ?? []),
+    desktopEnv("HOSTNAME"),
+    ...(desktopEnv("ALLOWED_HOSTS")?.split(",") ?? []),
   ].filter((value): value is string => Boolean(value?.trim()));
 }
 

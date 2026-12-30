@@ -1,5 +1,5 @@
 {
-  "name": "@littlecabbage/pi-wb-desktop",
+  "name": "@littlecabbage/pi-web-desktop",
   "version": "0.26.0",
   "description": "Pi Web Desktop — a local-first workspace for the pi coding agent",
   "homepage": "https://github.com/littlecabbage/pi-web-desktop",
@@ -25,7 +25,7 @@
     "ios_saf 16.2"
   ],
   "bin": {
-    "pi-wb": "bin/pi-web.js"
+    "pi-web-desktop": "bin/pi-web.js"
   },
   "files": [
     "bin",

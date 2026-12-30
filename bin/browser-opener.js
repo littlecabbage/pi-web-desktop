@@ -5,7 +5,7 @@ const { spawn } = require("child_process");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { getOpenUrl } = require("./run-records");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { childEnv } = require("./wb-env");
+const { childEnv } = require("./desktop-env");
 
 // Next.js prints "Ready" before it has loaded its request handlers, and the
 // first request then also waits out the pi SDK import that instrumentation

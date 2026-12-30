@@ -15,7 +15,7 @@ test("the offline fallback names the same app as the installable PWA", async () 
 });
 
 test("manifest route reads the app name at runtime without changing other metadata", async () => {
-  const original = process.env.PI_WB_APP_NAME;
+  const original = process.env.PI_WEB_DESKTOP_APP_NAME;
   const legacy = process.env.PI_WEB_APP_NAME;
   const getManifest = async () => {
     const response = GET();
@@ -26,10 +26,10 @@ test("manifest route reads the app name at runtime without changing other metada
 
   try {
     assert.equal(dynamic, "force-dynamic");
-    delete process.env.PI_WB_APP_NAME;
+    delete process.env.PI_WEB_DESKTOP_APP_NAME;
     delete process.env.PI_WEB_APP_NAME;
     const defaults = await getManifest();
-    assert.equal(defaults.id, "/pi-wb-desktop");
+    assert.equal(defaults.id, "/pi-web-desktop");
     assert.equal(defaults.start_url, "/");
     assert.equal(defaults.name, "Pi Web Desktop");
     assert.equal(defaults.short_name, "Pi Web Desktop");
@@ -43,8 +43,8 @@ test("manifest route reads the app name at runtime without changing other metada
       ["  工作 Pi 🚀 \n", "Old name", "工作 Pi 🚀"],
       ["Work Pi", "", "Work Pi"],
     ]) {
-      if (value === undefined) delete process.env.PI_WB_APP_NAME;
-      else process.env.PI_WB_APP_NAME = value;
+      if (value === undefined) delete process.env.PI_WEB_DESKTOP_APP_NAME;
+      else process.env.PI_WEB_DESKTOP_APP_NAME = value;
       process.env.PI_WEB_APP_NAME = oldValue;
       const expectedManifest = {
         ...defaults,
@@ -54,8 +54,8 @@ test("manifest route reads the app name at runtime without changing other metada
       assert.deepEqual(await getManifest(), expectedManifest);
     }
   } finally {
-    if (original === undefined) delete process.env.PI_WB_APP_NAME;
-    else process.env.PI_WB_APP_NAME = original;
+    if (original === undefined) delete process.env.PI_WEB_DESKTOP_APP_NAME;
+    else process.env.PI_WEB_DESKTOP_APP_NAME = original;
     if (legacy === undefined) delete process.env.PI_WEB_APP_NAME;
     else process.env.PI_WEB_APP_NAME = legacy;
   }

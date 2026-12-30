@@ -4,7 +4,7 @@ import { getPiWebReleaseUrl, isNewerStableVersion, LATEST_RELEASE_URL, releaseVe
 import { createRefreshingCache } from "@/lib/refreshing-cache";
 import { errorMessage } from "@/lib/errors";
 import { isPiOffline } from "@/lib/pi-offline";
-import { wbEnv } from "@/bin/wb-env";
+import { desktopEnv } from "@/bin/desktop-env";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +37,10 @@ async function fetchLatestVersion(): Promise<AppUpdateResponse> {
   };
 }
 
-const loadUpdateStatus = createRefreshingCache("pi-wb:app-update", CACHE_TTL_MS, fetchLatestVersion);
+const loadUpdateStatus = createRefreshingCache("pi-web-desktop:app-update", CACHE_TTL_MS, fetchLatestVersion);
 
 export async function GET() {
-  if (wbEnv("SKIP_VERSION_CHECK") === "1" || isPiOffline()) {
+  if (desktopEnv("SKIP_VERSION_CHECK") === "1" || isPiOffline()) {
     return NextResponse.json({
       currentVersion: CURRENT_VERSION,
       latestVersion: CURRENT_VERSION,

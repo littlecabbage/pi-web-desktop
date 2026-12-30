@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 test("checks only published stable desktop releases and honors both skip settings", async (t) => {
-  for (const key of ["PI_OFFLINE", "PI_WB_SKIP_VERSION_CHECK", "PI_WEB_SKIP_VERSION_CHECK", "NEXT_PUBLIC_APP_VERSION"]) {
+  for (const key of ["PI_OFFLINE", "PI_WEB_DESKTOP_SKIP_VERSION_CHECK", "PI_WEB_SKIP_VERSION_CHECK", "NEXT_PUBLIC_APP_VERSION"]) {
     const saved = process.env[key];
     t.after(() => {
       if (saved === undefined) delete process.env[key];
@@ -17,11 +17,11 @@ test("checks only published stable desktop releases and honors both skip setting
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ tag_name: "v0.26.1", draft }));
   process.env.PI_WEB_SKIP_VERSION_CHECK = "1";
   assert.equal((await (await GET()).json()).updateAvailable, false);
-  process.env.PI_WB_SKIP_VERSION_CHECK = "1";
+  process.env.PI_WEB_DESKTOP_SKIP_VERSION_CHECK = "1";
   process.env.PI_WEB_SKIP_VERSION_CHECK = "0";
   assert.equal((await (await GET()).json()).updateAvailable, false);
   assert.equal(fetch.mock.callCount(), 0);
-  process.env.PI_WB_SKIP_VERSION_CHECK = "0";
+  process.env.PI_WEB_DESKTOP_SKIP_VERSION_CHECK = "0";
   process.env.PI_WEB_SKIP_VERSION_CHECK = "1";
   assert.equal((await GET()).status, 502);
   draft = false;
@@ -34,7 +34,7 @@ test("checks only published stable desktop releases and honors both skip setting
 });
 
 test("a new repository without a stable release shows no update", async (t) => {
-  const key = Symbol.for("pi-wb:app-update");
+  const key = Symbol.for("pi-web-desktop:app-update");
   delete globalThis[key];
   t.after(() => { delete globalThis[key]; });
   const { GET } = await createJiti(import.meta.url, { alias: { "@": process.cwd() } }).import("./route.ts");

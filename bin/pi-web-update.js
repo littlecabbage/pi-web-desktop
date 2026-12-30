@@ -11,12 +11,12 @@ const path = require("path");
 const { name: packageName } = require("../package.json");
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { childEnv } = require("./wb-env");
+const { childEnv } = require("./desktop-env");
 
 // The installed CLI ships without lib/brand.ts. npm publication is optional;
 // a release tarball must never be silently replaced by a registry package.
 const REPOSITORY = "littlecabbage/pi-web-desktop";
-const TARBALL = "pi-wb-desktop.tgz";
+const TARBALL = "pi-web-desktop.tgz";
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -129,16 +129,16 @@ async function runUpdate({
     return 0;
   }
   if (!isNewerStableVersion(latest, currentVersion)) {
-    log(`pi-wb ${currentVersion} is up to date.`);
+    log(`pi-web-desktop ${currentVersion} is up to date.`);
     return 0;
   }
-  log(`pi-wb ${latest} is available (installed: ${currentVersion}).`);
+  log(`pi-web-desktop ${latest} is available (installed: ${currentVersion}).`);
   if (check) return 0;
 
   // A running `next start` has .next/ open; never replace it underneath.
   const running = await listRecords();
   if (running.length > 0) {
-    error(`pi-wb is running:\n${running.map(formatRecord).join("\n")}\nRun \`pi-wb stop\` first, then update.`);
+    error(`pi-web-desktop is running:\n${running.map(formatRecord).join("\n")}\nRun \`pi-web-desktop stop\` first, then update.`);
     return 1;
   }
 
@@ -147,11 +147,11 @@ async function runUpdate({
   const manualCommand = `npm install -g ${tarball}`;
   const kind = getInstallKind({ pkgDir, npmRoot: getNpmRoot(), realpath });
   if (kind === "npx") {
-    error(`This pi-wb runs from the npx cache. Run \`npx ${tarball}\` instead.`);
+    error(`This pi-web-desktop runs from the npx cache. Run \`npx ${tarball}\` instead.`);
     return 1;
   }
   if (kind !== "global") {
-    error(`This pi-wb is not a global npm install. Update it yourself, for example: ${manualCommand}`);
+    error(`This pi-web-desktop is not a global npm install. Update it yourself, for example: ${manualCommand}`);
     return 1;
   }
 

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, realpath, realpathSync } from "fs"
 import { access, lstat } from "fs/promises";
 import { basename, dirname, join, normalize, resolve } from "path";
 import { promisify } from "util";
-import { wbEnv } from "../bin/wb-env.js";
+import { desktopEnv } from "../bin/desktop-env.js";
 import { allowFileRoot } from "./allowed-roots";
 import { projectGitEnvironment } from "./git-environment";
 import { samePath, toNativePath } from "./paths";
@@ -160,9 +160,9 @@ function checkInferredRepo(repoRoot: string): Promise<string | null> {
 // A repository's worktree folder is its own path plus this; `removedWorktreeRepo()` strips it back.
 const DEFAULT_WORKTREE_BASE_SUFFIX = "-worktrees";
 
-/** `PI_WB_WORKTREE_BASE_SUFFIX`; blank falls back to the default. */
+/** `PI_WEB_DESKTOP_WORKTREE_BASE_SUFFIX`; blank falls back to the default. */
 function worktreeBaseSuffix(): string {
-  return wbEnv("WORKTREE_BASE_SUFFIX")?.trim() || DEFAULT_WORKTREE_BASE_SUFFIX;
+  return desktopEnv("WORKTREE_BASE_SUFFIX")?.trim() || DEFAULT_WORKTREE_BASE_SUFFIX;
 }
 
 async function inferRemovedWorktreeAsync(cwd: string): Promise<ProjectInfo | null> {
@@ -189,7 +189,7 @@ function removedWorktreeRepo(cwd: string): string | null {
  * Inference is by that naming convention and a sibling that is a repository
  * (`<repoRoot>/.git`, or a bare clone), never by `git worktree list`: `git worktree remove`
  * deletes the directory *and* its admin entry, so nothing survives to ask. It names one
- * folder and nothing else — the parent of the cwd with `PI_WB_WORKTREE_BASE_SUFFIX` stripped.
+ * folder and nothing else — the parent of the cwd with `PI_WEB_DESKTOP_WORKTREE_BASE_SUFFIX` stripped.
  * `/api/models`, which answers *for* such a cwd, takes the repo as just another cwd and
  * re-checks it against the allowed roots itself. `resolveProject()` asks the same
  * question without blocking (`inferRemovedWorktreeAsync()`).

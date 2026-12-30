@@ -32,7 +32,7 @@ const { checkStartPort, getPackageVersion, runCommand } = require("./pi-web-comm
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { formatReachableAddresses } = require("./network-addresses");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { childEnv } = require("./wb-env");
+const { childEnv } = require("./desktop-env");
 
 let launchOptions;
 try {
@@ -107,7 +107,7 @@ function startServer({ port, hostname, openBrowser }) {
 
   if (!isLoopbackHostname(hostname)) {
     console.warn(
-      `Warning: pi-wb is listening on ${hostname} without authentication. Anyone who can reach it can access files and run commands. Restrict access to trusted devices.`,
+      `Warning: Pi Web Desktop is listening on ${hostname} without authentication. Anyone who can reach it can access files and run commands. Restrict access to trusted devices.`,
     );
   }
 
@@ -125,7 +125,7 @@ function startServer({ port, hostname, openBrowser }) {
   const child = spawn(process.execPath, getNextNodeArgs(nextBin, nextArgs), {
     cwd: pkgDir,
     stdio: ["inherit", "pipe", "inherit", "ipc"],
-    env: { ...childEnv(), PI_WB_HOSTNAME: hostname, PI_WB_LAUNCHER_IPC: "1" },
+    env: { ...childEnv(), PI_WEB_DESKTOP_HOSTNAME: hostname, PI_WEB_DESKTOP_LAUNCHER_IPC: "1" },
     windowsHide: true,
   });
   wireChildProcessLifecycle(child);

@@ -62,11 +62,19 @@ export function setupPushSubscription(locale: string, preferences: NotificationP
       if (!publicKey) return false;
 
       const registration = await navigator.serviceWorker.ready;
+      const applicationServerKey = urlBase64ToUint8Array(publicKey);
       let subscription = await registration.pushManager.getSubscription();
+      // An existing subscription for this origin can belong to the previous installation.
+      const key = subscription?.options.applicationServerKey;
+      if (subscription && key && (key.byteLength !== applicationServerKey.length ||
+        !new Uint8Array(key).every((byte, i) => byte === applicationServerKey[i]))) {
+        if (!await subscription.unsubscribe()) return false;
+        subscription = null;
+      }
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
+          applicationServerKey,
         });
       }
 

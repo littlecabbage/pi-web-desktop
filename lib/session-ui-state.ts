@@ -18,7 +18,7 @@ import { errorCode } from "./errors";
 import { errorMessage } from "./errors";
 
 // The sidebar's pins, archive, project order, project names and read times
-// (`lib/session-ui-state-shared.ts` has the rules) in `pi-wb-session-state.json`
+// (`lib/session-ui-state-shared.ts` has the rules) in `pi-web-desktop-session-state.json`
 // beside pi's own files. It holds what the user chose, so unlike the session
 // index it is never rebuilt: writes are serialized in-process, locked against
 // other processes, replaced atomically, and a file that cannot be parsed is

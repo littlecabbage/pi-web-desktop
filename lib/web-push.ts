@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import webpush from "web-push";
-import { wbEnv } from "../bin/wb-env.js";
+import { desktopEnv } from "../bin/desktop-env.js";
 import { REPO_URL } from "./brand";
 import { writePrivateFileAtomicSync } from "./atomic-file";
 import { enLocale } from "./i18n/messages/en";
@@ -66,7 +66,7 @@ type PushPayload = { title: string; body: string; url: string; tag: string; reno
 const MAX_PUSH_BODY_CHARS = 160;
 
 function stateFilePath(): string {
-  return join(getAgentDir(), "pi-wb-push.json");
+  return join(getAgentDir(), "pi-web-desktop-push.json");
 }
 
 /**
@@ -74,10 +74,10 @@ function stateFilePath(): string {
  * service rejects requests whose subject is not a syntactically valid URL
  * (e.g. the previously used `mailto:pi-web@localhost`, which Apple answers
  * with 403 BadJwtToken), so default to the project homepage and let operators
- * override it via PI_WB_PUSH_SUBJECT.
+ * override it via PI_WEB_DESKTOP_PUSH_SUBJECT.
  */
 export function vapidSubject(): string {
-  const configured = wbEnv("PUSH_SUBJECT")?.trim();
+  const configured = desktopEnv("PUSH_SUBJECT")?.trim();
   if (configured) return configured;
   return REPO_URL;
 }
@@ -218,14 +218,14 @@ export function createWebPushNotifier(environment: WebPushEnvironment): WebPushN
 }
 
 declare global {
-  var __piWbPushNotifier: Promise<WebPushNotifier> | undefined;
+  var __piWebDesktopPushNotifier: Promise<WebPushNotifier> | undefined;
 }
 
 function getNotifier(): Promise<WebPushNotifier> {
-  if (!globalThis.__piWbPushNotifier) {
-    globalThis.__piWbPushNotifier = Promise.resolve().then(() => createWebPushNotifier(getDefaultEnvironment()));
+  if (!globalThis.__piWebDesktopPushNotifier) {
+    globalThis.__piWebDesktopPushNotifier = Promise.resolve().then(() => createWebPushNotifier(getDefaultEnvironment()));
   }
-  return globalThis.__piWbPushNotifier;
+  return globalThis.__piWebDesktopPushNotifier;
 }
 
 export function getVapidPublicKey(): Promise<string> {

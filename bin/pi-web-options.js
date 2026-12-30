@@ -1,11 +1,11 @@
 "use strict";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { isIPv4 } = require("node:net");
+const { isLoopbackHostname } = require("./network-addresses");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { parseArgs } = require("util");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { wbEnv } = require("./wb-env");
+const { desktopEnv } = require("./desktop-env");
 
 const DEFAULT_HOSTNAME = "127.0.0.1";
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -21,13 +21,8 @@ function isEnabled(value) {
   return typeof value === "string" && TRUE_VALUES.has(value.trim().toLowerCase());
 }
 
-function isLoopbackHostname(hostname) {
-  return hostname.toLowerCase() === "localhost" || hostname === "::1" || hostname === "[::1]"
-    || (isIPv4(hostname) && hostname.startsWith("127."));
-}
-
 function resolveHostname(flag, env) {
-  const explicit = flag ?? env.PI_WB_HOSTNAME;
+  const explicit = flag ?? env.PI_WEB_DESKTOP_HOSTNAME;
   if (explicit?.trim()) return { hostname: explicit };
 
   // An inherited bind may have relied on the former web login, even if the
@@ -36,7 +31,7 @@ function resolveHostname(flag, env) {
   if (isLoopbackHostname(hostname)) return { hostname };
   return {
     hostname: DEFAULT_HOSTNAME,
-    hostnameWarning: `Warning: Ignoring non-loopback PI_WEB_HOSTNAME and using ${DEFAULT_HOSTNAME}. Pi Web Desktop no longer provides web authentication. Use an SSH tunnel for remote access, or restrict access before setting PI_WB_HOSTNAME or passing --hostname.`,
+    hostnameWarning: `Warning: Ignoring non-loopback PI_WEB_HOSTNAME and using ${DEFAULT_HOSTNAME}. Pi Web Desktop no longer provides web authentication. Use an SSH tunnel for remote access, or restrict access before setting PI_WEB_DESKTOP_HOSTNAME or passing --hostname.`,
   };
 }
 
@@ -54,7 +49,7 @@ function normalizePort(value) {
 }
 
 // Subcommands and their own options. Matched only as the first argument, so a
-// bare `pi-wb [options]` still starts the server.
+// bare `pi-web-desktop [options]` still starts the server.
 const COMMAND_OPTIONS = {
   version: {},
   status: {},
@@ -64,7 +59,7 @@ const COMMAND_OPTIONS = {
 };
 
 function getHelpText() {
-  return `Usage: pi-wb [command] [options]
+  return `Usage: pi-web-desktop [command] [options]
 
 Start the Pi Web Desktop server, or run one of the commands below.
 
@@ -81,17 +76,17 @@ Options:
       --no-open              Do not open a browser automatically
   -h, --help                 Show this help message and exit
 
-Environment (PI_WB_* takes precedence over legacy PI_WEB_*):
-  PI_WB_PORT                 Default port when --port is omitted (fallback: PORT)
-  PI_WB_HOSTNAME             Default hostname when --hostname is omitted
-  PI_WEB_HOSTNAME            Legacy fallback for loopback addresses only
-  PI_WB_NO_OPEN              Set to 1/true/yes/on to disable browser open
-  PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi Web Desktop)
-  PI_WB_ALLOWED_HOSTS        Extra exact proxy/custom hostnames, comma-separated
-  PI_WB_FRAME_ANCESTORS      Other origins allowed to embed the app, comma-separated
-  PI_WB_SKIP_VERSION_CHECK   Set to 1 to disable automatic update checks
-  PI_WB_IDLE_TIMEOUT_MS      Session idle timeout in ms (0 disables; default 600000)
-  PI_WB_SHUTDOWN_DEADLINE_MS Shutdown wait for extensions in ms (default 5000)
+Environment (PI_WEB_DESKTOP_* takes precedence over legacy PI_WEB_*):
+  PI_WEB_DESKTOP_PORT                  Default port when --port is omitted (fallback: PORT)
+  PI_WEB_DESKTOP_HOSTNAME              Default hostname when --hostname is omitted
+  PI_WEB_HOSTNAME                      Legacy fallback for loopback addresses only
+  PI_WEB_DESKTOP_NO_OPEN               Set to 1/true/yes/on to disable browser open
+  PI_WEB_DESKTOP_APP_NAME              PWA manifest name (trimmed; default Pi Web Desktop)
+  PI_WEB_DESKTOP_ALLOWED_HOSTS         Extra exact proxy/custom hostnames, comma-separated
+  PI_WEB_DESKTOP_FRAME_ANCESTORS       Other origins allowed to embed the app, comma-separated
+  PI_WEB_DESKTOP_SKIP_VERSION_CHECK    Set to 1 to disable automatic update checks
+  PI_WEB_DESKTOP_IDLE_TIMEOUT_MS       Session idle timeout in ms (0 disables; default 600000)
+  PI_WEB_DESKTOP_SHUTDOWN_DEADLINE_MS  Shutdown wait for extensions in ms (default 5000)
 `;
 }
 
@@ -157,9 +152,9 @@ function parseLaunchOptions(args = process.argv.slice(2), env = process.env) {
 
   return {
     help: false,
-    port: normalizePort(values.port ?? wbEnv("PORT", env) ?? env.PORT ?? "30141"),
+    port: normalizePort(values.port ?? desktopEnv("PORT", env) ?? env.PORT ?? "30141"),
     ...resolveHostname(values.hostname, env),
-    openBrowser: !values["no-open"] && !isEnabled(wbEnv("NO_OPEN", env)),
+    openBrowser: !values["no-open"] && !isEnabled(desktopEnv("NO_OPEN", env)),
   };
 }
 

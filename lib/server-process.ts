@@ -4,7 +4,7 @@
  */
 
 /** Set by bin/pi-web.js on the server it starts, together with an IPC channel. */
-export const LAUNCHER_IPC_ENV = "PI_WB_LAUNCHER_IPC";
+export const LAUNCHER_IPC_ENV = "PI_WEB_DESKTOP_LAUNCHER_IPC";
 
 /** The launcher's own force-kill delay after it forwards SIGTERM (bin/process-lifecycle.js). */
 export const LAUNCHER_GONE_EXIT_MS = 5_000;

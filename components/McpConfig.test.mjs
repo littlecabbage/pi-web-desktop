@@ -269,7 +269,7 @@ test("a refused entry shows why, and nothing it would run or send", () => {
     selected: "global\0pw",
     load: { state: "loaded", data: overview({ servers: [server({ name: "pw", transport: "http", url: "https://x/mcp", webPasswordField: { kind: "header", name: "Authorization" } })] }) },
   }));
-  assert.match(password, /Status Refused: references PI_WB_PASSWORD or PI_WEB_PASSWORD References PI_WB_PASSWORD or PI_WEB_PASSWORD\. Pi Web Desktop refuses to connect it/);
+  assert.match(password, /Status Refused: references PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD References PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD\. Pi Web Desktop refuses to connect it/);
 });
 
 test("repository text is shown with its hidden characters escaped", () => {
@@ -287,7 +287,7 @@ test("repository text is shown with its hidden characters escaped", () => {
 
 test("MCP being off, a refused project folder, and file problems are said above and below the list", () => {
   const off = text(view({ load: { state: "loaded", data: overview({ mcp: { available: false, reason: "operator-disabled", error: "x" } }) } }));
-  assert.match(off, /MCP is off: PI_WB_DISABLE_MCP or PI_WEB_DISABLE_MCP is set where Pi Web Desktop runs\./);
+  assert.match(off, /MCP is off: PI_WEB_DESKTOP_DISABLE_MCP or PI_WEB_DISABLE_MCP is set where Pi Web Desktop runs\./);
   const internals = text(view({ load: { state: "loaded", data: overview({ mcp: { available: false, reason: "internals-unavailable", error: "x", detail: "cannot find module" } }) } }));
   assert.match(internals, /cannot load the SDK's MCP modules\. .* cannot find module/);
   const builtin = text(view({ load: { state: "loaded", data: overview({ mcp: { available: false, reason: "builtin-disabled", error: "x", settingsPath: "/Users/me/.pi/agent/settings.json" } }) } }));
@@ -877,7 +877,7 @@ test("why a server cannot be changed is visible text its controls point at, said
   assert.equal(mcpOff.note, undefined);
   assert.match(mcpOff.toggle, /disabled=""/);
   assert.match(mcpOff.toggle, new RegExp(`aria-describedby="${noticeIdOf(offHtml, "MCP is off")}"`));
-  assert.match(text(offHtml), /MCP is off: PI_WB_DISABLE_MCP or PI_WEB_DISABLE_MCP is set where Pi Web Desktop runs\. The servers are listed, but no session connects them\. Servers cannot be changed here while MCP is off\./);
+  assert.match(text(offHtml), /MCP is off: PI_WEB_DESKTOP_DISABLE_MCP or PI_WEB_DISABLE_MCP is set where Pi Web Desktop runs\. The servers are listed, but no session connects them\. Servers cannot be changed here while MCP is off\./);
   const offSwitch = decode(offHtml).match(/<span class="config-sidebar-group-count">1\/2<\/span>(<button[^>]*>)/)[1];
   const bannerId = offSwitch.match(/aria-describedby="([^"]+)"/)?.[1];
   assert.ok(bannerId, "the disabled group switch points at the banner");
@@ -889,7 +889,7 @@ test("why a server cannot be changed is visible text its controls point at, said
 
   // An entry that references PI_WEB_PASSWORD is never turned on, but can be removed.
   const password = detailControls(writeView({ view: { selected: "global\0pw" } }));
-  assert.equal(password.note, "It references PI_WB_PASSWORD or PI_WEB_PASSWORD, so Pi Web Desktop does not turn it on.");
+  assert.equal(password.note, "It references PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD, so Pi Web Desktop does not turn it on.");
   assert.match(password.toggle, /aria-checked="false"[^>]*disabled=""/);
   assert.doesNotMatch(password.remove[0], /disabled/);
 });
@@ -933,7 +933,7 @@ test("the group switch names what it left undone under the heading", () => {
   const status = html.match(/<div class="config-sidebar-group-status">([\s\S]*?)<\/div><\/div>/)?.[1];
   assert.ok(status, "the status sits under the Global heading");
   assert.ok(html.indexOf("config-sidebar-group-status") > html.indexOf(">global<"));
-  assert.match(status, /<div role="status" class="config-sidebar-group-note">1 server\(s\) that reference PI_WB_PASSWORD or PI_WEB_PASSWORD stayed off\.<\/div>/);
+  assert.match(status, /<div role="status" class="config-sidebar-group-note">1 server\(s\) that reference PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD stayed off\.<\/div>/);
   assert.match(status, /<div role="alert" class="config-sidebar-group-error">Could not change 2 of 3 servers:\ngone: The file no longer defines this server\.\nodd: EIO/);
   const whole = decode(writeView({ view: { groupStatus: { scope: "project", keptOff: 0, failures: [], total: 1, error: { error: "x", reason: "project-untrusted" } } } }));
   assert.match(whole, /<div role="alert" class="config-sidebar-group-error">Could not change the server: This project is not trusted, so Pi Web Desktop does not change its \.pi\/mcp\.json\.<\/div>/);
@@ -1198,7 +1198,7 @@ test("Test is disabled where the route would refuse it, and points at the visibl
   assert.equal(reason(invalid), "Pi refuses this entry, so it never connects: legacy SSE");
   assert.doesNotMatch(text(decode(invalid)), /nothing to test/);
   const password = testView({ webPasswordField: { kind: "header", name: "Authorization" } });
-  assert.match(reason(password), /^References PI_WB_PASSWORD or PI_WEB_PASSWORD\. Pi Web Desktop refuses to connect it, .* header Authorization$/);
+  assert.match(reason(password), /^References PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD\. Pi Web Desktop refuses to connect it, .* header Authorization$/);
   assert.doesNotMatch(text(decode(password)), /so Pi Web Desktop does not connect it/);
   // -builtin:mcp leaves it as an explicit action.
   const builtin = statusRow(testView({}, { data: { mcp: { available: false, reason: "builtin-disabled", error: "x", settingsPath: "/s.json" } } }));

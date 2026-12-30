@@ -57,7 +57,7 @@ try {
     assert.ok(i < 120 && server.exitCode === null, "Server did not become ready");
     await delay(500);
   }
-  browser = await chromium.launch({ channel: process.env.PI_WB_E2E_BROWSER_CHANNEL });
+  browser = await chromium.launch({ channel: process.env.PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL });
   // E2E_ONLY=touch-paste runs only that part.
   const only = process.env.E2E_ONLY?.split(",");
   for (const viewport of only && !only.includes("basic") ? [] : [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {

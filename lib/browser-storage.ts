@@ -15,10 +15,12 @@ export function getBrowserStorage() {
   return storage ? scopedStorage(storage) : null;
 }
 
+export function refillDraftStorage(storage: Storage, discardedKey?: string): void {
+  try { migrateDrafts(storage, discardedKey); } catch { /* Keep existing drafts readable even at quota. */ }
+}
+
 export function getDraftStorage() {
   const storage = getLocalStorage();
-  if (storage) {
-    try { migrateDrafts(storage); } catch { /* Keep existing drafts readable even at quota. */ }
-  }
+  if (storage) refillDraftStorage(storage);
   return storage;
 }

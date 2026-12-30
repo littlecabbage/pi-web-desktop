@@ -8,7 +8,7 @@ import type { DebugEventStream } from "./debug-types";
 import { errorMessage } from "./errors";
 import { withoutImageData } from "./live-images";
 import { ToolOutputEncoder } from "./tool-output-delta";
-import { wbEnv } from "../bin/wb-env.js";
+import { desktopEnv } from "../bin/desktop-env.js";
 
 export interface AgentEventStreamSession {
   readonly isStreaming: boolean;
@@ -76,7 +76,7 @@ function isDroppableEvent(event: AgentWireEvent): boolean {
     && (update as { type: string }).type.endsWith("_delta");
 }
 function resolveBacklogLimitBytes(): number {
-  const raw = Number(wbEnv("SSE_BACKLOG_LIMIT_BYTES"));
+  const raw = Number(desktopEnv("SSE_BACKLOG_LIMIT_BYTES"));
   return Number.isFinite(raw) && raw >= 64 * 1024 ? raw : DEFAULT_BACKLOG_LIMIT_BYTES;
 }
 

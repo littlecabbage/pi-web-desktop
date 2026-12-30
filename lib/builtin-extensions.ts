@@ -29,7 +29,7 @@ import { errorMessage } from "./errors";
 // none of them; a subagent only what its profile turns on.
 
 export function mcpDisableVariable(environment: NodeJS.ProcessEnv = process.env): string {
-  return environment.PI_WB_DISABLE_MCP !== undefined ? "PI_WB_DISABLE_MCP" : "PI_WEB_DISABLE_MCP";
+  return environment.PI_WEB_DESKTOP_DISABLE_MCP !== undefined ? "PI_WEB_DESKTOP_DISABLE_MCP" : "PI_WEB_DISABLE_MCP";
 }
 
 export type BuiltinFeatureStatus = { available: true } | { available: false; reason: string };

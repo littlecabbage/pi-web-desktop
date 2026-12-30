@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-// The route keeps its records in the agent dir's pi-wb-push.json: a scratch one.
+// The route keeps its records in the agent dir's pi-web-desktop-push.json: a scratch one.
 const scratch = await mkdtemp(join(tmpdir(), "pi-web-push-subscribe-route-"));
 const agentDir = join(scratch, "agent");
 const originalEnv = new Map(["HOME", "USERPROFILE", "PI_CODING_AGENT_DIR"].map((key) => [key, process.env[key]]));
@@ -37,7 +37,7 @@ function request(method, body) {
 }
 
 async function stored() {
-  return JSON.parse(await readFile(join(agentDir, "pi-wb-push.json"), "utf8")).subscriptions;
+  return JSON.parse(await readFile(join(agentDir, "pi-web-desktop-push.json"), "utf8")).subscriptions;
 }
 
 test("a subscription records the kinds the browser asked for, both on when it names none", async () => {

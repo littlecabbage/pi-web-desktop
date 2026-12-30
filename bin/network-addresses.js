@@ -2,8 +2,15 @@
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const os = require("os");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { isIPv4 } = require("node:net");
 
 const WILDCARD_HOSTNAMES = new Set(["0.0.0.0", "::", "[::]"]);
+
+function isLoopbackHostname(hostname = "") {
+  return hostname.toLowerCase() === "localhost" || hostname === "::1" || hostname === "[::1]"
+    || (isIPv4(hostname) && hostname.startsWith("127."));
+}
 
 function isWildcardHostname(hostname) {
   return WILDCARD_HOSTNAMES.has(hostname);
@@ -67,5 +74,6 @@ module.exports = {
   formatReachableAddresses,
   formatUrl,
   getReachableAddresses,
+  isLoopbackHostname,
   isWildcardHostname,
 };

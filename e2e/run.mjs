@@ -338,7 +338,7 @@ try {
     console.log("PASS: external session-file appends are visible on force/mount reads");
   }
 
-  browser = await chromium.launch({ channel: process.env.PI_WB_E2E_BROWSER_CHANNEL });
+  browser = await chromium.launch({ channel: process.env.PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL });
   context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: "en-US" });
   page = await context.newPage();
   await checkDesktopFileWorkspace(page, { project, baseURL: base, sessionA: BRANCH, sessionB: RICH });

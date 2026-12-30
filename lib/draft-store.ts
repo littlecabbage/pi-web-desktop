@@ -2,8 +2,8 @@ import {
   MAX_ATTACHED_IMAGES,
   isBase64ImageWithinLimits,
 } from "./image-attachments";
-import { getDraftStorage } from "./browser-storage";
-import { DRAFT_PREFIX as STORAGE_PREFIX, MAX_STORED_DRAFTS, MAX_STORED_DRAFT_LENGTH } from "../features/migration/storage";
+import { getDraftStorage, getLocalStorage, refillDraftStorage } from "./browser-storage";
+import { DRAFT_PREFIX as STORAGE_PREFIX, isDraftPending, MAX_STORED_DRAFTS, MAX_STORED_DRAFT_LENGTH } from "../features/migration/storage";
 import {
   MAX_SESSION_REFERENCES,
   type SessionReferenceTarget,
@@ -101,7 +101,11 @@ function readStoredDraft(key: string): ChatDraft | null {
   if (!storage) return null;
   try {
     const raw = storage.getItem(STORAGE_PREFIX + key);
-    if (!raw) return null;
+    if (!raw) {
+      // A capacity skip is not a permanent miss. This page can free a slot later.
+      if (isDraftPending(storage, key)) seededKeys.delete(key);
+      return null;
+    }
     const parsed: unknown = JSON.parse(raw);
     const text = parsed && typeof parsed === "object" ? (parsed as { text?: unknown }).text : null;
     if (typeof text !== "string" || !text || text.length > MAX_STORED_DRAFT_LENGTH) return null;
@@ -141,12 +145,18 @@ function evictOldStoredDrafts(storage: DraftStorage): void {
     .forEach(({ key }) => storage.removeItem(key));
 }
 
-function writeStoredDraft(storage: DraftStorage, storedKey: string, key: string): void {
+function removeStoredCopy(storage: Storage, storedKey: string): void {
+  storage.removeItem(STORAGE_PREFIX + storedKey);
+  // Refill a freed slot now, but never with the very draft just cleared.
+  refillDraftStorage(storage, storedKey);
+}
+
+function writeStoredDraft(storage: Storage, storedKey: string, key: string): void {
   const storageKey = STORAGE_PREFIX + storedKey;
   const text = drafts.get(key)?.value ?? "";
   try {
     if (!text || text.length > MAX_STORED_DRAFT_LENGTH) {
-      storage.removeItem(storageKey);
+      removeStoredCopy(storage, storedKey);
       return;
     }
     const added = storage.getItem(storageKey) === null;
@@ -155,7 +165,7 @@ function writeStoredDraft(storage: DraftStorage, storedKey: string, key: string)
   } catch {
     // Full or refused storage: an older copy must not come back instead.
     try {
-      storage.removeItem(storageKey);
+      removeStoredCopy(storage, storedKey);
     } catch {
       // Storage is best-effort; memory still holds the draft.
     }
@@ -179,7 +189,7 @@ function flushWhenHidden(): void {
 
 function scheduleStoredDraft(key: string): void {
   const storedKey = storedDraftKey(key);
-  if (!storedKey || storeHolds.has(key) || !getDraftStorage()) return;
+  if (!storedKey || storeHolds.has(key) || !getLocalStorage()) return;
   if (storedKey !== key) {
     // A stored copy no key of this page read yet stays reachable as the parked draft.
     readStoredDraft(storedKey);
@@ -203,10 +213,10 @@ function removeStoredDraft(key: string): void {
   if (!storedKey || storedCopyOwner(storedKey) !== key) return;
   pendingStores.delete(storedKey);
   storedOwners.delete(storedKey);
-  const storage = getDraftStorage();
+  const storage = getLocalStorage();
   if (!storage) return;
   try {
-    storage.removeItem(STORAGE_PREFIX + storedKey);
+    removeStoredCopy(storage, storedKey);
   } catch {
     // Storage is best-effort.
   }
@@ -256,7 +266,9 @@ export function getDraft(key: string): ChatDraft | null {
 
 export function setDraft(key: string, draft: ChatDraft): void {
   if (isEmptyDraft(draft)) {
-    clearDraft(key);
+    // ChatInput also syncs its initial empty state after a capacity miss. Only
+    // an edit of a live draft (or an explicit clearDraft) means deletion.
+    if (drafts.has(key)) clearDraft(key);
     return;
   }
   if (storedDraftKey(key) === key) seededKeys.add(key);
@@ -349,10 +361,8 @@ export function rekeyDraft(
     ? cloneDraft(currentDraft)
     : storedPrevious;
   const next = getDraft(nextKey);
-  if (!previous) {
-    clearDraft(previousKey);
-    return next;
-  }
+  // Nothing moved: a parked draft may still be waiting for storage space.
+  if (!previous) return next;
 
   const merged = next
     ? mergeRestoredSubmissionDraft(
