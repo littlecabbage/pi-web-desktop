@@ -1,7 +1,7 @@
 import { isRecord } from "../../lib/is-record";
-import { cleanMachines, cleanTitle, MAX_MACHINES, migrateMachines, readTitleChoice } from "./choices";
+import { addMachines, cleanMachines, cleanTitle, MAX_MACHINES, migrateMachines, readTitleChoice } from "./choices";
 import {
-  addDrafts, collectDrafts, HOME_KEY, MACHINE_KEY, MAX_STORED_DRAFTS, migrateDrafts,
+  addDrafts, collectDrafts, HOME_KEY, MAX_STORED_DRAFTS, migrateDrafts,
   parseDraft, readHome, TITLE_KEY, type StoredDraft,
 } from "./storage";
 
@@ -76,26 +76,65 @@ function parseFile(text: string) {
   return { id: file.id, home: file.home, machines, title, drafts };
 }
 
-/** Import fills holes only. The receipt also prevents replay after a draft was sent or cleared. */
-export function importMigration(text: string, { local, tab, pathname, origin }: BrowserData): number {
+export interface ImportResult {
+  added: number;
+  skippedDrafts: number;
+  skippedMachines: number;
+}
+
+// File positions keep partial receipts small and free of draft text, paths and machine addresses.
+function pendingItems(raw: string | null, data: ReturnType<typeof parseFile>) {
+  if (raw === null) return {
+    drafts: new Set(data.drafts.keys()), machines: new Set(data.machines.keys()), title: !!data.title, home: data.home,
+  };
+  const saved: unknown = JSON.parse(raw);
+  check(isRecord(saved));
+  function indices(value: unknown, length: number) {
+    check(Array.isArray(value) && value.length <= length && value.every((i) => Number.isInteger(i) && i >= 0 && i < length));
+    return new Set<number>(value);
+  }
+  return {
+    drafts: indices(saved.drafts, data.drafts.length), machines: indices(saved.machines, data.machines.length),
+    title: saved.title === true, home: saved.home === true,
+  };
+}
+
+/** Only capacity skips and unfinished writes remain eligible on the next import of this file. */
+export function importMigration(text: string, { local, tab, pathname, origin }: BrowserData): ImportResult {
   const data = parseFile(text);
   const receipt = `pi-wb:imported:${data.id}`;
-  if (local.getItem(receipt) !== null) return 0;
+  let raw = local.getItem(receipt);
+  if (raw === "1") return { added: 0, skippedDrafts: 0, skippedMachines: 0 };
+  const pending = pendingItems(raw, data);
+  const { drafts, machines } = pending;
+  function checkpoint() {
+    const { title, home } = pending;
+    const next = drafts.size || machines.size || title || home ? JSON.stringify({
+      drafts: [...drafts], machines: [...machines], title: title || undefined, home: home || undefined,
+    }) : "1";
+    if (next !== raw) local.setItem(receipt, next);
+    raw = next;
+  }
+
   migrateDrafts(local);
-  let added = addDrafts(local, data.drafts);
-  const machines = data.machines.filter((item) => item.address !== origin);
-  if (machines.length && migrateMachines(local, origin) === null) {
-    local.setItem(MACHINE_KEY, JSON.stringify(machines));
-    added++;
+  // Reserve the largest receipt before importing. Even a quota failure can then save a smaller one.
+  if (raw === null) checkpoint();
+  let added = 0;
+  try {
+    added += addDrafts(local, data.drafts, drafts);
+    added += addMachines(local, origin, data.machines, machines);
+    if (pending.title && data.title && readTitleChoice(local) === null) {
+      local.setItem(TITLE_KEY, JSON.stringify(data.title));
+      added++;
+    }
+    pending.title = false;
+    if (pending.home && data.home && tab && tab.getItem(HOME_KEY) === null && !readHome(tab, pathname)) {
+      tab.setItem(HOME_KEY, pathname);
+      added++;
+    }
+    pending.home = false;
+  } finally {
+    checkpoint();
   }
-  if (data.title && readTitleChoice(local) === null) {
-    local.setItem(TITLE_KEY, JSON.stringify(data.title));
-    added++;
-  }
-  if (data.home && tab && tab.getItem(HOME_KEY) === null && !readHome(tab, pathname)) {
-    tab.setItem(HOME_KEY, pathname);
-    added++;
-  }
-  local.setItem(receipt, "1");
-  return added;
+  return { added, skippedDrafts: drafts.size, skippedMachines: machines.size };
 }

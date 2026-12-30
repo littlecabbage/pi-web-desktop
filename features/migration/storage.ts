@@ -60,15 +60,20 @@ export function collectDrafts(storage: Storage, prefix = DRAFT_PREFIX): StoredDr
   return entries.sort((a, b) => b.at - a.at).slice(0, MAX_STORED_DRAFTS);
 }
 
-export function addDrafts(storage: Storage, drafts: StoredDraft[]): number {
+export function addDrafts(storage: Storage, drafts: StoredDraft[], pending = new Set(drafts.keys())): number {
+  if (!pending.size) return 0;
   let free = MAX_STORED_DRAFTS - draftKeys(storage, DRAFT_PREFIX).length;
   let added = 0;
-  for (const { key, text, at } of drafts) {
-    if (free <= 0) break;
-    if (storage.getItem(DRAFT_PREFIX + key) !== null) continue;
-    storage.setItem(DRAFT_PREFIX + key, JSON.stringify({ text, at }));
-    free--;
-    added++;
+  for (const index of pending) {
+    const { key, text, at } = drafts[index];
+    // Even when full, retire conflicts so clearing a local draft cannot revive the imported one.
+    if (storage.getItem(DRAFT_PREFIX + key) === null) {
+      if (free <= 0) continue;
+      storage.setItem(DRAFT_PREFIX + key, JSON.stringify({ text, at }));
+      free--;
+      added++;
+    }
+    pending.delete(index);
   }
   return added;
 }

@@ -1,4 +1,8 @@
+import { interpolateMessage } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
+import { MAX_MACHINES } from "./choices";
+import { MAX_STORED_DRAFTS } from "./storage";
+import type { ImportResult } from "./transfer";
 
 interface Labels {
   heading: string;
@@ -10,6 +14,20 @@ interface Labels {
   importError: string;
   success: string;
   unchanged: string;
+  draftsFull: string;
+  machinesFull: string;
+  retry: string;
+  reload: string;
+}
+
+export function importStatus(labels: Labels, { added, skippedDrafts, skippedMachines }: ImportResult): string {
+  if (!added && !skippedDrafts && !skippedMachines) return labels.unchanged;
+  const parts = [interpolateMessage(labels.success, { count: added })];
+  if (skippedDrafts) parts.push(interpolateMessage(labels.draftsFull, { count: skippedDrafts, limit: MAX_STORED_DRAFTS }));
+  if (skippedMachines) parts.push(interpolateMessage(labels.machinesFull, { count: skippedMachines, limit: MAX_MACHINES }));
+  if (added) parts.push(labels.reload);
+  if (skippedDrafts || skippedMachines) parts.push(labels.retry);
+  return parts.join(" ");
 }
 
 export const migrationLabels: Record<Locale, Labels> = {
@@ -20,7 +38,11 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "Only import trusted files. Existing data will be kept. After reload the app will check imported machine addresses. Continue?",
     exportError: "Export failed. Check browser storage and data size.",
     importError: "Import incomplete. Check JSON format, size (4 MiB max) and storage space, then select the file again.",
-    success: "Items imported: {count}. Reload the page to apply.", unchanged: "Nothing new to import.",
+    success: "Items imported: {count}.", unchanged: "Nothing new to import.",
+    draftsFull: "Draft limit reached ({limit}). Drafts skipped: {count}.",
+    machinesFull: "Machine list full (up to {limit}). Machines skipped: {count}.",
+    retry: "Free up space, then import the same JSON file again to retry only the skipped items.",
+    reload: "Reload the page to apply.",
   },
   "zh-CN": {
     heading: "迁移浏览器数据",
@@ -29,7 +51,11 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "仅导入可信文件。已有数据不会被覆盖。重新加载后，应用会检查导入的机器地址。继续吗？",
     exportError: "无法导出，请检查浏览器存储和数据大小。",
     importError: "导入未完成。请检查 JSON 格式、大小（最多 4 MiB）和存储空间，再重新选择文件。",
-    success: "已导入 {count} 项，请重新加载页面。", unchanged: "没有可新增的数据。",
+    success: "已导入 {count} 项。", unchanged: "没有可新增的数据。",
+    draftsFull: "草稿已达 {limit} 条上限，跳过 {count} 条。",
+    machinesFull: "机器列表已满（最多 {limit} 台），跳过 {count} 台。",
+    retry: "腾出空间后重新导入同一个 JSON 文件，只会重试跳过的项目。",
+    reload: "请重新加载页面使更改生效。",
   },
   "zh-TW": {
     heading: "移轉瀏覽器資料",
@@ -38,7 +64,11 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "請只匯入可信的檔案。現有資料不會被覆寫。重新載入後，應用程式會檢查匯入的機器位址。是否繼續？",
     exportError: "無法匯出，請檢查瀏覽器儲存空間與資料大小。",
     importError: "匯入未完成。請檢查 JSON 格式、大小（最多 4 MiB）和儲存空間，再重新選取檔案。",
-    success: "已匯入 {count} 項，請重新載入頁面。", unchanged: "沒有可新增的資料。",
+    success: "已匯入 {count} 項。", unchanged: "沒有可新增的資料。",
+    draftsFull: "草稿已達 {limit} 則上限，略過 {count} 則。",
+    machinesFull: "機器清單已滿（最多 {limit} 台），略過 {count} 台。",
+    retry: "騰出空間後重新匯入同一個 JSON 檔案，只會重試略過的項目。",
+    reload: "請重新載入頁面以套用變更。",
   },
   ko: {
     heading: "브라우저 데이터 이전",
@@ -47,7 +77,11 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "신뢰할 수 있는 파일만 가져오세요. 기존 데이터는 유지됩니다. 새로고침하면 앱이 가져온 머신 주소를 확인합니다. 계속할까요?",
     exportError: "내보내지 못했습니다. 브라우저 저장 공간과 데이터 크기를 확인하세요.",
     importError: "가져오기를 완료하지 못했습니다. JSON 형식, 크기(최대 4 MiB), 저장 공간을 확인하고 파일을 다시 선택하세요.",
-    success: "{count}개 항목을 가져왔습니다. 페이지를 새로고침하세요.", unchanged: "새로 가져올 데이터가 없습니다.",
+    success: "{count}개 항목을 가져왔습니다.", unchanged: "새로 가져올 데이터가 없습니다.",
+    draftsFull: "초안이 {limit}개 한도에 도달해 {count}개를 건너뛰었습니다.",
+    machinesFull: "머신 목록이 가득 차서(최대 {limit}대) {count}대를 건너뛰었습니다.",
+    retry: "공간을 확보한 후 같은 JSON 파일을 다시 가져오면 건너뛴 항목만 다시 시도합니다.",
+    reload: "변경 사항을 적용하려면 페이지를 새로고침하세요.",
   },
   ru: {
     heading: "Перенос данных браузера",
@@ -56,7 +90,11 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "Импортируйте только доверенные файлы. Имеющиеся данные сохранятся. После перезагрузки приложение проверит адреса добавленных машин. Продолжить?",
     exportError: "Ошибка экспорта. Проверьте хранилище браузера и размер данных.",
     importError: "Импорт не завершён. Проверьте формат JSON, размер (до 4 МиБ) и свободное место, затем выберите файл снова.",
-    success: "Импортировано: {count}. Обновите страницу.", unchanged: "Нет новых данных для импорта.",
+    success: "Импортировано: {count}.", unchanged: "Нет новых данных для импорта.",
+    draftsFull: "Достигнут лимит черновиков ({limit}). Пропущено черновиков: {count}.",
+    machinesFull: "Список машин заполнен (до {limit}). Пропущено машин: {count}.",
+    retry: "Освободите место и снова импортируйте тот же файл JSON. Будут обработаны только пропущенные элементы.",
+    reload: "Обновите страницу, чтобы применить изменения.",
   },
   ar: {
     heading: "نقل بيانات المتصفح",
@@ -65,6 +103,10 @@ export const migrationLabels: Record<Locale, Labels> = {
     confirm: "استورد ملفات موثوقة فقط. ستبقى البيانات الحالية كما هي. بعد إعادة التحميل سيتحقق التطبيق من عناوين الأجهزة المستوردة. هل تريد المتابعة؟",
     exportError: "تعذّر التصدير. تحقّق من مساحة تخزين المتصفح وحجم البيانات.",
     importError: "لم يكتمل الاستيراد. تحقّق من تنسيق JSON والحجم (بحد أقصى 4 MiB) والمساحة المتاحة، ثم اختر الملف مجددًا.",
-    success: "عدد العناصر المستوردة: {count}. أعد تحميل الصفحة.", unchanged: "لا توجد بيانات جديدة لاستيرادها.",
+    success: "عدد العناصر المستوردة: {count}.", unchanged: "لا توجد بيانات جديدة لاستيرادها.",
+    draftsFull: "بلغت المسودات الحد الأقصى ({limit}). عدد المسودات التي تم تخطيها: {count}.",
+    machinesFull: "قائمة الأجهزة ممتلئة (الحد الأقصى {limit}). عدد الأجهزة التي تم تخطيها: {count}.",
+    retry: "أفرغ بعض المساحة ثم استورد ملف JSON نفسه مجددًا لإعادة محاولة استيراد العناصر التي تم تخطيها فقط.",
+    reload: "أعد تحميل الصفحة لتطبيق التغييرات.",
   },
 };

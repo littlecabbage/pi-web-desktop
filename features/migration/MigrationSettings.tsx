@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ConfigButton, ConfigDetailActions } from "@/components/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
 import { flushStoredDrafts } from "@/lib/draft-store";
-import { migrationLabels } from "./labels";
+import { importStatus, migrationLabels } from "./labels";
 import { exportMigration, importMigration, MAX_TRANSFER_BYTES, type BrowserData } from "./transfer";
 
 function browserData(): BrowserData {
@@ -42,8 +42,7 @@ export function MigrationSettings() {
       const text = await file.text();
       if (!window.confirm(labels.confirm)) return;
       flushStoredDrafts();
-      const added = importMigration(text, browserData());
-      setStatus(added ? labels.success.replace("{count}", String(added)) : labels.unchanged);
+      setStatus(importStatus(labels, importMigration(text, browserData())));
     } catch {
       setStatus(labels.importError);
     } finally {

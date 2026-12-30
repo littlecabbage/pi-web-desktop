@@ -25,6 +25,9 @@ for development.
 
 Coverage:
 
+- Browser migration between two profiles exports no login state. When only one
+  draft fits, the settings page warns about capacity. Retrying the same file
+  after clearing that draft imports only the pending one.
 - A 5,000-message session opens with exactly the last 50 entries, bounded
   detail/context responses, and no browser errors.
 - Desktop and mobile scrolling load two consecutive older pages. Each response

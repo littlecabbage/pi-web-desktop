@@ -13,6 +13,11 @@
 - General's Network proxy switch writes pi's global `httpProxy` through `/api/http-proxy` and names any environment override. Switching on only opens the address field; Save writes the URL and applies it to new requests at once (streams already running finish on the old dispatcher). The browser is sent the address without credentials, so a saved address replaces the whole URL. Switching off removes the key. pi applies the same key at startup, as `HTTP_PROXY`/`HTTPS_PROXY` unless the environment sets them, so the environment wins here too.
 - ChatInput remeasures an existing draft when the interface font or weight changes. TerminalPanel subscribes in its existing lifetime effect, updates xterm's family and normal weight (its bold stays xterm's default 700, above every base weight) and refits, never restarting the terminal or its SSE stream for a font change.
 
+## Browser data transfer
+
+- Settings → General uses `features/migration/`. Keep the export allow-list narrow. A user can inspect and re-import the same private JSON file after freeing space. Preserve existing choices, merge machines by normalized origin, and distinguish capacity limits from duplicates. A retry must never restore a draft the user already imported and then sent or cleared.
+- Exercise the two-profile flow in `e2e/migration.mjs` when changing transfer feedback or retry behavior. Unit tests in `features/migration/browser.test.mjs` cover old files, storage errors and replay.
+
 ## Personalization
 - `features/session-title-model/` uses `createStoredChoice` for the browser's title model. An empty `auto-name` POST follows the session. An explicit choice must be available in the current session and project scope before sending the transcript. Only the one-shot title request uses it.
 - `features/prompt-optimization/` shares the title picker's model list. Each mode stores its own provider and model ID in this browser. Clearing a choice follows the current chat. An unreadable preference or a runtime configuration error blocks the request so the draft cannot silently go to a different endpoint. Quick and deep rewrites are available. Clarify only saves a preference for future use.
