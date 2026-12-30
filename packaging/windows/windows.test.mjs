@@ -83,3 +83,11 @@ test("native tests and installed x64 smoke gate exactly two setup artifacts", ()
   assert.match(smoke, /\$app\.CloseMainWindow\(\)[\s\S]*\$second\.WaitForExit[\s\S]*\$app\.MainWindowHandle/);
   assert.match(smoke, /\(Test-Launch\) -ne \$fallback/);
 });
+
+test("both installers check the running Inno compiler even if ISCC has no file version", () => {
+  const setup = workflow.jobs.build.steps.find((step) => step.run?.includes("Find-Iscc"));
+  assert.ok(setup);
+  assert.doesNotMatch(setup.run + build, /FileVersionRaw/);
+  assert.match(installer, /#if Ver < EncodeVer\(6, 3, 0, 0\)\s*#error /);
+  assert.match(setup.run, /Get-Command ISCC\.exe/);
+});

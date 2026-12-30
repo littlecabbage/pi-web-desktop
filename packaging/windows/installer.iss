@@ -1,5 +1,8 @@
 ; All paths are relative to this script, including when the checkout contains spaces.
-; The build checks the ISCC.exe version before invoking the preprocessor.
+; The compiler knows its version even if ISCC.exe has no version resource.
+#if Ver < EncodeVer(6, 3, 0, 0)
+  #error Inno Setup 6.3 or later is required
+#endif
 
 [Setup]
 AppId=io.github.littlecabbage.pi-web-desktop

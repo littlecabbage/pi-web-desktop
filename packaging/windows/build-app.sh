@@ -113,8 +113,6 @@ echo "==> Microsoft WebView2 Evergreen Bootstrapper"
   cd "$work"
   curl -fsSL --proto '=https' -o MicrosoftEdgeWebView2Setup.exe 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
   powershell.exe -NoProfile -NonInteractive -Command '
-    $iscc = Get-Command ISCC.exe -ErrorAction Stop
-    if ($iscc.FileVersionInfo.FileVersionRaw -lt [version]"6.3.0") { throw "Inno Setup 6.3+ required" }
     $signature = Get-AuthenticodeSignature -LiteralPath .\MicrosoftEdgeWebView2Setup.exe
     if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "^CN=Microsoft Corporation,") {
       throw "Invalid Microsoft WebView2 bootstrapper signature"

@@ -86,18 +86,38 @@ jobs:
             if ($setup.ExitCode -notin 0, 3010) { throw "MSVC ARM64 installation failed: $($setup.ExitCode)" }
           }
           function Find-Iscc {
-            Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
-              Where-Object { $_.VersionInfo.FileVersionRaw -ge [version]'6.3.0' } |
-              Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
+            foreach ($dir in "${env:ProgramFiles(x86)}", "$env:ProgramFiles", "$env:LOCALAPPDATA\Programs") {
+              $compiler = Get-Item "$dir\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
+                Sort-Object FullName -Descending | Select-Object -First 1
+              if ($compiler) { return $compiler.FullName }
+            }
+            (Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue).Source
           }
           $iscc = Find-Iscc
           if (!$iscc) {
-            choco upgrade innosetup -y --no-progress
+            choco upgrade innosetup -y --no-progress --force
             if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
             $iscc = Find-Iscc
           }
-          if (!$iscc) { throw 'Inno Setup 6.3+ not found' }
-          $iscc.DirectoryName >> $env:GITHUB_PATH
+          if (!$iscc) { throw 'ISCC.exe not found' }
+          Split-Path -Parent $iscc | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+          # Compile the real script against a disposable tree before building Rust.
+          $root = Join-Path $env:RUNNER_TEMP 'Inno test'
+          $dir = Join-Path $root 'packaging\windows'
+          $icons = Join-Path $root 'desktop\src-tauri\icons'
+          New-Item -ItemType Directory -Force -Path $icons, $dir | Out-Null
+          Copy-Item desktop/src-tauri/icons/icon.ico $icons
+          Copy-Item packaging/windows/installer.iss $dir
+          foreach ($arch in 'x64', 'arm64') {
+            $stage = "$dir\out\$arch"
+            New-Item -ItemType Directory -Force -Path "$stage\payload" | Out-Null
+            foreach ($file in 'MicrosoftEdgeWebView2Setup.exe', 'Pi Web Desktop.exe', 'bootstrap.cjs', 'payload\payload-id') {
+              Set-Content -LiteralPath "$stage\$file" -Value 'test'
+            }
+            & $iscc "/DArch=$arch" /DAppVersion=1.0.0 /DLongestPath=48 /DPayloadId=test "$dir\installer.iss"
+            if ($LASTEXITCODE) { throw "Installer preflight failed for $arch" }
+          }
       - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
       - name: Build Pi Web Desktop (x64)
         run: ARCH=x64 bash packaging/windows/build-app.sh
