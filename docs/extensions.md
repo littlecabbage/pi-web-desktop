@@ -10,6 +10,8 @@ pi plugins (pi calls them "extensions" or "packages") work in Pi Web Desktop as 
 
 ## Install
 
+The example below uses `@agegr/pi-ask-user`, an optional plugin published separately from Pi Web Desktop.
+
 1. Open **Settings › Plugins** and click **Add plugin**.
 2. Enter the plugin's source:
    - npm package: `npm:@agegr/pi-ask-user`
@@ -78,7 +80,7 @@ That is a problem in the plugin. All of Pi Web Desktop's sessions run in one pro
 
 **After a while the plugin's status is gone**
 
-A session sleeps after 10 idle minutes and restarts when you use it again. What the plugin kept in memory is lost. The chat history is not.
+By default, an idle session can sleep after 10 minutes. An open page normally renews the selected session every 30 seconds, resetting that timer. If you close the page or the browser freezes it, renewals stop. When the session wakes up, its chat history remains but the plugin loses any state it kept only in memory.
 
 Set the environment variable `PI_WEB_DESKTOP_IDLE_TIMEOUT_MS` to change the time (in milliseconds). `0` turns sleeping off.
 

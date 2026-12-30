@@ -1,4 +1,4 @@
-# Pi Web 多机切换开发方案
+# Pi Web Desktop 多机切换开发方案
 
 ## 当前实现
 
@@ -9,6 +9,8 @@
 `AppShell` 通过 `MachineProvider` 让机器栏和设置页共享列表及心跳。`SettingsPanel`、`SettingsSectionIcon` 和 `lib/settings-navigation.ts` 接入独立设置页，支持手机端列表与详情导航。`MachineOrder.tsx` 和 `useMachineOrder.ts` 负责排序预览、拖动与取消。
 
 ## 初版实施记录
+
+当前机器列表保存在 `pi-web-desktop:machines:v1`。旧键 `pi-web:machines:v1` 仅用于兼容旧数据，见[迁移实现](../../features/migration/storage.ts)。
 
 以下为设置页改版前的原型记录。文件数量、接入位置和测试统计均以初版为准。
 

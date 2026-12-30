@@ -2,7 +2,7 @@
 
 [简体中文](./macos-app.zh-CN.md)
 
-> **The first stable release (0.26.0) is still pending.** To try a preview, check **nightly** on [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). The stable download below is for use after publication.
+> **The first stable release (0.26.0) is still pending.** Check the [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) assets for the DMG listed below. If it is missing, [run the browser version from source](../README.md#quick-start). Stable links work after publication.
 
 ## Install on Apple silicon
 

@@ -2,7 +2,7 @@
 
 [English](./macos-app.md)
 
-> **首个正式版 0.26.0 尚未发布。** 试用请在 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) 查找 **nightly** 预发布版。下方正式版下载链接仅在发布后生效。
+> **首个正式版 0.26.0 尚未发布。** 试用前先核对 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 的附件。若找不到下方列出的 DMG，可以[从源码运行浏览器版](./README.zh-CN.md#快速开始)。正式版链接发布后生效。
 
 ## 在 Apple 芯片 Mac 上安装
 

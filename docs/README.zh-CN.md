@@ -2,11 +2,9 @@
 
 [English](../README.md) | [日本語](./README.ja.md) | [Русский](./README.ru.md)
 
-Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的本地工作区，可在桌面窗口或浏览器中使用。你可以继续在终端里开始的会话，打开文件查看 Git 差异，用内置终端跑测试，再回到对话继续写草稿。
+Pi Web Desktop 让你在桌面应用或浏览器里使用 [pi 编程智能体](https://github.com/earendil-works/pi)。从首页打开在命令行里开始的会话，在相邻标签页查看文件和 Git 差异，再用停靠终端跑测试。你可以在侧栏切换本机和远程机器，会话保留在各自的机器上。
 
-[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) 是源自 [agegr/pi-web](https://github.com/agegr/pi-web) 的独立开源项目，保留原始 [MIT 许可声明](../LICENSE)，独立管理版本和发布。请在本项目的 [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) 反馈问题或提出建议。
-
-**首个正式版 0.26.0 尚未发布。** [从源码运行](#快速开始) · [变更记录](../CHANGELOG.md) · [安全反馈](../SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**首个正式版 0.26.0 尚未发布。** [从源码运行](#快速开始) · [变更记录](../CHANGELOG.md) · [安全反馈](../SECURITY.md) · [问题与建议](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop 首页展示最近项目、会话和本机侧栏](./screenshot2.png)
 
@@ -21,7 +19,8 @@ Apple 芯片 Mac 和 Windows 桌面版均自带本地服务，在独立的 Tauri
 - **提示词优化**：在输入框中选择「快速优化」精简措辞，或用「深度优化」细化目标与约束。模型只收到草稿文本，不含附件或聊天记录。优化后不会自动发送消息。
 - **自定义会话标题模型**：在「设置 → 个性化功能」中单独选择生成标题的模型。点击「生成标题」时，应用会把对话摘录发给所选模型，不会切换聊天模型。
 
-### 会话、文件与设置
+<details>
+<summary>更多会话、文件与设置功能</summary>
 
 - **会话工作区**：按项目查找、继续、重命名、导出和删除对话，并查看运行状态、上下文占用、花费和压缩信息。
 - **两种分支方式**：**新会话**会从较早的消息创建独立会话文件；**从此处编辑**会在当前会话内创建分支。
@@ -30,6 +29,8 @@ Apple 芯片 Mac 和 Windows 桌面版均自带本地服务，在独立的 Tauri
 - **Git worktree**：从侧边栏切换 checkout，同时把同一仓库不同 worktree 的会话归在一起。
 - **网页配置**：无需离开 Pi Web Desktop，即可管理 Provider 登录和 API Key、模型、模型测试、插件包及技能。
 - **英文、简体中文、繁体中文、韩文、俄文和阿拉伯文界面**：Pi Web Desktop 首次打开时跟随浏览器语言，也可在「设置 → 常规 → 语言」中切换语言。
+
+</details>
 
 ## 快速开始
 
@@ -46,7 +47,7 @@ npm run dev
 
 在浏览器打开 [http://127.0.0.1:30141](http://127.0.0.1:30141)，从「首页」打开项目或继续已有会话。如果 pi 还没有可用模型，请在「设置 → 模型」中配置提供商。在终端按 `Ctrl+C` 可停止开发服务器。
 
-要试用主线版本，请在 [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) 查看 **nightly** 预发布版。合入 `main` 并通过 Desktop 构建后，`nightly` 会自动更新，不影响 **Latest**。
+试用桌面版前，先在 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 预发布页的 **Assets** 中核对文件名。如果缺少所需文件，或只有旧版 ZIP，请先按上方步骤从源码运行浏览器版。`main` 最新提交通过 Desktop 构建后会更新预发布版。
 
 - **桌面版**：参阅 [Mac DMG](./macos-app.zh-CN.md) 或 [Windows 安装器](./windows-app.zh-CN.md) 指南。
 - **浏览器版**：从同一版本下载 `pi-web-desktop.tgz`。准备好 Node.js 22.19.0 或更高版本，在下载目录执行 `npm install -g ./pi-web-desktop.tgz`，再运行 `pi-web-desktop`。
@@ -54,7 +55,7 @@ npm run dev
 <details>
 <summary>桌面版下载与 CLI 安装（正式发布后可用）</summary>
 
-下列链接和命令仅在正式版标记为 **Latest** 后生效。单独推送标签不会发布。维护者须在 `main` 上[手动运行 Desktop](./release.md)（`workflow_dispatch`），在 `tag` 填入已指向 `main` 最新提交的 `vX.Y.Z` 标签，在 `confirm_sha` 填入该提交的完整 SHA。该提交的 CI 必须通过。
+以下链接和命令在正式版标记为 **Latest** 后可用。
 
 ### 桌面版
 
@@ -186,16 +187,7 @@ pi-web-desktop
 - **和 pi 共用**：Pi Web Desktop 使用 pi 的 `~/.pi/agent`（或 `PI_CODING_AGENT_DIR`），两者共用会话、模型、设置和模型提供商凭据。要共用会话，就把 Pi Web Desktop 运行在 pi 所在的地方：同一台机器、容器或 WSL。
 - **文件访问**：文件浏览器只显示 Pi Web Desktop 已知的项目文件夹，不能浏览整个磁盘。
 - **Git worktree**：见 [Pi Web Desktop 里的 Worktree](./worktrees.zh-CN.md)。
-- **扩展的网页卡片**：pi 扩展可以把它的工具调用和命令画成聊天里或侧边标签页里的卡片，在 pi CLI 里仍是原来的 TUI。装上两个示例，再开一个新会话，它会提示你试什么：
-
-  ```bash
-  pi install npm:@agegr/pi-ask-user
-  pi install npm:@agegr/pi-tic-tac-toe
-  ```
-
-  `/ask-user-demo` 让 agent 用卡片问你几道选择题；`/tic-tac-toe` 打开一个和 agent 对弈的棋盘。自己写一个：见 [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands)。
-- **pi 插件**：为 pi CLI 写的插件可以直接用。怎么安装、显示在哪里、和终端有什么区别，见 [在 Pi Web Desktop 里使用 pi 插件](./extensions.zh-CN.md)。
-- **集成接口**：嵌入 Pi Web Desktop 的应用可以替换会话行的右键菜单，服务端的 pi 扩展可以让会话不因空闲被关闭；见 [Integration Hooks](./integrations.md)。
+- [pi 插件](./extensions.zh-CN.md)与命令行共用。扩展可用[网页卡片](./integrations.md#web-cards-for-extension-tools-and-commands)在对话或侧边标签页中展示工具和命令。参阅[插件示例](./extensions.zh-CN.md#带网页卡片的插件)和[集成接口](./integrations.md)。
 
 ## 开发
 
@@ -212,6 +204,8 @@ npm run lint
 开始做新功能之前，请先阅读[参与贡献](./CONTRIBUTING.zh-CN.md)，了解哪些改动在范围内以及提交 PR 前的检查项。
 
 贡献者文档：[国际化](./i18n.md)和[发布流程](./release.md)。
+
+单独推送标签不会发布。维护者须在 `main` 上[手动运行 Desktop](./release.md)（`workflow_dispatch`），在 `tag` 填入已指向 `main` 最新提交的 `vX.Y.Z` 标签，在 `confirm_sha` 填入该提交的完整 SHA。该提交的 CI 必须通过。
 
 ## 仓库结构
 
@@ -233,4 +227,4 @@ site/            静态官网（手动部署 Pages）
 
 ## 许可证
 
-[MIT](../LICENSE)
+[Pi Web Desktop](https://github.com/littlecabbage/pi-web-desktop) 源自 [agegr/pi-web](https://github.com/agegr/pi-web)，由本项目独立维护和发布，保留原始 [MIT 许可声明](../LICENSE)。

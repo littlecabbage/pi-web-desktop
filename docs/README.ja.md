@@ -2,11 +2,9 @@
 
 [English](../README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
 
-Pi Web Desktop は、デスクトップやブラウザーで使える [pi コーディングエージェント](https://github.com/earendil-works/pi) 用のローカルワークスペースです。ターミナルで始めたセッションを再開し、チャットの下書きを残したまま Git の差分を確認したり、テストを実行したりできます。
+Pi Web Desktop は、デスクトップでもブラウザーでも使える[コーディングエージェント pi](https://github.com/earendil-works/pi) の作業スペースです。CLI で始めた会話を再開し、隣のタブで Git の差分を確認して、そのままテストを実行できます。サイドバーから接続先を切り替えても、セッションは各マシンに残ります。
 
-[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) は [agegr/pi-web](https://github.com/agegr/pi-web) をベースにした独立したオープンソースプロジェクトです。元の [MIT ライセンス表記](../LICENSE)を維持し、バージョン管理とリリースは独自に行っています。不具合の報告や機能の提案は本プロジェクトの [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) にお寄せください。
-
-**最初の正式版 0.26.0 はまだリリースされていません。** [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**最初の正式版 0.26.0 はまだリリースされていません。** [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 
@@ -21,7 +19,8 @@ Apple シリコン搭載の Mac と Windows PC では、スタンドアロンア
 - **プロンプトの最適化**：入力欄の「Quick rewrite」で表現を簡潔にし、「Deep rewrite」で目的や制約を明確にできます。モデルに渡すのは下書きのテキストだけで、添付ファイルや会話履歴は含みません。メッセージは自動送信されません。
 - **セッションタイトル用のモデル**：「Settings → Personalization」でタイトル生成専用のモデルを選べます。「Generate title」をクリックすると、選んだモデルに会話の抜粋が送られます。チャットのモデルは変わりません。
 
-### セッション、ファイル、設定
+<details>
+<summary>セッション、ファイル、設定の詳細</summary>
 
 - **セッションワークスペース**：プロジェクトごとに会話を閲覧、再開、名前変更、エクスポート、削除し、実行状態、コンテキスト使用量、コスト、コンパクション情報を確認できます。
 - **2 種類の分岐**：**New session** は以前のメッセージから独立したセッションファイルを作成し、**Edit from here** は現在のセッション内にブランチを作成します。
@@ -30,6 +29,8 @@ Apple シリコン搭載の Mac と Windows PC では、スタンドアロンア
 - **Git worktree**：同じリポジトリのセッションをまとめたまま、サイドバーからチェックアウトを切り替えられます。
 - **Web での設定**：Pi Web Desktop を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
 - **英語、簡体字中国語、繁体字中国語、韓国語、ロシア語、アラビア語の UI**：初回はブラウザーの言語に従い、「Settings → General → Language」から切り替えられます。
+
+</details>
 
 ## クイックスタート
 
@@ -46,7 +47,7 @@ npm run dev
 
 ブラウザーで [http://127.0.0.1:30141](http://127.0.0.1:30141) を開き、「Home」からプロジェクトを選ぶか、セッションを再開します。pi で使えるモデルがまだない場合は「Settings → Models」でプロバイダーを設定します。開発サーバーを停止するにはターミナルで `Ctrl+C` を押します。
 
-`main` のビルドを試すには、[GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) の **nightly** をご確認ください。`main` へのマージ後に Desktop のビルドが成功すると、このプレリリースが自動更新されます。**Latest** は変わりません。
+デスクトップ版を試すには、[nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) の **Assets** でファイル名を確認してください。必要なファイルがない場合や旧版の ZIP しかない場合は、上の手順でブラウザー版をソースから起動してください。`main` の最新コミットで Desktop のビルドが成功すると、プレビューが更新されます。
 
 - **デスクトップ版**：[Mac 用 DMG](./macos-app.md) または [Windows 用インストーラー](./windows-app.md) のガイドをご覧ください。
 - **ブラウザー版**：同じリリースから `pi-web-desktop.tgz` をダウンロードします。Node.js 22.19.0 以降を用意し、ダウンロード先で `npm install -g ./pi-web-desktop.tgz`、`pi-web-desktop` の順に実行してください。
@@ -54,7 +55,7 @@ npm run dev
 <details>
 <summary>デスクトップ版のダウンロードと CLI のインストール（正式リリース後のみ）</summary>
 
-以下のリンクとコマンドは **Latest** が付いた正式版でのみ使えます。タグをプッシュしただけでは公開されません。メンテナーが `main` で [Desktop を手動実行](./release.md)（`workflow_dispatch`）し、`tag` に `main` の先頭を指す既存の `vX.Y.Z` タグ、`confirm_sha` にそのコミットの完全な SHA を入力します。そのコミットの CI に合格することが公開の条件です。
+以下のリンクとコマンドは **Latest** が付いた正式版で使えます。
 
 ### デスクトップアプリ
 
@@ -186,16 +187,7 @@ pi-web-desktop
 - **pi と共有**：Pi Web Desktop は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、プロバイダーの認証情報は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi Web Desktop を実行してください。
 - **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi Web Desktop が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
 - **Git worktree**：[Worktrees in Pi Web Desktop](./worktrees.md) を参照してください。
-- **拡張機能の Web カード**：pi 拡張機能はツール呼び出しやコマンドを、チャット内やサイドのタブにカードとして描けます。pi CLI では従来どおり TUI です。2 つの例をインストールして新しいセッションを開くと、何を試せばよいか表示されます：
-
-  ```bash
-  pi install npm:@agegr/pi-ask-user
-  pi install npm:@agegr/pi-tic-tac-toe
-  ```
-
-  `/ask-user-demo` ではエージェントがカードで選択式の質問をし、`/tic-tac-toe` ではエージェントと対戦する盤面が開きます。自作するには [Integration Hooks](./integrations.md#web-cards-for-extension-tools-and-commands) を参照してください。
-- **pi プラグイン**：pi CLI 向けのプラグインはそのまま使えます。インストール方法、表示される場所、ターミナルとの違いは [Using pi Plugins in Pi Web Desktop](./extensions.md) を参照してください。
-- **連携フック**：Pi Web Desktop を組み込むアプリはセッション行のコンテキストメニューを置き換えられ、サーバー側の pi 拡張機能はセッションのアイドル終了を防げます。[Integration Hooks](./integrations.md) を参照してください。
+- [pi プラグイン](./extensions.md)は CLI と共通です。[Web カード](./integrations.md#web-cards-for-extension-tools-and-commands)でツールやコマンドをチャットやサイドタブに表示できます。[使用例](./extensions.md#plugins-with-web-cards)と[連携フック](./integrations.md)もご覧ください。
 
 ## 開発
 
@@ -212,6 +204,8 @@ npm run lint
 新機能に取りかかる前に、[Contributing](../CONTRIBUTING.md) で対象範囲とプルリクエスト前のチェック項目を確認してください。
 
 コントリビューター向けガイド：[Internationalization](./i18n.md) と [Release process](./release.md)。
+
+タグをプッシュしただけでは公開されません。メンテナーが `main` で [Desktop を手動実行](./release.md)（`workflow_dispatch`）し、`tag` に `main` の先頭を指す既存の `vX.Y.Z` タグ、`confirm_sha` にそのコミットの完全な SHA を入力します。そのコミットの CI に合格することが公開の条件です。
 
 ## リポジトリ構成
 
@@ -233,4 +227,4 @@ site/            静的サイト（手動公開）
 
 ## ライセンス
 
-[MIT](../LICENSE)
+[Pi Web Desktop](https://github.com/littlecabbage/pi-web-desktop) は [agegr/pi-web](https://github.com/agegr/pi-web) をもとに独自に開発、リリースしており、元の [MIT ライセンス表記](../LICENSE)を維持しています。

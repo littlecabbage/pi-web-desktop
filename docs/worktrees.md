@@ -4,7 +4,7 @@ Pi Web Desktop can show all Git worktrees for one project in the sidebar. Use th
 
 ## When the Worktree Control Appears
 
-The worktree switcher appears below the project picker when the selected directory is a Git repository root.
+Open the files panel on the right on desktop, or the Files tab on a phone. Select a Git repository root to see the worktree switcher below the project picker.
 
 It is hidden when:
 
@@ -26,7 +26,7 @@ Switching worktrees affects:
 
 Existing sessions stay grouped under the same project. Opening an existing session moves the effective working directory back to that session's checkout.
 
-A new session can also pick its checkout right above the message box. While a new chat is still empty, a small bar there shows its project and, at a repository root, its worktree. Choosing another one moves the new chat there, keeping what you have typed, attached images, and the model and reasoning level you picked (a model the other project does not offer goes back to automatic). It offers the same project and worktree menus as the sidebar's Files tab, with `Use default directory` and `Open another project...` for any other folder; only the Files tab removes worktrees. A project's `+` in the sidebar starts the new chat in the worktree you are using for that project (or in the main checkout of another project); use the bar to pick a different one.
+A new session can also pick its checkout right above the message box. While a new chat is still empty, a small bar there shows its project and, at a repository root, its worktree. Choosing another one moves the new chat there, keeping what you have typed, attached images, and the model and reasoning level you picked (a model the other project does not offer goes back to automatic). It offers the same project and worktree menus as the files panel, with `Use default directory` and `Open another project...` for any other folder; only the files panel lets you remove worktrees. A project's `+` in the sidebar starts the new chat in the worktree you are using for that project (or in the main checkout of another project); use the bar to pick a different one.
 
 The project group's `⋯` menu also offers **Open in new tab**. It opens a new chat in the same directory the group's `+` would use, without switching the original browser tab or copying its conversation or draft. Merely opening the new tab does not create a session or send a prompt.
 
@@ -66,7 +66,7 @@ If the branch already exists, Pi Web Desktop adds a worktree for that branch. If
 
 ## Removing a Worktree
 
-In the Files tab's worktree menu, use the remove button next to a non-main worktree to remove that checkout.
+In the worktree menu of the files panel, use the remove button next to a non-main worktree to remove that checkout.
 
 Removing a worktree does not delete:
 

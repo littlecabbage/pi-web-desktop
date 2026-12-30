@@ -41,7 +41,7 @@ const STRINGS = {
     "f.devices.t": "手机上也能用",
     "f.devices.d": "让 CLI 服务只监听本机，通过 Tailscale Serve 和访问规则允许你的手机连接。",
     "install.title": "安装",
-    "install.notice": 'Pi Web Desktop 0.26.0 尚未正式发布。试用请查看 <a href="https://github.com/littlecabbage/pi-web-desktop/releases">GitHub Releases 上的 nightly 预发布版</a>，合入 main 并构建成功后自动更新。',
+    "install.notice": 'Pi Web Desktop 0.26.0 尚未正式发布。试用前请核对 <a href="https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly">nightly 预发布版</a>的附件。若缺少安装包，请按<a href="https://github.com/littlecabbage/pi-web-desktop/blob/main/docs/README.zh-CN.md">中文指南</a>从源码运行浏览器版。',
     "mac.req": "Tauri 独立窗口 · 仅限 Apple 芯片 · macOS 13.5 或更高版本",
     "mac.arm": "Apple 芯片 · DMG",
     "mac.which": "在<b>苹果菜单 → 关于本机</b>中查看芯片。",

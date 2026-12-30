@@ -8,7 +8,7 @@ The first stable release (0.26.0) is still pending. Successful Desktop builds af
 
 **升级前请检查访问权限。** 网页和 API 已取消密码验证。CLI 不再沿用 `PI_WEB_HOSTNAME` 中的非回环地址。导入时如容量不足，腾出空间后可用原文件重试。见[中文指南](./docs/README.zh-CN.md)。
 
-### What differs from upstream
+### Changes in this release
 
 - **Removed password checks from the web interface and API.** Keep the service on loopback and [secure remote access](./README.md#remote-access) before upgrading. Provider and MCP sign-ins are unchanged.
 - Added standalone Tauri windows for [Apple silicon Macs](./docs/macos-app.md) (DMG, ad-hoc signed app without Apple notarization) and [Windows x64 and Arm64](./docs/windows-app.md) (unsigned installers). Use the CLI for the browser interface.

@@ -2,11 +2,9 @@
 
 [中文文档](./docs/README.zh-CN.md) | [日本語](./docs/README.ja.md) | [Русский](./docs/README.ru.md)
 
-Pi Web Desktop is a local desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a session you started in the terminal, review a Git diff and run tests without losing your chat draft.
+Pi Web Desktop is a desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a CLI session from Home, review files and Git diffs in adjacent tabs, and run tests in the docked terminal. Switch between local and remote machines from the sidebar. Each machine keeps its own sessions.
 
-[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) is an independent open-source project based on [agegr/pi-web](https://github.com/agegr/pi-web). It keeps the original [MIT notice](./LICENSE) and has its own versions and releases. Report bugs and suggest features in [Issues](https://github.com/littlecabbage/pi-web-desktop/issues).
-
-**The first stable release (0.26.0) is still pending.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**The first stable release (0.26.0) is still pending.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 
@@ -21,7 +19,8 @@ On Apple silicon Macs and Windows PCs, the standalone app starts its own local s
 - **Prompt optimization**: in the composer, choose **Quick rewrite** to tighten the wording or **Deep rewrite** to refine goals and constraints. Only the draft text goes to the rewrite model, not attachments or chat history. You decide when to send the message.
 - **Custom session title model**: in **Settings → Personalization**, choose a model for **Generate title**. It receives a chat excerpt when you click the command. Your chat model stays the same.
 
-### Sessions, files and settings
+<details>
+<summary>More on sessions, files and settings</summary>
 
 - **Session workspace**: browse, resume, rename, export, and delete conversations grouped by project, with running state, context usage, cost, and compaction details.
 - **Two ways to branch**: **New session** creates an independent session file from an earlier message; **Edit from here** creates a branch inside the current session.
@@ -30,6 +29,8 @@ On Apple silicon Macs and Windows PCs, the standalone app starts its own local s
 - **Git worktrees**: switch checkouts from the sidebar while keeping sessions from the same repository grouped together.
 - **Web-based configuration**: manage provider login and API keys, models, model tests, plugin packages, and skills without leaving Pi Web Desktop.
 - **English, Simplified Chinese, Traditional Chinese, Korean, Russian, and Arabic UI**: Pi Web Desktop follows the browser language initially. Change it under Settings → General → Language.
+
+</details>
 
 ## Quick Start
 
@@ -46,7 +47,7 @@ npm run dev
 
 Open [http://127.0.0.1:30141](http://127.0.0.1:30141) and choose a project or resume a session from **Home**. If pi has no model configured, connect a provider under **Settings → Models**. Press `Ctrl+C` in the terminal to stop the development server.
 
-To try a build from `main`, look for **nightly** in [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases). Merges to `main` automatically refresh this prerelease after a successful Desktop build, without changing **Latest**.
+To try a desktop build, open the [nightly prerelease](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) and check **Assets**. If the file you need is missing or you see only older ZIP packages, use the source instructions above. The latest successful Desktop build for the head of `main` updates this preview.
 
 - **Desktop:** follow the [Mac DMG](./docs/macos-app.md) or [Windows installer](./docs/windows-app.md) guide.
 - **Browser:** download `pi-web-desktop.tgz` from the same release. With Node.js 22.19.0 or later, run `npm install -g ./pi-web-desktop.tgz` in the download directory, then `pi-web-desktop`.
@@ -54,7 +55,7 @@ To try a build from `main`, look for **nightly** in [GitHub Releases](https://gi
 <details>
 <summary>Stable desktop downloads and CLI installation (only after release)</summary>
 
-The links and commands below require a stable release marked **Latest**. Pushing a tag alone does not publish. A maintainer must [run Desktop manually](./docs/release.md) on `main` (`workflow_dispatch`), setting `tag` to an existing `vX.Y.Z` tag at the head of `main` and `confirm_sha` to that commit's full SHA. CI must pass for that commit.
+Use these links and commands once a stable release is marked **Latest**.
 
 ### Desktop App
 
@@ -186,16 +187,7 @@ pi-web-desktop
 - **Shared with pi**: Pi Web Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and provider credentials are the same in both. To share sessions, run Pi Web Desktop where pi runs: the same machine, container or WSL.
 - **File access**: the file browser shows only the project folders Pi Web Desktop knows about, not the whole disk.
 - **Git worktrees**: see [Worktrees in Pi Web Desktop](./docs/worktrees.md).
-- **Web cards for extensions**: a pi extension can draw its tool calls and commands as cards in the chat or a side tab, and keeps its TUI in the pi CLI. Try the two examples, then start a new session; it tells you what to run:
-
-  ```bash
-  pi install npm:@agegr/pi-ask-user
-  pi install npm:@agegr/pi-tic-tac-toe
-  ```
-
-  `/ask-user-demo` has the agent ask you multiple-choice questions in a card; `/tic-tac-toe` opens a board you play against the agent. Writing your own: [Integration Hooks](./docs/integrations.md#web-cards-for-extension-tools-and-commands).
-- **pi plugins**: plugins written for the pi CLI work as they are. How to install them, where they show up, and what differs from the terminal: [Using pi Plugins in Pi Web Desktop](./docs/extensions.md).
-- **Integration hooks**: apps that embed Pi Web Desktop can replace the session row's context menu, and server-side pi extensions can keep a session from idle shutdown; see [Integration Hooks](./docs/integrations.md).
+- [pi plugins](./docs/extensions.md) share the CLI setup. Optional [web cards](./docs/integrations.md#web-cards-for-extension-tools-and-commands) display tools and commands in the chat or a side tab. See the [examples](./docs/extensions.md#plugins-with-web-cards) and [integration hooks](./docs/integrations.md).
 
 ## Development
 
@@ -212,6 +204,8 @@ Do not run `next build` or `npm run build` during normal development. It writes 
 Before starting on a feature, read [Contributing](./CONTRIBUTING.md) for what is in scope and the pull request checklist.
 
 Contributor guides: [Internationalization](./docs/i18n.md) and [Release process](./docs/release.md).
+
+Pushing a tag alone does not publish. A maintainer must [run Desktop manually](./docs/release.md) on `main` (`workflow_dispatch`), setting `tag` to an existing `vX.Y.Z` tag at the head of `main` and `confirm_sha` to that commit's full SHA. CI must pass for that commit.
 
 ## Repository Layout
 
@@ -233,4 +227,4 @@ See [AGENTS.md](./AGENTS.md) for the development notes and the topic notes in `d
 
 ## License
 
-[MIT](./LICENSE)
+Pi Web Desktop is independently maintained and released by [littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop). It builds on [agegr/pi-web](https://github.com/agegr/pi-web) and retains the original [MIT notice](./LICENSE).

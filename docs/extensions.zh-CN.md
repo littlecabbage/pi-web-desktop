@@ -10,6 +10,8 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web Desktop 里可以直�
 
 ## 安装
 
+`@agegr/pi-ask-user` 是单独发布的可选插件。下面用它演示安装步骤，使用 Pi Web Desktop 本身无需安装它。
+
 1. 打开 **设置 › 插件**，点 **添加插件**。
 2. 填插件来源：
    - npm 包：`npm:@agegr/pi-ask-user`
@@ -24,7 +26,7 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web Desktop 里可以直�
 
 ## 带网页卡片的插件
 
-这些插件在 Pi Web Desktop 里画成[网页卡片](./integrations.md#web-cards-for-extension-tools-and-commands)，在命令行的 pi 里仍是原来的 TUI。
+这些插件在 Pi Web Desktop 里显示为[网页卡片](./integrations.md#web-cards-for-extension-tools-and-commands)，在命令行的 pi 里仍是原来的 TUI。
 
 | 插件 | 显示什么 |
 | --- | --- |
@@ -78,7 +80,7 @@ pi 的插件（pi 叫“扩展”或“包”）在 Pi Web Desktop 里可以直�
 
 **过一会儿，插件的状态没了**
 
-会话空闲 10 分钟后休眠，再次使用时重启，插件存在内存里的内容会丢失。聊天记录不会丢。
+默认情况下，会话空闲 10 分钟后可以休眠。页面通常每 30 秒为当前选中的会话续期一次，重新计算空闲时间。关闭页面或浏览器冻结页面后，续期会停止。会话唤醒时仍保留聊天记录，插件只放在内存里的数据会丢失。
 
 用环境变量 `PI_WEB_DESKTOP_IDLE_TIMEOUT_MS` 调整时间（毫秒），`0` 为不休眠。
 
