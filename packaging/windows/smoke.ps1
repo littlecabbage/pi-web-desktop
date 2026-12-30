@@ -38,28 +38,50 @@ function Assert-AppMutex {
   $mutex.Dispose()
 }
 
-function Test-SingleInstance($app) {
-  if (!$app.CloseMainWindow()) { throw 'Could not close the desktop window' }
-  $deadline = [datetime]::UtcNow.AddSeconds(10)
+# A hidden window retains its HWND. Process.MainWindowHandle can stay cached
+# or switch to a different top-level window, so follow the original HWND.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class DesktopWindow {
+  [DllImport("user32.dll")]
+  public static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")]
+  public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+}
+'@
+
+function Wait-WindowVisibility($app, [IntPtr]$handle, [bool]$visible) {
+  $deadline = [datetime]::UtcNow.AddSeconds(15)
   do {
+    [uint32]$owner = 0
+    $thread = [DesktopWindow]::GetWindowThreadProcessId($handle, [ref]$owner)
+    if ($app.HasExited -or !$thread -or $owner -ne $app.Id) {
+      throw "Lost the original window $handle on PID $($app.Id)"
+    }
+    if ([DesktopWindow]::IsWindowVisible($handle) -eq $visible) {
+      Write-Host "Window $handle on PID $owner visible=$visible"
+      return
+    }
     Start-Sleep -Milliseconds 200
-    $app.Refresh()
-    if ($app.HasExited) { throw 'Closing the window must hide it, not quit' }
-  } while ($app.MainWindowHandle -ne [IntPtr]::Zero -and [datetime]::UtcNow -lt $deadline)
-  if ($app.MainWindowHandle -ne [IntPtr]::Zero) { throw 'Window did not hide' }
+  } while ([datetime]::UtcNow -lt $deadline)
+  throw "Window $handle on PID $owner did not reach visible=$visible"
+}
+
+function Test-SingleInstance($app) {
+  $handle = $app.MainWindowHandle
+  Wait-WindowVisibility $app $handle $true
+  if (!$app.CloseMainWindow()) { throw 'Could not close the desktop window' }
+  Wait-WindowVisibility $app $handle $false
   Assert-AppMutex
 
   $second = Start-Process -FilePath $exe -PassThru
-  if (!$second.WaitForExit(15000)) { throw 'Second instance did not exit' }
-  # Refresh the original process, not the new process or an arbitrary matching name.
-  $deadline = [datetime]::UtcNow.AddSeconds(10)
-  do {
-    Start-Sleep -Milliseconds 200
-    $app.Refresh()
-    if ($app.HasExited) { throw 'Original instance exited' }
-    if ($app.MainWindowHandle -ne [IntPtr]::Zero -and $app.MainWindowTitle -like '*Pi Web Desktop*') { return }
-  } while ([datetime]::UtcNow -lt $deadline)
-  throw "Window did not return on original PID $($app.Id)"
+  try {
+    if (!$second.WaitForExit(15000)) { throw 'Second instance did not exit' }
+    Wait-WindowVisibility $app $handle $true
+  } finally {
+    $second.Dispose()
+  }
 }
 
 function Test-Launch([switch]$CheckSingleton) {
@@ -100,6 +122,17 @@ function Test-Launch([switch]$CheckSingleton) {
         $listen[0].LocalAddress -ne '127.0.0.1' -or $listen[0].LocalPort -ne $port) { throw 'Not on private loopback' }
     $page = Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 20 -Uri "http://127.0.0.1:$port/"
     if ($page.StatusCode -ne 200) { throw 'Desktop home failed' }
+    # Wait for the native page-load event from this launch before closing it.
+    $log = Join-Path $env:LOCALAPPDATA 'io.github.littlecabbage.pi-web-desktop\logs\server.log'
+    $start = "[desktop] Launcher $($record.pid) on 127.0.0.1:$port"
+    $deadline = [datetime]::UtcNow.AddSeconds(45)
+    do {
+      $contents = Get-Content -Raw -LiteralPath $log
+      $offset = $contents.LastIndexOf($start)
+      if ($offset -ge 0 -and $contents.Substring($offset).Contains('[desktop] Page loaded')) { break }
+      if ($app.HasExited -or [datetime]::UtcNow -ge $deadline) { throw 'WebView2 did not finish loading the local app' }
+      Start-Sleep -Milliseconds 250
+    } while ($true)
     Write-Host "WebView2 window ready on loopback port $port"
 
     if ($CheckSingleton) { Test-SingleInstance $app }

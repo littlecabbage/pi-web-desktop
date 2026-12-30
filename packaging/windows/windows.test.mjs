@@ -80,7 +80,8 @@ test("native tests and installed x64 smoke gate exactly two setup artifacts", ()
     assert.equal(upload.with.path, `packaging/windows/out/Pi-Web-Desktop-windows-${arch}-Setup.exe`);
   }
   assert.match(smoke, /\$port = \[int\]\$record\.port/);
-  assert.match(smoke, /\$app\.CloseMainWindow\(\)[\s\S]*\$second\.WaitForExit[\s\S]*\$app\.MainWindowHandle/);
+  assert.match(smoke, /IsWindowVisible\(\$handle\)/);
+  assert.match(smoke, /\$app\.CloseMainWindow\(\)[\s\S]*Wait-WindowVisibility \$app \$handle \$false[\s\S]*\$second\.WaitForExit[\s\S]*Wait-WindowVisibility \$app \$handle \$true/);
   assert.match(smoke, /\(Test-Launch\) -ne \$fallback/);
 });
 
