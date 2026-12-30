@@ -42,6 +42,7 @@ export const arLocale: LocalePlugin = {
     "settings.themeLight": "فاتح",
     "settings.themeDark": "داكن",
     "settings.themeMist": "ضباب",
+    "settings.themeFjord": "فيورد",
     "settings.themeRose": "وردي",
     "settings.themePine": "صنوبر",
     "settings.themeSand": "رمل",

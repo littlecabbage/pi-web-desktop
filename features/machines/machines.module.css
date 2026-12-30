@@ -32,9 +32,8 @@
   flex: none;
   width: var(--rail-size, var(--rail));
   flex-direction: var(--axis, column);
-  border-inline-end: var(--edge, 1px) solid var(--line);
   border-bottom: var(--divider, 0) solid var(--line);
-  background: var(--bg);
+  background: var(--bg-panel);
   color: var(--text-muted);
   font-size: 11px;
   line-height: 1.25;
@@ -59,13 +58,13 @@
   position: relative;
   justify-content: center;
   cursor: pointer;
-  width: 52px;
-  min-height: 76px;
-  gap: 3px;
+  width: 46px;
+  min-height: 52px;
+  gap: 4px;
   padding: 6px 2px;
   -webkit-touch-callout: none;
   user-select: none;
-  border-radius: 7px;
+  border-radius: 11px;
   text-decoration: none;
 }
 .rail a > svg {
@@ -76,12 +75,11 @@
   border-radius: 3px;
 }
 .shortName {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
-  line-height: 17px;
+  line-height: 14px;
 }
-.shortName, .rail small, .preview small,
+.shortName, .preview small,
 .machines b, .machines small, .remoteView .header :is(strong, span) {
   max-width: 100%;
   display: block;
@@ -93,20 +91,28 @@
   color: var(--text);
   background: var(--bg-hover);
 }
-.rail button[aria-current], .machines button[aria-current], .addRow[aria-current] {
+.machines button[aria-current], .addRow[aria-current] {
   background: var(--soft);
   color: var(--accent);
   font-weight: 600;
 }
-.rail button[aria-current]::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -4px;
-  height: 24px;
-  width: 3px;
-  border-radius: 4px;
-  background: var(--accent);
+.rail button[aria-current] {
+  background: var(--elevated);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border), 0 1px 3px rgb(0 0 0 / 5%);
 }
+.rail .device, .rail .device > svg:first-child { width: 17px; height: 17px; }
+.rail .device .mark { top: -4px; inset-inline-end: -6px; width: 10px; height: 10px; }
+.rail .manage, .rail .add { width: 36px; min-height: 36px; }
+.rail .manage::before, .rail .add::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: url("/icons/workspace/machine-settings.svg") center no-repeat;
+}
+.rail .add::before { mask-image: url("/icons/workspace/machine-add.svg"); }
+:global([data-rail-only]) .original { display: none; }
 .device {
   display: grid;
   place-items: center;
@@ -124,13 +130,13 @@
   box-shadow: 0 0 0 1px var(--bg);
 }
 .mark { flex: none; }
-.shortcuts small, .machines button > small, .test time, .heartbeat {
+.machines button > small, .test time, .heartbeat {
   font-size: 11px;
   font-weight: 400;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
-.shortcuts small, .preview small { font-size: 11px; font-variant-numeric: tabular-nums; }
+.preview small { font-size: 11px; font-variant-numeric: tabular-nums; }
 .machines button > small { margin-inline-start: auto; flex: none; max-width: 40%; white-space: nowrap; }
 .heartbeat { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 20px 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
 .status, .feedback {
@@ -514,8 +520,8 @@
 
 /* Use the drawer layout when a resize leaves little room for the tree. */
 .split[data-narrow="true"] { --direction: column; --rail-size: 100%; --axis: row; }
-.split[data-narrow="true"] .rail { --divider: 1px; --edge: 0; --rail-pad: 4px; }
-.split[data-narrow="true"] button[aria-current]::before { display: none; }
+.split[data-narrow="true"] .rail { --divider: 1px; --rail-pad: 4px; }
+:global([data-rail-only]) .split { --direction: row; --rail-size: 60px; --axis: column; }
 @media (max-width: 960px) {
   .icons label > svg, .icons label > span:not(.device) { display: none; }
   .options svg + svg { display: none; }
@@ -528,9 +534,8 @@
 }
 @media (max-width: 640px) {
   .split, .remote { --direction: column; --rail-size: 100%; --axis: row; }
-  .rail { --divider: 1px; --edge: 0; --rail-pad: 4px; }
+  .rail { --divider: 1px; --rail-pad: 4px; }
   .shortcuts { gap: 5px; }
-  .shortcuts button[aria-current]::before { display: none; }
   .remoteView .header :is(b, span) { display: none; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .settings[data-detail="false"] .index { display: flex; }

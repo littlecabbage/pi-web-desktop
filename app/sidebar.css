@@ -192,7 +192,7 @@
   right: var(--session-tree-inset-right);
   left: var(--session-tree-inset-left);
   padding: 0 4px 0 20px;
-  border-radius: 7px;
+  border-radius: 8px;
   cursor: pointer;
   overflow: hidden;
 }
@@ -314,7 +314,7 @@ a.session-tree-main {
 }
 
 .session-tree-session.is-selected .session-tree-title {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .session-tree-session.is-archived .session-tree-title {
@@ -1116,6 +1116,16 @@ a.session-tree-main {
   height: var(--top-bar-height);
   box-sizing: border-box;
   border-bottom: 1px solid var(--border);
+}
+
+.sidebar-container .sidebar-header {
+  margin-top: 12px;
+  border: 0;
+}
+
+.sidebar-container .sidebar-header > button {
+  border-color: transparent;
+  border-radius: 8px;
 }
 
 /* The tablist itself holds only the two tabs (ARIA allows nothing else in it).

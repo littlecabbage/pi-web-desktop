@@ -17,19 +17,14 @@ export async function checkCodeBackground(page) {
     for (const colorScheme of ["light", "dark", "light", "dark", "light"]) {
       await page.emulateMedia({ colorScheme });
       await page.waitForFunction((theme) => document.documentElement.dataset.theme === theme, colorScheme);
-      await page.waitForFunction(() => {
-        const probe = document.createElement("div");
-        probe.style.backgroundColor = "color-mix(in srgb, var(--bg) 92%, var(--bg-panel))";
-        document.body.append(probe);
-        const expected = getComputedStyle(probe).backgroundColor;
-        probe.remove();
+      await page.waitForFunction((expected) => {
         const nodes = [...document.querySelectorAll(".markdown-code-block pre")];
         return nodes.length === 2 && nodes.every((node) => (
           getComputedStyle(node).backgroundColor === expected
           && getComputedStyle(node).borderTopWidth === "0px"
           && getComputedStyle(node.querySelector("code")).backgroundColor === "rgba(0, 0, 0, 0)"
         ));
-      });
+      }, colorScheme === "light" ? "rgb(247, 247, 248)" : "rgb(14, 14, 17)");
     }
     assert.deepEqual(warnings, [], "Theme switches must not mix background shorthand and backgroundColor");
   } finally {

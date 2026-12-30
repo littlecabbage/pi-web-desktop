@@ -7,16 +7,6 @@ import { workspaceKeyOf } from "@/lib/workspace-memory";
 const SESSION_LIMIT = 5;
 const RECENT_PROJECT_LIMIT = 5;
 const NO_ACTIVITY = Number.NEGATIVE_INFINITY;
-const folderTones = ["blue", "teal", "violet", "amber", "rose"] as const;
-
-export function homeProjectTone(key: string) {
-  // FNV-1a and a final bit mix spread keys with common directory prefixes.
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 0x01000193);
-  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-  return folderTones[((hash ^ (hash >>> 13)) >>> 0) % folderTones.length];
-}
-
 
 export interface HomeProject {
   key: string;

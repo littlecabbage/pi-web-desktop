@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { ChevronIcon } from "@/components/SidebarIcons";
 import { useI18n } from "@/hooks/useI18n";
 import type { NewSessionTarget } from "@/lib/new-session-context";
 import { isPlainActivation } from "@/lib/session-links";
-import { HomeBanner, HomeSortLabel } from "./HomeBanner";
 import { HomeProjectCard } from "./HomeProjectCard";
 import { homeCopy } from "./copy";
 import { projectPinChange, type HomeCatalog, type HomeProject, type HomeProjectPinRequest } from "./home-projects";
@@ -18,27 +17,34 @@ interface Props {
   onOpenSession: (id: string) => boolean;
   onNewSession: (target: NewSessionTarget) => void;
   onPickFolder: HomeFolderPicker;
+  searchRef: Ref<() => void>;
   onSearch: () => void;
   onPinProject: (request: HomeProjectPinRequest) => Promise<boolean>;
   onReturn: () => void;
 }
 
 export function HomeSurface({ open, children, ...props }: Props & { open: boolean; children: ReactNode }) {
+  const { locale } = useI18n();
+  const showComposer = open && !!props.freshCwd;
   return (
-    <>
-      <div className={styles.workspace} hidden={open}>{children}</div>
+    <div className={open ? styles.view : styles.workspace}>
+      {open && <h2 className={styles.prompt}><span className="pi-mark" aria-hidden="true" />{homeCopy[locale].prompt}</h2>}
+      <div className={showComposer ? styles.composer : styles.workspace} hidden={open && !showComposer}>
+        {children}
+      </div>
       {open && <HomeView {...props} />}
-    </>
+    </div>
   );
 }
 
-function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder, onSearch, onPinProject, onReturn }: Props) {
+function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder, searchRef, onSearch, onPinProject, onReturn }: Props) {
   const { t, locale } = useI18n();
   const copy = homeCopy[locale];
   const view = useRef<HTMLElement>(null);
   const pinnedToggle = useRef<HTMLButtonElement>(null);
   const pinFocus = useRef<{ key: string; button: HTMLButtonElement } | null>(null);
   const projects = useHomeProjectOpening({ freshCwd, onNewSession, onPickFolder, onSearch, onReturn });
+  useImperativeHandle(searchRef, () => projects.search);
   const [pinFailed, setPinFailed] = useState(false);
   const [pendingPins, setPendingPins] = useState<ReadonlySet<string>>(() => new Set());
   const [pinnedExpanded, setPinnedExpanded] = useState(true);
@@ -100,10 +106,24 @@ function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder
 
   const pinned = catalog?.pinned ?? [];
   const recent = catalog?.recent ?? [];
+  const openFolder = (
+    <button type="button" className={styles.openAction} onClick={(event) => projects.openFolder(event.currentTarget)}>
+      {copy.openProject}
+    </button>
+  );
+  const latest = recent[0] ?? pinned[0];
   return (
-    <section ref={view} className={styles.view} aria-labelledby="home-heading">
-      <div className={styles.content}>
-        <HomeBanner onSearch={projects.search} onOpenFolder={projects.openFolder} />
+    <section ref={view} className={styles.content} aria-labelledby="home-heading">
+      {!freshCwd && (
+        <div className={styles.start}>
+          {latest && <button type="button" disabled={projects.opening} onClick={(event) => projects.openProject(latest.root, event.currentTarget)}>
+            {copy.newSession} · {latest.name}
+          </button>}
+          {openFolder}
+        </div>
+      )}
+      <div className={styles.sections}>
+        {freshCwd && !pinned.length && !recent.length && openFolder}
         {!catalog && <p className={styles.status} role="status">{t("sidebar.loading")}</p>}
         {catalog?.error && <p className={styles.status} role="status">{copy.loadError}</p>}
         {(projects.failed || pinFailed) && (
@@ -124,7 +144,7 @@ function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder
                   <span className={styles.sectionCount}>{pinned.length.toLocaleString(locale)}</span>
                 </button>
               </h2>
-              <HomeSortLabel />
+              {freshCwd && openFolder}
             </div>
             <div id="home-pinned-projects" hidden={!pinnedExpanded}>{cards(pinned, true)}</div>
           </section>
@@ -136,7 +156,7 @@ function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder
                 {copy.recentProjects}
                 <span className={styles.sectionCount}>{recent.length.toLocaleString(locale)}</span>
               </h2>
-              {pinned.length === 0 && <HomeSortLabel />}
+              {!pinned.length && freshCwd && openFolder}
             </div>
             {cards(recent, false)}
           </section>

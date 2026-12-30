@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { homeCatalog, homeProjects, homeProjectTone, projectPinChange } = await jiti.import("./home-projects.ts");
+const { homeCatalog, homeProjects, projectPinChange } = await jiti.import("./home-projects.ts");
 const { listSessionFamilies } = await jiti.import("../../lib/session-family.ts");
 const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../lib/session-ui-state-shared.ts");
 
@@ -132,15 +132,4 @@ test("same display names stay separate and hidden, archived and incomplete rows 
     ["/first/same", "Same", 2, time(8)], ["/second/same", "Same", 1, time(8)],
   ]);
   assert.deepEqual(result[0].sessions.map(({ id }) => id), ["root-a", "root-z"]);
-});
-
-
-test("shared project prefixes still distribute realistic names across multiple tones", () => {
-  const names = ["pi-web", "atlas-notes", "studio-kit", "relay-api"];
-  for (const path of ["", "/work/", "/private/tmp/pi-home-qa.q09DAt/"]) {
-    const keys = names.map((name) => path + name);
-    const colors = keys.map(homeProjectTone);
-    assert.ok(new Set(colors).size >= 3, `tones clustered for ${path}: ${colors.join(", ")}`);
-    assert.deepEqual([...keys].reverse().map(homeProjectTone).reverse(), colors);
-  }
 });

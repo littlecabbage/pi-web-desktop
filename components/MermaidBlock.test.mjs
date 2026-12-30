@@ -150,7 +150,7 @@ test("CodeBlock owns the pre background without a competing shorthand", () => {
     const html = renderCode({ code: "const x = 1;", lang: "javascript", isStreaming });
     const pre = html.match(/<pre\b[^>]*>/)?.[0];
     assert.ok(pre);
-    assert.match(pre, /background-color:color-mix/);
+    assert.match(pre, /background-color:var\(--code-bg\)/);
     assert.doesNotMatch(pre, /(?:[;\"]|^)background:/);
   }
 });

@@ -2,15 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
-export const CHAT_CONTENT_WIDTH_DEFAULT = 820;
-export const CHAT_CONTENT_WIDTH_MIN = 820;
+export const CHAT_CONTENT_WIDTH_DEFAULT = 740;
+export const CHAT_CONTENT_WIDTH_MIN = CHAT_CONTENT_WIDTH_DEFAULT;
 export const CHAT_CONTENT_WIDTH_MAX = 2000;
 export const CHAT_CONTENT_WIDTH_STORAGE_KEY = "pi-chat-content-width";
-export const CHAT_CONTENT_FONT_SIZE_DEFAULT = 14;
+export const CHAT_CONTENT_FONT_SIZE_DEFAULT = 15;
 export const CHAT_CONTENT_FONT_SIZE_MIN = 12;
 export const CHAT_CONTENT_FONT_SIZE_MAX = 24;
 export const CHAT_CONTENT_FONT_SIZE_STORAGE_KEY = "pi-chat-content-font-size";
-export const TERMINAL_FONT_SIZE_DEFAULT = 13;
+export const TERMINAL_FONT_SIZE_DEFAULT = CHAT_CONTENT_FONT_SIZE_DEFAULT - 1;
 
 interface ChatAppearance {
   width: number;
@@ -37,8 +37,8 @@ export function clampChatContentFontSize(value: unknown): number {
 }
 
 /**
- * The terminal follows the chat font size as code blocks do: the same step, from its own 13px at
- * the chat default (14px chat is a 13px terminal, 18px chat a 17px one).
+ * The terminal follows the chat font size as code blocks do: the same step, from its own 14px at
+ * the chat default (15px chat is a 14px terminal, 18px chat a 17px one).
  */
 export function terminalFontSize(chatFontSize: unknown): number {
   return clampChatContentFontSize(chatFontSize) - CHAT_CONTENT_FONT_SIZE_DEFAULT + TERMINAL_FONT_SIZE_DEFAULT;

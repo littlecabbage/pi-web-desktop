@@ -239,14 +239,14 @@ try {
       await waitOutput(`RECONNECT:alive:${pid}`);
       assert.equal(((await text()).match(new RegExp(`REFRESH:alive:${pid}`, "g")) ?? []).length, 1, "reconnect must not replay delivered output");
 
-      // The chat font size also sets the live terminal's (13px at its default) and refits the PTY.
+      // The chat font size also sets the live terminal's (14px at its default) and refits the PTY.
       const xtermFontSize = () => page.locator(".terminal-panel:visible .xterm-rows").evaluate((el) => getComputedStyle(el).fontSize);
       const ptyColumns = async (label) => {
         await run(`printf '\\n${label}:%s\\n' "$(stty size)"`);
         await waitOutput(`${label}:[0-9]+ [0-9]+`);
         return Number((await text()).match(new RegExp(`${label}:\\d+ (\\d+)`))[1]);
       };
-      assert.equal(await xtermFontSize(), "13px");
+      assert.equal(await xtermFontSize(), "14px");
       const columnsBefore = await ptyColumns("COLS_BEFORE");
       fontConnections.length = 0;
       page.on("request", trackFontConnections);

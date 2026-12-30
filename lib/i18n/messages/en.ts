@@ -42,6 +42,7 @@ export const enMessages = {
   "settings.themeLight": "Light",
   "settings.themeDark": "Dark",
   "settings.themeMist": "Mist",
+  "settings.themeFjord": "Fjord",
   "settings.themeRose": "Rose",
   "settings.themePine": "Pine",
   "settings.themeSand": "Sand",

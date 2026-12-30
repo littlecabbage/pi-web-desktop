@@ -1,14 +1,30 @@
 .panel {
   height: 100%;
-  background: var(--bg-panel);
+  background: var(--tool-bg);
 }
 
-.header :global(.sidebar-tab) {
-  min-width: 88px;
+.panel .header {
+  align-items: center;
+  height: 48px;
+  padding: 0 10px 0 16px;
 }
 
-.header :global(.sidebar-search-toggle) {
-  border-inline-start: 1px solid var(--border);
+.panel .header :global(.sidebar-tab) {
+  min-width: 65px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-selected);
+}
+
+.header :global(.sidebar-tab-icon) { display: none; }
+.panel .header :global(.sidebar-tab):first-child { border-radius: 8px 0 0 8px; }
+.panel .header :global(.sidebar-tab):nth-child(2) { border-radius: 0 8px 8px 0; }
+.panel .header :global(.sidebar-tab)[aria-pressed="true"] {
+  background: var(--elevated);
+  box-shadow: inset 0 0 0 3px var(--bg-selected);
+  font-weight: 600;
 }
 
 .header :global(.sidebar-tool-button) {

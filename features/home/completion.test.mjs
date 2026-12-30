@@ -15,7 +15,9 @@ test("Home gives the sidebar no selected session while the workspace stays mount
   assert.match(sidebar, /if \(s\.id === mountedSessionIdRef\.current\) select\(\)/);
   assert.match(sidebar, /if \(id === mountedSessionIdRef\.current\) return;\s*if \(immediate\) void prefetchSessionView/);
   const surface = await readFile(new URL("./HomeView.tsx", import.meta.url), "utf8");
-  assert.match(surface, /hidden=\{open\}>\{children\}/);
+  assert.match(surface, /const showComposer = open && !!props\.freshCwd;/);
+  assert.match(surface, /hidden=\{open && !showComposer\}>\s*\{children\}/);
+  assert.match(app, /freshCwd=\{selectedSession \? null : effectiveNewSessionCwd\}/);
 });
 
 test("the mounted chat and background poll share one completion claim in either delivery order", () => {

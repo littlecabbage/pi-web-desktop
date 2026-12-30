@@ -255,8 +255,8 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
     }
   };
 
-  return (
-    <div className="settings-general">
+  const appearance = (
+    <>
       <section className="settings-general-section">
         <h3 className="settings-general-heading">{t("settings.appearance")}</h3>
         <div role="radiogroup" aria-label={t("settings.appearance")} className="settings-theme-options">
@@ -267,7 +267,7 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
                 key={option.id}
                 className="settings-theme-option"
                 data-system={option.id === "auto" || undefined}
-                data-wide={option.id === "contrast-light" || option.id === "contrast-dark" || option.id === "zenburn" || undefined}
+                data-wide={option.id === "rose" || option.id === "contrast-light" || option.id === "contrast-dark" || option.id === "zenburn" || undefined}
               >
                 <input
                   type="radio"
@@ -362,7 +362,11 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
           </div>
         </div>
       </section>
+    </>
+  );
 
+  return (
+    <div className="settings-general">
       <section className="settings-general-section">
         <h3 className="settings-general-heading">{t("settings.chat")}</h3>
         <div className="settings-chat-options">
@@ -437,27 +441,6 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
         {queueModesError && <p role="alert" className="settings-general-error">{queueModesError}</p>}
       </section>
 
-      <section className="settings-general-section">
-        <h3 className="settings-general-heading">{t("settings.notices")}</h3>
-        <div className="settings-chat-options">
-          {NOTICE_SETTING_KEYS.map((key) => (
-            <div key={key} className="settings-chat-option settings-chat-switch-option">
-              <span>{t(`settings.notice.${key}`)}</span>
-              <ConfigSwitch
-                checked={notices?.[key] === true}
-                loading={(notices === null && !noticesError) || noticeSaving === key}
-                disabled={noticeSaving !== null}
-                label={t(`settings.notice.${key}`)}
-                describedBy="settings-notices-description"
-                onChange={(shown) => void toggleNotice(key, shown)}
-              />
-            </div>
-          ))}
-        </div>
-        <p id="settings-notices-description" className="settings-general-description">{t("settings.noticesDescription")}</p>
-        {noticesError && <p role="alert" className="settings-general-error">{noticesError}</p>}
-      </section>
-
       {shellSettings && (
         <section className="settings-general-section">
           <h3 className="settings-general-heading">{t("settings.builtinTools")}</h3>
@@ -479,6 +462,29 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
           {builtinToolsError && <p role="alert" className="settings-general-error">{builtinToolsError}</p>}
         </section>
       )}
+
+      <section className="settings-general-section">
+        <h3 className="settings-general-heading">{t("settings.notices")}</h3>
+        <div className="settings-chat-options">
+          {NOTICE_SETTING_KEYS.map((key) => (
+            <div key={key} className="settings-chat-option settings-chat-switch-option">
+              <span>{t(`settings.notice.${key}`)}</span>
+              <ConfigSwitch
+                checked={notices?.[key] === true}
+                loading={(notices === null && !noticesError) || noticeSaving === key}
+                disabled={noticeSaving !== null}
+                label={t(`settings.notice.${key}`)}
+                describedBy="settings-notices-description"
+                onChange={(shown) => void toggleNotice(key, shown)}
+              />
+            </div>
+          ))}
+        </div>
+        <p id="settings-notices-description" className="settings-general-description">{t("settings.noticesDescription")}</p>
+        {noticesError && <p role="alert" className="settings-general-error">{noticesError}</p>}
+      </section>
+
+      {appearance}
 
       {shellSettings?.isWindows && (
         <section className="settings-general-section">
@@ -860,6 +866,7 @@ export function SettingsPanel({
         </div>
 
         <main ref={mainRef} className="settings-dialog-main">
+          <h2 className="settings-section-title">{sectionLabel}</h2>
           {isPhone && phone.level === "home" && (
             <nav aria-label={t("settings.title")} className="settings-phone-home">
               {sections.map((item) => {

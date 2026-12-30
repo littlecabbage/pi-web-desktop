@@ -42,6 +42,7 @@ export const zhTWLocale: LocalePlugin = {
     "settings.themeLight": "淺色",
     "settings.themeDark": "深色",
     "settings.themeMist": "霧青",
+    "settings.themeFjord": "礦青",
     "settings.themeRose": "薔薇",
     "settings.themePine": "松夜",
     "settings.themeSand": "暖沙",

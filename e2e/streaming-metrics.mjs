@@ -36,8 +36,9 @@ export async function checkStreamingMetrics(page) {
         const samples = markup.map(html => {
           fixture.innerHTML = html + "<div>Output pane</div>";
           const header = fixture.firstElementChild;
-          const tokens = header.children[1]?.firstElementChild;
-          const rate = header.children[1]?.children[1];
+          const metrics = header.querySelector(".assistant-metrics");
+          const tokens = metrics?.firstElementChild;
+          const rate = metrics?.children[1];
           return {
             height: header.getBoundingClientRect().height,
             contentTop: header.nextElementSibling.getBoundingClientRect().top,

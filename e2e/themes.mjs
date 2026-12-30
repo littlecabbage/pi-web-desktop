@@ -10,7 +10,14 @@ const themes = THEME_OPTIONS.map((option) => ({ id: option.id, label: enMessages
 const TEXT_TOKENS = ["text", "text-muted", "text-dim", "accent"];
 const BACKGROUND_TOKENS = ["bg", "bg-panel", "bg-hover", "bg-selected", "user-bg", "assistant-bg", "tool-bg"];
 const BUTTON_TOKENS = ["accent", "accent-hover"];
-const NEUTRAL_DARK_TOKENS = ["bg", "bg-panel", "bg-hover", "bg-selected", "border", "text", "text-muted", "text-dim", "user-bg", "tool-bg"];
+const PALETTES = {
+  light: ["#ffffff", "#f3f3f5", "#eaeaee"], dark: ["#131316", "#0b0b0d", "#222228"],
+  mist: ["#fafcfb", "#ebf1ee", "#e0f0e9"], pine: ["#111815", "#0a100d", "#192e25"],
+  lilac: ["#fcfcff", "#ededf5", "#eae9fb"], dusk: ["#12121c", "#0b0b12", "#22203c"],
+  sand: ["#fdfbf7", "#f2ede6", "#f6e9e2"], ember: ["#191715", "#12100e", "#30211b"],
+  fjord: ["#fafdff", "#e9f0f3", "#dff0f5"], slate: ["#10181d", "#091014", "#162c35"],
+};
+const DARK_CANVAS = { bg: "#131316", "bg-panel": "#0b0b0d", "tool-bg": "#17171b", "user-bg": "#222228", text: "#f4f4f6", border: "#24242b" };
 
 function channels(hex) {
   return (hex.length === 4 ? [...hex.slice(1)].map((digit) => digit + digit) : hex.slice(1).match(/../g));
@@ -65,6 +72,15 @@ export async function checkThemes({ browser, base, artifacts }) {
       }, names);
 
       await page.goto(base);
+      if (desktop) {
+        const input = page.locator(".chat-input-textarea:visible");
+        await page.locator("#home-heading").waitFor();
+        await input.fill("Draft from home");
+        await page.getByRole("button", { name: "Back to workspace", exact: true }).click();
+        assert.equal(await input.inputValue(), "Draft from home");
+        await page.getByRole("button", { name: "Home", exact: true }).click();
+        assert.equal(await input.inputValue(), "Draft from home");
+      }
       await openSettings();
       assert.deepEqual(
         await page.locator(".settings-theme-options").getByRole("radio").evaluateAll((radios) => radios.map((input) => input.value)),
@@ -95,6 +111,9 @@ export async function checkThemes({ browser, base, artifacts }) {
         if (!desktop) continue;
 
         const colors = await tokens([...TEXT_TOKENS, ...BACKGROUND_TOKENS, ...BUTTON_TOKENS, "accent-contrast"]);
+        if (PALETTES[id]) {
+          assert.deepEqual([colors.bg, colors["bg-panel"], colors["user-bg"]].map(channels), PALETTES[id].map(channels), id);
+        }
         for (const foreground of TEXT_TOKENS) {
           for (const background of BACKGROUND_TOKENS) {
             assert.ok(contrast(colors[foreground], colors[background]) >= 4.5, `${id}: ${foreground} on ${background} must meet WCAG AA`);
@@ -118,13 +137,16 @@ export async function checkThemes({ browser, base, artifacts }) {
         await page.emulateMedia({ colorScheme: "light" });
         await expectTheme("pine");
         // The swatches are one radio group: an arrow key moves the choice.
-        await radio("Rose").focus();
-        await radio("Rose").press("ArrowRight");
+        await radio("Fjord").focus();
+        await radio("Fjord").press("ArrowRight");
         await expectTheme("dark");
         assert.equal(await radio("Dark").isChecked(), true);
-        for (const [key, value] of Object.entries(await tokens(NEUTRAL_DARK_TOKENS))) {
-          assert.equal(new Set(channels(value)).size, 1, `Dark's --${key} must stay a neutral gray`);
-        }
+        assert.deepEqual(await tokens(Object.keys(DARK_CANVAS)), DARK_CANVAS);
+      }
+      if (desktop) {
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Light", exact: true }).click();
+        await expectTheme("light");
       }
       assert.deepEqual(errors, [], `Browser errors in the themes check at ${width}px`);
     } catch (error) {

@@ -42,6 +42,7 @@ export const ruLocale: LocalePlugin = {
     "settings.themeLight": "Светлая",
     "settings.themeDark": "Тёмная",
     "settings.themeMist": "Mist",
+    "settings.themeFjord": "Фьорд",
     "settings.themeRose": "Rose",
     "settings.themePine": "Pine",
     "settings.themeSand": "Sand",

@@ -565,7 +565,7 @@ export const CodeBlock = memo(function CodeBlock({ code, lang, headerAction, isS
             lineHeight: 1.62,
             whiteSpace: "pre-wrap",
             overflowWrap: "anywhere",
-            backgroundColor: "color-mix(in srgb, var(--bg) 92%, var(--bg-panel))",
+            backgroundColor: "var(--code-bg)",
           }}
         >
           <code style={{ fontFamily: "var(--font-mono)" }}><StreamingCodeChunks code={code} /></code>
@@ -587,7 +587,7 @@ export const CodeBlock = memo(function CodeBlock({ code, lang, headerAction, isS
             // block's wrapper already draws the frame.
             border: "none",
             borderRadius: 0,
-            backgroundColor: "color-mix(in srgb, var(--bg) 92%, var(--bg-panel))",
+            backgroundColor: "var(--code-bg)",
           }}
           codeTagProps={{ style: { fontFamily: "var(--font-mono)", fontWeight: "var(--font-mono-weight)" } }}
         >
