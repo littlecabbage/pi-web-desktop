@@ -2,13 +2,26 @@
 
 [中文文档](./docs/README.zh-CN.md) | [日本語](./docs/README.ja.md) | [Русский](./docs/README.ru.md)
 
-Pi Web Desktop is a local desktop and browser interface for the [pi coding agent](https://github.com/earendil-works/pi). Resume the same sessions you use in the terminal, inspect files and diffs, and configure models and extensions.
+Pi Web Desktop is a local desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a session you started in the terminal, review a Git diff and run tests without losing your chat draft.
 
-[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) is an independent open-source project based on Pi Web by [agegr/pi-web](https://github.com/agegr/pi-web). It has its own issue tracker, versions and releases. The original [MIT notice](./LICENSE) is retained.
+[littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) is an independent open-source project based on [agegr/pi-web](https://github.com/agegr/pi-web). It keeps the original [MIT notice](./LICENSE) and has its own versions and releases. Report bugs and suggest features in [Issues](https://github.com/littlecabbage/pi-web-desktop/issues).
+
+**0.26.0 is not yet released.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 
 ## Features
+
+On macOS, the standalone app starts its own local service and opens the workspace in a Tauri window. The transitional macOS menu bar app and the Windows tray launcher open the workspace in your default browser.
+
+- **Home**: pin projects, resume recent sessions from project cards, search across sessions or open a new folder.
+- **Multiple machines**: add trusted Pi Web Desktop servers in **Settings → Remote machines**. Check reachability in the sidebar and open a server in a new tab or, if it allows embedding, in the current window. Sessions stay on their own machines.
+- **Central file tabs**: on desktop, select a file or Git diff in the right sidebar to open it next to the **Session** tab. Share tabs across a project or choose **Follow session** to keep a separate set for each chat.
+- **Dockable terminal**: open multiple shells in the same folder. Dock them below the workspace or on the right, or hide the terminal without stopping your commands.
+- **Prompt optimization**: in the composer, choose **Quick rewrite** to tighten the wording or **Deep rewrite** to refine goals and constraints. Only the draft text goes to the rewrite model, not attachments or chat history. You decide when to send the message.
+- **Custom session title model**: in **Settings → Personalization**, choose a model for **Generate title**. It receives a chat excerpt when you click the command. Your chat model stays the same.
+
+### Sessions, files and settings
 
 - **Session workspace**: browse, resume, rename, export, and delete conversations grouped by project, with running state, context usage, cost, and compaction details.
 - **Two ways to branch**: **New session** creates an independent session file from an earlier message; **Edit from here** creates a branch inside the current session.
@@ -20,11 +33,25 @@ Pi Web Desktop is a local desktop and browser interface for the [pi coding agent
 
 ## Quick Start
 
-**Before upgrading**, check your listening address and any reverse proxy. The web interface no longer checks a password. If you relied on the old password, restrict the service to loopback and [secure remote access](#remote-access) before starting this version. Model provider and MCP sign-ins are unchanged.
+**Run from source** with Git, Node.js 22.19.0 or later and npm. This starts the browser interface, not the packaged desktop app.
+
+> **Before upgrading:** the web interface and API have **no built-in authentication**. Check the listening address and any reverse proxy. If you relied on the old password, restrict the service to loopback and [secure remote access](#remote-access) before starting this version. Model provider and MCP sign-ins are unchanged.
+
+```bash
+git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:30141](http://127.0.0.1:30141) and choose a project or resume a session from **Home**. If pi has no model configured, connect a provider under **Settings → Models**. Press `Ctrl+C` in the terminal to stop the development server.
+
+<details>
+<summary>Desktop downloads and CLI installation (only after release)</summary>
+
+Use these links and commands only once a maintainer publishes the listed files in a public release marked **Latest**. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
 
 ### Desktop App
-
-**0.26.0 is not yet released.** To try it today, [run from source](#development) with Node.js 22.19.0 or later. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) first. The links and commands below work **only after** a maintainer publishes a release with these files. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
 
 | | Download | Requires |
 | --- | --- | --- |
@@ -63,22 +90,34 @@ pi-wb open [--port N]  # open a running server in the browser
 
 To update, finish active tasks, run `pi-wb stop` and repeat the install command. To uninstall, run `npm uninstall -g @littlecabbage/pi-wb-desktop`. Only use `npm install -g @littlecabbage/pi-wb-desktop` if a maintainer has separately published the desired version to npm.
 
+</details>
+
 ### Migrating from Pi Web and rolling back
 
 1. Keep the previous app or installer. Finish tasks, disable its login item and quit it, or run the old `pi-web stop`. Back up your pi agent directory securely before switching.
 2. Use the same account and `~/.pi/agent` (or `PI_CODING_AGENT_DIR`). No session import is necessary. Never write to one session from two servers. Browser drafts and preferences may not follow you to another port or the Tauri window.
 3. The new launcher tracks processes in `pi-wb-run` under the agent directory. To roll back, quit the new app or run `pi-wb stop`, then reopen the old app or run `pi-web` with its previous settings. Keep the shared pi data.
 
-**Moving browser data across origins:** The old app cannot export it. After stopping the old server, run the **new version at the old address** (same scheme, hostname and port) and open it in the original browser profile. Under **Settings → General → Transfer browser data**, export the data. Then open the new address in the target browser or desktop window and import the file from the same settings page. Keep the export private. This is separate from pi session files.
+**Moving browser data across origins**
+
+1. The old app cannot export browser data. Stop it, then run the **new version at the old address** (same scheme, hostname and port). Open it in the original browser profile.
+2. Export JSON under **Settings → General → Transfer browser data**. Keep it private: it contains plain-text drafts, machine shortcuts, Home state and the title model choice, not pi session files or sign-in credentials.
+3. At the new address in the target browser or desktop window, import the file from the same settings page and reload. Only import trusted files.
+
+Import merges machine lists by address without overwriting local entries, drafts or settings. If you reach the draft or machine limit, make room in the affected list at the destination and import **the same file** again. Only the items that didn't fit are retried.
+
+If an earlier build already marked a transfer complete, it did not record which items were skipped. Check the destination before making a fresh export. A new export can bring back drafts you previously cleared.
 
 ## Configuration
 
-Command-line flags take precedence. Use `PI_WB_*` for new configurations; the corresponding `PI_WEB_*` variables are fallbacks.
+CLI flags take precedence over `PI_WB_*`, which in turn take precedence over the corresponding legacy `PI_WEB_*` variables.
+
+**Listening address:** the CLI accepts the legacy `PI_WEB_HOSTNAME` only for loopback. For any other value, such as `0.0.0.0`, it warns and falls back to `127.0.0.1`. To listen outside loopback, you must explicitly set `PI_WB_HOSTNAME` or pass `--hostname` (`-H`). Neither enables web authentication. See [Remote Access](#remote-access).
 
 | Option or environment variable | Purpose | Default |
 | --- | --- | --- |
 | `--help`, `-h` | Print startup options and exit | — |
-| `--port <port>`, `-p <port>`, or `PORT` | Server port | `30141` |
+| `--port <port>`, `-p <port>`, `PI_WB_PORT` or `PORT` | Server port | `30141` |
 | `--hostname <host>`, `-H <host>`, or `PI_WB_HOSTNAME` | Bind hostname | `127.0.0.1` |
 | `--no-open` or `PI_WB_NO_OPEN=1` | Do not open a browser automatically | Browser opens |
 | `PI_WB_APP_NAME` | Name of the installed PWA | `Pi Web Desktop` |
@@ -155,14 +194,7 @@ pi-wb
 
 ## Development
 
-```bash
-git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
-cd pi-web-desktop
-npm ci
-npm run dev
-```
-
-The development server runs at [http://127.0.0.1:30141](http://127.0.0.1:30141). Run the common checks with:
+Follow [Quick Start](#quick-start) to run from source. From the repository root, run the common checks with:
 
 ```bash
 npm test
@@ -181,6 +213,7 @@ Contributor guides: [Internationalization](./docs/i18n.md) and [Release process]
 ```text
 app/             Next.js UI and API routes
 components/      React UI components
+features/        Desktop features such as Home, machines and file tabs
 hooks/           Client state and interaction hooks
 lib/             Session, agent, model, file, Git, and security logic
 public/          Static assets and PWA files

@@ -1,11 +1,18 @@
 # Workspace Terminals
 
-The Explorer terminal action opens or focuses a terminal for its selected cwd
-in the right panel's existing tab bar. The + in a terminal's header opens
-another shell in the same cwd, in a tab of its own labelled "name (2)",
-"name (3)" and so on. Each terminal tab keeps the cwd and number it was
-created with. Files still mount only their active viewer; terminal panels stay
-mounted behind inactive tabs, hidden panels, and session or project switches.
+On desktop, click the terminal button beside the speaker in the chat composer.
+It opens the first shell for the chat's working directory, creating one if
+needed. Click again to hide the dock. The dock starts below the workspace.
+Use its position button to move it to the right or back. You can switch
+between the chat and central file tabs without restarting the shell.
+
+On a phone, use the terminal action in Files. The terminal opens in the
+full-screen panel. In either layout, use **+** in the terminal header to
+start another shell in the same directory. Tabs keep their original names
+and numbers, such as `project (2)`, even after a sibling closes.
+
+Hiding a terminal keeps the shell and its output stream alive. To stop a
+shell, terminate its tab.
 
 ## Lifecycle
 
@@ -34,10 +41,10 @@ mounted behind inactive tabs, hidden panels, and session or project switches.
 - A closed tab's terminal IDs were in that tab's `sessionStorage`, so no other
   tab reattaches to its terminal; the program runs until it ends or Pi Web Desktop
   stops.
-- Hiding a panel, switching tabs, and unmounting a component only disconnect
-  clients. Explicitly terminating a tab waits for creation and in-flight input
-  before deleting the PTY. Restart waits for termination before creating a new
-  ID. Failed termination leaves the tab available to retry.
+- Moving the dock or switching tabs keeps the same mounted terminal.
+  Unmounting a client disconnects it. Explicit termination waits for creation
+  and in-flight input before deleting the PTY. Restart waits for termination
+  before creating a new ID. Failed termination leaves the tab available to retry.
 - A shell exit closes the SSE stream and retains its output and exit code in
   the browser. Unobserved server records expire after the same grace period.
 - Explicit termination and expiry signal the shell, escalating to SIGKILL after
@@ -79,7 +86,7 @@ without splitting Unicode characters. Failed input is not retried because its
 delivery may be ambiguous. Reconnect attaches to the same process with a fresh
 writer; restart explicitly replaces the process.
 
-`bin/prepare-terminal.js` repairs node-pty 1.1.0's macOS spawn-helper executable
+`bin/prepare-terminal.js` repairs missing macOS spawn-helper executable
 bits during installation, including published/npm-installed Pi Web Desktop packages.
 
 Pi Web Desktop pins node-pty to `1.2.0-beta.15`, which includes Linux x64 and ARM64

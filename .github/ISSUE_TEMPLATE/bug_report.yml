@@ -1,0 +1,27 @@
+name: Bug report / 问题反馈
+description: Report unexpected behavior in Pi Web Desktop. / 反馈异常行为。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. For security concerns, [request a private channel](https://github.com/littlecabbage/pi-web-desktop/blob/main/SECURITY.md) instead. Omit credentials, personal paths, session content and browser exports.
+
+        可用中文。安全问题请按上方说明索取私密联系方式。请勿公开密钥、个人路径、会话内容或浏览器导出文件。
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What went wrong? / 遇到了什么问题？
+      description: What did you expect, and what happened instead? / 请说明预期和实际结果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: If known, give the shortest steps using sample data. / 如能复现，请用示例数据简述步骤。
+  - type: input
+    id: environment
+    attributes:
+      label: Version and setup / 版本与环境
+      description: Pi Web Desktop version or commit, OS, architecture and launch method. / 版本或提交、系统、架构和启动方式。
+      placeholder: e.g. main, macOS arm64, Tauri

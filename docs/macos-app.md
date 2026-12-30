@@ -27,7 +27,9 @@ Unzip your choice, drag the app into **Applications**, then open it. If macOS bl
 
 ## Switch, update or roll back
 
-For browser data across origins, the old app cannot export. Stop it, then open the **new version at the old address** in the original browser profile. Export via **Settings → General → Transfer browser data** and import at the new address using the same settings page.
+**Moving from a browser or the menu bar app.** Stop the old service and open the **new version at the old address** in the same browser profile. Export via **Settings → General → Transfer browser data**. Import at the new address or in the new desktop window. If the destination is full, [make space and retry the same file](../README.md#migrating-from-pi-web-and-rolling-back).
+
+**Moving from a 0.25.x standalone window.** The old app has no export action. Opening the same address in a browser does not give it access to the window’s private storage. Copy any unsent drafts you need and record your machine shortcuts before switching. Keep the previous app until you have checked your data.
 
 Keep the previous app and a private backup of pi's data. Finish tasks, disable the old login item and quit Pi Web (or use `pi-web stop` for the old CLI). Install the new app separately. Both editions use pi's existing `~/.pi/agent` or `PI_CODING_AGENT_DIR`. Never edit a session in two services at once.
 

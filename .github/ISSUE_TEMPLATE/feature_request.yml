@@ -1,0 +1,21 @@
+name: Feature request / 功能建议
+description: Suggest an improvement to Pi Web Desktop. / 提出改进建议。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. For security concerns, [request a private channel](https://github.com/littlecabbage/pi-web-desktop/blob/main/SECURITY.md) instead. Omit credentials, personal paths, session content and browser exports.
+
+        可用中文。安全问题请按上方说明索取私密联系方式。请勿公开密钥、个人路径、会话内容或浏览器导出文件。
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do? / 想完成什么？
+      description: Where does the current workflow get in your way? / 现在的操作有什么不便？
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What would help? / 希望如何改进？
+      description: A short example is enough. / 举个简单的例子即可。
