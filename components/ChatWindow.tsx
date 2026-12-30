@@ -145,6 +145,11 @@ interface Props {
   /** Opens Settings on a section: a bare `/mcp` that pi's built-in MCP extension owns opens Settings › MCP. */
   onOpenSettings?: (section: SettingsSection, modelsTarget?: ModelsSettingsTarget) => void;
   onOpenFile?: (filePath: string, target?: FileLinkTarget) => void;
+  /** The desktop workspace keeps the same composer under its conversation and files. */
+  workspaceFile?: ReactNode;
+  fileActive?: boolean;
+  onToggleTerminal?: () => void;
+  terminalOpen?: boolean;
   /** Files dropped onto the chat were written into the working directory. */
   onFilesUploaded?: () => void;
   onOpenSubagent?: (sessionId: string, label: string) => void;
@@ -337,7 +342,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
 let composerFocusedOnPageLoad = false;
 const noop = () => {};
 
-export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
+export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
@@ -970,7 +975,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // content box is the gutter, fractional where zoom makes it so.
   const chatRootRef = useRef<HTMLDivElement | null>(null);
   const transcriptShown = !loading && !error && !isEmptyNew;
-  const showsMinimapRail = !isMobile && !isEmptyNew;
+  const showsMinimapRail = !isMobile && !isEmptyNew && !fileActive;
   useLayoutEffect(() => {
     const root = chatRootRef.current;
     const container = scrollContainerRef.current;
@@ -1109,12 +1114,12 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     : null;
 
   // Nothing can be sent without a model: while the providers show, they are the page's one step.
-  const chatInputElement = offerProviders ? null : (
+  const chatInputElement = loading || error || offerProviders ? null : (
     <ChatInput
       ref={chatInputRef}
       onSend={handleSend}
       onAbort={handleAbort}
-      onScrollTranscript={isEmptyNew ? undefined : scrollByPage}
+      onScrollTranscript={isEmptyNew || fileActive ? undefined : scrollByPage}
       onSideChat={onSideSession && !isHiddenRelation(session?.relation) ? askInSideChat : undefined}
       onSteer={agentRunning ? handleSteer : undefined}
       onFollowUp={agentRunning ? handleFollowUp : undefined}
@@ -1163,6 +1168,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onBuiltinCommand={handleBuiltinSlashCommand}
       soundEnabled={soundEnabled}
       onSoundToggle={onSoundToggle}
+      onToggleTerminal={panel ? undefined : onToggleTerminal}
+      terminalOpen={terminalOpen}
       onAudioUnlock={unlockAudio}
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       sessionId={session?.id ?? sessionIdRef.current ?? undefined}
@@ -1172,7 +1179,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     />
   );
 
-  if (loading) {
+  if (loading && !fileActive) {
     return (
       <div className="flex h-full items-center justify-center text-text-muted">
          {t("chat.loadingSession")}
@@ -1180,7 +1187,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     );
   }
 
-  if (error) {
+  if (error && !fileActive) {
     return (
       <div className="flex h-full items-center justify-center text-red-400">
         {error}
@@ -1232,6 +1239,11 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       )}
 
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        {workspaceFile && (
+          <div hidden={!fileActive} className="absolute inset-0 isolate bg-bg">
+            {workspaceFile}
+          </div>
+        )}
         {/* Inside the transcript's box, not the whole column: the shelf ends
             above the composer and scrolls there instead of covering it (#1780). */}
         <div
@@ -1267,15 +1279,17 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               : null}
           />
         )}
-        {!isEmptyNew && <>
+        {transcriptShown && <>
         <div
           ref={scrollContainerRef}
+          // Preserve the scroll box and its measured rows while the agent continues streaming.
+          inert={fileActive}
           // The message list is the one place long output has to be dragged through,
           // so it shows its scrollbar instead of hiding it behind the minimap (#788).
           // A stable gutter keeps the centred column from shifting when a short
           // session grows past one screen. Process details' sticky header offsets `pt-4`.
           className="scrollbar-subtle min-w-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 [scrollbar-gutter:stable]"
-          style={{ visibility: pendingScrollRestore ? "hidden" : undefined }}
+          style={{ visibility: fileActive || pendingScrollRestore ? "hidden" : undefined }}
         >
           <div style={{ minWidth: 0, padding: `0 ${CHAT_COLUMN_PADDING}px` }}>
             <div ref={messageContentRef} className="chat-transcript" style={{ width: "100%", minWidth: 0, maxWidth: "var(--chat-content-max-width, 820px)", margin: "0 auto" }}>
@@ -1609,7 +1623,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         </>}
       </div>
 
-      {quoteSelectionEnabled && (
+      {quoteSelectionEnabled && !fileActive && (
         <QuoteSelectionPopover
           rootRef={messageContentRef}
           chatInputRef={chatInputRef}
@@ -1618,7 +1632,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       )}
 
       <div className="relative flex min-h-0 flex-col">
-        {!isEmptyNew && (
+        {!isEmptyNew && !fileActive && (
           <div
             style={{
               position: "absolute",
@@ -1651,7 +1665,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             composer's left edge (.new-session-brand, .new-session-meta and
             .new-session-context in app/globals.css; the side padding and
             width are inline here). */}
-        {isEmptyNew && (
+        {isEmptyNew && !fileActive && (
           <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
             <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 820px)" }}>
               {offerProviders ? (
@@ -1712,7 +1726,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           )}
         </div>
       )}
-      {isEmptyNew && <div className="min-h-0 flex-1" />}
+      {isEmptyNew && !fileActive && <div className="min-h-0 flex-1" />}
       {isMobile && !panel && (
         <MobileMinimap
           open={mobileMinimapOpen}

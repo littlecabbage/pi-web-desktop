@@ -49,6 +49,7 @@ import { getMarkdownListContinuation, getMarkdownListIndentEdit } from "@/lib/ma
 import { quoteSeparator } from "@/lib/quoted-selection";
 import { formatCompactCount } from "@/lib/session-stats-format";
 import { FolderIcon, getFileIcon } from "./FileIcons";
+import { TerminalIcon } from "./SidebarIcons";
 import { ImagePreview } from "./ImagePreview";
 import { DismissButton } from "./DismissButton";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -180,6 +181,8 @@ interface Props {
   onBuiltinCommand?: (message: string) => Promise<BuiltinSlashCommandResult>;
   soundEnabled?: boolean;
   onSoundToggle?: () => void;
+  onToggleTerminal?: () => void;
+  terminalOpen?: boolean;
   onAudioUnlock?: () => void;
   draftKey?: string;
   sessionId?: string;
@@ -477,7 +480,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   slashCommands, slashCommandsLoading, onLoadSlashCommands, onGetArgumentCompletions,
   extensionUiOpen = false, extensionUiWaiting = false, awaitsAnswer = false,
   onBuiltinCommand,
-  soundEnabled, onSoundToggle, onAudioUnlock,
+  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false,
   onPromptWithStreamingBehavior,
   draftKey, sessionId, onOptimizationSettings,
   cwd,
@@ -490,6 +493,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   const isMobile = useIsMobile();
   // The controls row under the composer: a finger's 44px on a phone.
   const controlSize = isMobile ? 44 : 32;
+  const showTerminal = !isMobile && !!onToggleTerminal;
   const enterSendMode = useEnterSendMode();
   const [value, setValue] = useState(() => (draftKey ? getDraft(draftKey)?.value ?? "" : ""));
   const [toolDropdownOpen, setToolDropdownOpen] = useState(false);
@@ -2795,6 +2799,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         {!compact && <div className="chat-input-controls" style={{
           marginTop: isMobile ? 4 : 8,
           display: isMobile ? "grid" : "flex",
+          flexWrap: showTerminal ? "wrap" : undefined,
           gridTemplateColumns: isMobile ? "minmax(0, 1fr) auto" : undefined,
           alignItems: "center",
           gap: 6,
@@ -2847,9 +2852,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           {/* spacer */}
           {!isMobile && <div style={{ flex: 1 }} />}
 
-          {/* RIGHT: thinking + tools preset + compact + sound (idle) | Stop + sound (streaming) */}
+          {/* The desktop terminal stays beside sound during a run, too. */}
           <div ref={controlsMenuRef} style={{
             flex: "0 0 auto",
+            maxWidth: showTerminal ? "100%" : undefined,
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
@@ -2900,6 +2906,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             )}
             <div style={{
               display: isMobile ? (controlsMenuOpen ? "flex" : "none") : "flex",
+              ...(showTerminal ? { minWidth: 0, flexWrap: "wrap", justifyContent: "flex-end" } : null),
               alignItems: "center",
               gap: isMobile ? 1 : 2,
               ...(isMobile ? {
@@ -3207,6 +3214,20 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     <line x1="17" y1="9" x2="23" y2="15" />
                   </svg>
                 )}
+              </button>
+            )}
+            {showTerminal && (
+              <button
+                type="button"
+                onClick={onToggleTerminal}
+                title={t(terminalOpen ? "terminal.hide" : "terminal.open")}
+                aria-label={t(terminalOpen ? "terminal.hide" : "terminal.open")}
+                aria-expanded={terminalOpen}
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 text-xs whitespace-nowrap text-text hover:bg-bg-hover aria-expanded:bg-bg-selected aria-expanded:text-accent"
+                style={{ height: controlSize }}
+              >
+                <TerminalIcon size={14} />
+                {t("terminal.title")}
               </button>
             )}
             {isMobile && controlsMenuOpen && (

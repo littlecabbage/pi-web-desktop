@@ -1,0 +1,69 @@
+.panel {
+  height: 100%;
+  background: var(--bg-panel);
+}
+
+.header :global(.sidebar-tab) {
+  min-width: 88px;
+}
+
+.header :global(.sidebar-search-toggle) {
+  border-inline-start: 1px solid var(--border);
+}
+
+.header :global(.sidebar-tool-button) {
+  align-self: center;
+  margin-inline-end: 2px;
+}
+
+.panel :global(.sidebar-files-head) {
+  padding: 10px 12px 5px;
+}
+
+.panel :global(.project-picker.is-row) :global(.project-picker-button) {
+  height: 28px;
+}
+
+.panel :global(.project-picker.is-row) :global(.project-picker-button:not(.is-project)) {
+  min-width: 104px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  gap: 4px;
+}
+
+.actions :global(.sidebar-tool-button) {
+  height: var(--row-height);
+  flex: 0 0 28px;
+}
+
+.actions :global(.sidebar-tool-button):nth-child(-n + 2) {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 8px;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.actions :global(.sidebar-tool-button) svg {
+  flex-shrink: 0;
+}
+
+.actions :global(.sidebar-tool-button) span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions :global(.sidebar-tool-button)[aria-controls] {
+  margin-inline-start: auto;
+}
+
+.panel :global(.file-tree-row)[aria-current="true"] {
+  background: var(--bg-selected-row);
+  font-weight: 500;
+}

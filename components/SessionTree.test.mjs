@@ -44,6 +44,7 @@ const defaults = {
   activeMenuRowKey: null,
   onSelectFamily: noop,
   onToggleGroup: noop,
+  onShowMoreProjects: noop,
   onShowMore: noop,
   onShowLess: noop,
   onTogglePinned: noop,
@@ -411,6 +412,16 @@ test("delete confirmation shows a shortened title and both answers", () => {
   assert.doesNotMatch(html, /More actions/);
 });
 
+test("the project pager is distinguishable from a session pager and uses the same compact row height", () => {
+  const rows = [{ kind: "projects-more", key: "projects-more", hidden: 7 }];
+  for (const [layout, height] of [["desktop", 24], ["mobile", 36]]) {
+    const row = rowMarkup(render({ rows, layout }), "projects-more");
+    assert.match(row, new RegExp(`height:${height}px`));
+    assert.match(row, /data-more-action="more">Show more projects · 7<\/button>/);
+    assert.doesNotMatch(row, /data-more-action="less"/);
+  }
+});
+
 test("show more, empty groups, footer links and archive groups", () => {
   const html = render({
     rows: [
@@ -649,7 +660,7 @@ test("headers lead with their chevron, and every row's text starts in one column
   // One rhythm: session rows, every header (a project's, the pinned
   // section's, a date's, the archive's projects), the empty note and the
   // footer are the regular size, 28px (44px on touch); "show more" is compact.
-  assert.deepEqual(SIDEBAR_ROW_HEIGHTS.desktop, { "pinned-header": 28, session: 28, "pinned-more": 24, group: 28, "group-more": 24, "group-empty": 28, "recent-header": 28, spacer: 8, "footer-open": 28, "footer-archived": 28, "archive-group": 28 });
+  assert.deepEqual(SIDEBAR_ROW_HEIGHTS.desktop, { "pinned-header": 28, session: 28, "pinned-more": 24, group: 28, "group-more": 24, "group-empty": 28, "projects-more": 24, "recent-header": 28, spacer: 8, "footer-open": 28, "footer-archived": 28, "archive-group": 28 });
   for (const [layout, height] of [["desktop", 28], ["mobile", 44]]) {
     for (const kind of ["session", "group", "pinned-header", "recent-header", "group-empty", "footer-open", "footer-archived", "archive-group"]) {
       assert.equal(SIDEBAR_ROW_HEIGHTS[layout][kind], height, `${layout} ${kind}`);

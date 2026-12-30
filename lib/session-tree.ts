@@ -33,7 +33,7 @@ export type SidebarListMode = "projects" | "recent";
 export type RecentSection = "today" | "yesterday" | "week" | "earlier";
 export const RECENT_SECTIONS: readonly RecentSection[] = ["today", "yesterday", "week", "earlier"];
 export type SidebarRowKind =
-  | "pinned-header" | "session" | "pinned-more" | "group" | "group-more" | "group-empty"
+  | "pinned-header" | "session" | "pinned-more" | "group" | "group-more" | "group-empty" | "projects-more"
   | "recent-header" | "spacer" | "footer-open" | "footer-archived" | "archive-group";
 
 /**
@@ -47,7 +47,7 @@ export const ROW_SIZES: Record<SidebarLayout, { regular: number; compact: number
 };
 
 function rowHeightsFor({ regular, compact }: { regular: number; compact: number }): Record<SidebarRowKind, number> {
-  return { "pinned-header": regular, session: regular, "pinned-more": compact, group: regular, "group-more": compact, "group-empty": regular, "recent-header": regular, spacer: 8, "footer-open": regular, "footer-archived": regular, "archive-group": regular };
+  return { "pinned-header": regular, session: regular, "pinned-more": compact, group: regular, "group-more": compact, "group-empty": regular, "projects-more": compact, "recent-header": regular, spacer: 8, "footer-open": regular, "footer-archived": regular, "archive-group": regular };
 }
 
 /**
@@ -61,6 +61,8 @@ export const SIDEBAR_ROW_HEIGHTS: Record<SidebarLayout, Record<SidebarRowKind, n
   desktop: rowHeightsFor(ROW_SIZES.desktop),
   mobile: rowHeightsFor(ROW_SIZES.mobile),
 };
+export const PROJECT_VISIBLE_LIMIT = 5;
+export const PROJECT_SHOW_MORE_STEP = 3;
 export const GROUP_VISIBLE_LIMIT = 6;
 export const PINNED_VISIBLE_LIMIT = 8;
 /** How many more families each "show more" click reveals. */
@@ -86,6 +88,7 @@ export type SidebarRow =
   | { kind: "group"; key: string; project: SidebarProject; expanded: boolean; running: number; awaiting: number; unread: number }
   | { kind: "group-more"; key: string; projectKey: string; hidden: number; canShowLess: boolean; nextShown: number }
   | { kind: "group-empty"; key: string; project: SidebarProject }
+  | { kind: "projects-more"; key: "projects-more"; hidden: number }
   | { kind: "recent-header"; key: `recent:${RecentSection}`; section: RecentSection; count: number; collapsed: boolean; running: number; awaiting: number; unread: number }
   | { kind: "spacer"; key: "top-spacer" | "pinned-spacer" | "footer-spacer" | `group-spacer:${string}` | `recent-spacer:${RecentSection}` }
   | { kind: "footer-open"; key: "footer-open" }
@@ -108,6 +111,8 @@ export interface SessionTreeInput {
    * page (effectiveGroupExpansion); see isGroupExpanded.
    */
   groupExpansion: Readonly<Record<string, boolean>>;
+  /** Visible project groups, independent of the window of families inside each group. */
+  projectLimit?: number;
   /** Families revealed beyond the base limit by "show more", per projectKey or PINNED_MORE_KEY. */
   moreShown: Readonly<Record<string, number>>;
   pinnedCollapsed: boolean;
@@ -130,7 +135,7 @@ export interface RecentListInput {
 
 export interface SessionTreeModel {
   rows: SidebarRow[];
-  /** Projects in group order. */
+  /** All projects in group order, including the ones beyond the current page. */
   projects: SidebarProject[];
   /** Archived families across all projects. */
   archivedCount: number;
@@ -492,6 +497,7 @@ export function buildSessionTree(input: SessionTreeInput): SessionTreeModel {
   const resolver = createProjectResolver(uiState, currentProject);
 
   let archivedCount = 0;
+  let selectedProjectKey: string | undefined;
   const pinnedFamilies: SessionFamily[] = [];
   // Live families outside the pinned section, newest first: the recent list's.
   const otherFamilies: SessionFamily[] = [];
@@ -515,6 +521,7 @@ export function buildSessionTree(input: SessionTreeInput): SessionTreeModel {
       pinnedFamilies.push(family);
       continue;
     }
+    if (isMember(family, input.selectedSessionId)) selectedProjectKey = key;
     otherFamilies.push(family);
     const list = projectFamilies.get(key);
     if (list) list.push(family);
@@ -601,7 +608,17 @@ export function buildSessionTree(input: SessionTreeInput): SessionTreeModel {
     return { rows, projects: orderedProjects, archivedCount, unorderedKeysByBand, projectKeysToRecord };
   }
 
-  for (const [index, project] of orderedProjects.entries()) {
+  // Page only the rendered groups. Search, ordering and the project picker
+  // still use the complete catalog. Reserve the last slot for a selection
+  // outside the page, keeping its position in the saved order unchanged.
+  const visibleProjects = orderedProjects.slice(0, input.projectLimit ?? PROJECT_VISIBLE_LIMIT);
+  const activeKey = selectedProjectKey ?? currentProject?.key;
+  if (activeKey && visibleProjects.length && !visibleProjects.some((project) => project.key === activeKey)) {
+    const active = orderedProjects.find((project) => project.key === activeKey);
+    if (active) visibleProjects[visibleProjects.length - 1] = active;
+  }
+
+  for (const [index, project] of visibleProjects.entries()) {
     // A gap between two groups, open or folded (#1338): headers right on the
     // rows above them read as one list.
     if (index > 0) rows.push({ kind: "spacer", key: `group-spacer:${project.key}` });
@@ -621,6 +638,9 @@ export function buildSessionTree(input: SessionTreeInput): SessionTreeModel {
       }
     }
   }
+
+  const hidden = orderedProjects.length - visibleProjects.length;
+  if (hidden > 0) rows.push({ kind: "projects-more", key: "projects-more", hidden });
 
   // One spacer parts the groups from the footer, as one parts the pinned
   // section from them.

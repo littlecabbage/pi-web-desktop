@@ -55,3 +55,8 @@ test("an idle phone's row is the draft and Send", () => {
   const { row } = render({ isStreaming: false });
   assert.deepEqual(row, ["Send"]);
 });
+
+test("the desktop workspace terminal does not enter the phone controls", () => {
+  const { controls } = render({ onSoundToggle() {}, onToggleTerminal() {}, isStreaming: false });
+  assert.doesNotMatch(controls, /Open workspace terminal/);
+});

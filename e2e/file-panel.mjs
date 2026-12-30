@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { showSidebarFiles } from "./sidebar.mjs";
+import { openFilePreview } from "./sidebar.mjs";
 
 // Loaded by the page by a relative URL, as a page opened from disk loads it.
 export const filePanelStylesheet = "body { background-color: rgb(1, 2, 3); }";
@@ -44,15 +44,17 @@ document.documentElement.dataset.largeStorage = JSON.stringify({
 });
 </script><body><p>Large HTML preview ready</p><!--${"x".repeat(300 * 1024)}--></body></html>`;
 
+async function returnToSession(page, panel) {
+  if (page.viewportSize().width <= 640) {
+    await panel.getByRole("button", { name: "Hide file panel", exact: true }).click();
+    return;
+  }
+  await page.locator("[data-workspace-bar]").getByRole("button", { name: "Session", exact: true }).click();
+  await panel.waitFor({ state: "hidden" });
+}
+
 export async function checkFilePanel(page, filePath) {
-  const showSidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
-  if (await showSidebar.isVisible()) await showSidebar.click();
-  // The explorer lives in the sidebar's files: below the sessions, or its tab.
-  await showSidebarFiles(page);
-  // The DOM title normalizes Windows paths to forward slashes
-  // (lib/file-paths.ts normalizeFilePathSlashes), so match in that form.
-  await page.getByTitle(filePath.replace(/\\/g, "/"), { exact: true }).click();
-  const panel = page.locator("#file-panel");
+  const panel = await openFilePreview(page, filePath);
   const iframe = panel.locator("iframe:visible");
   await iframe.waitFor();
   let frame = await (await iframe.elementHandle()).contentFrame();
@@ -83,64 +85,61 @@ export async function checkFilePanel(page, filePath) {
   await frame.locator("#filter").selectOption({ label: "Pending" });
   await frame.evaluate(() => scrollTo(0, 120));
   const instance = await frame.evaluate(() => window.previewInstance);
-  const width = () => panel.evaluate(async el => {
-    await new Promise(requestAnimationFrame);
-    await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
-    return el.getBoundingClientRect().width;
-  });
-  const storedWidths = () => page.evaluate(() => [
-    localStorage.getItem("pi-sidebar-width"), localStorage.getItem("pi-right-panel-width"),
-  ]);
-  const toggle = panel.getByRole("button", { name: "Expand file panel", exact: true });
   if (page.viewportSize().width <= 640) {
+    const toggle = panel.getByRole("button", { name: "Expand file panel", exact: true });
     assert.equal(await toggle.isVisible(), false, "Mobile already uses full width");
   } else {
-    // Include a manually resized split in the round trip.
-    const separator = page.locator('[data-resize-handle="right-panel"]');
-    if (await separator.isVisible()) await separator.press("ArrowLeft");
-    const originalWidth = await width();
-    const originalStored = await storedWidths();
-    const sessionInfo = page.getByRole("button", { name: "Session info", exact: true });
-    const sessionPopover = page.locator(".session-info-popover");
-    for (let i = 0; i < 2; i++) {
-      await sessionInfo.click();
-      await sessionPopover.waitFor();
-      await toggle.click();
-      assert.equal(await sessionPopover.count(), 0, "Full-width mode dismisses inert top-bar menus");
-      assert.equal(await panel.getByRole("button", { name: "Restore file panel width", exact: true }).getAttribute("aria-pressed"), "true");
-      assert.equal(Math.round(await width()), page.viewportSize().width);
-      assert.equal(await page.locator("#session-sidebar").evaluate(el => el.inert), true);
+    const bar = page.locator("[data-workspace-bar]");
+    const toggle = (name) => bar.getByRole("button", { name, exact: true });
+    const width = () => panel.evaluate(async (viewer) => {
+      await new Promise(requestAnimationFrame);
+      const panels = [...document.querySelectorAll("#session-sidebar, #file-panel")];
+      await Promise.all(panels.flatMap((el) => el.getAnimations()).map((animation) => animation.finished.catch(() => {})));
+      return viewer.getBoundingClientRect().width;
+    });
+    const storedWidths = () => page.evaluate(() => [
+      localStorage.getItem("pi-sidebar-width"), localStorage.getItem("pi-right-panel-width"),
+    ]);
+    const assertPreview = async () => {
       assert.equal(await frame.evaluate(() => window.previewInstance), instance);
       assert.equal(await frame.evaluate(() => scrollY), 120);
       assert.equal(await frame.locator("#notes").inputValue(), "Keep this note");
       assert.equal(await frame.locator("#filter").inputValue(), "Pending");
-      await panel.getByRole("button", { name: "Restore file panel width", exact: true }).press("Enter");
+    };
+    // Reading width now follows the space between the two collapsible rails.
+    await page.locator('[data-resize-handle="right-panel"]').press("ArrowLeft");
+    const originalWidth = await width();
+    const originalStored = await storedWidths();
+    for (let i = 0; i < 2; i++) {
+      await toggle("Hide file panel").click();
+      const wider = await width();
+      assert.ok(wider > originalWidth, "closing the explorer gives its width to the document");
+      await toggle("Hide sidebar").click();
+      assert.ok(await width() > wider, "closing the session list widens the document again");
+      await assertPreview();
+      await toggle("Show sidebar").press("Enter");
+      await toggle("Show file panel").press("Enter");
       assert.equal(await width(), originalWidth);
       assert.deepEqual(await storedWidths(), originalStored);
-      assert.equal(await page.locator("#session-sidebar").evaluate(el => el.inert), false);
+      await assertPreview();
     }
-    await toggle.click();
-    await panel.getByRole("button", { name: "Hide file panel", exact: true }).click();
-    await page.getByRole("button", { name: "Show file panel", exact: true }).click();
-    assert.equal(await toggle.getAttribute("aria-pressed"), "false", "Reopening returns to the split layout");
-    assert.equal(await width(), originalWidth);
-    assert.equal(await frame.evaluate(() => window.previewInstance), instance);
+    // Switching to the chat hides the document without reloading its iframe.
+    await returnToSession(page, panel);
+    await bar.getByRole("tab", { name: "preview.html", exact: true }).click();
+    await iframe.waitFor();
+    await assertPreview();
   }
-  await panel.getByRole("button", { name: "Hide file panel", exact: true }).click();
+  await returnToSession(page, panel);
   console.log(`PASS: file panel width and preview state at ${page.viewportSize().width}px`);
 }
 
 export async function checkLargeHtmlStorage(page, filePath) {
-  const showSidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
-  if (await showSidebar.isVisible()) await showSidebar.click();
-  await showSidebarFiles(page);
   const served = page.waitForResponse((response) => {
     const url = new URL(response.url());
     return url.pathname.startsWith("/api/html-preview/") && url.pathname.endsWith("/large-storage.html");
   });
-  await page.getByTitle(filePath.replace(/\\/g, "/"), { exact: true }).click();
+  const panel = await openFilePreview(page, filePath);
   assert.equal((await served).status(), 200);
-  const panel = page.locator("#file-panel");
   const iframe = panel.locator('iframe[src*="/api/html-preview/"]:visible');
   await iframe.waitFor();
   const frame = await (await iframe.elementHandle()).contentFrame();
@@ -148,7 +147,7 @@ export async function checkLargeHtmlStorage(page, filePath) {
   assert.deepEqual(JSON.parse(await frame.locator("html").getAttribute("data-large-storage")), {
     value: "ready", session: "separate", mode: "CSS1Compat",
   });
-  await panel.getByRole("button", { name: "Hide file panel", exact: true }).click();
+  await returnToSession(page, panel);
   console.log(`PASS: full-file sandboxed HTML storage preview at ${page.viewportSize().width}px`);
 }
 
@@ -185,11 +184,7 @@ export const elementPickOtherFixture = `<!doctype html>
 `;
 
 export async function checkElementPick(page, filePath) {
-  const showSidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
-  if (await showSidebar.isVisible()) await showSidebar.click();
-  await showSidebarFiles(page);
-  await page.getByTitle(filePath.replace(/\\/g, "/"), { exact: true }).click();
-  const panel = page.locator("#file-panel");
+  const panel = await openFilePreview(page, filePath);
   const iframe = panel.locator('iframe[src*="/api/html-preview/"]:visible');
   await iframe.waitFor();
   const frame = await (await iframe.elementHandle()).contentFrame();
@@ -246,7 +241,7 @@ export async function checkElementPick(page, filePath) {
   // Escape in the page and in Pi Web both leave picking.
   await pick.click();
   await frame.locator("body").press("Escape");
-  await page.waitForFunction(() => document.querySelector('#file-panel [aria-label="Pick an element"]')?.getAttribute("aria-pressed") === "false");
+  await panel.getByRole("button", { name: "Pick an element", exact: true, pressed: false }).waitFor();
   await pick.click();
   await page.locator("body").press("Escape");
   assert.equal(await pressed(), "false");
@@ -266,6 +261,6 @@ export async function checkElementPick(page, filePath) {
   // taken at once could still find it.
   await pick.waitFor({ state: "detached" });
   await panel.getByRole("button", { name: "Preview", exact: true }).click();
-  await panel.getByRole("button", { name: "Hide file panel", exact: true }).click();
+  await returnToSession(page, panel);
   console.log(`PASS: HTML preview element pick at ${page.viewportSize().width}px`);
 }

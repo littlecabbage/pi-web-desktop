@@ -23,6 +23,7 @@ import { cardModuleSource, checkExtensionDialogSizing, checkExtensionDialogs, ex
 import { checkChatAppearance } from "./chat-appearance.mjs";
 import { checkChatBidi } from "./chat-bidi.mjs";
 import { checkComposerFastTyping, checkComposerFocus, checkComposerPageKeys } from "./composer-focus.mjs";
+import { checkDesktopFileWorkspace } from "../features/file-workspace/desktop.e2e.mjs";
 import { checkPromptOptimization } from "../features/prompt-optimization/composer.e2e.mjs";
 import { checkCodeBackground } from "./code-background.mjs";
 import { checkFoldsFromAnywhere } from "./fold-in-place.mjs";
@@ -337,7 +338,12 @@ try {
     console.log("PASS: external session-file appends are visible on force/mount reads");
   }
 
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: process.env.PI_WB_E2E_BROWSER_CHANNEL });
+  context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: "en-US" });
+  page = await context.newPage();
+  await checkDesktopFileWorkspace(page, { project, baseURL: base, sessionA: BRANCH, sessionB: RICH });
+  await context.close();
+  context = page = null;
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     context = await browser.newContext({ viewport, locale: "en-US" });
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -888,10 +894,8 @@ try {
         await page.waitForTimeout(200);
       }
       await hideSidebar.waitFor({ state: "visible" });
-      // The files sit below the sessions on a desktop; Settings › General ›
-      // File browser brings the tabs back, and goes back.
       await checkFilesPlacement(page);
-      console.log("PASS: files below the sessions by default, tabs from Settings and back");
+      console.log("PASS: desktop file pane next to the workspace");
       await checkModelDiscovery(page);
       await checkProviderKey(page);
     }

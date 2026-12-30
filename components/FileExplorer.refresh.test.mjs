@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
-const { listingOnRefresh } = await jiti.import("./FileExplorer.tsx");
+const { listingOnRefresh, gitStatusMessage } = await jiti.import("./FileExplorer.tsx");
 
 const folder = (state) => ({ open: true, loaded: false, loading: false, failed: false, ...state });
 
@@ -20,4 +20,12 @@ test("a refresh asks again for an open folder whose listing failed", () => {
   assert.equal(listingOnRefresh(folder({ failed: true, loading: true })), null);
   assert.equal(listingOnRefresh(folder({ failed: true, open: false })), null);
   assert.equal(listingOnRefresh(folder({})), null);
+});
+
+test("a dedicated Git view distinguishes loading, errors, non-repositories, clean and changed projects", () => {
+  assert.equal(gitStatusMessage(undefined), "files.loading");
+  assert.equal(gitStatusMessage(null), "files.gitStatusFailed");
+  assert.equal(gitStatusMessage({ isGitRepository: false, files: [] }), "files.notGitRepository");
+  assert.equal(gitStatusMessage({ isGitRepository: true, files: [] }), "files.gitClean");
+  assert.equal(gitStatusMessage({ isGitRepository: true, files: [{ filePath: "/repo/index.js" }] }), null);
 });

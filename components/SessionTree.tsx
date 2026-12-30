@@ -127,6 +127,7 @@ export interface SessionTreeProps {
   onPrefetchCancel(): void;
   /** `all` (Alt+click): every group follows this one. */
   onToggleGroup(projectKey: string, all: boolean): void;
+  onShowMoreProjects(): void;
   /** Reveal SHOW_MORE_STEP more families; key is a projectKey or PINNED_MORE_KEY. */
   onShowMore(key: string): void;
   /** Back to the base limit; key is a projectKey or PINNED_MORE_KEY. */
@@ -355,9 +356,16 @@ export function SessionTree(props: SessionTreeProps): ReactNode {
     /** A reveal's rule for focus that is still on the page (see SessionTreeReveal). */
     takeFocusFrom?: (active: Element) => boolean;
   } | null>(null);
-  const handleMoreAction = useCallback((rowKey: string, key: string, action: "more" | "less", button: HTMLElement) => {
+  const handleMoreAction = useCallback((row: MoreRow, action: "more" | "less", button: HTMLElement) => {
     const focus = document.activeElement === button;
     const keyboard = focus && button.matches(":focus-visible");
+    const rowKey = row.key;
+    if (row.kind === "projects-more") {
+      pendingMoreRef.current = { rowKey, fallbackKey: "footer-open", focus, scroll: keyboard };
+      handlersRef.current.onShowMoreProjects();
+      return;
+    }
+    const key = row.kind === "pinned-more" ? PINNED_MORE_KEY : row.projectKey;
     const fallbackKey = key === PINNED_MORE_KEY ? "pinned-header" : `group:${key}`;
     pendingMoreRef.current = { rowKey, fallbackKey, focus, scroll: action === "less" || keyboard };
     if (action === "more") handlersRef.current.onShowMore(key);
@@ -1064,6 +1072,8 @@ const RECENT_SECTION_LABELS = {
   earlier: "sidebar.recentEarlier",
 } as const satisfies Record<RecentSection, string>;
 
+type MoreRow = Extract<SidebarRow, { kind: "pinned-more" | "group-more" | "projects-more" }>;
+
 /** The rows with at most one control: section headers, "show more", footer links. */
 const PlainRowView = memo(function PlainRowView({
   row,
@@ -1076,7 +1086,7 @@ const PlainRowView = memo(function PlainRowView({
   top: number;
   height: number;
   handlers: Handlers;
-  onMoreAction: (rowKey: string, key: string, action: "more" | "less", button: HTMLElement) => void;
+  onMoreAction: (row: MoreRow, action: "more" | "less", button: HTMLElement) => void;
 }) {
   const { t } = useI18n();
   const style = rowStyle(top, height);
@@ -1128,9 +1138,9 @@ const PlainRowView = memo(function PlainRowView({
         </div>
       );
     }
+    case "projects-more":
     case "pinned-more":
     case "group-more": {
-      const moreKey = row.kind === "pinned-more" ? PINNED_MORE_KEY : row.projectKey;
       return (
         <div className="session-tree-row session-tree-more" style={style} data-row-key={row.key}>
           {row.hidden > 0 && (
@@ -1138,17 +1148,17 @@ const PlainRowView = memo(function PlainRowView({
               type="button"
               className="session-tree-more-toggle"
               data-more-action="more"
-              onClick={(event) => onMoreAction(row.key, moreKey, "more", event.currentTarget)}
+              onClick={(event) => onMoreAction(row, "more", event.currentTarget)}
             >
-              {t("sidebar.showMore", { count: row.hidden })}
+              {t(row.kind === "projects-more" ? "sidebar.showMoreProjects" : "sidebar.showMore", { count: row.hidden })}
             </button>
           )}
-          {row.canShowLess && (
+          {row.kind !== "projects-more" && row.canShowLess && (
             <button
               type="button"
               className="session-tree-more-toggle"
               data-more-action="less"
-              onClick={(event) => onMoreAction(row.key, moreKey, "less", event.currentTarget)}
+              onClick={(event) => onMoreAction(row, "less", event.currentTarget)}
             >
               {t("sidebar.showLess")}
             </button>

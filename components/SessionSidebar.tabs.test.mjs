@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 
-// The tabs layout's markup (the desktop setting's other choice; phones),
+// The tabs layout's markup (the phone drawer and saved sidebar tabs),
 // rendered. useFilesPlacement's server snapshot is always "below", so the
 // hook is aliased to a fixture that answers "tab". The alias takes the
 // module's absolute path without its extension ("@/…" resolves first and is
@@ -15,6 +16,17 @@ import { createJiti } from "jiti";
 const placementHook = fileURLToPath(new URL("../hooks/useFilesPlacement", import.meta.url))
   .replaceAll("\\", "/")
   .replace(/^[a-z]:/, (drive) => drive.toUpperCase());
+registerHooks({
+  load(url, context, nextLoad) {
+    if (!url.endsWith(".module.css")) return nextLoad(url, context);
+    return {
+      format: "module",
+      shortCircuit: true,
+      source: "export default new Proxy({}, { get: (_, key) => String(key) });",
+    };
+  },
+});
+
 const jiti = createJiti(import.meta.url, {
   jsx: { runtime: "automatic" },
   tsconfigPaths: true,
