@@ -1,93 +1,143 @@
 name: Release
 
-# Publishes a pushed v* tag: @agegr/pi-web to npm and the Docker image to GHCR.
-# npm uses Trusted Publishing (OIDC): no npm token. The package's Trusted
-# Publisher on npmjs.com names this repository and this file (publish.yml), so
-# keep its name.
-
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths:
+      - "packaging/**"
+      - ".github/actions/build-web/**"
+      - ".github/workflows/publish.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Desktop builds (default includes macOS ARM64 and Windows x64)
+        type: choice
+        required: true
+        default: default
+        options:
+          - default
+          - macos-arm64
+          - windows-x64
+          - macos-x64
+          - windows-arm64
+          - all
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: release-${{ github.event_name }}-${{ github.ref }}-${{ inputs.target }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check-tag:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check the tag matches package.json
-        run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
-            exit 1
-          fi
-
-  npm:
-    needs: check-tag
+  web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select desktop builds
+        id: targets
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag does not match package.json"
+            exit 1
+          fi
+          matrix=$(node packaging/desktop-targets.mjs "$TARGET")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/build-web
+      - run: mv "$(npm pack --silent)" pi-web.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-package
+          path: pi-web.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+  desktop:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.web.outputs.matrix) }}
+    name: ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: packaging/node-version
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: .node-archives
+          key: node-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('packaging/node-version') }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-package
+      - name: Package desktop app
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+          NODE_ARCHIVE_DIR: .node-archives
+          PI_WEB_TARBALL: pi-web.tgz
+          REQUIRE_LAUNCHER: "1"
+        run: bash packaging/${{ matrix.os }}/build-app.sh
+      - name: Start the x64 app
+        if: matrix.os == 'windows' && matrix.arch == 'x64'
+        shell: powershell
+        run: ./packaging/windows/test-app.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-${{ matrix.os }}-${{ matrix.arch }}
+          path: packaging/${{ matrix.os }}/out/Pi-Web-${{ matrix.os }}-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pi-web-*
+          merge-multiple: true
+      - name: Attach desktop zips to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          files=(Pi-Web-macos-arm64.zip Pi-Web-windows-x64.zip)
+          for file in "${files[@]}"; do test -s "$file"; done
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+
+  # npm's trusted publisher binds @agegr/pi-web to this repository and filename.
+  npm:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'agegr/pi-web'
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          # Trusted Publishing needs npm 11.5.1 or later; Node 24 bundles it.
           node-version: 24
           registry-url: https://registry.npmjs.org
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm publish --access public
-
-  container:
-    needs: check-tag
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: docker/setup-qemu-action@v3
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Docker image metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          # `latest` follows the newest release tag (the action's default for semver tags).
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          name: web-package
+      - run: npm publish ./pi-web.tgz --access public

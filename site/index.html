@@ -42,7 +42,6 @@
         </div>
         <p class="meta" id="download-meta" hidden>
           <span id="download-arch"></span>
-          <span id="download-other"></span>
         </p>
         <div class="first-launch" id="first-launch" hidden>
           <p data-i18n="hero.firstLaunch">The first time you open it:</p>
@@ -117,9 +116,8 @@
           <p class="req" data-i18n="mac.req">macOS 13.5 or later</p>
           <p class="downloads">
             <a class="button small" data-zip="macos-arm64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip" data-i18n="mac.arm">Apple silicon</a>
-            <a class="button small" data-zip="macos-x64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip">Intel</a>
           </p>
-          <p class="hint" data-i18n-html="mac.which">Not sure which? Apple menu → About This Mac: <b>Chip</b> means Apple silicon, <b>Processor</b> means Intel.</p>
+          <p class="hint" data-i18n-html="mac.which">For Intel Macs, see the manual build instructions in the Mac guide.</p>
           <ol class="steps">
             <li data-i18n-html="mac.s1">Open the zip and drag <b>Pi Web</b> into Applications, then open it.</li>
             <li data-i18n-html="mac.s2">macOS says it cannot verify Pi Web: click <b>Done</b>.</li>
@@ -134,9 +132,8 @@
           <p class="req" data-i18n="win.req">Windows 10 or 11</p>
           <p class="downloads">
             <a class="button small" data-zip="windows-x64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip">x64</a>
-            <a class="button small" data-zip="windows-arm64" href="https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip">Arm64</a>
           </p>
-          <p class="hint" data-i18n-html="win.which">Not sure which? Settings → System → About: <b>System type</b> says x64 or ARM.</p>
+          <p class="hint" data-i18n-html="win.which">For Windows on Arm, see the manual build instructions in the Windows guide.</p>
           <ol class="steps">
             <li data-i18n="win.s1">Extract the zip to a folder you keep, not Program Files.</li>
             <li data-i18n-html="win.s2">Open the folder and run <b>Pi Web.exe</b>.</li>
@@ -154,7 +151,6 @@
             <button type="button" class="copy" data-copy="npx @agegr/pi-web@latest" data-i18n="copy">Copy</button>
           </div>
           <p class="hint" data-i18n-html="npm.global">Or install the <code>pi-web</code> command: <code>npm install -g @agegr/pi-web@latest</code></p>
-          <p class="hint" data-i18n-html="npm.docker">Docker: <code>ghcr.io/agegr/pi-web</code></p>
           <a class="more" href="https://github.com/agegr/pi-web#readme" data-href-zh="https://github.com/agegr/pi-web/blob/main/docs/README.zh-CN.md" data-i18n="guide.readme">README</a>
         </article>
       </div>

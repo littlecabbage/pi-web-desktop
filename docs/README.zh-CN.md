@@ -26,11 +26,13 @@
 
 | | 下载 | 系统要求 |
 | --- | --- | --- |
-| **Mac** | [Apple 芯片](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 或更高 |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 或 11 |
+| **Mac** | [Apple 芯片](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) | macOS 13.5 或更高 |
+| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) | Windows 10 或 11 |
 
 - **Mac**：打开 zip，把 **Pi Web** 拖进“应用程序”后打开。第一次打开时，到 系统设置 → 隐私与安全性 点一次**仍要打开**。详见 [Mac 版 Pi Web](./macos-app.zh-CN.md)。
 - **Windows**：把 zip 解压到一个长期存放的文件夹（不要放在 Program Files），运行 **Pi Web.exe**。如果 SmartScreen 提示“Windows 已保护你的电脑”，点**更多信息**，再点**仍要运行**，只需一次。详见 [Windows 版 Pi Web](./windows-app.zh-CN.md)。
+
+如需 Intel Mac 版或 Windows ARM64 版，在本仓库打开 **Actions → Release → Run workflow**，将 `target` 选为 `macos-x64` 或 `windows-arm64`。运行完成后，从 **Artifacts** 下载对应的 `pi-web-macos-x64` 或 `pi-web-windows-arm64`。手动运行不会发布版本。
 
 ### 通过 npm
 
@@ -99,10 +101,6 @@ PI_WEB_PASSWORD='足够长的随机密码' pi-web --hostname 0.0.0.0
 密码不会加密连接。要通过互联网访问，请用反向代理提供 HTTPS，或者用 VPN；并把代理的主机名加入 `PI_WEB_ALLOWED_HOSTS`。
 
 明文 HTTP 下浏览器最多只开六个连接，同时开着很多会话、终端或预览时请求会排队；见 [Serving Pi Web over HTTP/2](./http2.md)。
-
-### Docker
-
-每个版本都会向 `ghcr.io/agegr/pi-web` 发布镜像，见 [Running Pi Web in Docker](./docker.md)。
 
 ### HTTP 代理
 

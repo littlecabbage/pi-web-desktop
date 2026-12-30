@@ -40,12 +40,9 @@ if [[ -n "${NODE_DIR:-}" ]]; then
   node_src="$NODE_DIR"
   echo "    from $node_src ($("$node_src/bin/node" -v))"
 else
-  name="node-v$node_version-darwin-$arch"
-  curl -fsSLo "$work/$name.tar.gz" "https://nodejs.org/dist/v$node_version/$name.tar.gz"
-  curl -fsSLo "$work/SHASUMS256.txt" "https://nodejs.org/dist/v$node_version/SHASUMS256.txt"
-  (cd "$work" && grep " $name.tar.gz\$" SHASUMS256.txt | shasum -a 256 -c -)
-  tar -xzf "$work/$name.tar.gz" -C "$work"
-  node_src="$work/$name"
+  archive="$(bash "$here/../node-archive.sh" "$node_version" "darwin-$arch.tar.gz" "$work")"
+  tar -xzf "$archive" -C "$work"
+  node_src="$work/node-v$node_version-darwin-$arch"
 fi
 # A universal binary (the nodejs.org .pkg installs one) carries both
 # architectures; keep the one this app is for.
@@ -71,7 +68,7 @@ echo "==> @agegr/pi-web@$version"
 echo '{"private":true}' > "$payload/app/package.json"
 # The host's npm, told the target platform: it picks the right optional native
 # packages without running the target's node.
-npm install --prefix "$payload/app" --omit=dev --no-audit --no-fund --no-package-lock \
+npm install --prefix "$payload/app" --prefer-offline --omit=dev --no-audit --no-fund --no-package-lock \
   --os=darwin --cpu="$arch" "$spec"
 rm -f "$payload/app/package.json"
 # pi-web's postinstall (bin/prepare-terminal.js) marks the host's spawn-helper

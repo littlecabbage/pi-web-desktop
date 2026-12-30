@@ -8,7 +8,7 @@ Windows 版 Pi Web 会启动 Pi Web 服务，并在浏览器中打开 Pi Web。
 
 1. 下载适合你的电脑的 zip：
    - [x64（大多数电脑）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
-   - [Arm64（骁龙等 Arm 电脑）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
+   - 如使用 **Arm64** 电脑（如骁龙机型），在本仓库打开 **Actions → Release → Run workflow**，将 `target` 选为 `windows-arm64`。从运行结果的 **Artifacts** 下载 `pi-web-windows-arm64`。手动运行不会发布版本。
 
    不确定是哪种？打开 设置 → 系统 → 系统信息：**系统类型**会写明 x64 或 ARM。
 2. 右键点击 zip → **全部解压缩…**，解压到一个长期保留的文件夹，例如你的用户文件夹。不要放在 Program Files 下：Pi Web 需要在自己的文件夹里写入文件。zip 里有几千个小文件，Windows 自带的解压要花几分钟；装了 [7-Zip](https://www.7-zip.org/) 的话用它解压会快很多。
@@ -63,4 +63,4 @@ Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上�
 
 ## 构建
 
-`packaging/windows/build-app.sh` 构建 zip（启动器需要 .NET SDK）；`.github/workflows/windows-app.yml` 在每次发布时运行它，并把结果实际启动一次。可用选项见脚本开头的说明。
+`.github/workflows/publish.yml` 在每次发布时运行 `packaging/windows/build-app.sh`，构建 x64 版 zip 并启动应用进行测试。构建启动器需要 .NET SDK。可用选项见脚本开头的说明。

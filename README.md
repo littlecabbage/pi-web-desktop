@@ -24,11 +24,13 @@ Local browser UI for the [pi coding agent](https://github.com/earendil-works/pi)
 
 | | Download | Requires |
 | --- | --- | --- |
-| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 or later |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 or 11 |
+| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) | macOS 13.5 or later |
+| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) | Windows 10 or 11 |
 
 - **Mac**: open the zip, drag **Pi Web** into Applications and open it. The first time, click **Open Anyway** in System Settings → Privacy & Security. See [Pi Web for Mac](./docs/macos-app.md).
 - **Windows**: extract the zip to a folder you keep (not Program Files) and run **Pi Web.exe**. If SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**, once. See [Pi Web for Windows](./docs/windows-app.md).
+
+For Intel Macs or Windows on Arm, go to **Actions → Release → Run workflow** in this repository. Set `target` to `macos-x64` or `windows-arm64`, respectively. Download `pi-web-macos-x64` or `pi-web-windows-arm64` from the run’s **Artifacts**. Manual runs do not publish a release.
 
 ### From npm
 
@@ -97,10 +99,6 @@ PI_WEB_PASSWORD='a-long-random-password' pi-web --hostname 0.0.0.0
 The password does not encrypt the connection. Over the internet, use HTTPS through a reverse proxy, or a VPN; add the proxy's hostname to `PI_WEB_ALLOWED_HOSTS`.
 
 Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi Web over HTTP/2](./docs/http2.md).
-
-### Docker
-
-Each release publishes an image to `ghcr.io/agegr/pi-web`. See [Running Pi Web in Docker](./docs/docker.md).
 
 ### HTTP Proxy
 

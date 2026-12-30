@@ -15,15 +15,10 @@ const script = readFileSync(join(siteDir, "main.js"), "utf8");
 const ZIP = /Pi-Web-((?:macos|windows)-[a-z0-9]+)\.zip/g;
 const zipsIn = (text) => new Set([...text.matchAll(ZIP)].map(([, zip]) => zip));
 
-test("the page offers exactly the zips the app workflows attach to a release", () => {
-  const released = new Set([
-    ...zipsIn(readFileSync(join(root, ".github/workflows/macos-app.yml"), "utf8")),
-    ...zipsIn(readFileSync(join(root, ".github/workflows/windows-app.yml"), "utf8")),
-  ]);
+test("the page offers exactly the zips the release workflow attaches to a release", () => {
+  const released = zipsIn(readFileSync(join(root, ".github/workflows/publish.yml"), "utf8"));
+  assert.deepEqual([...released].sort(), ["macos-arm64", "windows-x64"]);
   assert.deepEqual([...zipsIn(html)].sort(), [...released].sort());
-  // The script builds the main button's link from an os and an arch.
-  const built = ["macos", "windows"].flatMap((os) => ["arm64", "x64"].map((arch) => `${os}-${arch}`));
-  assert.deepEqual(built.sort(), [...released].sort());
   for (const [, zip, href] of html.matchAll(/data-zip="([^"]+)" href="([^"]+)"/g)) {
     assert.equal(href, `https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-${zip}.zip`);
   }

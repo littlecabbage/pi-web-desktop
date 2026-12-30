@@ -8,7 +8,7 @@ Pi Web.app 会启动 Pi Web 服务，并在浏览器中打开 Pi Web。
 
 1. 下载适合你的 Mac 的 zip：
    - [Apple 芯片（M1 及更新）](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
-   - [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
+   - 如使用 **Intel Mac**，在本仓库打开 **Actions → Release → Run workflow**，将 `target` 选为 `macos-x64`。从运行结果的 **Artifacts** 下载 `pi-web-macos-x64`。手动运行不会发布版本。
 
    不确定是哪种？打开苹果菜单 → 关于本机：显示**芯片**的是 Apple 芯片，显示**处理器**的是 Intel。
 2. 打开 zip，把 **Pi Web** 拖到**应用程序**文件夹。
@@ -70,4 +70,4 @@ Pi Web 启动时会检查一次新版本，之后每天检查一次；想马上�
 
 ## 构建
 
-`packaging/macos/build-app.sh` 构建 App 和它的 zip；`.github/workflows/macos-app.yml` 在每次发布时运行它。可用选项见脚本开头的说明。
+`.github/workflows/publish.yml` 在每次发布时运行 `packaging/macos/build-app.sh`，构建 Apple 芯片版 App 和 zip。可用选项见脚本开头的说明。

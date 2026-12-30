@@ -8,7 +8,7 @@ Pi Web for Windows starts the Pi Web server and opens Pi Web in your browser.
 
 1. Download the zip for your PC:
    - [x64 (most PCs)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip)
-   - [Arm64 (Snapdragon and other Arm PCs)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip)
+   - For **Arm64** (Snapdragon and other Arm PCs), open **Actions → Release → Run workflow** in this repository and set `target` to `windows-arm64`. Download `pi-web-windows-arm64` from the run’s **Artifacts**. Manual runs do not publish a release.
 
    Not sure which? Settings → System → About: **System type** says x64 or ARM.
 2. Right-click the zip → **Extract All…**, and extract it to a folder you keep, such as your user folder. Not Program Files: Pi Web writes inside its own folder. The zip holds thousands of small files, which Windows' own extractor takes minutes over; [7-Zip](https://www.7-zip.org/), if you have it, is much faster.
@@ -63,4 +63,4 @@ To uninstall, turn off **Start at Login** if you use it, then quit Pi Web and de
 
 ## Building It
 
-`packaging/windows/build-app.sh` builds the zip (the launcher needs the .NET SDK); `.github/workflows/windows-app.yml` runs it for each release and starts the result once. See the script's header for its options.
+`.github/workflows/publish.yml` runs `packaging/windows/build-app.sh` to build the x64 zip for each release and tests the app by starting it. The launcher needs the .NET SDK. See the script’s header for its options.

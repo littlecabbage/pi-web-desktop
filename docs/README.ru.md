@@ -24,11 +24,13 @@
 
 | | Скачать | Требования |
 | --- | --- | --- |
-| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 или новее |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 или 11 |
+| **Mac** | [Apple silicon](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) | macOS 13.5 или новее |
+| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) | Windows 10 или 11 |
 
 - **Mac**: откройте zip, перетащите **Pi Web** в «Программы» и откройте. При первом запуске один раз нажмите **Всё равно открыть** в «Системные настройки» → «Конфиденциальность и безопасность». Подробнее в [Pi Web for Mac](./macos-app.md).
 - **Windows**: распакуйте zip в постоянную папку (не в Program Files) и запустите **Pi Web.exe**. Если SmartScreen сообщит «Система Windows защитила ваш компьютер», один раз нажмите **Подробнее**, затем **Выполнить в любом случае**. Подробнее в [Pi Web for Windows](./windows-app.md).
+
+Для Mac с процессором Intel или Windows на ARM64 откройте **Actions → Release → Run workflow** в этом репозитории. В поле `target` выберите `macos-x64` или `windows-arm64` соответственно. После завершения сборки скачайте `pi-web-macos-x64` или `pi-web-windows-arm64` из раздела **Artifacts**. При ручном запуске релиз не публикуется.
 
 ### Из npm
 
@@ -97,10 +99,6 @@ PI_WEB_PASSWORD='длинный-случайный-пароль' pi-web --hostna
 Пароль не шифрует соединение. Для доступа через интернет используйте HTTPS через обратный прокси или VPN и добавьте имя хоста прокси в `PI_WEB_ALLOWED_HOSTS`.
 
 По обычному HTTP браузер открывает не больше шести соединений, поэтому при множестве открытых чатов, терминалов или предпросмотров запросы ждут; см. [Serving Pi Web over HTTP/2](./http2.md).
-
-### Docker
-
-Каждый релиз публикует образ в `ghcr.io/agegr/pi-web`; см. [Running Pi Web in Docker](./docker.md).
 
 ### HTTP-прокси
 

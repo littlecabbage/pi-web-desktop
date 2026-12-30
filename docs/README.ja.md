@@ -24,11 +24,13 @@
 
 | | ダウンロード | 動作環境 |
 | --- | --- | --- |
-| **Mac** | [Apple シリコン](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) · [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip) | macOS 13.5 以降 |
-| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) · [Arm64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-arm64.zip) | Windows 10 または 11 |
+| **Mac** | [Apple シリコン](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip) | macOS 13.5 以降 |
+| **Windows** | [x64](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-windows-x64.zip) | Windows 10 または 11 |
 
 - **Mac**：zip を開き、**Pi Web** を「アプリケーション」にドラッグして開きます。初回は「システム設定」→「プライバシーとセキュリティ」で**このまま開く**を一度クリックします。詳しくは [Pi Web for Mac](./macos-app.md) を参照してください。
 - **Windows**：zip を残しておくフォルダー（Program Files 以外）に展開し、**Pi Web.exe** を実行します。SmartScreen に「Windows によって PC が保護されました」と表示されたら、**詳細情報**、**実行**の順に一度クリックします。詳しくは [Pi Web for Windows](./windows-app.md) を参照してください。
+
+Intel Mac 版または Windows ARM64 版が必要な場合は、このリポジトリの **Actions → Release → Run workflow** で、`target` にそれぞれ `macos-x64` または `windows-arm64` を指定します。実行後、**Artifacts** から `pi-web-macos-x64` または `pi-web-windows-arm64` をダウンロードしてください。手動実行ではリリースは公開されません。
 
 ### npm から
 
@@ -97,10 +99,6 @@ PI_WEB_PASSWORD='十分に長いランダムなパスワード' pi-web --hostnam
 パスワードは接続を暗号化しません。インターネット経由で使う場合は、リバースプロキシによる HTTPS か VPN を使い、プロキシのホスト名を `PI_WEB_ALLOWED_HOSTS` に追加してください。
 
 平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi Web over HTTP/2](./http2.md) を参照してください。
-
-### Docker
-
-リリースごとに `ghcr.io/agegr/pi-web` へイメージを公開しています。[Running Pi Web in Docker](./docker.md) を参照してください。
 
 ### HTTP プロキシ
 

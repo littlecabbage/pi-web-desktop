@@ -8,7 +8,7 @@ Pi Web.app starts the Pi Web server and opens Pi Web in your browser.
 
 1. Download the zip for your Mac:
    - [Apple silicon (M1 and later)](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-arm64.zip)
-   - [Intel](https://github.com/agegr/pi-web/releases/latest/download/Pi-Web-macos-x64.zip)
+   - For **Intel Macs**, open **Actions → Release → Run workflow** in this repository and set `target` to `macos-x64`. Download `pi-web-macos-x64` from the run’s **Artifacts**. Manual runs do not publish a release.
 
    Not sure which? Apple menu → About This Mac: **Chip** means Apple silicon, **Processor** means Intel.
 2. Open the zip and drag **Pi Web** into **Applications**.
@@ -70,4 +70,4 @@ To uninstall, quit Pi Web and move the app to the Trash. What stays is small, ap
 
 ## Building It
 
-`packaging/macos/build-app.sh` builds the app and its zip; `.github/workflows/macos-app.yml` runs it for each release. See the script's header for its options.
+`.github/workflows/publish.yml` runs `packaging/macos/build-app.sh` to build the Apple silicon app and zip for each release. See the script’s header for its options.

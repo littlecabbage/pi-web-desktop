@@ -34,21 +34,15 @@ payload="$root/payload"
 rm -rf "$work"
 mkdir -p "$payload/app"
 
-sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 unzip_to() {
   if command -v unzip >/dev/null; then unzip -q "$1" -d "$2"
   else /c/Windows/System32/tar.exe -xf "$1" -C "$2"; fi
 }
 
 echo "==> Node.js $node_version"
-name="node-v$node_version-win-$arch"
-curl -fsSLo "$work/$name.zip" "https://nodejs.org/dist/v$node_version/$name.zip"
-curl -fsSLo "$work/SHASUMS256.txt" "https://nodejs.org/dist/v$node_version/SHASUMS256.txt"
-expected="$(grep " $name.zip\$" "$work/SHASUMS256.txt" | cut -d' ' -f1)"
-[[ -n "$expected" && "$(sha256 "$work/$name.zip")" == "$expected" ]] || { echo "$name.zip: checksum mismatch" >&2; exit 1; }
-echo "    $name.zip: OK"
-unzip_to "$work/$name.zip" "$work"
-mv "$work/$name" "$payload/node"
+archive="$(bash "$here/../node-archive.sh" "$node_version" "win-$arch.zip" "$work")"
+unzip_to "$archive" "$work"
+mv "$work/node-v$node_version-win-$arch" "$payload/node"
 # npm and npx stay (pi installs packages with them, stdio MCP servers start
 # through npx, lib/node-cli.ts finds them next to node.exe); corepack goes.
 rm -rf "$payload/node/node_modules/corepack" "$payload/node"/corepack*
@@ -63,7 +57,7 @@ echo "==> @agegr/pi-web@$version"
 echo '{"private":true}' > "$payload/app/package.json"
 # The host's npm, told the target: it picks the Windows native packages
 # whatever system builds this.
-npm install --prefix "$payload/app" --omit=dev --no-audit --no-fund --no-package-lock \
+npm install --prefix "$payload/app" --prefer-offline --omit=dev --no-audit --no-fund --no-package-lock \
   --os=win32 --cpu="$arch" "$spec"
 rm -f "$payload/app/package.json"
 
