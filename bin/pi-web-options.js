@@ -1,10 +1,13 @@
 "use strict";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const { isIPv4 } = require("node:net");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { parseArgs } = require("util");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { wbEnv } = require("./wb-env");
 
+const DEFAULT_HOSTNAME = "127.0.0.1";
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 
 const CLI_OPTIONS = {
@@ -16,6 +19,25 @@ const CLI_OPTIONS = {
 
 function isEnabled(value) {
   return typeof value === "string" && TRUE_VALUES.has(value.trim().toLowerCase());
+}
+
+function isLoopbackHostname(hostname) {
+  return hostname.toLowerCase() === "localhost" || hostname === "::1" || hostname === "[::1]"
+    || (isIPv4(hostname) && hostname.startsWith("127."));
+}
+
+function resolveHostname(flag, env) {
+  const explicit = flag ?? env.PI_WB_HOSTNAME;
+  if (explicit?.trim()) return { hostname: explicit };
+
+  // An inherited bind may have relied on the former web login, even if the
+  // password is no longer in the environment.
+  const hostname = env.PI_WEB_HOSTNAME || DEFAULT_HOSTNAME;
+  if (isLoopbackHostname(hostname)) return { hostname };
+  return {
+    hostname: DEFAULT_HOSTNAME,
+    hostnameWarning: `Warning: Ignoring non-loopback PI_WEB_HOSTNAME and using ${DEFAULT_HOSTNAME}. Pi Web Desktop no longer provides web authentication. Use an SSH tunnel for remote access, or restrict access before setting PI_WB_HOSTNAME or passing --hostname.`,
+  };
 }
 
 function normalizePort(value) {
@@ -55,13 +77,14 @@ Commands:
 
 Options:
   -p, --port <port>          Server port (default: 30141)
-  -H, --hostname <host>      Bind hostname (default: 127.0.0.1)
+  -H, --hostname <host>      Bind hostname (default: ${DEFAULT_HOSTNAME})
       --no-open              Do not open a browser automatically
   -h, --help                 Show this help message and exit
 
 Environment (PI_WB_* takes precedence over legacy PI_WEB_*):
   PI_WB_PORT                 Default port when --port is omitted (fallback: PORT)
   PI_WB_HOSTNAME             Default hostname when --hostname is omitted
+  PI_WEB_HOSTNAME            Legacy fallback for loopback addresses only
   PI_WB_NO_OPEN              Set to 1/true/yes/on to disable browser open
   PI_WB_APP_NAME             PWA manifest name (trimmed; default Pi Web Desktop)
   PI_WB_ALLOWED_HOSTS        Extra exact proxy/custom hostnames, comma-separated
@@ -135,9 +158,9 @@ function parseLaunchOptions(args = process.argv.slice(2), env = process.env) {
   return {
     help: false,
     port: normalizePort(values.port ?? wbEnv("PORT", env) ?? env.PORT ?? "30141"),
-    hostname: values.hostname ?? wbEnv("HOSTNAME", env) ?? "127.0.0.1",
+    ...resolveHostname(values.hostname, env),
     openBrowser: !values["no-open"] && !isEnabled(wbEnv("NO_OPEN", env)),
   };
 }
 
-module.exports = { parseCommandLine, parseLaunchOptions, getHelpText };
+module.exports = { parseCommandLine, parseLaunchOptions, getHelpText, isLoopbackHostname };

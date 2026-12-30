@@ -16,7 +16,7 @@ const path = require("path");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require("fs");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { getHelpText, parseCommandLine } = require("./pi-web-options");
+const { getHelpText, isLoopbackHostname, parseCommandLine } = require("./pi-web-options");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { getNextNodeArgs } = require("./pi-web-node-args");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -52,6 +52,7 @@ if (launchOptions.help) {
 
 if (launchOptions.command === "start") {
   ignoreClosedOutput();
+  if (launchOptions.hostnameWarning) console.warn(launchOptions.hostnameWarning);
   // A check that fails leaves the port to Next.js, as before it existed.
   checkStartPort(launchOptions).catch(() => null).then((code) => {
     if (code === null) startServer(launchOptions);
@@ -96,8 +97,6 @@ function startServer({ port, hostname, openBrowser }) {
     }
   }
 
-  const loopbackHostnames = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-
   if (!fs.existsSync(nextDir)) {
     console.error("Build artifacts not found. Please report this issue.");
     process.exit(1);
@@ -106,7 +105,7 @@ function startServer({ port, hostname, openBrowser }) {
   // Fail closed even on loopback. Next caches these files at startup.
   if (!preparePreviewSecrets(nextDir)) return;
 
-  if (!loopbackHostnames.has(hostname)) {
+  if (!isLoopbackHostname(hostname)) {
     console.warn(
       `Warning: pi-wb is listening on ${hostname} without authentication. Anyone who can reach it can access files and run commands. Restrict access to trusted devices.`,
     );
