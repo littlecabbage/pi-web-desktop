@@ -98,7 +98,8 @@ begin
   Result := True;
 end;
 
-function HasWebView2(Root: HKEY; const Base: String): Boolean;
+// Inno Setup 6 uses Integer for registry roots. HKEY was added in 7.
+function HasWebView2(Root: Integer; const Base: String): Boolean;
 var
   Keys: TArrayOfString;
   I: Integer;
