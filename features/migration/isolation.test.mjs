@@ -7,10 +7,13 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
 const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../lib/session-ui-state.ts");
+const { NIGHTLY_STATE_FILENAME } = await jiti.import("./legacy.ts");
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), "pi-wb-state-"));
+  const dir = mkdtempSync(join(tmpdir(), "pi-web-desktop-state-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return { old: join(dir, "pi-web-session-state.json"), path: getSessionUiStatePath(dir) };
+  const path = getSessionUiStatePath(dir);
+  assert.equal(path, join(dir, "pi-web-desktop-session-state.json"));
+  return { old: join(dir, "pi-web-session-state.json"), nightly: join(dir, NIGHTLY_STATE_FILENAME), path };
 }
 
 const legacy = JSON.stringify({ version: 1, revision: 7, sessions: { a: { pinnedAt: 3 }, b: { archivedAt: 4 } },
@@ -41,22 +44,50 @@ test("a write before any read preserves pins and revision; broken old data is le
   }
 });
 
+test("nightly state wins over upstream on the first write and neither old file changes", async (t) => {
+  const { old, nightly, path } = fixture(t);
+  const previous = JSON.stringify({ version: 1, revision: 11, sessions: { n: { pinnedAt: 5 } }, readAt: { n: 12 } });
+  writeFileSync(old, legacy);
+  writeFileSync(nightly, previous);
+  const next = await updateSessionUiState({ action: "set", ids: ["c"], archived: true }, path);
+  assert.equal(next.revision, 12);
+  assert.equal(next.sessions.a, undefined);
+  assert.equal(next.sessions.n.pinnedAt, 5);
+  assert.equal(next.readAt.n, 12);
+  assert.equal(readFileSync(old, "utf8"), legacy);
+  assert.equal(readFileSync(nightly, "utf8"), previous);
+});
+
+test("empty or broken nightly state cannot restore upstream flags; a current file always wins", (t) => {
+  for (const text of ['{"version":1,"revision":9,"sessions":{}}', "{"]) {
+    const { old, nightly, path } = fixture(t);
+    writeFileSync(old, legacy);
+    writeFileSync(nightly, text);
+    assert.deepEqual(readSessionUiState(path).sessions, {});
+    assert.equal(readFileSync(nightly, "utf8"), text);
+    writeFileSync(path, '{"version":1,"revision":12,"sessions":{}}');
+    writeFileSync(nightly, legacy);
+    assert.equal(readSessionUiState(path).revision, 12);
+    assert.deepEqual(readSessionUiState(path).sessions, {});
+  }
+});
+
 test("the worker reads and retires only its own versioned static caches", async () => {
   const handlers = new Map();
-  const current = "pi-wb-desktop-static-test";
+  const current = "pi-web-desktop-static-test";
   const removed = [];
   const reads = [];
   globalThis.self = { location: new URL("https://example.test/sw.js?v=test"), clients: { claim() {} },
     addEventListener: (name, cb) => handlers.set(name, cb) };
   globalThis.caches = {
-    keys: async () => [current, "pi-web-static-test", "pi-wb-desktop-static-old", "unrelated"],
+    keys: async () => [current, "pi-web-static-test", "pi-web-desktop-static-old", "unrelated"],
     delete: (key) => removed.push(key),
     match: async (_, options) => { reads.push(options.cacheName); return new Response("cached"); },
   };
   globalThis.fetch = async () => { throw new Error("offline"); };
   await import("../../public/sw.js");
   await new Promise((resolve) => handlers.get("activate")({ waitUntil: resolve }));
-  assert.deepEqual(removed, ["pi-wb-desktop-static-old"]);
+  assert.deepEqual(removed, ["pi-web-desktop-static-old"]);
   for (const mode of ["navigate", "cors"]) {
     await new Promise((resolve) => handlers.get("fetch")({ respondWith: resolve, request: {
       url: "https://example.test/icons/icon-192.png", method: "GET", mode,

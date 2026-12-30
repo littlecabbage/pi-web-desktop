@@ -1,6 +1,6 @@
 import { getLocalStorage } from "../../lib/browser-storage";
 import { machineOrigin, readMachines, type Machine } from "../machines/machines";
-import { parseTitleModel } from "../session-title-model/model";
+import { cleanModelChoice as cleanTitle } from "./model-choice";
 import { MACHINE_KEY, readOnce, TITLE_KEY } from "./storage";
 
 export const MAX_MACHINES = 100;
@@ -11,15 +11,11 @@ export function cleanMachines(raw: string, origin: string) {
   return readMachines({ getItem: () => raw }, origin).slice(0, MAX_MACHINES);
 }
 
-export function cleanTitle(raw: string) {
-  const choice = raw.length <= 2048 && parseTitleModel(raw);
-  if (!choice || choice.provider.length > 256 || choice.id.length > 512
-    || /[\p{Cc}]/u.test(choice.provider + choice.id)) return null;
-  return choice;
-}
+export { cleanTitle };
 
 export function readTitleChoice(storage: Storage) {
   return readOnce(storage, TITLE_KEY, (raw) => {
+    if (raw === "") return raw; // Explicitly follow the session, not an unset choice.
     const choice = cleanTitle(raw);
     return choice ? JSON.stringify(choice) : null;
   });

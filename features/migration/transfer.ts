@@ -1,11 +1,12 @@
 import { isRecord } from "../../lib/is-record";
 import { addMachines, cleanMachines, cleanTitle, MAX_MACHINES, migrateMachines, readTitleChoice } from "./choices";
+import { NIGHTLY_BROWSER_FORMAT, NIGHTLY_STORAGE_PREFIX } from "./legacy";
 import {
   addDrafts, collectDrafts, HOME_KEY, MAX_STORED_DRAFTS, migrateDrafts,
-  parseDraft, readHome, TITLE_KEY, type StoredDraft,
+  parseDraft, readHome, STORAGE_PREFIX, TITLE_KEY, type StoredDraft,
 } from "./storage";
 
-const FORMAT = "pi-wb-desktop/browser";
+const FORMAT = "pi-web-desktop/browser";
 export const MAX_TRANSFER_BYTES = 4 * 1024 * 1024;
 
 export interface BrowserData {
@@ -47,7 +48,7 @@ function parseFile(text: string) {
   checkSize(text);
   const file: unknown = JSON.parse(text);
   check(fields(file, ["format", "version", "id", "drafts", "machines", "title", "home"]));
-  check(file.format === FORMAT && file.version === 1 && typeof file.home === "boolean");
+  check((file.format === FORMAT || file.format === NIGHTLY_BROWSER_FORMAT) && file.version === 1 && typeof file.home === "boolean");
   check(typeof file.id === "string" && /^[a-f0-9]{32}$/.test(file.id));
   check(Array.isArray(file.drafts) && file.drafts.length <= MAX_STORED_DRAFTS);
   const drafts: StoredDraft[] = [];
@@ -102,10 +103,12 @@ function pendingItems(raw: string | null, data: ReturnType<typeof parseFile>) {
 /** Only capacity skips and unfinished writes remain eligible on the next import of this file. */
 export function importMigration(text: string, { local, tab, pathname, origin }: BrowserData): ImportResult {
   const data = parseFile(text);
-  const receipt = `pi-wb:imported:${data.id}`;
+  const suffix = `imported:${data.id}`;
+  const receipt = STORAGE_PREFIX + suffix;
   let raw = local.getItem(receipt);
-  if (raw === "1") return { added: 0, skippedDrafts: 0, skippedMachines: 0 };
-  const pending = pendingItems(raw, data);
+  const previous = raw ?? local.getItem(NIGHTLY_STORAGE_PREFIX + suffix);
+  if (previous === "1") return { added: 0, skippedDrafts: 0, skippedMachines: 0 };
+  const pending = pendingItems(previous, data);
   const { drafts, machines } = pending;
   function checkpoint() {
     const { title, home } = pending;
@@ -117,18 +120,16 @@ export function importMigration(text: string, { local, tab, pathname, origin }: 
   }
 
   migrateDrafts(local);
-  // Reserve the largest receipt before importing. Even a quota failure can then save a smaller one.
-  if (raw === null) checkpoint();
   let added = 0;
   try {
-    added += addDrafts(local, data.drafts, drafts);
+    added += addDrafts(local, data.drafts, drafts, checkpoint);
     added += addMachines(local, origin, data.machines, machines);
     if (pending.title && data.title && readTitleChoice(local) === null) {
       local.setItem(TITLE_KEY, JSON.stringify(data.title));
       added++;
     }
     pending.title = false;
-    if (pending.home && data.home && tab && tab.getItem(HOME_KEY) === null && !readHome(tab, pathname)) {
+    if (pending.home && data.home && tab && !readHome(tab, pathname) && tab.getItem(HOME_KEY) === null) {
       tab.setItem(HOME_KEY, pathname);
       added++;
     }
