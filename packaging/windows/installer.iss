@@ -62,6 +62,9 @@ Filename: "{app}\Pi Web Desktop.exe"; Description: "{cm:LaunchProgram,Pi Web Des
 Type: filesandordirs; Name: "{app}\payload"; Check: CanCleanPayload
 
 [Code]
+const
+  EdgeUpdateClients = 'Software\Microsoft\EdgeUpdate\Clients';
+
 var
   OwnedPayload: Boolean;
 
@@ -95,19 +98,17 @@ begin
   Result := True;
 end;
 
-function HasWebView2(Root: Integer; const Base: String): Boolean;
-const
-  Clients = 'Software\Microsoft\EdgeUpdate\Clients';
+function HasWebView2(Root: HKEY; const Base: String): Boolean;
 var
   Keys: TArrayOfString;
   I: Integer;
   Version: String;
 begin
   Result := False;
-  if not RegGetSubkeyNames(Root, Clients, Keys) then Exit;
+  if not RegGetSubkeyNames(Root, EdgeUpdateClients, Keys) then Exit;
   for I := 0 to GetArrayLength(Keys) - 1 do begin
     // Match a registered version to the runtime binary, not a localized display name.
-    if RegQueryStringValue(Root, Clients + '\' + Keys[I], 'pv', Version) and
+    if RegQueryStringValue(Root, EdgeUpdateClients + '\' + Keys[I], 'pv', Version) and
        (Version <> '') and (Version <> '0.0.0.0') and
        FileExists(Base + '\Microsoft\EdgeWebView\Application\' + Version + '\msedgewebview2.exe') then begin
       Result := True;
