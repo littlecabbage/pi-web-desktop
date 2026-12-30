@@ -1,7 +1,7 @@
 name: Publish
 
 # npm Trusted Publishing (OIDC) is bound to this repository and filename.
-# Dispatch from main, once per registry, after manually publishing the draft.
+# Dispatch from main, once per registry, after the stable release is published.
 on:
   workflow_dispatch:
     inputs:

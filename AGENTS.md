@@ -24,7 +24,7 @@ Typecheck: `node_modules/.bin/tsc --noEmit` · Lint: `npm run lint` · Tests: `n
 
 ## Principles
 
-- **Distribution**: read [docs/release.md](docs/release.md) before changing installers, workflows, CLI packaging or download links. Merges only test/build. A `v*` tag prepares a draft for human review. npm, GHCR and Pages require explicit maintainer action.
+- **Distribution**: read [docs/release.md](docs/release.md) before changing installers, workflows, CLI packaging or download links. Successful Desktop builds on `main` update the `nightly` prerelease. Pushing a new matching `vX.Y.Z` tag publishes a stable release automatically after the build passes. npm, GHCR and Pages require explicit maintainer action.
 - **Website**: publish only `site/` with its Three.js scene from `site/scene/`. Keep `demo/` frozen, unlinked and out of Pages. Check links and translations with `node --test site/site.test.mjs`.
 - **Runtime**: `pi-wb` starts `bin/pi-web.js`. Prefer `PI_WB_*`; older `PI_WEB_*` names in the topic notes are compatibility aliases. The CLI accepts only loopback values from the old hostname variable. Legacy web passwords are ignored. Preserve `PI_CODING_AGENT_DIR`.
 - **Product scope**: a local desktop and browser interface for pi, not an IDE. Check [CONTRIBUTING.md](CONTRIBUTING.md) before adding a feature.

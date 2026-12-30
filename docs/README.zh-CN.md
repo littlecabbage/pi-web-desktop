@@ -46,10 +46,12 @@ npm run dev
 
 在浏览器打开 [http://127.0.0.1:30141](http://127.0.0.1:30141)，从「首页」打开项目或继续已有会话。如果 pi 还没有可用模型，请在「设置 → 模型」中配置提供商。在终端按 `Ctrl+C` 可停止开发服务器。
 
+要试用主线桌面版，可查看 [nightly 预发布版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)。`main` 最新提交的 Desktop 构建成功后会更新 `nightly`，不影响 **Latest**。
+
 <details>
 <summary>桌面版下载与 CLI 安装（正式发布后可用）</summary>
 
-只有维护者公开发布下列附件并将该版本标记为 **Latest** 后，才能使用这些链接和命令。合入 `main` 只做测试和构建；`v*` 标签只生成候选草稿，不自动发布。
+下列链接和命令指向标记为 **Latest** 的正式版。推送与包版本一致的新 `vX.Y.Z` 标签后，构建成功即自动发布正式版。
 
 ### 桌面版
 

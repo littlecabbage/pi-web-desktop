@@ -46,10 +46,12 @@ npm run dev
 
 Open [http://127.0.0.1:30141](http://127.0.0.1:30141) and choose a project or resume a session from **Home**. If pi has no model configured, connect a provider under **Settings → Models**. Press `Ctrl+C` in the terminal to stop the development server.
 
-<details>
-<summary>Desktop downloads and CLI installation (only after release)</summary>
+To try a desktop build from `main`, check the [nightly prerelease](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly). A successful Desktop build of the current commit updates `nightly` without changing **Latest**.
 
-Use these links and commands only once a maintainer publishes the listed files in a public release marked **Latest**. Merges to `main` only test and build; a `v*` tag prepares a draft, not a public release.
+<details>
+<summary>Stable desktop downloads and CLI installation (only after release)</summary>
+
+The links and commands below require a stable release marked **Latest**. Pushing a new `vX.Y.Z` tag that matches the package version publishes that release automatically after a successful build.
 
 ### Desktop App
 

@@ -48,4 +48,4 @@ For a security concern, [request a private channel](./SECURITY.md) before sharin
 - **Read the relevant topic notes.** [AGENTS.md](./AGENTS.md) maps each area of the code to a note in `docs/agents/`. Read the notes for every file you change.
 - **Avoid new runtime dependencies.** If one is needed, say why.
 
-Merging tests and builds the change; it does not publish it. For installer changes, check the [release checklist](./docs/release.md), update the linked guides and report untested platforms. Leave the archived demo untouched.
+Successful Desktop builds on `main` update the `nightly` prerelease. Pushing a new matching `vX.Y.Z` tag publishes a stable release after the build passes. For installer changes, check the [release checklist](./docs/release.md), update the linked guides and report untested platforms. Leave the archived demo untouched.

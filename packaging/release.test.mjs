@@ -20,7 +20,7 @@ const assets = ["pi-wb-desktop.tgz", ...["Pi-Web-Desktop-macos", "Pi-Web-Desktop
   ["arm64", "x64"].map((arch) => `${app}-${arch}.zip`))];
 const bash = { skip: process.platform === "win32" };
 
-test("main only checks/builds; only a new version tag can enter the single write job", () => {
+test("only main and newly created version tags can publish after the complete Desktop build", () => {
   const ci = workflow("ci");
   assert.deepEqual(ci.on, { push: { branches: ["main"] }, pull_request: { branches: ["main"] } });
   assert.deepEqual(ci.permissions, { contents: "read" });
@@ -33,13 +33,13 @@ test("main only checks/builds; only a new version tag can enter the single write
   assert.equal(checkout.with["persist-credentials"], false);
   assert.deepEqual(release.needs, ["package", "macos", "windows"]);
   assert.deepEqual(release.permissions, { contents: "write" });
-  assert.ok(release.if.includes(`github.repository == '${repo}'`));
-  assert.match(release.if, /github\.ref_type == 'tag' && startsWith\(github\.ref, 'refs\/tags\/v'\)/);
-  assert.match(release.if, /github\.event\.created && !github\.event\.deleted && !github\.event\.forced/);
-  assert.doesNotMatch(release.if, /\|\||always\(/);
-  assert.equal(release.concurrency.group, "desktop-releases");
+  assert.equal(release.if.replace(/\s+/g, " "),
+    `github.repository == '${repo}' && github.event_name == 'push' && !github.event.deleted && ` +
+    "(github.ref == 'refs/heads/main' || (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && " +
+    "github.event.created && !github.event.forced))");
+  assert.deepEqual(release.concurrency, { group: "desktop-releases", queue: "max" });
   assert.deepEqual(release.steps[0].with, { pattern: "pi-{web-desktop,wb-menu}-*", "merge-multiple": true });
-  assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|release edit|--draft=false|--latest/);
+  assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|packages: write/);
 });
 
 test("registry writes are opt-in, isolated and bound to the reviewed package or pinned commit", () => {
@@ -117,7 +117,7 @@ test("builds preserve package.json and reject a mismatched tag or checkout", bas
   run(cwd, script, {}, true);
 });
 
-function draft(t, { missing, env, fail } = {}) {
+function stable(t, { missing, env, fail } = {}) {
   const cwd = fixture(t);
   for (const file of assets) if (file !== missing) writeFileSync(join(cwd, file), "test");
   const stub = `
@@ -133,22 +133,111 @@ function draft(t, { missing, env, fail } = {}) {
   return run(cwd, stub + release.steps.at(-1).run, { RELEASES: "", ERROR: "", TAG_SHA: commit, ...env }, fail);
 }
 
-test("the first tag and a newer tag each create just one seven-file draft for that commit", bash, (t) => {
-  for (const RELEASES of ["", "v0.9.0\nv0.25.99"]) {
-    const result = draft(t, { env: { RELEASES } }).trim().split("\n");
+test("the first tag and a newer tag publish all seven files as Latest, ignoring nightly", bash, (t) => {
+  for (const RELEASES of ["", "nightly\nv0.9.0\nv0.25.99"]) {
+    const result = stable(t, { env: { RELEASES } }).trim().split("\n");
     assert.equal(result.length, 1);
-    assert.ok(result[0].startsWith(`release create ${tag} --verify-tag --draft --target ${commit} `));
+    assert.ok(result[0].startsWith(`release create ${tag} --verify-tag --latest --target ${commit} `));
+    assert.doesNotMatch(result[0], /--draft|--prerelease/);
     assert.deepEqual(result[0].split(" ").slice(-7), assets);
   }
 });
 
 test("incomplete, duplicate, moved and stale releases fail closed, including API failures", bash, (t) => {
-  for (const missing of assets) assert.doesNotMatch(draft(t, { missing, fail: true }), /release create/);
+  for (const missing of assets) assert.doesNotMatch(stable(t, { missing, fail: true }), /release create/);
   for (const env of [{ RELEASES: tag }, { RELEASES: "v0.25.0\nv0.100.0" }, { ERROR: "list" },
     { TAG_SHA: "b".repeat(40) }, { GITHUB_SHA: "c".repeat(40) }, { GITHUB_REF: "refs/heads/main" }, { VERSION: "0.25.0" }]) {
-    assert.doesNotMatch(draft(t, { env, fail: true }), /release create/);
+    assert.doesNotMatch(stable(t, { env, fail: true }), /release create/);
   }
-  assert.match(draft(t, { env: { ERROR: "upload" }, fail: true }), /--draft/);
+  assert.match(stable(t, { env: { ERROR: "upload" }, fail: true }), /--latest/);
+});
+
+const previous = "b".repeat(40);
+const stage = "nightly-build-123-1";
+const uploaded = assets.map((name) => ({ name, size: 4, state: "uploaded" }));
+const oldRelease = { id: 10, tag_name: "nightly", draft: false, prerelease: true };
+
+function nightly(t, { first = false, missing, env, fail } = {}) {
+  const cwd = fixture(t);
+  for (const file of assets) if (file !== missing) writeFileSync(join(cwd, file), "test");
+  // Record only mutations. Execute the workflow's jq filters on simulated API responses.
+  const stub = `
+    gh() {
+      case "$1 $2" in
+        "api repos/$GH_REPO/git/ref/heads/main")
+          [[ "$ERROR" != head ]] || return 1
+          if [[ -e uploaded ]]; then echo "$LAST_HEAD"; else echo "$HEAD_SHA"; fi ;;
+        "api --paginate")
+          [[ "$ERROR" != list ]] || return 1
+          jq -r "$5" <<< "$RELEASES" ;;
+        "api repos/$GH_REPO/git/matching-refs/tags/nightly")
+          if [[ -e uploaded ]]; then echo "$LAST_TAG"; else echo "$OLD_SHA"; fi ;;
+        "api repos/$GH_REPO/releases")
+          echo "$*" >> "$GITHUB_OUTPUT"; echo 20 ;;
+        "release upload")
+          echo "$*" >> "$GITHUB_OUTPUT"; touch uploaded; [[ "$ERROR" != upload ]] ;;
+        "api repos/$GH_REPO/releases/20")
+          if [[ "$#" == 2 ]]; then echo "$DRAFT"; else echo "$PENDING"; fi ;;
+        "api --method")
+          echo "$*" >> "$GITHUB_OUTPUT"
+          [[ "$ERROR" != publish || "$3 $4" != "PATCH repos/$GH_REPO/releases/20" ]] ;;
+        *) echo "unexpected gh $*" >&2; return 1 ;;
+      esac
+    }
+  `;
+  return run(cwd, stub + release.steps.at(-1).run, {
+    GITHUB_REF: "refs/heads/main", GITHUB_REF_TYPE: "branch", GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "1",
+    RELEASES: JSON.stringify(first ? [] : [oldRelease]), OLD_SHA: first ? "" : previous, LAST_TAG: first ? "" : previous,
+    DRAFT: JSON.stringify({ tag_name: stage, draft: true, prerelease: true, assets: uploaded }),
+    HEAD_SHA: commit, LAST_HEAD: commit, ERROR: "", PENDING: "true", ...env,
+  }, fail).trim().split("\n");
+}
+
+test("nightly only publishes the staged files as a prerelease, keeping Latest on stable", bash, (t) => {
+  for (const first of [true, false]) {
+    const lines = nightly(t, { first });
+    assert.ok(lines[0].includes(`tag_name=${stage} -f target_commitish=${commit} -F draft=true -F prerelease=true`));
+    assert.equal(lines[1], `release upload ${stage} ${assets.join(" ")}`);
+    if (!first) {
+      assert.ok(lines[2].includes(`PATCH repos/${repo}/git/refs/tags/nightly -f sha=${commit}`));
+      assert.match(lines[3], /PATCH .*releases\/10 -F draft=true/);
+      assert.match(lines.at(-1), /DELETE .*releases\/10$/);
+    }
+    assert.equal(lines.length, first ? 3 : 6);
+    assert.ok(lines[first ? 2 : 4].includes(`PATCH repos/${repo}/releases/20 -f tag_name=nightly -f target_commitish=${commit} ` +
+      "-F draft=false -F prerelease=true -f make_latest=false"));
+  }
+});
+
+test("stale and repeated builds skip publication, protected or incomplete nightly builds fail safely", bash, (t) => {
+  for (const env of [{ HEAD_SHA: previous }, { OLD_SHA: commit }]) {
+    assert.doesNotMatch(nightly(t, { env }).join("\n"), /api |release upload/);
+  }
+  for (const missing of assets) assert.doesNotMatch(nightly(t, { missing, fail: true }).join("\n"), /api |release upload/);
+  for (const env of [{ ERROR: "head" }, { ERROR: "list" }, { OLD_SHA: "" }, { RELEASES: "[]" },
+    ...[{ draft: true }, { prerelease: false }, { immutable: true }].map((change) =>
+      ({ RELEASES: JSON.stringify([{ ...oldRelease, ...change }]) }))]) {
+    assert.doesNotMatch(nightly(t, { env, fail: true }).join("\n"), /api |release upload/);
+  }
+});
+
+test("a failed or superseded upload discards only the private candidate", bash, (t) => {
+  const incomplete = { tag_name: stage, draft: true, prerelease: true, assets: uploaded.slice(1) };
+  for (const env of [{ LAST_HEAD: previous }, { LAST_TAG: commit }, { ERROR: "upload" }, { DRAFT: JSON.stringify(incomplete) }]) {
+    const lines = nightly(t, { env, fail: !env.LAST_HEAD });
+    assert.match(lines.at(-1), /DELETE .*releases\/20$/);
+    assert.doesNotMatch(lines.join("\n"), /PATCH|releases\/10/);
+  }
+});
+
+test("a rejected nightly switch restores the previous download, a lost response never deletes a live release", bash, (t) => {
+  const rejected = nightly(t, { env: { ERROR: "publish" }, fail: true });
+  assert.ok(rejected.at(-3).includes(`git/refs/tags/nightly -f sha=${previous}`));
+  assert.ok(rejected.at(-2).includes(`releases/10 -f tag_name=nightly -f target_commitish=${previous} -F draft=false`));
+  assert.match(rejected.at(-1), /DELETE .*releases\/20$/);
+  const lost = nightly(t, { env: { ERROR: "publish", PENDING: "false" }, fail: true });
+  assert.match(lost.at(-1), /PATCH .*releases\/20 /);
+  assert.doesNotMatch(lost.join("\n"), /DELETE/);
 });
 
 test("manual publishing rejects unpublished, older or retargeted releases and unverified tarballs", bash, (t) => {

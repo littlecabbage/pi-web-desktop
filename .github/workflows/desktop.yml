@@ -92,9 +92,10 @@ jobs:
     needs: [package, macos, windows]
     if: >-
       github.repository == 'littlecabbage/pi-web-desktop' &&
-      github.event_name == 'push' && github.ref_type == 'tag' &&
-      startsWith(github.ref, 'refs/tags/v') && github.event.created &&
-      !github.event.deleted && !github.event.forced
+      github.event_name == 'push' && !github.event.deleted &&
+      (github.ref == 'refs/heads/main' ||
+       (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') &&
+        github.event.created && !github.event.forced))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -107,7 +108,7 @@ jobs:
         with:
           pattern: "pi-{web-desktop,wb-menu}-*"
           merge-multiple: true
-      - name: Create a draft for manual review and publication
+      - name: Publish the complete Desktop build to nightly or a new stable version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,15 +117,92 @@ jobs:
           COMMIT: ${{ needs.package.outputs.commit }}
         run: |
           set -euo pipefail
-          tag="v$VERSION"
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF" == "refs/tags/$tag" ]] || { echo "::error::Tag does not match build version"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid package version"; exit 1; }
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match push"; exit 1; }
           assets=(pi-wb-desktop.tgz Pi-Web-Desktop-{macos,windows}-{arm64,x64}.zip Pi-WB-Menu-macos-{arm64,x64}.zip)
           for file in "${assets[@]}"; do
             [[ -s "$file" ]] || { echo "::error::Missing $file"; exit 1; }
           done
 
-          # List drafts too. Neither a retry nor a slow older build may replace a candidate.
+          if [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_REF" == refs/heads/main ]]; then
+            api="repos/$GH_REPO"
+            nightly_tag() {
+              gh api "$api/git/matching-refs/tags/nightly" --jq '.[] | select(.ref == "refs/tags/nightly") | .object.sha'
+            }
+            move_tag() {
+              gh api --method PATCH "$api/git/refs/tags/nightly" -f sha="$1" -F force=true --silent
+            }
+            publish_nightly() {
+              gh api --method PATCH "$api/releases/$1" -f tag_name=nightly -f target_commitish="$2" \
+                -F draft=false -F prerelease=true -f make_latest=false --jq .html_url
+            }
+            check_head() {
+              local head
+              head=$(gh api "$api/git/ref/heads/main" --jq .object.sha)
+              [[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 1
+              if [[ "$head" != "$COMMIT" ]]; then
+                echo "::notice::main has advanced. Skipping this nightly build."
+                exit 0
+              fi
+            }
+            check_head
+            # Only replace a mutable prerelease. Never take over an unrelated tag or draft.
+            old=$(gh api --paginate "$api/releases?per_page=100" --jq '
+              .[] | select(.tag_name == "nightly") |
+              if .prerelease and (.draft or .immutable | not) then .id else "protected" end')
+            prior=$(nightly_tag)
+            if [[ -n "$old" || -n "$prior" ]]; then
+              [[ "$old" =~ ^[0-9]+$ && "$prior" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Unexpected nightly release or tag"; exit 1; }
+              [[ "$prior" != "$COMMIT" ]] || { echo "Already published nightly for $COMMIT"; exit 0; }
+            fi
+
+            # Stage all seven files privately before touching the current download.
+            stage="nightly-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            draft=$(gh api "$api/releases" -f tag_name="$stage" -f target_commitish="$COMMIT" \
+              -F draft=true -F prerelease=true -f name="Pi Web Desktop Nightly" \
+              -f body="Preview build from main at $COMMIT (v$VERSION). Pi WB Menu is the macOS menu bar app." --jq .id)
+            [[ "$draft" =~ ^[0-9]+$ ]] || exit 1
+            switching=false
+            discard_draft() {
+              # A lost HTTP response does not mean publication failed. Never delete a live release.
+              if [[ "$switching" == true ]]; then
+                local pending
+                pending=$(gh api "$api/releases/$draft" --jq .draft)
+                [[ "$pending" == true ]] || return 0
+                if [[ -n "$old" ]]; then
+                  move_tag "$prior"
+                  publish_nightly "$old" "$prior"
+                fi
+              fi
+              gh api --method DELETE "$api/releases/$draft"
+            }
+            trap discard_draft EXIT
+            gh release upload "$stage" "${assets[@]}"
+            gh api "$api/releases/$draft" | jq -e --arg stage "$stage" --args '
+              .draft and .prerelease and .tag_name == $stage and
+              all(.assets[]; .state == "uploaded" and .size > 0) and
+              ([.assets[].name] | sort) == ($ARGS.positional | sort)' "${assets[@]}" > /dev/null
+            check_head
+            current=$(nightly_tag)
+            [[ "$current" == "$prior" ]] || { echo "::error::nightly moved during upload"; exit 1; }
+
+            # Keep the previous assets recoverable until the new release is public.
+            switching=true
+            if [[ -n "$old" ]]; then
+              move_tag "$COMMIT"
+              gh api --method PATCH "$api/releases/$old" -F draft=true -f tag_name="$stage-previous" --silent
+            fi
+            publish_nightly "$draft" "$COMMIT"
+            trap - EXIT
+            if [[ -n "$old" ]]; then
+              gh api --method DELETE "$api/releases/$old"
+            fi
+            exit 0
+          fi
+
+          tag="v$VERSION"
+          [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF" == "refs/tags/$tag" ]] || { echo "::error::Tag does not match build version"; exit 1; }
+          # List drafts too. Neither a retry nor a slow older build may replace a version.
           releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
           while read -r other; do
             [[ "$other" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
@@ -137,6 +215,6 @@ jobs:
           # --target alone cannot pin a pre-existing tag. Resolve annotated tags to commits too.
           current=$(gh api "repos/$GH_REPO/commits/tags/$tag" --jq .sha)
           [[ "$current" == "$COMMIT" ]] || { echo "::error::$tag moved"; exit 1; }
-          gh release create "$tag" --verify-tag --draft --target "$COMMIT" \
+          gh release create "$tag" --verify-tag --latest --target "$COMMIT" \
             --title "Pi Web Desktop $tag" --notes "Built from $COMMIT. Pi WB Menu is the macOS menu bar app." \
             "${assets[@]}"
