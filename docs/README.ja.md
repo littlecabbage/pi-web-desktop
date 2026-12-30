@@ -4,7 +4,7 @@
 
 Pi Web Desktop は、デスクトップでもブラウザーでも使える[コーディングエージェント pi](https://github.com/earendil-works/pi) の作業スペースです。CLI で始めた会話を再開し、隣のタブで Git の差分を確認して、そのままテストを実行できます。サイドバーから接続先を切り替えても、セッションは各マシンに残ります。
 
-**最初の正式版 0.26.0 はまだリリースされていません。** [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**最初の正式版 0.4.0 はまだリリースされていません。** [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 

@@ -2,7 +2,7 @@
 
 [English](./windows-app.md)
 
-> **首个正式版 0.26.0 尚未发布。** 试用前先核对 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 的附件。若找不到下方列出的 `Setup.exe` 安装器，可以[从源码运行浏览器版](./README.zh-CN.md#快速开始)。正式版链接发布后生效。
+> **首个正式版 0.4.0 尚未发布。** 试用前先核对 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 的附件。若找不到下方列出的 `Setup.exe` 安装器，可以[从源码运行浏览器版](./README.zh-CN.md#快速开始)。正式版链接发布后生效。
 
 ## 安装
 

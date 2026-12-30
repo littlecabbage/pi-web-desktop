@@ -4,7 +4,7 @@ Pi Web Desktop is an independent open-source project derived from [agegr/pi-web]
 
 ## Unreleased
 
-The first stable release (0.26.0) is still pending. Successful Desktop builds after merges to `main` update `nightly`. Pushing a tag alone does not publish. [Stable publication](./docs/release.md) requires running Desktop manually on `main` (`workflow_dispatch`) with an existing `tag` at the branch head and its full SHA in `confirm_sha`, plus passing CI on that commit.
+The first stable release (0.4.0) is still pending. Successful Desktop builds after merges to `main` update `nightly`. Pushing a tag alone does not publish. [Stable publication](./docs/release.md) requires running Desktop manually on `main` (`workflow_dispatch`) with an existing `tag` at the branch head and its full SHA in `confirm_sha`, plus passing CI on that commit.
 
 **升级前请检查访问权限。** 网页和 API 已取消密码验证。CLI 不再沿用 `PI_WEB_HOSTNAME` 中的非回环地址。导入时如容量不足，腾出空间后可用原文件重试。见[中文指南](./docs/README.zh-CN.md)。
 
@@ -12,6 +12,7 @@ The first stable release (0.26.0) is still pending. Successful Desktop builds af
 
 - **Removed password checks from the web interface and API.** Keep the service on loopback and [secure remote access](./README.md#remote-access) before upgrading. Provider and MCP sign-ins are unchanged.
 - Added standalone Tauri windows for [Apple silicon Macs](./docs/macos-app.md) (DMG, ad-hoc signed app without Apple notarization) and [Windows x64 and Arm64](./docs/windows-app.md) (unsigned installers). Use the CLI for the browser interface.
+- Refreshed the workspace, project cards and chat composer. Added the Fjord theme and paired light and dark palettes. Saved font sizes and chat widths still apply.
 - Added Home for pinned projects and recent sessions, plus a sidebar for switching machines.
 - On desktop, files open in central tabs. The terminal docks below the workspace or on the right.
 - Added separate model choices for session titles, Quick rewrite and Deep rewrite.

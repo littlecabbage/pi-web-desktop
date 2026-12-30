@@ -4,7 +4,7 @@
 
 Pi Web Desktop позволяет работать с [ИИ-агентом pi](https://github.com/earendil-works/pi) в настольном приложении или браузере. Продолжите диалог из CLI, проверьте изменения в Git на соседней вкладке и запустите тесты в папке проекта. Переключайтесь между компьютерами на боковой панели. Сессии остаются на тех машинах, где вы их начали.
 
-**Первая стабильная версия 0.26.0 ещё не выпущена.** [Запуск из исходного кода](#быстрый-старт) · [История изменений](../CHANGELOG.md) · [Сообщить об уязвимости](../SECURITY.md) · [Ошибки и предложения](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**Первая стабильная версия 0.4.0 ещё не выпущена.** [Запуск из исходного кода](#быстрый-старт) · [История изменений](../CHANGELOG.md) · [Сообщить об уязвимости](../SECURITY.md) · [Ошибки и предложения](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Главная страница Pi Web Desktop с недавними проектами и сессиями](./screenshot2.png)
 

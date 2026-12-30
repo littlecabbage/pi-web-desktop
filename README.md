@@ -4,7 +4,7 @@
 
 Pi Web Desktop is a desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a CLI session from Home, review files and Git diffs in adjacent tabs, and run tests in the docked terminal. Switch between local and remote machines from the sidebar. Each machine keeps its own sessions.
 
-**The first stable release (0.26.0) is still pending.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**The first stable release (0.4.0) is still pending.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 

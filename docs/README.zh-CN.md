@@ -4,7 +4,7 @@
 
 Pi Web Desktop 让你在桌面应用或浏览器里使用 [pi 编程智能体](https://github.com/earendil-works/pi)。从首页打开在命令行里开始的会话，在相邻标签页查看文件和 Git 差异，再用停靠终端跑测试。你可以在侧栏切换本机和远程机器，会话保留在各自的机器上。
 
-**首个正式版 0.26.0 尚未发布。** [从源码运行](#快速开始) · [变更记录](../CHANGELOG.md) · [安全反馈](../SECURITY.md) · [问题与建议](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**首个正式版 0.4.0 尚未发布。** [从源码运行](#快速开始) · [变更记录](../CHANGELOG.md) · [安全反馈](../SECURITY.md) · [问题与建议](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop 首页展示最近项目、会话和本机侧栏](./screenshot2.png)
 
