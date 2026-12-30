@@ -41,6 +41,8 @@ test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI 
     assert.ok(!job.if);
     for (const command of commands) assert.ok(job.steps.some((s) => s.run === command && !s.if), command);
   }
+  const e2e = ci.jobs.e2e.steps.find((step) => step.run === "npm run test:e2e");
+  assert.equal(e2e.env.PI_WEB_DESKTOP_SKIP_VERSION_CHECK, "1");
   assert.deepEqual(release.needs, ["verify", "ci", "package", "macos", "windows"]);
 });
 
