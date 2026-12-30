@@ -219,6 +219,9 @@ export async function checkFilesPlacement(page) {
   assert.equal(await sidebar.locator("#session-sidebar-panel-files, .sidebar-files-resize-handle").count(), 0);
   assert.equal(await sidebar.getByRole("tablist", { name: "Sidebar view" }).count(), 0);
   await page.getByRole("separator", { name: "Resize file panel", exact: true }).waitFor();
+  // Returning from the phone layout animates the sidebar back to its desktop width.
+  await page.waitForFunction(() => document.getElementById("session-sidebar")
+    ?.getAnimations().every((animation) => animation.playState !== "running"));
   const [left, center, right] = await Promise.all([sessions.boundingBox(), bar.boundingBox(), files.boundingBox()]);
   assert.ok(left.x + left.width <= center.x + 1 && center.x + center.width <= right.x + 1,
     "sessions, workspace and file tree occupy separate columns");

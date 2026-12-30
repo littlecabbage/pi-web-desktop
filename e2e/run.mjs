@@ -867,16 +867,15 @@ try {
     await checkLargeHtmlStorage(page, largeStorageFile);
     await checkElementPick(page, elementPickFile);
     await checkExtensionDialogs(page, artifacts, viewport.width);
-    // Leave space for both the machine rail and all 118 monospace columns
-    // requested by the wide overlay. Keep the phone case at its actual width.
-    const dialogViewport = viewport.width > 600 ? { ...viewport, width: 1440 } : viewport;
-    if (dialogViewport !== viewport) await page.setViewportSize(dialogViewport);
-    await checkExtensionDialogSizing(page, dialogViewport.width);
-    if (dialogViewport !== viewport) await page.setViewportSize(viewport);
+    // Leave room for the 118-column overlay and the composer controls beside
+    // both sidebars. Keep the phone case at its actual width.
+    if (viewport.width > 600) await page.setViewportSize({ width: 1920, height: 1080 });
+    await checkExtensionDialogSizing(page, page.viewportSize().width);
     await checkComposerFocus(page, { base, sessionId: RICH });
     await checkComposerFastTyping(page, { base, sessionId: RICH });
     await checkComposerPageKeys(page, { base, sessionId: LONG });
     if (viewport.width > 600) {
+      await page.setViewportSize(viewport);
       await page.goto(`${base}/?session=${RICH}`, { waitUntil: "domcontentloaded" });
       await page.locator(".markdown-code-block pre").waitFor();
       await checkChatAppearance(page);
