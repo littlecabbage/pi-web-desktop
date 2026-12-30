@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
+import "./__fixtures__/css-modules.mjs";
 
 // The composer as a phone renders it, with useIsMobile aliased to a fixture, in
 // a process of its own (SessionSidebar.tabs.test.mjs says why, and why the

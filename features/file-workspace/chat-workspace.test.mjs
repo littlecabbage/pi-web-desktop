@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
+import "../../components/__fixtures__/css-modules.mjs";
 import test from "node:test";
 import { createJiti } from "jiti";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-registerHooks({
-  load(url, context, nextLoad) {
-    if (!url.endsWith(".module.css")) return nextLoad(url, context);
-    return { format: "module", shortCircuit: true, source: "export default new Proxy({}, { get: (_, key) => String(key) });" };
-  },
-});
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const agent = await jiti.import("@/hooks/useAgentSession");
 // A static render cannot finish the initial history request. Supply just the

@@ -1,8 +1,8 @@
 "use client";
 
 import type { MessageKey } from "@/lib/i18n/types";
-import dynamic from "next/dynamic";
-import { loadPagePart } from "@/lib/page-part";
+// Loading this on the first keystroke can suspend the controlled textarea.
+import PromptOptimizer from "@/features/prompt-optimization/PromptOptimizer";
 import React, {
   memo,
   useRef,
@@ -98,8 +98,6 @@ import {
 import type { AttachedImage } from "@/lib/composer-images";
 export type { AttachedImage };
 export { filterModelOptions } from "./ModelSelector";
-
-const PromptOptimizer = dynamic(() => loadPagePart(() => import("@/features/prompt-optimization/PromptOptimizer")), { ssr: false });
 
 interface Props {
   onSend: (message: string, images?: AttachedImage[]) => void;
