@@ -4,7 +4,7 @@
 
 Pi Web Desktop は、デスクトップでもブラウザーでも使える[コーディングエージェント pi](https://github.com/earendil-works/pi) の作業スペースです。CLI で始めた会話を再開し、隣のタブで Git の差分を確認して、そのままテストを実行できます。サイドバーから接続先を切り替えても、セッションは各マシンに残ります。
 
-**最初の正式版 0.4.0 はまだリリースされていません。** [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**[最新の正式版をダウンロード](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 
@@ -47,15 +47,15 @@ npm run dev
 
 ブラウザーで [http://127.0.0.1:30141](http://127.0.0.1:30141) を開き、「Home」からプロジェクトを選ぶか、セッションを再開します。pi で使えるモデルがまだない場合は「Settings → Models」でプロバイダーを設定します。開発サーバーを停止するにはターミナルで `Ctrl+C` を押します。
 
-デスクトップ版を試すには、[nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) の **Assets** でファイル名を確認してください。必要なファイルがない場合や旧版の ZIP しかない場合は、上の手順でブラウザー版をソースから起動してください。`main` の最新コミットで Desktop のビルドが成功すると、プレビューが更新されます。
+インストールには[最新の正式版](https://github.com/littlecabbage/pi-web-desktop/releases/latest)をお使いください。[nightly 版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)は `main` のビルドが成功すると更新されます。
 
 - **デスクトップ版**：[Mac 用 DMG](./macos-app.md) または [Windows 用インストーラー](./windows-app.md) のガイドをご覧ください。
 - **ブラウザー版**：同じリリースから `pi-web-desktop.tgz` をダウンロードします。Node.js 22.19.0 以降を用意し、ダウンロード先で `npm install -g ./pi-web-desktop.tgz`、`pi-web-desktop` の順に実行してください。
 
 <details>
-<summary>デスクトップ版のダウンロードと CLI のインストール（正式リリース後のみ）</summary>
+<summary>デスクトップ版のダウンロードと CLI のインストール</summary>
 
-以下のリンクとコマンドは **Latest** が付いた正式版で使えます。
+プレビュー版 0.25.x または 0.26.0 から切り替える場合は、データをバックアップしてから 0.4.0 を手動でインストールしてください。バージョン番号が小さいため、更新通知は表示されません。
 
 ### デスクトップアプリ
 

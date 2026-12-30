@@ -2,14 +2,14 @@
 
 [English](./macos-app.md)
 
-> **首个正式版 0.4.0 尚未发布。** 试用前先核对 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 的附件。若找不到下方列出的 DMG，可以[从源码运行浏览器版](./README.zh-CN.md#快速开始)。正式版链接发布后生效。
+> 从 0.25.x 或 0.26.0 预览版切换时，请[备份数据](#迁移更新与回退)后手动安装 0.4.0。更新检查会跳过较低的版本号。
 
 ## 在 Apple 芯片 Mac 上安装
 
 Tauri 独立应用仅适用于 **Apple 芯片（arm64）、macOS 13.5 或更高版本**。在「苹果菜单 → 关于本机 → 芯片」中确认机型。应用自带本地服务和 Node.js 运行环境。如需在浏览器中使用，请参阅 [CLI 与源码运行说明](./README.zh-CN.md#快速开始)。
 
 1. 从旧版切换时，请[先保存草稿和旧应用](#迁移更新与回退)。新旧应用可能都叫 `Pi Web Desktop.app`。
-2. 在选定版本的附件中下载 `Pi-Web-Desktop-macos-arm64.dmg`。[正式版 DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) 仅在正式版标记为 **Latest** 后可用。
+2. 下载[正式版 DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg)（`Pi-Web-Desktop-macos-arm64.dmg`）。
 3. 打开 DMG，将 `Pi Web Desktop.app` 拖入「应用程序」，推出磁盘映像，再从「应用程序」启动。
 
 应用**仅使用临时签名（ad hoc），没有 Developer ID 签名，未经 Apple 公证**。若 macOS 拦截，请先核对仓库、版本和文件，再决定是否前往「系统设置 → 隐私与安全性 → 仍要打开」。来源不明或提示文件损坏时不要绕过警告。

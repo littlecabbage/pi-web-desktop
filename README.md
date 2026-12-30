@@ -4,7 +4,7 @@
 
 Pi Web Desktop is a desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a CLI session from Home, review files and Git diffs in adjacent tabs, and run tests in the docked terminal. Switch between local and remote machines from the sidebar. Each machine keeps its own sessions.
 
-**The first stable release (0.4.0) is still pending.** [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**[Latest stable release](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 
@@ -47,15 +47,15 @@ npm run dev
 
 Open [http://127.0.0.1:30141](http://127.0.0.1:30141) and choose a project or resume a session from **Home**. If pi has no model configured, connect a provider under **Settings → Models**. Press `Ctrl+C` in the terminal to stop the development server.
 
-To try a desktop build, open the [nightly prerelease](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) and check **Assets**. If the file you need is missing or you see only older ZIP packages, use the source instructions above. The latest successful Desktop build for the head of `main` updates this preview.
+For installation, use the [latest stable release](https://github.com/littlecabbage/pi-web-desktop/releases/latest). The [nightly preview](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) tracks successful builds of `main`.
 
 - **Desktop:** follow the [Mac DMG](./docs/macos-app.md) or [Windows installer](./docs/windows-app.md) guide.
 - **Browser:** download `pi-web-desktop.tgz` from the same release. With Node.js 22.19.0 or later, run `npm install -g ./pi-web-desktop.tgz` in the download directory, then `pi-web-desktop`.
 
 <details>
-<summary>Stable desktop downloads and CLI installation (only after release)</summary>
+<summary>Stable desktop downloads and CLI installation</summary>
 
-Use these links and commands once a stable release is marked **Latest**.
+If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install 0.4.0 manually. The update check skips lower version numbers.
 
 ### Desktop App
 

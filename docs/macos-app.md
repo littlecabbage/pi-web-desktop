@@ -2,14 +2,14 @@
 
 [简体中文](./macos-app.zh-CN.md)
 
-> **The first stable release (0.4.0) is still pending.** Check the [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) assets for the DMG listed below. If it is missing, [run the browser version from source](../README.md#quick-start). Stable links work after publication.
+> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install 0.4.0 manually. The update check skips lower version numbers.
 
 ## Install on Apple silicon
 
 The standalone Tauri app requires **Apple silicon (arm64) and macOS 13.5 or later**. Check **Apple menu → About This Mac → Chip**. The app includes its own local service and Node.js runtime. To use a browser instead, see the [CLI and source instructions](../README.md#quick-start).
 
 1. If you're switching from another version, [save your drafts and the old app first](#switch-update-or-roll-back). Both apps may be named `Pi Web Desktop.app`.
-2. Download `Pi-Web-Desktop-macos-arm64.dmg` from the release you chose. [Stable DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) requires a release marked **Latest**.
+2. Download the [stable DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) (`Pi-Web-Desktop-macos-arm64.dmg`).
 3. Open the DMG, drag `Pi Web Desktop.app` to **Applications**, eject the disk image and open the app from **Applications**.
 
 The app is **ad-hoc signed, not Developer ID signed or notarized by Apple**. Gatekeeper may warn. Check the repository, release and file before deciding whether to use **System Settings → Privacy & Security → Open Anyway**. Do not bypass warnings for damaged or unexpected downloads.

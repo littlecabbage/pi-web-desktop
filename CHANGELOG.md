@@ -2,9 +2,9 @@
 
 Pi Web Desktop is an independent open-source project derived from [agegr/pi-web](https://github.com/agegr/pi-web). Session browsing, file previews and Git diffs come from upstream. The [original MIT notice](./LICENSE) is retained.
 
-## Unreleased
+## [0.4.0](https://github.com/littlecabbage/pi-web-desktop/releases/tag/v0.4.0) · 2026-12-30
 
-The first stable release (0.4.0) is still pending. Successful Desktop builds after merges to `main` update `nightly`. Pushing a tag alone does not publish. [Stable publication](./docs/release.md) requires running Desktop manually on `main` (`workflow_dispatch`) with an existing `tag` at the branch head and its full SHA in `confirm_sha`, plus passing CI on that commit.
+Pi Web Desktop’s first stable release. If you have preview 0.25.x or 0.26.0, back up your data and install 0.4.0 manually. The update check skips lower version numbers.
 
 **升级前请检查访问权限。** 网页和 API 已取消密码验证。CLI 不再沿用 `PI_WEB_HOSTNAME` 中的非回环地址。导入时如容量不足，腾出空间后可用原文件重试。见[中文指南](./docs/README.zh-CN.md)。
 

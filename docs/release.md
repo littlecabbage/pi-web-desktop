@@ -1,6 +1,6 @@
 # Pi Web Desktop release checklist
 
-Repository: [littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) · branch: `main`. **The first stable release (0.4.0) is still pending.** Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) for published builds.
+Repository: [littlecabbage/pi-web-desktop](https://github.com/littlecabbage/pi-web-desktop) · branch: `main`. Check [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases) for published builds.
 
 | Event | Result |
 | --- | --- |
@@ -39,7 +39,7 @@ Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop
 
 ## Publish a stable release manually
 
-1. After review, create a protected `vX.Y.Z` tag matching the package version at the current head of `main`. Verify the remote tag resolves to that exact commit. **Pushing the tag alone does not publish.** Never move or reuse a version tag.
+1. After review, create a protected lightweight `vX.Y.Z` tag matching the package version at the current head of `main`. Verify the remote tag resolves to that exact commit. The workflow's `commits/tags/$TAG` lookup can return HTTP 422 for annotated tags. **Pushing the tag alone does not publish.** Never move or reuse a version tag.
 2. Wait for successful CI on that SHA. Open [Actions → Desktop → Run workflow](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/desktop.yml). Select **`main`** as the workflow branch, not the tag. Supply both `workflow_dispatch` inputs:
    - `tag`: the **existing** version tag, for example `v0.4.0`.
    - `confirm_sha`: the full 40-character commit SHA of the reviewed `main` head, identical to the commit the tag points to.

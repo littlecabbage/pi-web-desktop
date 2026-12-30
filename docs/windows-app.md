@@ -2,13 +2,13 @@
 
 [简体中文](./windows-app.zh-CN.md)
 
-> **The first stable release (0.4.0) is still pending.** Check the [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) assets for the `Setup.exe` installer listed below. If it is missing, [run the browser version from source](../README.md#quick-start). Stable links work after publication.
+> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install 0.4.0 manually. The update check skips lower version numbers.
 
 ## Install
 
 On Windows 10 or 11, check **Settings → System → About → System type**. Download one installer from the release you chose. If upgrading from Pi Web, [back up your data and stop the old service first](#switch-update-or-roll-back).
 
-| System type | Installer | Stable download after release |
+| System type | Installer | Stable download |
 | --- | --- | --- |
 | x64 (Intel or AMD) | `Pi-Web-Desktop-windows-x64-Setup.exe` | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) |
 | Arm64 | `Pi-Web-Desktop-windows-arm64-Setup.exe` | [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) |

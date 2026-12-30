@@ -2,13 +2,13 @@
 
 [English](./windows-app.md)
 
-> **首个正式版 0.4.0 尚未发布。** 试用前先核对 [nightly](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) 的附件。若找不到下方列出的 `Setup.exe` 安装器，可以[从源码运行浏览器版](./README.zh-CN.md#快速开始)。正式版链接发布后生效。
+> 从 0.25.x 或 0.26.0 预览版切换时，请[备份数据](#迁移更新与回退)后手动安装 0.4.0。更新检查会跳过较低的版本号。
 
 ## 安装
 
 在 Windows 10 或 11 的「设置 → 系统 → 系统信息 → 系统类型」中查看架构，从选定版本的附件中下载一个对应的安装器。从 Pi Web 升级时，请[先备份数据并停止旧服务](#迁移更新与回退)。
 
-| 系统类型 | 安装器 | 正式发布后下载 |
+| 系统类型 | 安装器 | 正式版下载 |
 | --- | --- | --- |
 | x64（Intel 或 AMD） | `Pi-Web-Desktop-windows-x64-Setup.exe` | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) |
 | Arm64 | `Pi-Web-Desktop-windows-arm64-Setup.exe` | [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) |
