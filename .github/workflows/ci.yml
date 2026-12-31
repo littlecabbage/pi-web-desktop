@@ -1,10 +1,10 @@
 name: CI
 
 on:
-  # Desktop owns main pushes and calls both jobs at the SHA it will package.
+  # Desktop owns dev-refactor pushes and calls both jobs at the SHA it will package.
   workflow_call:
   pull_request:
-    branches: [main]
+    branches: [dev-refactor]
 
 permissions:
   contents: read

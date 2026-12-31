@@ -1,6 +1,6 @@
 name: Windows App
 
-# desktop.yml calls this workflow for main builds and confirmed stable releases.
+# desktop.yml calls this workflow for dev-refactor builds and confirmed stable releases.
 # Packaging PRs and manual runs can still build this platform on its own.
 on:
   workflow_call:
@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    branches: [main]
+    branches: [dev-refactor]
     paths:
       - "apps/desktop/**"
       - "public/icons/icon-192.png"
