@@ -154,12 +154,13 @@ import {
   MessageIcon,
   CopyIcon,
   MoreIcon,
+  NewChatIcon,
+  PanelLeftIcon,
   ForkIcon,
   OpenInNewTabIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
-  PlusIcon,
   RefreshIcon,
   RestoreIcon,
   SearchIcon,
@@ -305,6 +306,8 @@ interface Props {
   onRunningSessionIdsChange?: (ids: Set<string>) => void;
   onSessionsChange?: (sessions: SessionInfo[]) => void;
   home?: HomeSidebar;
+  /** Collapses the left sidebar from its top-right header control. */
+  onCollapseSidebar?: () => void;
   /**
    * Whether the sidebar is on screen (`sidebarOpen` in AppShell). A closed one
    * still mounts everything — its rows and the file explorer keep their state for
@@ -560,7 +563,7 @@ function buttonAnchor(element: HTMLElement, align: "start" | "end"): SidebarMenu
 
 export { sameIdsOr };
 
-export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, home, visible = true, desktopFilesHost, desktopFilesVisible = true, onDesktopFilesOpen, onDesktopFilesClose, desktopActiveFilePath }: Props) {
+export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, home, onCollapseSidebar, visible = true, desktopFilesHost, desktopFilesVisible = true, onDesktopFilesOpen, onDesktopFilesClose, desktopActiveFilePath }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   // The session list's touch layout (tall rows, ⋯ always shown) follows a
@@ -2839,9 +2842,20 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
         <span className="sidebar-header-spacer" />
         <button
           type="button"
+          className={`sidebar-search-toggle sidebar-list-mode-toggle${listModePressed ? " is-active" : ""}`}
+          aria-pressed={listModePressed}
+          aria-label={t("sidebar.listRecent")}
+          title={t("sidebar.listRecent")}
+          onClick={handleToggleListMode}
+        >
+          <ClockIcon size={15} />
+        </button>
+        <button
+          type="button"
           className="sidebar-new-button"
           onClick={(event) => handleNewSession(event.currentTarget)}
           disabled={!newSessionCwd}
+          aria-label={t("sidebar.new")}
           title={newSessionCwd
             ? newSessionCwdGone
               ? t("sidebar.newSessionFolderGone", { path: newSessionCwd })
@@ -2849,8 +2863,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
             : t("sidebar.selectProject")}
           aria-keyshortcuts="Control+Alt+N"
         >
-          <PlusIcon size={12} />
-          <span className="sidebar-new-label">{t("sidebar.new")}</span>
+          <NewChatIcon size={15} />
         </button>
         <button
           ref={searchButtonRef}
@@ -2874,18 +2887,19 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
           aria-controls={searchesFiles ? "file-search-input" : "session-search-input"}
           className={`sidebar-search-toggle${(searchesFiles ? fileSearchOpen : sessionSearchOpen) ? " is-active" : ""}`}
         >
-          <SearchIcon size={16} />
+          <SearchIcon size={15} />
         </button>
-        <button
-          type="button"
-          className={`sidebar-search-toggle sidebar-list-mode-toggle${listModePressed ? " is-active" : ""}`}
-          aria-pressed={listModePressed}
-          aria-label={t("sidebar.listRecent")}
-          title={t("sidebar.listRecent")}
-          onClick={handleToggleListMode}
-        >
-          <ClockIcon size={15} />
-        </button>
+        {onCollapseSidebar && (
+          <button
+            type="button"
+            className="sidebar-search-toggle sidebar-collapse-toggle"
+            onClick={onCollapseSidebar}
+            title={t("sidebar.hide")}
+            aria-label={t("sidebar.hide")}
+          >
+            <PanelLeftIcon size={15} />
+          </button>
+        )}
       </div>
 
       {/* Sessions: every project's sessions, or the archive. A tab's panel,

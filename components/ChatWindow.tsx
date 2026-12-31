@@ -1705,19 +1705,22 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           </div>
         )}
         {chatInputElement}
-        {/* The status shelf ends at the minimap's rail, as the composer does. */}
-        <div style={{ flexShrink: 0, minWidth: 0, marginRight: showsMinimapRail ? CHAT_MINIMAP_WIDTH : 0 }}>
-          <ExtensionStatusBar
-            barRef={panel ? undefined : bottomBarRef}
-            leadingActions={panel ? undefined : bottomBarLeading}
-            statuses={extensionStatuses}
-            widgets={extensionWidgets}
-            footer={extensionFooter}
-            onFooterResize={resizeExtensionFooter}
-            onCommand={handleSend}
-            commandsDisabled={sessionBusy}
-          />
-        </div>
+      </div>
+      {isEmptyNew && !fileActive && <div className="min-h-0 flex-1" />}
+      {/* The status shelf stays anchored to the bottom edge (even on a new
+          session, below the centering spacer) and ends at the minimap's rail,
+          as the composer does. */}
+      <div style={{ flexShrink: 0, minWidth: 0, marginRight: showsMinimapRail ? CHAT_MINIMAP_WIDTH : 0 }}>
+        <ExtensionStatusBar
+          barRef={panel ? undefined : bottomBarRef}
+          leadingActions={panel ? undefined : bottomBarLeading}
+          statuses={extensionStatuses}
+          widgets={extensionWidgets}
+          footer={extensionFooter}
+          onFooterResize={resizeExtensionFooter}
+          onCommand={handleSend}
+          commandsDisabled={sessionBusy}
+        />
       </div>
       {/* The minimap's rail runs the chat's full height, beside the composer
           as well as the transcript (#2088): the composer's right padding and
@@ -1738,7 +1741,6 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           )}
         </div>
       )}
-      {isEmptyNew && !fileActive && <div className="min-h-0 flex-1" />}
       {isMobile && !panel && (
         <MobileMinimap
           open={mobileMinimapOpen}

@@ -195,11 +195,11 @@ test("without a separate desktop rail the sidebar defaults to showing both secti
   // and useIsMobile's server snapshots): the stacked layout.
   const html = render({ selectedCwd: "/work/alpha", onOpenTerminal: noop });
   assert.match(html, /^<div class="session-sidebar is-files-below" style="--sidebar-files-height:320px">/);
-  // No tabs: the brand (its name says the versions a click shows), then New
-  // and the sessions' search. No view options.
-  assert.match(html, /<div class="sidebar-header"><button type="button" class="sidebar-brand" aria-label="Pi Web Desktop [^",]+, pi [^",]+">Pi Web Desktop<\/button><span class="sidebar-header-spacer"><\/span><button type="button" class="sidebar-new-button"/);
-  assert.doesNotMatch(html, /role="tablist"|role="tab"|role="tabpanel"|View options|sidebar-title/);
-  assert.match(html, /<span class="sidebar-new-label">New<\/span><\/button><button type="button" title="Search conversations" aria-label="Search conversations" aria-expanded="false" aria-controls="session-search-input" class="sidebar-search-toggle">/);
+  // No tabs: the brand (its name says the versions a click shows), then sort,
+  // icon-only New and the sessions' search. No view options.
+  assert.match(html, /<div class="sidebar-header"><button type="button" class="sidebar-brand" aria-label="Pi Web Desktop [^",]+, pi [^",]+">Pi Web Desktop<\/button><span class="sidebar-header-spacer"><\/span><button type="button" class="sidebar-search-toggle sidebar-list-mode-toggle"/);
+  assert.doesNotMatch(html, /role="tablist"|role="tab"|role="tabpanel"|View options|sidebar-title|sidebar-new-label/);
+  assert.match(html, /<button type="button" class="sidebar-new-button" disabled="" aria-label="New" title="Select project…" aria-keyshortcuts="Control\+Alt\+N"><svg width="15" height="15"[\s\S]*?<\/svg><\/button><button type="button" title="Search conversations" aria-label="Search conversations" aria-expanded="false" aria-controls="session-search-input" class="sidebar-search-toggle">/);
   // Two regions, both shown: the sessions, the separator, the files.
   const sessions = openingTag(html, "session-sidebar-panel-sessions");
   const files = openingTag(html, "session-sidebar-panel-files");

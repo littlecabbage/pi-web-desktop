@@ -170,6 +170,65 @@ export function FolderIcon(props: SidebarIconProps) {
   return <SidebarIcon {...props}><path d="M3 8a2 2 0 0 1 2-2h3.4l1.9 1.9H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></SidebarIcon>;
 }
 
+/** Open folder glyph matching the Figma project row icon (`icon/folder-open`). */
+export function ProjectFolderIcon({ size = 14, className, label }: SidebarIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 14 14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={0.933333}
+      strokeLinejoin="round"
+      className={className}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <path d="M3.5 8.16667L4.375 6.475C4.47013 6.28608 4.61482 6.12658 4.79361 6.01355C4.97239 5.90053 5.17854 5.83823 5.39 5.83333H11.6667M11.6667 5.83333C11.8449 5.83302 12.0208 5.87355 12.181 5.9518C12.3411 6.03005 12.4812 6.14395 12.5904 6.28476C12.6997 6.42556 12.7752 6.58953 12.8113 6.76407C12.8473 6.93862 12.8429 7.1191 12.7983 7.29167L11.9 10.7917C11.835 11.0434 11.6878 11.2662 11.4817 11.4248C11.2756 11.5833 11.0225 11.6684 10.7625 11.6667H2.33333C2.02391 11.6667 1.72717 11.5437 1.50838 11.325C1.28958 11.1062 1.16667 10.8094 1.16667 10.5V2.91667C1.16667 2.60725 1.28958 2.3105 1.50838 2.09171C1.72717 1.87292 2.02391 1.75 2.33333 1.75H4.60833C4.80345 1.74809 4.99593 1.79514 5.16816 1.88686C5.34038 1.97858 5.48686 2.11203 5.59417 2.275L6.06667 2.975C6.1729 3.13631 6.31751 3.26872 6.48754 3.36035C6.65757 3.45198 6.84769 3.49997 7.04083 3.5H10.5C10.8094 3.5 11.1062 3.62292 11.325 3.84171C11.5437 4.0605 11.6667 4.35725 11.6667 4.66667V5.83333Z" />
+    </svg>
+  );
+}
+
+/** Compose / new-session icon matching the Figma sidebar header (`icon/new-chat`). */
+export function NewChatIcon({ size = 15, className, label }: SidebarIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 15 15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.0625}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <path d="M7.5 1.875H3.125C2.79348 1.875 2.47554 2.0067 2.24112 2.24112C2.0067 2.47554 1.875 2.79348 1.875 3.125V11.875C1.875 12.2065 2.0067 12.5245 2.24112 12.7589C2.47554 12.9933 2.79348 13.125 3.125 13.125H11.875C12.2065 13.125 12.5245 12.9933 12.7589 12.7589C12.9933 12.5245 13.125 12.2065 13.125 11.875V7.5" />
+      <path d="M11.4844 1.64062C11.733 1.39198 12.0702 1.2523 12.4219 1.2523C12.7735 1.2523 13.1107 1.39198 13.3594 1.64062C13.608 1.88927 13.7477 2.22649 13.7477 2.57812C13.7477 2.92976 13.608 3.26698 13.3594 3.51562L7.5 9.375L5 10L5.625 7.5L11.4844 1.64062Z" />
+    </svg>
+  );
+}
+
+/** Collapse-sidebar panel icon matching the Figma sidebar header (`icon/panel`). */
+export function PanelLeftIcon({ size = 15, className, label }: SidebarIconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 15 15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.0625}
+      className={className}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    >
+      <path d="M3.75 1.875H11.25C12.2855 1.875 13.125 2.71447 13.125 3.75V11.25C13.125 12.2855 12.2855 13.125 11.25 13.125H3.75C2.71447 13.125 1.875 12.2855 1.875 11.25V3.75C1.875 2.71447 2.71447 1.875 3.75 1.875Z" />
+      <path d="M5.625 1.875V13.125" />
+    </svg>
+  );
+}
+
 export function FileIcon(props: SidebarIconProps) {
   return (
     <SidebarIcon {...props}>

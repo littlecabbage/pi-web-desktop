@@ -1481,7 +1481,7 @@ button.extension-widget-trigger:focus-visible {
    by the same query (useTouchRows, hooks/useIsMobile.ts). */
 :root {
   --top-bar-height: 36px;
-  --row-height: 28px;
+  --row-height: 32px;
   --row-button: 24px;
   --row-height-compact: 24px;
   --row-button-compact: 20px;

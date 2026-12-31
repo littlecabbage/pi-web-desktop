@@ -42,12 +42,12 @@ export type SidebarRowKind =
  * pointer, the CSS tokens' query).
  */
 export const ROW_SIZES: Record<SidebarLayout, { regular: number; compact: number }> = {
-  desktop: { regular: 28, compact: 24 },
+  desktop: { regular: 32, compact: 24 },
   mobile: { regular: 44, compact: 36 },
 };
 
 function rowHeightsFor({ regular, compact }: { regular: number; compact: number }): Record<SidebarRowKind, number> {
-  return { "pinned-header": regular, session: regular, "pinned-more": compact, group: regular, "group-more": compact, "group-empty": regular, "projects-more": compact, "recent-header": regular, spacer: 8, "footer-open": regular, "footer-archived": regular, "archive-group": regular };
+  return { "pinned-header": regular, session: regular, "pinned-more": compact, group: regular, "group-more": compact, "group-empty": regular, "projects-more": compact, "recent-header": regular, spacer: 14, "footer-open": regular, "footer-archived": regular, "archive-group": regular };
 }
 
 /**

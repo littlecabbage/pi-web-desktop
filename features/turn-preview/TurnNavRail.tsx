@@ -2,11 +2,9 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { EntryLabelIcon } from "@/components/EntryLabel";
-import { LockToggle } from "@/components/LockToggle";
 import { useI18n } from "@/hooks/useI18n";
 import { getUserPreview, type NodeInfo } from "@/hooks/useTurnNavigation";
 import { isHiddenCustomMessage } from "@/lib/message-display";
-import { loadMinimapPreviewLocked, saveMinimapPreviewLocked } from "@/lib/minimap-preview-lock";
 import type { CustomMessage } from "@/lib/types";
 import styles from "./TurnNavRail.module.css";
 import {
@@ -136,7 +134,6 @@ export const TurnNavRail = memo(function TurnNavRail({
   const [railHeight, setRailHeight] = useState(600);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [hoveredEarlier, setHoveredEarlier] = useState(false);
-  const [locked, setLocked] = useState(loadMinimapPreviewLocked);
   const [cardHeight, setCardHeight] = useState(ESTIMATED_CARD_HEIGHT);
 
   const railRef = useRef<HTMLDivElement>(null);
@@ -183,17 +180,6 @@ export const TurnNavRail = memo(function TurnNavRail({
 
   useEffect(() => () => cancelHide(), [cancelHide]);
 
-  const toggleLock = useCallback(() => {
-    const next = !locked;
-    setLocked(next);
-    saveMinimapPreviewLocked(next);
-    if (next) {
-      cancelHide();
-      setHoveredIndex(null);
-      setHoveredEarlier(false);
-    }
-  }, [cancelHide, locked]);
-
   const hoveredNode = hoveredIndex === null ? null : (nodes[hoveredIndex] ?? null);
 
   useLayoutEffect(() => {
@@ -230,16 +216,14 @@ export const TurnNavRail = memo(function TurnNavRail({
   }, [turnsBefore]);
 
   const handleMouseMove = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    if (locked) return;
     cancelHide();
     updateHoverFromPointer(event.clientY);
-  }, [cancelHide, locked, updateHoverFromPointer]);
+  }, [cancelHide, updateHoverFromPointer]);
 
   const handleMouseEnter = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    if (locked) return;
     cancelHide();
     updateHoverFromPointer(event.clientY);
-  }, [cancelHide, locked, updateHoverFromPointer]);
+  }, [cancelHide, updateHoverFromPointer]);
 
   const jumpToPointer = useCallback((clientY: number, behavior: ScrollBehavior) => {
     const rail = railRef.current;
@@ -265,15 +249,13 @@ export const TurnNavRail = memo(function TurnNavRail({
     if (event.button !== 0) return;
 
     draggingRef.current = true;
-    if (!locked) {
-      cancelHide();
-      updateHoverFromPointer(event.clientY);
-    }
+    cancelHide();
+    updateHoverFromPointer(event.clientY);
     jumpToPointer(event.clientY, "smooth");
 
     const onMove = (moveEvent: MouseEvent) => {
       if (!draggingRef.current) return;
-      if (!locked) updateHoverFromPointer(moveEvent.clientY);
+      updateHoverFromPointer(moveEvent.clientY);
       jumpToPointer(moveEvent.clientY, "auto");
     };
     const onUp = () => {
@@ -283,7 +265,7 @@ export const TurnNavRail = memo(function TurnNavRail({
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
-  }, [cancelHide, jumpToPointer, locked, updateHoverFromPointer, visible]);
+  }, [cancelHide, jumpToPointer, updateHoverFromPointer, visible]);
 
   const scrollToEarlier = useCallback(() => {
     scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -325,7 +307,7 @@ export const TurnNavRail = memo(function TurnNavRail({
 
       {nodes.map((node, index) => {
         const isActive = activeIndex === node.index;
-        const isHovered = !locked && hoveredIndex === index;
+        const isHovered = hoveredIndex === index;
         const labelled = node.targetTurn.labels.length > 0;
         return (
           <div
@@ -342,20 +324,7 @@ export const TurnNavRail = memo(function TurnNavRail({
         );
       })}
 
-      <LockToggle
-        locked={locked}
-        className={styles.lock}
-        data-minimap-lock={locked ? "on" : "off"}
-        title={t(locked ? "chatMinimap.unlockPreview" : "chatMinimap.lockPreview")}
-        aria-label={t("chatMinimap.lockPreview")}
-        onMouseDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          toggleLock();
-        }}
-      />
-
-      {!locked && hoveredEarlier && turnsBefore > 0 && (
+      {hoveredEarlier && turnsBefore > 0 && (
         <button
           type="button"
           className={`${styles.card} ${styles.cardEarlier}`}
@@ -375,7 +344,7 @@ export const TurnNavRail = memo(function TurnNavRail({
         </button>
       )}
 
-      {!locked && hoveredNode && (
+      {hoveredNode && (
         <TurnPreviewCard
           node={hoveredNode}
           turnsBefore={turnsBefore}

@@ -16,7 +16,6 @@ import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolb
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
-import { homeCopy } from "@/features/home/copy";
 import { MachineProvider } from "@/features/machines/MachineProvider";
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
@@ -2158,6 +2157,10 @@ export function AppShell() {
           onCatalog: home.setCatalog,
           renderEntry: (fitHeader) => <HomeEntry active={home.open} onOpen={openHome} onWidthChange={fitHeader} />,
         }}
+        onCollapseSidebar={() => {
+          if (home.open && !isMobile) setHomeSidebarOpen(false);
+          if (!home.open || isMobile) handleSidebarToggle();
+        }}
         controlRef={sidebarControlRef}
         onNewSessionContextChange={handleSidebarNewSessionContext}
         visible={showSessions}
@@ -2189,36 +2192,7 @@ export function AppShell() {
         onSessionsChange={handleSessionsChange}
       />
       <div className="sidebar-footer">
-        <button
-          type="button"
-          className="sidebar-footer-search"
-          onClick={openHomeSearch}
-          title={translate("sidebar.searchSessions")}
-          aria-label={translate("sidebar.searchSessions")}
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className="sidebar-footer-search-label">{translate("sidebar.searchSessions")}</span>
-          <kbd className="sidebar-footer-kbd" aria-hidden="true">⌘K</kbd>
-        </button>
         <div className="sidebar-footer-actions">
-          <button
-            type="button"
-            className="sidebar-footer-button"
-            onClick={openHome}
-            title={homeCopy[locale].allProjects}
-            aria-label={homeCopy[locale].allProjects}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            <span>{homeCopy[locale].allProjects}</span>
-          </button>
           <button
             type="button"
             className="sidebar-footer-button"
@@ -3339,13 +3313,14 @@ export function AppShell() {
         <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg)" }}>
         <div className={workspaceBar ? styles.header : undefined} data-workspace-bar={workspaceBar || undefined}
           style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: home.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+          {!showSessions && (
           <button
             onClick={() => {
-              if (home.open && !isMobile) setHomeSidebarOpen(!showSessions);
+              if (home.open && !isMobile) setHomeSidebarOpen(true);
               if (!home.open || isMobile || !sidebarOpen) handleSidebarToggle();
             }}
-            title={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
-            aria-label={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
+            title={translate("sidebar.show")}
+            aria-label={translate("sidebar.show")}
             style={{
               display: "flex", alignItems: "center", justifyContent: "center",
               width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
@@ -3355,16 +3330,11 @@ export function AppShell() {
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
           >
-            {showSessions ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            )}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
           </button>
+          )}
           {workspaceBar && (
             <>
               <button className={styles.session} type="button" aria-pressed={splitActive || !fileActive}
