@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { DARK_THEMES, THEME_OPTIONS } = await jiti.import("../lib/theme.ts");
+const { DARK_THEMES, FOCUS_THEME_FAMILIES } = await jiti.import("../lib/theme.ts");
 const { enMessages } = await jiti.import("../lib/i18n/messages/en.ts");
 
-const themes = THEME_OPTIONS.map((option) => ({ id: option.id, label: enMessages[option.label] }));
+const modes = { light: "Light", dark: "Dark", auto: "System" };
 const TEXT_TOKENS = ["text", "text-muted", "text-dim", "accent"];
 const BACKGROUND_TOKENS = ["bg", "bg-panel", "bg-hover", "bg-selected", "user-bg", "assistant-bg", "tool-bg"];
 const BUTTON_TOKENS = ["accent", "accent-hover"];
@@ -35,11 +35,6 @@ function contrast(a, b) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-/**
- * Settings › General's theme swatches: every palette applies, is kept across a
- * reload and fits its swatch on a desktop and two phone widths. The desktop run
- * also reads each palette's contrast, the system preference and the arrow keys.
- */
 export async function checkThemes({ browser, base, artifacts }) {
   for (const width of [1440, 390, 320]) {
     const desktop = width === 1440;
@@ -49,16 +44,20 @@ export async function checkThemes({ browser, base, artifacts }) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
-      const settings = page.getByRole("button", { name: "Settings", exact: true });
-      const radio = (label) => page.getByRole("radio", { name: label, exact: true });
-      // The radio itself is visually hidden: its label is what a pointer reaches.
-      const pick = (label) => radio(label).locator("..").click();
+      const settings = (desktop ? page.locator("#home-heading").locator("..") : page)
+        .getByRole("button", { name: "Settings", exact: true });
+      const modeGroup = page.getByRole("radiogroup", { name: "Appearance mode", exact: true });
+      const familyGroup = page.getByRole("radiogroup", { name: "Focus themes", exact: true });
+      const modeRadio = (mode) => modeGroup.getByRole("radio", { name: modes[mode], exact: true });
+      const familyRadio = (family) => familyGroup.getByRole("radio", { name: enMessages[family.label] });
+      const pick = (radio) => radio.locator("..").click();
+      const values = (group) => group.getByRole("radio").evaluateAll((inputs) => inputs.map((input) => input.value));
       const openSettings = async () => {
         if (!desktop) await page.getByRole("button", { name: "Show sidebar", exact: true }).click();
         await settings.click();
-        // The section tabs on a desktop, the list of sections a phone opens Settings on.
-        await page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("button", { name: "General", exact: true }).click();
-        await radio("System").waitFor({ state: "attached" });
+        await page.getByRole("navigation", { name: "Settings", exact: true })
+          .getByRole("button", { name: "Appearance & theme", exact: true }).click();
+        await modeGroup.waitFor();
       };
       const expectTheme = async (theme) => {
         await page.waitForFunction((value) => document.documentElement.dataset.theme === value, theme);
@@ -82,38 +81,45 @@ export async function checkThemes({ browser, base, artifacts }) {
         assert.equal(await input.inputValue(), "Draft from home");
       }
       await openSettings();
-      assert.deepEqual(
-        await page.locator(".settings-theme-options").getByRole("radio").evaluateAll((radios) => radios.map((input) => input.value)),
-        themes.map((theme) => theme.id),
-      );
-      // A fresh profile follows the system and has stored nothing, so System is picked last:
-      // picking the checked swatch changes nothing.
-      const [system, ...palettes] = themes;
-      assert.equal(await radio(system.label).isChecked(), true);
+      assert.deepEqual(await values(modeGroup), Object.keys(modes));
+      const zinc = FOCUS_THEME_FAMILIES[0];
+      assert.equal(await modeRadio("auto").isChecked(), true);
+      assert.equal(await familyRadio(zinc).isChecked(), true);
       await expectTheme("light");
       assert.equal(await page.evaluate(() => localStorage.getItem("pi-theme")), null);
-      for (const { id, label } of [...palettes, system]) {
-        const resolved = id === "auto" ? "light" : id;
-        await pick(label);
+      const choices = FOCUS_THEME_FAMILIES.flatMap((family) => [
+        { family, mode: "light" }, { family, mode: "dark" },
+      ]);
+      assert.deepEqual(choices.map(({ family, mode }) => family[mode]).sort(), Object.keys(PALETTES).sort());
+      for (const { family, mode } of [...choices, { family: zinc, mode: "auto" }]) {
+        const scheme = mode === "auto" ? "light" : mode;
+        const resolved = family[scheme];
+        const id = mode === "auto" ? "auto" : resolved;
+        await pick(modeRadio(mode));
+        if (mode === "light") await pick(familyRadio(family));
         await expectTheme(resolved);
-        assert.equal(await radio(label).isChecked(), true);
+        assert.deepEqual(await values(familyGroup), FOCUS_THEME_FAMILIES.map((item) => item[scheme]));
+        assert.equal(await modeRadio(mode).isChecked(), true);
+        assert.equal(await familyRadio(family).isChecked(), true);
         assert.equal(await page.evaluate(() => localStorage.getItem("pi-theme")), id);
-        assert.equal(await page.locator(".settings-theme-options").evaluate((group) => {
-          const box = group.getBoundingClientRect();
-          return [...group.querySelectorAll(".settings-theme-name")].every((name) => {
-            const fill = name.parentElement;
-            return name.scrollWidth <= name.clientWidth
-              && name.scrollHeight <= name.clientHeight
-              && fill.getBoundingClientRect().right <= box.right
-              && getComputedStyle(fill).backgroundColor !== "rgba(0, 0, 0, 0)";
-          }) && box.right <= document.documentElement.clientWidth;
-        }), true, `Theme names must fit their swatches at ${width}px (${id})`);
+        for (const group of [modeGroup, familyGroup]) {
+          assert.equal(await group.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return box.left >= 0 && box.right <= document.documentElement.clientWidth
+              && [...element.querySelectorAll("label")].every((card) => {
+                const rect = card.getBoundingClientRect();
+                const names = card.querySelectorAll(".settings-mode-label, .settings-focus-name, .settings-focus-sub");
+                return rect.left >= box.left && rect.right <= box.right
+                  && getComputedStyle(card).backgroundColor !== "rgba(0, 0, 0, 0)"
+                  && names.length > 0 && [...names].every((name) =>
+                    name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight);
+              });
+          }), true, `Theme names must fit their swatches at ${width}px (${id})`);
+        }
         if (!desktop) continue;
 
         const colors = await tokens([...TEXT_TOKENS, ...BACKGROUND_TOKENS, ...BUTTON_TOKENS, "accent-contrast"]);
-        if (PALETTES[id]) {
-          assert.deepEqual([colors.bg, colors["bg-panel"], colors["user-bg"]].map(channels), PALETTES[id].map(channels), id);
-        }
+        assert.deepEqual([colors.bg, colors["bg-panel"], colors["user-bg"]].map(channels), PALETTES[resolved].map(channels), id);
         for (const foreground of TEXT_TOKENS) {
           for (const background of BACKGROUND_TOKENS) {
             assert.ok(contrast(colors[foreground], colors[background]) >= 4.5, `${id}: ${foreground} on ${background} must meet WCAG AA`);
@@ -125,22 +131,28 @@ export async function checkThemes({ browser, base, artifacts }) {
         await page.reload();
         await expectTheme(resolved);
         await openSettings();
-        assert.equal(await radio(label).isChecked(), true, `${id} must survive a reload`);
+        assert.equal(await modeRadio(mode).isChecked(), true, `${mode} must survive a reload`);
+        assert.equal(await familyRadio(family).isChecked(), true, `${id} must survive a reload`);
       }
 
       if (desktop) {
-        // System follows the browser's scheme; a picked palette does not.
-        await pick("System");
         await page.emulateMedia({ colorScheme: "dark" });
         await expectTheme("dark");
-        await pick("Pine");
+        assert.equal(await modeRadio("auto").isChecked(), true);
+        await pick(familyGroup.getByRole("radio", { name: "Forest Sage" }));
+        await expectTheme("pine");
         await page.emulateMedia({ colorScheme: "light" });
         await expectTheme("pine");
-        // The swatches are one radio group: an arrow key moves the choice.
-        await radio("Fjord").focus();
-        await radio("Fjord").press("ArrowRight");
+        await familyGroup.getByRole("radio", { name: "Forest Sage" }).press("ArrowLeft");
+        await expectTheme("ember");
+        await modeRadio("dark").press("ArrowLeft");
+        await expectTheme("sand");
+        await familyGroup.getByRole("radio", { name: "Warm Clay" }).press("ArrowLeft");
+        await expectTheme("light");
+        await modeRadio("light").press("ArrowRight");
         await expectTheme("dark");
-        assert.equal(await radio("Dark").isChecked(), true);
+        assert.equal(await modeRadio("dark").isChecked(), true);
+        assert.equal(await familyRadio(zinc).isChecked(), true);
         assert.deepEqual(await tokens(Object.keys(DARK_CANVAS)), DARK_CANVAS);
       }
       if (desktop) {
