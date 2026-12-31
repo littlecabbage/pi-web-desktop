@@ -111,12 +111,12 @@ try {
       const button = page.locator("#file-panel").getByRole("button", { name: "Hide file panel", exact: true, includeHidden: true });
       if (await button.getAttribute("aria-expanded") === "true") await button.click();
     };
-    const openGeneralSettings = async () => {
+    const openAppearanceSettings = async () => {
       await hidePanel();
       await showSidebar();
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      // A phone opens the Settings list before the selected section.
-      if (!desktop) await page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "General", exact: true }).click();
+      await page.getByRole("navigation", { name: "Settings" })
+        .getByRole("button", { name: "Appearance & theme", exact: true }).click();
     };
     try {
       await page.goto(`${base}/?session=terminal-a1`);
@@ -160,7 +160,7 @@ try {
         await terminal.dispose();
         assert.deepEqual(fontConnections, [], "docking and hiding keep the shell and stream");
       }
-      await openGeneralSettings();
+      await openAppearanceSettings();
       await page.getByRole("textbox", { name: "Monospace font", exact: true }).fill("monospace");
       await page.getByRole("slider", { name: "Monospace font weight", exact: true }).fill("600");
       await page.keyboard.press("Escape");
@@ -250,7 +250,7 @@ try {
       const columnsBefore = await ptyColumns("COLS_BEFORE");
       fontConnections.length = 0;
       page.on("request", trackFontConnections);
-      await openGeneralSettings();
+      await openAppearanceSettings();
       await page.getByRole("slider", { name: "Chat & terminal font size", exact: true }).fill("18");
       await page.keyboard.press("Escape");
       if (viewport.width <= 640) {
