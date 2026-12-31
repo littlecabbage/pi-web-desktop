@@ -10,9 +10,9 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { POST: sessionStatsRoute } = await jiti.import("./stats/route.ts");
-const { MAX_SESSION_STATS_IDS, SESSION_STATS_BATCH_SIZE } = await jiti.import("../../../lib/session-stats.ts");
-const { invalidateSessionListCache, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
+const { POST: sessionStatsRoute } = await jiti.import("./stats.ts");
+const { MAX_SESSION_STATS_IDS, SESSION_STATS_BATCH_SIZE } = await jiti.import("../../../../../lib/session-stats.ts");
+const { invalidateSessionListCache, invalidateSessionPathCache } = await jiti.import("../../../../../lib/session-reader.ts");
 const { SessionManager } = await jiti.import("@earendil-works/pi-coding-agent");
 
 const JSON_HEADERS = { host: "localhost", "Content-Type": "application/json" };

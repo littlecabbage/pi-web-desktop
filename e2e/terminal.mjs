@@ -4,14 +4,17 @@ import { once } from "node:events";
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { withWorkspaceRoutes } from "../tests/contracts/standalone-workspace.mjs";
+import { testEnvironment } from "../tests/production-cli.mjs";
 import { chromium } from "playwright";
 import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-assert.ok(!existsSync(join(root, ".next/dev/lock")), "Run in a checkout without an active dev server");
+const installed = process.env.E2E_SERVER_DIR && resolve(process.env.E2E_SERVER_DIR);
+assert.ok(installed || !existsSync(join(root, ".next/dev/lock")), "Run in a checkout without an active dev server");
 const artifacts = mkdtempSync(join(tmpdir(), "pi-web-terminal-e2e-"));
 console.log(`Artifacts: ${artifacts}`);
 const agentDir = join(artifacts, "agent");
@@ -41,9 +44,15 @@ const port = probe.address().port;
 await new Promise((resolve) => probe.close(resolve));
 const base = `http://127.0.0.1:${port}`;
 const log = createWriteStream(join(artifacts, "server.log"));
-const server = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), "dev", "-H", "127.0.0.1", "-p", String(port)], {
-  cwd: root,
-  env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, NEXT_TELEMETRY_DISABLED: "1", HISTFILE: process.platform === "win32" ? "NUL" : "/dev/null", BASH_SILENCE_DEPRECATION_WARNING: "1", SHELL: process.platform === "win32" ? process.env.SHELL : "/bin/bash" },
+const env = {
+  ...testEnvironment(artifacts), PI_CODING_AGENT_DIR: agentDir,
+  HISTFILE: process.platform === "win32" ? "NUL" : "/dev/null", BASH_SILENCE_DEPRECATION_WARNING: "1",
+  SHELL: process.platform === "win32" ? process.env.SHELL : "/bin/bash",
+};
+const entry = installed ? [join(installed, "bin/pi-web.js"), "--no-open"] : [join(root, "node_modules/next/dist/bin/next"), "dev"];
+const server = spawn(process.execPath, [...entry, "-H", "127.0.0.1", "-p", String(port)], {
+  cwd: installed || root,
+  env,
   stdio: ["ignore", "pipe", "pipe"],
 });
 server.stdout.pipe(log, { end: false });
@@ -57,7 +66,16 @@ try {
     assert.ok(i < 120 && server.exitCode === null, "Server did not become ready");
     await delay(500);
   }
-  browser = await chromium.launch({ channel: process.env.PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL });
+  await withWorkspaceRoutes(base, env, exercise, log);
+} finally {
+  await browser?.close();
+  server.kill("SIGTERM");
+  await serverExit;
+  log.end();
+}
+
+async function exercise(base) {
+  browser = await chromium.launch({ channel: process.env.PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL || "chrome" });
   // E2E_ONLY=touch-paste runs only that part.
   const only = process.env.E2E_ONLY?.split(",");
   for (const viewport of only && !only.includes("basic") ? [] : [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -391,17 +409,12 @@ try {
       await context.close();
     }
   }
-  if (!only || only.includes("touch-paste")) await touchPaste(browser);
-} finally {
-  await browser?.close();
-  server.kill("SIGTERM");
-  await serverExit;
-  log.end();
+  if (!only || only.includes("touch-paste")) await touchPaste(browser, base);
 }
 
 // --- Paste on a phone: the Paste key and press-and-hold (lib/terminal-touch-paste.ts) ---
 
-async function touchPaste(browser) {
+async function touchPaste(browser, base) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, locale: "en-US",
     hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"],

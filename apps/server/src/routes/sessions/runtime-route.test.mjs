@@ -10,22 +10,22 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { DELETE: deleteSession, GET: getSessionDetail, PATCH: renameSession } = await jiti.import("./[id]/route.ts");
-const { GET: getSessionList } = await jiti.import("./route.ts");
-const { GET: getRunningSessions } = await jiti.import("../agent/running/route.ts");
-const { GET: getSessionState } = await jiti.import("./[id]/state/route.ts");
-const { GET: getSessionContext } = await jiti.import("./[id]/context/route.ts");
+const { DELETE: deleteSession, GET: getSessionDetail, PATCH: renameSession } = await jiti.import("./detail.ts");
+const { GET: getSessionList } = await jiti.import("./list.ts");
+const { GET: getRunningSessions } = await jiti.import("../agent/running.ts");
+const { GET: getSessionState } = await jiti.import("./state.ts");
+const { GET: getSessionContext } = await jiti.import("./context.ts");
 const {
   cacheSessionPath,
   invalidateSessionPathCache,
   invalidateSessionListCache,
-} = await jiti.import("../../../lib/session-reader.ts");
+} = await jiti.import("../../../../../lib/session-reader.ts");
 const { SessionManager } = await jiti.import("@earendil-works/pi-coding-agent");
 const {
   readSessionUiState,
   resetSessionUiStateCacheForTests,
   updateSessionUiState,
-} = await jiti.import("../../../lib/session-ui-state.ts");
+} = await jiti.import("../../../../../lib/session-ui-state.ts");
 
 test("list versions expose idle session creation, rename and deletion to other windows", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "pi-web-list-sync-"));

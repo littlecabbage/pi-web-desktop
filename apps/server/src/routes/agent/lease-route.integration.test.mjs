@@ -34,9 +34,9 @@ test("a lease renewal resets the idle countdown and reports what is under way, w
   await mkdir(cwd);
   await writeFile(join(dir, "settings.json"), "{}");
 
-  const { getRpcSession, startRpcSession, SESSION_IDLE_TIMEOUT_MS } = await jiti.import("../../../lib/rpc-manager.ts");
-  const { hasActiveSessionLivenessProvider, listRegisteredSessionLivenessProviders } = await jiti.import("../../../lib/session-liveness.ts");
-  const { POST } = await jiti.import("./[id]/lease/route.ts");
+  const { getRpcSession, startRpcSession, SESSION_IDLE_TIMEOUT_MS } = await jiti.import("../../../../../lib/rpc-manager.ts");
+  const { hasActiveSessionLivenessProvider, listRegisteredSessionLivenessProviders } = await jiti.import("../../../../../lib/session-liveness.ts");
+  const { POST } = await jiti.import("./lease.ts");
   const started = await startRpcSession("__new__agent-lease", "", cwd, {});
   session = started.session;
   const id = started.realSessionId;

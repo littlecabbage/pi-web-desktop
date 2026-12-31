@@ -21,7 +21,7 @@ childProcess.execFile = Object.assign(() => {}, {
   [promisify.custom]: (file, args, options) => { started.push(args); return execFileAsync(file, args, options); },
 });
 syncBuiltinESMExports();
-const { GET } = await createJiti(import.meta.url, { tsconfigPaths: true }).import("./[id]/export/route.ts");
+const { GET } = await createJiti(import.meta.url, { tsconfigPaths: true }).import("./export.ts");
 
 async function writeSession(id, text) {
   const at = "2026-12-01T00:00:00.000Z";
@@ -52,7 +52,7 @@ test("a session is exported without starting a process", async () => {
   assert.deepEqual(started, []);
 });
 
-const source = await readFile(new URL("./[id]/export/route.ts", import.meta.url), "utf8");
+const source = await readFile(new URL("./export.ts", import.meta.url), "utf8");
 
 test("session export uses a private per-request temp directory", () => {
   assert.match(source, /mkdtempSync\(join\(tmpdir\(\), "pi-web-export-"\)\)/);

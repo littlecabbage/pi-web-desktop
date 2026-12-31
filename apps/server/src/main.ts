@@ -1,3 +1,7 @@
+import { agentRoutes } from "./routes/agent/index.ts";
+import { sessionRoutes } from "./routes/sessions/index.ts";
+import { terminalRoutes } from "./routes/terminal/index.ts";
+import { POST as autoName } from "./routes/sessions/auto-name.ts";
 import { once } from "node:events";
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { parseLaunchOptions, isLoopbackHostname } from "../../../bin/pi-web-options.js";
@@ -22,7 +26,7 @@ async function main() {
   }
   process.env.PI_WEB_DESKTOP_HOSTNAME = hostname;
   const host = hostname.replace(/^\[(.*)\]$/, "$1");
-  const server = createHttpServer(createApp([...fileRoutes, ...projectRoutes, ...gitRoutes]));
+  const server = createHttpServer(createApp([...fileRoutes, ...projectRoutes, ...gitRoutes, ...agentRoutes, ...sessionRoutes(autoName), ...terminalRoutes]));
   server.listen(Number(port), host);
   await once(server, "listening");
   serviceLifecycle().onShutdown(() => new Promise<void>(resolve => {

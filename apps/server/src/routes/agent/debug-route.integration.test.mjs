@@ -27,12 +27,12 @@ test("the debug route only reads: no wrapper started, no liveness registered, th
   await mkdir(cwd);
   await writeFile(join(dir, "settings.json"), "{}");
 
-  const { getRpcSession, startRpcSession } = await jiti.import("../../../lib/rpc-manager.ts");
+  const { getRpcSession, startRpcSession } = await jiti.import("../../../../../lib/rpc-manager.ts");
   const {
     hasActiveSessionLivenessProvider,
     listRegisteredSessionLivenessProviders,
-  } = await jiti.import("../../../lib/session-liveness.ts");
-  const { GET } = await jiti.import("./debug/route.ts");
+  } = await jiti.import("../../../../../lib/session-liveness.ts");
+  const { GET } = await jiti.import("./debug.ts");
   const started = await startRpcSession("__new__agent-debug", "", cwd, {});
   session = started.session;
   const id = started.realSessionId;
@@ -100,7 +100,7 @@ test("the debug route only reads: no wrapper started, no liveness registered, th
 
   // The events route labels a stream with the page's id (an invalid one with none) and keeps
   // nothing alive for it: the page's lease renewals do that.
-  const { GET: openEvents } = await jiti.import("./[id]/events/route.ts");
+  const { GET: openEvents } = await jiti.import("./events.ts");
   const openStream = async (holder) => {
     const abortController = new AbortController();
     t.after(() => abortController.abort());

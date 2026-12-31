@@ -25,17 +25,17 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { POST: deleteSessionsRoute } = await jiti.import("./delete/route.ts");
-const { DELETE: deleteSessionRoute } = await jiti.import("./[id]/route.ts");
-const { GET: eventsRoute } = await jiti.import("../agent/[id]/events/route.ts");
-const { MAX_SESSION_DELETE_IDS } = await jiti.import("../../../lib/session-delete.ts");
-const { PROJECT_DELETE_IDS_PER_REQUEST } = await jiti.import("../../../lib/sidebar-actions.ts");
-const { invalidateSessionListCache, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
+const { POST: deleteSessionsRoute } = await jiti.import("./delete.ts");
+const { DELETE: deleteSessionRoute } = await jiti.import("./detail.ts");
+const { GET: eventsRoute } = await jiti.import("../agent/events.ts");
+const { MAX_SESSION_DELETE_IDS } = await jiti.import("../../../../../lib/session-delete.ts");
+const { PROJECT_DELETE_IDS_PER_REQUEST } = await jiti.import("../../../../../lib/sidebar-actions.ts");
+const { invalidateSessionListCache, invalidateSessionPathCache } = await jiti.import("../../../../../lib/session-reader.ts");
 const {
   readSessionUiState,
   resetSessionUiStateCacheForTests,
   updateSessionUiState,
-} = await jiti.import("../../../lib/session-ui-state.ts");
+} = await jiti.import("../../../../../lib/session-ui-state.ts");
 
 const JSON_HEADERS = { host: "localhost", "Content-Type": "application/json" };
 const TIME = "2026-10-01T00:00:00.000Z";

@@ -22,8 +22,8 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { getRpcSession, startRpcSession } = await jiti.import("./../../../lib/rpc-manager.ts");
-const { POST } = await jiti.import("./[id]/route.ts");
+const { getRpcSession, startRpcSession } = await jiti.import("../../../../../lib/rpc-manager.ts");
+const { POST } = await jiti.import("./command.ts");
 
 after(async () => {
   if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;

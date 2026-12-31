@@ -22,9 +22,9 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { PATCH: renameSession } = await jiti.import("./[id]/route.ts");
-const { AgentSessionWrapper } = await jiti.import("../../../lib/rpc-manager.ts");
-const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
+const { PATCH: renameSession } = await jiti.import("./detail.ts");
+const { AgentSessionWrapper } = await jiti.import("../../../../../lib/rpc-manager.ts");
+const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../../../lib/session-reader.ts");
 
 test.after(async () => {
   if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;

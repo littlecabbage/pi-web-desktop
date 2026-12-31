@@ -184,5 +184,22 @@
   "app/api/git/log/route.test.mjs": "apps/server/src/routes/git/history.test.mjs",
   "app/api/html-preview/html-preview-route.test.mjs": "apps/server/src/routes/files/html-preview-route.test.mjs",
   "app/api/open-in-explorer/route.test.mjs": "apps/server/src/routes/projects/open-in-explorer.test.mjs",
-  "app/api/worktrees/route.test.mjs": "apps/server/src/routes/projects/worktrees.test.mjs"
+  "app/api/worktrees/route.test.mjs": "apps/server/src/routes/projects/worktrees.test.mjs",
+  "app/api/agent/command-route.integration.test.mjs": "apps/server/src/routes/agent/command-route.integration.test.mjs",
+  "app/api/agent/debug-route.integration.test.mjs": "apps/server/src/routes/agent/debug-route.integration.test.mjs",
+  "app/api/agent/lease-route.integration.test.mjs": "apps/server/src/routes/agent/lease-route.integration.test.mjs",
+  "app/api/agent/session-lifecycle.integration.test.mjs": "apps/server/src/routes/agent/session-lifecycle.integration.test.mjs",
+  "app/api/agent/stale-wrapper.integration.test.mjs": "apps/server/src/routes/agent/stale-wrapper.integration.test.mjs",
+  "app/api/agent/state-route.integration.test.mjs": "apps/server/src/routes/agent/state-route.integration.test.mjs",
+  "app/api/sessions/delete-route.test.mjs": "apps/server/src/routes/sessions/delete-route.test.mjs",
+  "app/api/sessions/export-route.test.mjs": "apps/server/src/routes/sessions/export-route.test.mjs",
+  "app/api/sessions/fork-route.test.mjs": "apps/server/src/routes/sessions/fork-route.test.mjs",
+  "app/api/sessions/labels-route.test.mjs": "apps/server/src/routes/sessions/labels-route.test.mjs",
+  "app/api/sessions/rename-route.test.mjs": "apps/server/src/routes/sessions/rename-route.test.mjs",
+  "app/api/sessions/runtime-route.test.mjs": "apps/server/src/routes/sessions/runtime-route.test.mjs",
+  "app/api/sessions/stats-route.test.mjs": "apps/server/src/routes/sessions/stats-route.test.mjs",
+  "app/api/sessions/tool-result-image-route.test.mjs": "apps/server/src/routes/sessions/tool-result-image-route.test.mjs",
+  "app/api/sessions/ui-state/route.test.mjs": "apps/server/src/routes/sessions/ui-state.test.mjs",
+  "app/api/sessions/user-image-route.test.mjs": "apps/server/src/routes/sessions/user-image-route.test.mjs",
+  "app/api/terminal/route.test.mjs": "apps/server/src/routes/terminal/create.test.mjs"
 }

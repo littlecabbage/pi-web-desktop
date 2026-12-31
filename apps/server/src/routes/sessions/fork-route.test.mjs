@@ -6,21 +6,21 @@ import { join } from "node:path";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-const routeSource = await readFile(new URL("./[id]/fork/route.ts", import.meta.url), "utf8");
+const routeSource = await readFile(new URL("./fork.ts", import.meta.url), "utf8");
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() },
   interopDefault: true,
   moduleCache: false,
 });
-const { POST: forkSession } = await jiti.import("./[id]/fork/route.ts");
-const { GET: getSessionList } = await jiti.import("./route.ts");
+const { POST: forkSession } = await jiti.import("./fork.ts");
+const { GET: getSessionList } = await jiti.import("./list.ts");
 const {
   getSessionListVersion,
   invalidateSessionListCache,
   invalidateSessionPathCache,
   listAllSessions,
-} = await jiti.import("../../../lib/session-reader.ts");
-const { buildSessionTree } = await jiti.import("../../../lib/session-tree.ts");
+} = await jiti.import("../../../../../lib/session-reader.ts");
+const { buildSessionTree } = await jiti.import("../../../../../lib/session-tree.ts");
 const { SessionManager } = await jiti.import("@earendil-works/pi-coding-agent");
 
 /** A scratch agent dir with one branched session: u1 → a1, then u1 → a2 (the file's leaf). */

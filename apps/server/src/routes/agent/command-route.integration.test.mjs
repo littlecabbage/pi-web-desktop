@@ -27,8 +27,8 @@ test("a refused command answers with its refusal's status, not 500", async (t) =
   await mkdir(cwd);
   await writeFile(join(dir, "settings.json"), "{}");
 
-  const { startRpcSession } = await jiti.import("../../../lib/rpc-manager.ts");
-  const { POST } = await jiti.import("./[id]/route.ts");
+  const { startRpcSession } = await jiti.import("../../../../../lib/rpc-manager.ts");
+  const { POST } = await jiti.import("./command.ts");
   const started = await startRpcSession("__new__agent-command", "", cwd, {});
   session = started.session;
   const id = started.realSessionId;

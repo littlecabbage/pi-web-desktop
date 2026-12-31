@@ -8,12 +8,13 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { withWorkspaceRoutes } from "../tests/contracts/standalone-workspace.mjs";
 import { chromium } from "playwright";
 
 const root = resolve(import.meta.dirname, "..");
 const target = resolve(process.env.E2E_SERVER_DIR || root);
 assert.ok(existsSync(join(target, ".next/BUILD_ID")), "Set E2E_SERVER_DIR to an installed package or production build");
-const directory = join(root, "test-results/p1-2/demo");
+const directory = join(root, process.env.E2E_SERVICE_DIR ? "test-results/p4-4/lifecycle" : "test-results/p1-2/demo");
 mkdirSync(directory, { recursive: true });
 const artifacts = mkdtempSync(join(directory, "run-"));
 console.log("Session lifecycle screenshots and server log", artifacts);
@@ -110,6 +111,11 @@ async function hiddenLease(browser, url) {
   }
 }
 
+const env = {
+  PATH: process.env.PATH, HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: agent,
+  PI_WEB_DESKTOP_IDLE_TIMEOUT_MS: "45000", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1", NEXT_TELEMETRY_DISABLED: "1",
+};
+
 let server, serverExited, browser, page;
 const log = createWriteStream(join(artifacts, "server.log"));
 try {
@@ -121,10 +127,7 @@ try {
   const base = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, [join(target, "bin/pi-web.js"), "--no-open", "-H", "127.0.0.1", "-p", String(port)], {
     cwd: target,
-    env: {
-      PATH: process.env.PATH, HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: agent,
-      PI_WEB_DESKTOP_IDLE_TIMEOUT_MS: "45000", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1", NEXT_TELEMETRY_DISABLED: "1",
-    },
+    env,
     stdio: ["ignore", "pipe", "pipe"],
   });
   serverExited = once(server, "close");
@@ -139,6 +142,23 @@ try {
     return true;
   }, "Server readiness timed out", 60000);
 
+  await withWorkspaceRoutes(base, env, exercise, log);
+} catch (error) {
+  if (page && !page.isClosed()) await page.screenshot({ path: join(artifacts, "failure.png") }).catch(() => {});
+  throw error;
+} finally {
+  await browser?.close();
+  if (server && server.exitCode === null && !server.signalCode) {
+    server.kill();
+    const timer = setTimeout(() => server.kill("SIGKILL"), 10000);
+    await serverExited;
+    clearTimeout(timer);
+  }
+  log.end();
+  rmSync(home, { recursive: true, force: true });
+}
+
+async function exercise(base) {
   const api = async (id, lease = false) => {
     const response = await fetch(base + "/api/agent/" + id + (lease ? "/lease" : "?systemPrompt=0"), {
       method: lease ? "POST" : "GET", signal: AbortSignal.timeout(5000),
@@ -207,17 +227,4 @@ try {
   assert.equal((await api("accept")).running, true);
   assert.deepEqual(lines(journal), ["cancel started", "cancel cancelled", "accept started", "accept Continue"]);
   console.log("PASS: exactly one start and one answer per session");
-} catch (error) {
-  if (page && !page.isClosed()) await page.screenshot({ path: join(artifacts, "failure.png") }).catch(() => {});
-  throw error;
-} finally {
-  await browser?.close();
-  if (server && server.exitCode === null && !server.signalCode) {
-    server.kill();
-    const timer = setTimeout(() => server.kill("SIGKILL"), 10000);
-    await serverExited;
-    clearTimeout(timer);
-  }
-  log.end();
-  rmSync(home, { recursive: true, force: true });
 }

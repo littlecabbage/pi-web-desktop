@@ -19,8 +19,9 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { GET, POST, dynamic } = await jiti.import("./route.ts");
-const { resetSessionUiStateCacheForTests } = await jiti.import("../../../../lib/session-ui-state.ts");
+const { dynamic } = await jiti.import("../../../../../app/api/sessions/ui-state/route.ts");
+const { GET, POST } = await jiti.import("./ui-state.ts");
+const { resetSessionUiStateCacheForTests } = await jiti.import("../../../../../lib/session-ui-state.ts");
 
 const statePath = path.join(agentDir, "pi-web-desktop-session-state.json");
 const JSON_HEADERS = { host: "localhost", "Content-Type": "application/json" };
