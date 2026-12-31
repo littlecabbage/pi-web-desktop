@@ -1,4 +1,4 @@
-import type { ModelSelectorOption } from "@/components/ModelSelector";
+import type { ModelSelectorOption } from "@web/chat/ModelSelector";
 import type { EnabledModelsView } from "@/lib/enabled-models";
 import { isRecord } from "@/lib/is-record";
 import type { ModelsData } from "@/lib/models-cache";

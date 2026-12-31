@@ -9,7 +9,7 @@
  *
  * So on a touch screen this moves the text box under the finger as the touch starts, held
  * there with `!important` CSS (xterm puts it back at the cursor with inline styles on every
- * cursor move), and the CSS in `app/globals.css` (`.xterm.touch-paste`) makes it editable
+ * cursor move), and the CSS in `apps/web/src/styles/globals.css` (`.xterm.touch-paste`) makes it editable
  * and invisible without `opacity: 0`. The touch keeps the target it started on, so a drag
  * still scrolls; only the press-and-hold and the tap's mouse events find the text box.
  * The text box goes back to the cursor once something is typed or pasted, or it loses focus.

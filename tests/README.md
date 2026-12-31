@@ -56,3 +56,5 @@ node tests/inventory-reporter.mjs "$LAB/baseline.jsonl" "$LAB/missing.jsonl"
 export PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL=chrome
 E2E_SERVER_DIR="$LAB/base" E2E_SERVER_MODE=start npm run test:e2e
 ```
+
+测试迁移按原路径和新路径一一登记到 `fixtures/web-test-moves.json`。对照时只替换清单中明确登记的旧路径，仍检查测试名、重复次数和结果。所有新路径必须被测试命令选中，原文件必须已移除。

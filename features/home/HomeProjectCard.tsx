@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { sessionRowTitle } from "@/components/SessionTree";
+import { sessionRowTitle } from "@web/workspace/SessionTree";
 import { useI18n } from "@/hooks/useI18n";
 import { shortenPath } from "@/lib/display-path";
 import { formatRelativeTime } from "@/lib/i18n/format";

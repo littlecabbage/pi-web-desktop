@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+export const testMoves = JSON.parse(readFileSync(new URL("./fixtures/web-test-moves.json", import.meta.url), "utf8"));
+
+export function movedCases(cases) {
+  return cases.map(item => ({ ...item, file: testMoves[item.file] ?? item.file }));
+}
+
 // Pair with the standard spec reporter. Record outcomes from the runner, including
 // generated and nested tests, rather than guessing names from test source.
 export default async function* report(source) {
@@ -37,7 +43,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const read = (file) => readFileSync(file, "utf8").trim().split("\n").map(line => JSON.parse(line));
   const baseline = read(process.argv[2]);
   const candidate = read(process.argv[3]);
-  const missing = missingCases(baseline, candidate);
+  const missing = missingCases(movedCases(baseline), candidate);
   console.log(`Baseline ${baseline.length}, candidate ${candidate.length}, missing or changed ${missing.length}`);
   for (const item of missing) console.error(JSON.stringify(item));
   if (missing.length) process.exitCode = 1;

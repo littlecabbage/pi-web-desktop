@@ -37,7 +37,7 @@ export type SidebarRowKind =
   | "recent-header" | "spacer" | "footer-open" | "footer-archived" | "archive-group";
 
 /**
- * The sidebar's two row sizes, app/globals.css's --row-height and
+ * The sidebar's two row sizes, apps/web/src/styles/globals.css's --row-height and
  * --row-height-compact ("mobile" is the touch layout: a phone or a coarse
  * pointer, the CSS tokens' query).
  */
@@ -1148,7 +1148,7 @@ export interface RevealMisses { id: number; misses: number }
 
 /**
  * One look at the rows for a reveal request (SessionTreeReveal in
- * components/SessionTree.tsx): "reveal" when its row is there, "wait" for the
+ * apps/web/src/workspace/SessionTree.tsx): "reveal" when its row is there, "wait" for the
  * next rows update, "drop" when it is older than REVEAL_EXPIRY_MS (found or
  * not: a row that turns up later, for another reason, is not scrolled to) or
  * its row has now missed REVEAL_MAX_MISSES updates. `misses` is the count

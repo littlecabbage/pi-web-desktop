@@ -7,11 +7,11 @@ const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { claimDoneChime, DONE_CHIME_SAME_EVENT_MS } = await jiti.import("../../lib/done-chime.ts");
 
 test("Home gives the sidebar no selected session while the workspace stays mounted", async () => {
-  const app = await readFile(new URL("../../components/AppShell.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../../apps/web/src/app/AppShell.tsx", import.meta.url), "utf8");
   const markup = app.slice(app.indexOf("<SessionSidebar"), app.indexOf("controlRef={sidebarControlRef}"));
   assert.match(markup, /selectedSessionId=\{home\.open \? null : \(selectedSession\?\.id \?\? null\)\}/);
   assert.match(markup, /mountedSessionId=\{selectedSession\?\.id \?\? null\}/);
-  const sidebar = await readFile(new URL("../../components/SessionSidebar.tsx", import.meta.url), "utf8");
+  const sidebar = await readFile(new URL("../../apps/web/src/workspace/SessionSidebar.tsx", import.meta.url), "utf8");
   assert.match(sidebar, /if \(s\.id === mountedSessionIdRef\.current\) select\(\)/);
   assert.match(sidebar, /if \(id === mountedSessionIdRef\.current\) return;\s*if \(immediate\) void prefetchSessionView/);
   const surface = await readFile(new URL("./HomeView.tsx", import.meta.url), "utf8");

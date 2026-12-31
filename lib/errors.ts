@@ -1,1 +1,1 @@
-export * from "@pi-web-desktop/core/config/errors";
+export * from "@pi-web-desktop/contracts/errors";

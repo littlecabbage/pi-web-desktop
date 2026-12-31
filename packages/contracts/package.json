@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./frontmatter": "./src/frontmatter.ts",
+    "./errors": "./src/errors.ts",
     "./git-changes": "./src/git-changes.ts",
     "./git-log": "./src/git-log.ts",
     "./paths": "./src/paths.ts",

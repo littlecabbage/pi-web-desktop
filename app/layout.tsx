@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Mono } from "next/font/google";
-import { PwaRegistration } from "@/components/PwaRegistration";
+import { PwaRegistration } from "@web/app/PwaRegistration";
 import { APP_NAME } from "@/lib/brand";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "katex/dist/katex.min.css";
-import "./globals.css";
-import "./settings.css";
-import "./sidebar.css";
-import "./sidebar-menu.css";
-import "./debug-panel.css";
-import "./system-panels.css";
-import "./session-info.css";
+import "../apps/web/src/styles/globals.css";
+import "../apps/web/src/styles/settings.css";
+import "../apps/web/src/styles/sidebar.css";
+import "../apps/web/src/styles/sidebar-menu.css";
+import "../apps/web/src/styles/debug-panel.css";
+import "../apps/web/src/styles/system-panels.css";
+import "../apps/web/src/styles/session-info.css";
 
 const notoSansMono = Noto_Sans_Mono({
   // Only what every page preloads. The other subsets stay in the font's CSS by `unicode-range`:

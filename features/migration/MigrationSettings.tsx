@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ConfigButton, ConfigDetailActions } from "@/components/SettingsUi";
+import { ConfigButton, ConfigDetailActions } from "@pi-web-desktop/ui/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
 import { flushStoredDrafts } from "@/lib/draft-store";
 import { importStatus, migrationLabels } from "./labels";

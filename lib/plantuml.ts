@@ -1,5 +1,5 @@
 // A ```plantuml fence renders on the public PlantUML server, only on a click
-// (components/PlantUmlBlock.tsx). The diagram travels in the URL in PlantUML's
+// (apps/web/src/chat/PlantUmlBlock.tsx). The diagram travels in the URL in PlantUML's
 // own text encoding: https://plantuml.com/text-encoding
 
 export const PLANTUML_SVG_SERVER = "https://www.plantuml.com/plantuml/svg/";

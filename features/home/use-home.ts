@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import type { SessionSidebar } from "@/components/SessionSidebar";
+import type { SessionSidebar } from "@web/workspace/SessionSidebar";
 import { getInitialNavigation } from "@/lib/initial-navigation";
 import { listenForNotificationNavigation } from "./notification-navigation";
 import { homeCatalog, type HomeCatalog, type HomeCatalogSource } from "./home-projects";

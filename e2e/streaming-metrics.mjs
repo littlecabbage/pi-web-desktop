@@ -6,8 +6,8 @@ import { chromium } from "playwright";
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-const { AssistantMessageHeader } = await jiti.import("../components/MessageView.tsx");
-const { I18nProvider } = await jiti.import("../hooks/useI18n.tsx");
+const { AssistantMessageHeader } = await jiti.import("../apps/web/src/chat/MessageView.tsx");
+const { I18nProvider } = await jiti.import("../apps/web/src/hooks/useI18n.tsx");
 
 export async function checkStreamingMetrics(page) {
   const states = [

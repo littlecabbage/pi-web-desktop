@@ -923,7 +923,7 @@ function rehypeDisplayMathSource() {
 // KaTeX is almost a tenth of the page's JavaScript and most chats hold no formula, so it loads when the
 // first one is rendered. react-markdown runs its plugins synchronously: until KaTeX is there a
 // formula shows its LaTeX, and `onLoaded` tells the component to render again
-// (hooks/useLazyMarkdownPlugins.ts).
+// (apps/web/src/hooks/useLazyMarkdownPlugins.ts).
 type RenderMath = ReturnType<typeof RehypeKatex>;
 
 let renderMath: RenderMath | null = null;

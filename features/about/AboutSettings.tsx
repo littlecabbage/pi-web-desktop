@@ -1,6 +1,6 @@
 "use client";
 
-import { ConfigAddSourceHeading } from "@/components/SettingsUi";
+import { ConfigAddSourceHeading } from "@pi-web-desktop/ui/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
 import { APP_NAME, ISSUES_URL, RELEASES_URL } from "@/lib/brand";
 

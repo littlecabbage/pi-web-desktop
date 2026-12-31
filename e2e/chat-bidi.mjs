@@ -7,8 +7,8 @@ import { chromium } from "playwright";
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-const { MarkdownBody } = await jiti.import("../components/MarkdownBody.tsx");
-const { I18nProvider } = await jiti.import("../hooks/useI18n.tsx");
+const { MarkdownBody } = await jiti.import("../apps/web/src/chat/MarkdownBody.tsx");
+const { I18nProvider } = await jiti.import("../apps/web/src/hooks/useI18n.tsx");
 
 const examples = [
   "پیاده‌سازی درسته. خلاصه: **defect قطعی پیدا نکردم**.",
@@ -92,7 +92,7 @@ export async function checkChatBidi(page) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  const css = await readFile(new URL("../apps/web/src/styles/globals.css", import.meta.url), "utf8");
   const browser = await chromium.launch({ channel: process.argv[2] });
   try {
     for (const width of [1280, 390]) {

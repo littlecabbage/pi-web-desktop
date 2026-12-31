@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { ModelSelector } from "@/components/ModelSelector";
+import { ModelSelector } from "@web/chat/ModelSelector";
 import { useDebouncedQuery } from "@/hooks/useDebouncedQuery";
 import { useI18n } from "@/hooks/useI18n";
 import type { EnabledModelsView } from "@/lib/enabled-models";

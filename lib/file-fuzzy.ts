@@ -147,7 +147,7 @@ function isSubsequence(needle: string, haystack: string): boolean {
 /**
  * TUI scoreEntry ladder (exact 100 / prefix 80 / substring 50 / path substring
  * 30, directories +10) plus a low-weight subsequence fallback so genuinely
- * fuzzy queries like "chinp" still find components/ChatInput.tsx.
+ * fuzzy queries like "chinp" still find apps/web/src/chat/ChatInput.tsx.
  *
  * Queries containing "/" are ranked against the full relative path instead of
  * the basename — this is what makes drill-down work: after inserting "@src/",

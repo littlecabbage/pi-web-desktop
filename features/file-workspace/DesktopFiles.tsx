@@ -2,8 +2,8 @@
 
 import { useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BranchIcon, FolderIcon, MoreIcon, RefreshIcon, SearchIcon } from "@/components/SidebarIcons";
-import { SidebarMenu } from "@/components/SidebarMenu";
+import { BranchIcon, FolderIcon, MoreIcon, RefreshIcon, SearchIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { SidebarMenu } from "@web/workspace/SidebarMenu";
 import { useI18n } from "@/hooks/useI18n";
 import styles from "./desktop-files.module.css";
 

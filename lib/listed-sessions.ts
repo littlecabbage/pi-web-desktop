@@ -1,7 +1,7 @@
 import type { SessionInfo } from "./types";
 
 // The page's session list, for the composer's `#` picker. The sidebar keeps it
-// current (hooks/useSessionCatalog.ts), and it is GET /api/sessions already, a
+// current (apps/web/src/hooks/useSessionCatalog.ts), and it is GET /api/sessions already, a
 // download that grows with every session there is.
 let listed: SessionInfo[] | null = null;
 

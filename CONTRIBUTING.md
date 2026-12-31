@@ -39,7 +39,7 @@ Start with a task a person needs to complete in a pi project. Describe the steps
 - Show each fact once, in the place where pi produces it.
 - One good default beats a setting. Add a switch only when both choices are common.
 - Keep the top bar and the composer quiet. Configuration belongs in Settings.
-- Reuse the theme tokens in `app/globals.css`. Check contrast in light, dark and high-contrast themes.
+- Reuse the theme tokens in `apps/web/src/styles/globals.css`. Check contrast in light, dark and high-contrast themes.
 
 ## Before you open a pull request
 

@@ -19,7 +19,7 @@ const FORK_SUFFIX_RE = / · [0-9a-f]{4}$/;
  * skill expansion shown as the /skill:name command, else its id. `name` and
  * `firstMessage` are the session list's own (scanSessionFileInfo()). The sidebar
  * row and the top bar cut it to 50 code points (sessionRowTitle() in
- * components/SessionTree.tsx calls this), the Fork's name to 40 with an ellipsis.
+ * apps/web/src/workspace/SessionTree.tsx calls this), the Fork's name to 40 with an ellipsis.
  */
 export function sessionDisplayTitle(session: { id: string; name?: string; firstMessage: string }): string {
   return session.name

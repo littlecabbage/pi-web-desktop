@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ModelSelector, type ModelSelectorOption } from "@/components/ModelSelector";
+import { ModelSelector, type ModelSelectorOption } from "@web/chat/ModelSelector";
 import { useI18n } from "@/hooks/useI18n";
 import { titleModelLabels } from "../session-title-model/labels";
 import styles from "../session-title-model/settings.module.css";

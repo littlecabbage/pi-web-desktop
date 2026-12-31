@@ -10,7 +10,7 @@ export function parseTerminalTheme(raw: string | null): TerminalTheme {
   return raw === "light" ? "light" : TERMINAL_THEME_DEFAULT;
 }
 
-// Keep the backgrounds in step with --terminal-bg in app/globals.css.
+// Keep the backgrounds in step with --terminal-bg in apps/web/src/styles/globals.css.
 export const TERMINAL_XTERM_THEMES: Record<TerminalTheme, ITheme> = {
   dark: {
     background: "#111318", foreground: "#d7dce5", cursor: "#60a5fa",

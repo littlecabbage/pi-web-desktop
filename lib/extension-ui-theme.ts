@@ -7,7 +7,7 @@ import { getPackageDir, Theme } from "@earendil-works/pi-coding-agent";
 // colors, so pi's `system` theme gives what such a terminal gets: ANSI palette
 // indices for the colored tokens, the default colors for text, and faint (SGR 2)
 // for the dim tokens. The page draws that palette in its own light or dark scheme
-// (`--ansi-*` in app/globals.css), so one rendering reads on every app theme.
+// (`--ansi-*` in apps/web/src/styles/globals.css), so one rendering reads on every app theme.
 // The generator is not exported; it is loaded from the SDK's file, and until it
 // loads, or if an SDK upgrade moved it, extensions get plain text as before.
 

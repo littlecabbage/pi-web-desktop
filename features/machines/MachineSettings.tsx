@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { useConfigDetailNavigation } from "@/components/SettingsUi";
+import { useConfigDetailNavigation } from "@pi-web-desktop/ui/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
 import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settings-navigation";
 import { ConnectionCheck, healthLabel, shortLabel } from "./ConnectionCheck";

@@ -57,7 +57,7 @@ export interface NewSessionContext {
 }
 
 /**
- * What a project/worktree picker shows (components/ProjectWorktreePicker.tsx):
+ * What a project/worktree picker shows (apps/web/src/workspace/ProjectWorktreePicker.tsx):
  * a context without its cwd, or no project yet (a sidebar with no cwd, whose
  * files tab still offers every project).
  */

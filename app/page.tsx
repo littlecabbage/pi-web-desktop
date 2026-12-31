@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AppShell } from "@/components/AppShell";
+import { AppShell } from "@web/app/AppShell";
 import { I18nProvider } from "@/hooks/useI18n";
 
 export default function Home() {

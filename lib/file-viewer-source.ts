@@ -4,7 +4,7 @@ import type { FileLineRange } from "./file-links";
 import { HTML_PREVIEW_MAX_BYTES } from "./file-types";
 import type { FileViewerDisplayMode } from "./file-viewer-state";
 
-// What the text file viewer (components/FileViewer.tsx) shows for a loaded
+// What the text file viewer (apps/web/src/workspace/FileViewer.tsx) shows for a loaded
 // file, and the line boxes its source and diff views share: plain data, so the
 // rules are testable without mounting the file-fetching component.
 

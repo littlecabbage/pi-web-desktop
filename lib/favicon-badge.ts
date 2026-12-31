@@ -1,7 +1,7 @@
 // The browser tab's favicon mirrors the sidebar's activity state (#1483): a
 // persistent badge in the tab strip after the completion sound fades, so a
 // background tab shows it needs attention without being opened. Colors match
-// the sidebar's status dots (app/sidebar.css: awaiting amber, unread blue).
+// the sidebar's status dots (apps/web/src/styles/sidebar.css: awaiting amber, unread blue).
 
 export interface FaviconBadgeCounts {
   awaiting: number;

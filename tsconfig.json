@@ -23,9 +23,11 @@
       }
     ],
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@web/*": ["./apps/web/src/*"],
+      "@/hooks/*": ["./apps/web/src/hooks/*"],
+      "@/lib/*": ["./lib/*"],
+      "@/features/*": ["./features/*"],
+      "@/bin/*": ["./bin/*"]
     },
     "target": "ES2017"
   },

@@ -25,7 +25,7 @@ test("only the explicit worker navigation message dismisses an open Home", (t) =
 });
 
 test("a window notification click dismisses Home before selecting its session", async () => {
-  const app = await readFile(new URL("../../components/AppShell.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../../apps/web/src/app/AppShell.tsx", import.meta.url), "utf8");
   const start = app.indexOf("void showBrowserNotification({");
   const end = app.indexOf("if (Notification.permission", start);
   assert.ok(start >= 0 && end > start);

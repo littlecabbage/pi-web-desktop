@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import "../../components/__fixtures__/css-modules.mjs";
+import "../../apps/web/src/__fixtures__/css-modules.mjs";
 import test from "node:test";
 import { createJiti } from "jiti";
 import { createElement } from "react";
@@ -14,7 +14,7 @@ agent.useAgentSession = function useWorkspaceSession(options) {
   const state = useAgentSession(options);
   return options.session?.id === "loading" ? state : { ...state, loading: false, agentRunning: !!options.sessionRunning };
 };
-const { ChatWindow } = await jiti.import("@/components/ChatWindow");
+const { ChatWindow } = await jiti.import("@web/chat/ChatWindow");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 const { setDraft, clearDraft } = await jiti.import("@/lib/draft-store");
 const session = { id: "desktop-file-chat", cwd: "/project", path: "/project/session.jsonl" };

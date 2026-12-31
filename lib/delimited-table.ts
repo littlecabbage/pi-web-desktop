@@ -1,6 +1,6 @@
 /**
  * Client-safe parsing and layout for the file viewer's table of a `.csv` /
- * `.tsv` file (components/DelimitedTable.tsx). RFC 4180 records: quoted fields
+ * `.tsv` file (apps/web/src/workspace/DelimitedTable.tsx). RFC 4180 records: quoted fields
  * may hold the delimiter, `""` and line breaks; records end at LF or CRLF.
  * Lenient where files are not: a quote inside an unquoted field is a literal
  * character, text after a closing quote is kept, and ragged rows are allowed.

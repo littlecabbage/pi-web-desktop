@@ -6,7 +6,7 @@ import { DARK_THEMES, LIGHT_THEMES } from "../lib/theme.ts";
 // Status text (--danger / --warning / --success) and a diff's changed lines must read in
 // every theme: WCAG AA (4.5:1) on the surfaces they sit on, and a changed line's text on
 // its tint over them. e2e/themes.mjs checks the body text against the live page.
-const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = readFileSync(new URL("../apps/web/src/styles/globals.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The top-level rules (not those inside @media or @supports), in source order. */
 function topLevelRules(source) {
@@ -136,8 +136,8 @@ test("status text, strokes and borders take the tokens, not literal colors", asy
   const STATUS_HEX = /#(?:4ade80|22c55e|16a34a|10b981|34d399|f87171|ef4444|dc2626|b91c1c|f59e0b|fbbf24|d97706|ca8a04|d6a84b|eab308)\b/i;
   const USE = /\b(?:color|stroke|borderColor|border(?:Top|Bottom|Left|Right)?)\b\s*[:=]|\b(?:hover:|focus-visible:)?(?:text|border|stroke)-\[#/;
   const offenders = [];
-  for (const dir of ["components", "hooks", "lib"]) {
-    for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url))) {
+  for (const dir of ["apps/web/src", "packages/ui/src", "lib"]) {
+    for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url), { recursive: true })) {
       if (!/\.(?:tsx?|css)$/.test(name) || /\.test\./.test(name)) continue;
       const lines = readFileSync(new URL(`../${dir}/${name}`, import.meta.url), "utf8").split("\n");
       lines.forEach((line, index) => {

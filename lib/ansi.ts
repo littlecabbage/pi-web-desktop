@@ -300,7 +300,7 @@ export function terminalWidth(text: string): number {
  * its own width (☑, ✓). Letters stay text: the monospace font draws them at
  * one column, and a box would cut a word apart (right-to-left order, joining,
  * line breaks). Box drawing and arrows come from the "Terminal Drawing" faces
- * (app/globals.css), already sized to the column.
+ * (apps/web/src/styles/globals.css), already sized to the column.
  */
 function boxedCells(grapheme: string): number {
   const cells = graphemeCells(grapheme);

@@ -13,7 +13,7 @@ import { adjacentProjectMove, isGroupExpanded, type SessionRowContext, type Side
 import type { ProjectMovePosition } from "./session-ui-state-shared";
 import { projectNameMenuEntries, sessionMenuEntries, type SessionMenuActionId } from "./sidebar-actions";
 
-/** An item's icon, by name: the sidebar draws it (components/SidebarIcons.tsx). */
+/** An item's icon, by name: the sidebar draws it (packages/ui/src/SidebarIcons.tsx). */
 export type SidebarMenuIcon =
   | "open-new-tab"
   | "message"

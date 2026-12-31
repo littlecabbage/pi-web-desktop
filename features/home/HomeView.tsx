@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
-import { ChevronIcon } from "@/components/SidebarIcons";
+import { ChevronIcon } from "@pi-web-desktop/ui/SidebarIcons";
 import { useI18n } from "@/hooks/useI18n";
 import type { NewSessionTarget } from "@/lib/new-session-context";
 import { isPlainActivation } from "@/lib/session-links";
