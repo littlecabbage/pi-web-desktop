@@ -89,10 +89,7 @@ export function useMachineDetails() {
   function bind(address: string): HTMLAttributes<HTMLElement> {
     return {
       onPointerEnter(e) {
-        if (e.pointerType !== "mouse") return;
-        cancel();
-        const anchor = e.currentTarget;
-        timer.current = setTimeout(() => setActive({ address, anchor, source: "hover" }), 180);
+        if (e.pointerType === "mouse") cancel();
       },
       onPointerLeave(e) {
         if (e.pointerType === "mouse") leaveHover();
@@ -115,6 +112,15 @@ export function useMachineDetails() {
         }, HOLD_MS);
       },
       onPointerMove(e) {
+        // Opening the drawer can move the tab under a stationary pointer.
+        // Only real mouse movement should start the hover delay.
+        if (e.pointerType === "mouse") {
+          const anchor = e.currentTarget;
+          if (e.buttons || active?.anchor === anchor) return;
+          cancel();
+          timer.current = setTimeout(() => setActive({ address, anchor, source: "hover" }), 180);
+          return;
+        }
         const p = press.current;
         if (p?.id === e.pointerId && Math.hypot(p.x - e.clientX, p.y - e.clientY) > SLOP_PX) {
           suppress.current = e.currentTarget;
