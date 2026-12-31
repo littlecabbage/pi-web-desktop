@@ -30,6 +30,7 @@ function laneColor(index: number): string {
 export function GitGraph({ cwd, refreshKey = 0 }: { cwd: string; refreshKey?: string | number }) {
   const { locale } = useI18n();
   const [data, setData] = useState<GitLogResponse | null>(null);
+  const [now, setNow] = useState(() => new Date());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export function GitGraph({ cwd, refreshKey = 0 }: { cwd: string; refreshKey?: st
       .then((next) => {
         if (!controller.signal.aborted) {
           setData(next);
+          setNow(new Date());
           setLoading(false);
         }
       })
@@ -58,7 +60,6 @@ export function GitGraph({ cwd, refreshKey = 0 }: { cwd: string; refreshKey?: st
   const rows = useMemo(() => buildGitGraphRows(data?.commits ?? []), [data?.commits]);
   const maxLane = useMemo(() => rows.reduce((max, row) => Math.max(max, row.maxLane), 0), [rows]);
   const svgWidth = Math.max(18, (maxLane + 1) * LANE_SPACING + 4);
-  const now = useMemo(() => new Date(), [data]);
 
   if (loading && !data) return null;
   if (!data?.isGitRepository || rows.length === 0) return null;
