@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines, suggestedOrigin, moveMachine, sameMachines } = await jiti.import("./machines.ts");
+const { desktopTunnel, blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines, suggestedOrigin, moveMachine, sameMachines } = await jiti.import("./machines.ts");
 
 const local = "http://127.0.0.1:30141";
 const dev = { ...blankMachine, name: "开发机", address: "https://dev.example.com" };
@@ -173,4 +173,16 @@ test("remote machine settings and selection follow the browser across projects",
   assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), dev.address);
   nav.setLastSettingsSelection("machines", null, null, storage);
   assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), null);
+});
+
+test("only forwarded machine origins in the desktop shell get a separate window", () => {
+  const shell = { location: { origin: local }, openPiTunnel() {} };
+  for (const address of ["http://localhost:30142", "https://127.0.0.2", "http://[::1]:9000"]) {
+    assert.equal(desktopTunnel(address, shell), shell.openPiTunnel);
+    assert.equal(desktopTunnel(address, { location: shell.location }), undefined);
+  }
+  for (const address of [null, local, dev.address, "http://127.0.0.1.example", "http://localhost.example",
+    "http://localhost:30142/t", "http://u@localhost", "http://localhost?test", "file:///"]) {
+    assert.equal(desktopTunnel(address, shell), undefined);
+  }
 });

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { load } from "js-yaml";
 import { checkPe, payloadId } from "./check-stage.mjs";
@@ -11,23 +14,69 @@ const installer = read("installer.iss");
 const smoke = read("smoke.ps1");
 const workflow = load(read("../../.github/workflows/windows-app.yml"));
 
-test("both targets require matching PE machines and a GUI, not console, desktop executable", () => {
+function mockPe(machine, subsystem = 2) {
   const pe = Buffer.alloc(512);
   pe.write("MZ");
   pe.writeUInt32LE(128, 0x3c);
   pe.write("PE", 128);
+  pe.writeUInt16LE(machine, 132);
+  pe.writeUInt16LE(subsystem, 128 + 24 + 68);
+  return pe;
+}
+
+test("both targets require matching PE machines and a GUI, not console, desktop executable", () => {
   for (const [arch, machine] of [["x64", 0x8664], ["arm64", 0xaa64]]) {
-    pe.writeUInt16LE(machine, 132);
-    pe.writeUInt16LE(3, 128 + 24 + 68);
-    checkPe(pe, arch, "node.exe");
-    assert.throws(() => checkPe(pe, arch, "desktop", true), /GUI/);
-    pe.writeUInt16LE(2, 128 + 24 + 68);
-    checkPe(pe, arch, "desktop", true);
-    assert.throws(() => checkPe(pe, arch === "x64" ? "arm64" : "x64", "desktop"), /expected/);
+    const cli = mockPe(machine, 3);
+    checkPe(cli, arch, "node.exe");
+    assert.throws(() => checkPe(cli, arch, "desktop", true), /GUI/);
+    checkPe(mockPe(machine), arch, "desktop", true);
+    assert.throws(() => checkPe(cli, arch === "x64" ? "arm64" : "x64", "desktop"), /expected/);
     const id = payloadId("1.2.3", arch);
     assert.match(id, /^1\.2\.3-(x64|arm64)-[a-f0-9]{24}$/);
     assert.notEqual(id, payloadId("1.2.3", arch));
   }
+});
+
+test("portable verification preserves the stage ID and rejects incomplete or mixed builds", (t) => {
+  const stage = mkdtempSync(join(tmpdir(), "Pi 中文 "));
+  t.after(() => rmSync(stage, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("check-stage.mjs", import.meta.url));
+  const check = (...args) => spawnSync(process.execPath, [script, stage, "arm64", "1.2.3", ...args], { encoding: "utf8" });
+  function put(path, content = "fixture") {
+    const file = join(stage, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+    return file;
+  }
+
+  const mods = "payload/app/node_modules";
+  const name = "@littlecabbage/pi-web-desktop";
+  const app = `${mods}/${name}`;
+  put(`${app}/package.json`, JSON.stringify({ name, version: "1.2.3", bin: { "pi-web-desktop": "bin/pi-web.js" } }));
+  for (const path of ["bootstrap.cjs", "payload/exit-with-app.cjs", `${app}/bin/pi-web.js`, `${mods}/next/dist/bin/next`]) put(path);
+  const buildId = put(`${app}/.next/BUILD_ID`);
+  const pe = mockPe(0xaa64);
+  for (const path of ["Pi Web Desktop.exe", "payload/node/node.exe", `${mods}/node-pty/prebuilds/win32-arm64/conpty.node`,
+    `${mods}/@earendil-works/pi-tui/native/win32/prebuilds/win32-arm64/win32-platform.node`]) put(path, pe);
+
+  const prepared = check();
+  assert.equal(prepared.status, 0, prepared.stderr);
+  const marker = join(stage, "payload/payload-id");
+  const id = readFileSync(marker, "utf8");
+  const verified = check("--portable");
+  assert.equal(verified.status, 0, verified.stderr);
+  assert.equal(readFileSync(marker, "utf8"), id);
+  writeFileSync(marker, payloadId("1.2.3", "x64"));
+  assert.match(check("--portable").stderr, /Invalid portable payload-id/);
+  writeFileSync(marker, id);
+  const extra = put("MicrosoftEdgeWebView2Setup.exe");
+  assert.match(check("--portable").stderr, /MicrosoftEdgeWebView2Setup/);
+  rmSync(extra);
+  put("payload/node/node.exe", mockPe(0x8664));
+  assert.match(check("--portable").stderr, /expected arm64/);
+  put("payload/node/node.exe", pe);
+  rmSync(buildId);
+  assert.match(check("--portable").stderr, /BUILD_ID/);
 });
 
 test("tarball selection respects legacy variables but never substitutes a different package", {
@@ -63,7 +112,7 @@ test("per-user setup shares the single-instance mutex and limits recursive clean
   }
 });
 
-test("native tests and installed x64 smoke gate exactly two setup artifacts", () => {
+test("native and smoke tests gate one installer and portable ZIP per architecture", () => {
   const { steps, env } = workflow.jobs.build;
   assert.ok(workflow.on.pull_request.paths.includes("desktop/**"));
   assert.equal(env.PI_WEB_DESKTOP_TARBALL, "pi-web-desktop.tgz");
@@ -77,8 +126,12 @@ test("native tests and installed x64 smoke gate exactly two setup artifacts", ()
     const compile = steps.findIndex((s) => s.run === `ARCH=${arch} bash packaging/windows/build-app.sh`);
     const upload = uploads.find((s) => s.with.name === `pi-web-desktop-windows-${arch}`);
     assert.ok(sync < compile && compile < verify && steps.indexOf(upload) > verify);
-    assert.equal(upload.with.path, `packaging/windows/out/Pi-Web-Desktop-windows-${arch}-Setup.exe`);
+    const prefix = `packaging/windows/out/Pi-Web-Desktop-windows-${arch}`;
+    assert.deepEqual(upload.with.path.trim().split("\n"), [`${prefix}-Setup.exe`, `${prefix}-Portable.zip`]);
+    assert.equal(upload.with["if-no-files-found"], "error");
   }
+  assert.match(build, /check-stage\.mjs[\s\S]*tar\.exe -a -cf "\.\.\/\$portable" "Pi Web Desktop\.exe" bootstrap\.cjs payload\s*\)[\s\S]*MicrosoftEdgeWebView2Setup\.exe/);
+  assert.match(smoke, /ExtractToDirectory[\s\S]*--portable[\s\S]*if \(\$arch -eq 'x64'\)[\s\S]*Test-Launch -Executable .* -CheckSingleton[\s\S]*Assert-NotInstalled[\s\S]*\nInstall-App/);
   assert.match(smoke, /\$port = \[int\]\$record\.port/);
   assert.match(smoke, /IsWindowVisible\(\$handle\)/);
   assert.match(smoke, /\$app\.CloseMainWindow\(\)[\s\S]*Wait-WindowVisibility \$app \$handle \$false[\s\S]*\$second\.WaitForExit[\s\S]*Wait-WindowVisibility \$app \$handle \$true/);

@@ -79,8 +79,10 @@ function exitWhenIdle(code) {
 }
 
 function startServer({ port, hostname, openBrowser }) {
-  const pkgDir = path.join(__dirname, "..");
-  const nextDir = path.join(pkgDir, ".next");
+  const installed = path.join(__dirname, "..");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Read the project selected by the Windows preload.
+  const pkgDir = (process.platform === "win32" && require("./windows-runtime").projectDir) || installed;
+  const nextDir = path.join(installed, ".next");
 
   // Resolve next's CLI entry directly to avoid relying on .bin symlinks (which
   // may not exist when installed via npx).
@@ -103,7 +105,7 @@ function startServer({ port, hostname, openBrowser }) {
   }
 
   // Fail closed even on loopback. Next caches these files at startup.
-  if (!preparePreviewSecrets(nextDir)) return;
+  if (!preparePreviewSecrets(nextDir, path.join(pkgDir, ".next"))) return;
 
   if (!isLoopbackHostname(hostname)) {
     console.warn(

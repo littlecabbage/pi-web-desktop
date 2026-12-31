@@ -35,12 +35,14 @@ PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/package-macos.sh
 
 ### Windows x64 与 arm64
 
-Windows 构建为两种架构分别生成安装器。测试时在对应架构的 Windows 环境中执行安装、启动、退出、更新和卸载，核对已安装的 `Pi Web Desktop.exe`。交叉编译或静态检查不能替代实机验证。
+Windows 构建为两种架构分别生成安装器和免安装 ZIP。免安装版需系统已有 WebView2，使用方法见 [Windows 说明](../docs/windows-app.zh-CN.md#免安装版)。测试时在对应架构的 Windows 环境中执行安装、启动、退出、更新和卸载，核对已安装的 `Pi Web Desktop.exe`。交叉编译或静态检查不能替代实机验证。
 
 ## 运行方式与验证
 
 - 服务只监听回环地址，网页和 API 没有内置登录验证。同机能访问该端口的进程也能调用文件和终端接口，请仅在可信环境运行。
 - macOS 上 ⌘N 新建会话（先选项目），⌘, 打开设置，⌘R 重新加载，⌘W 隐藏窗口，点击 Dock 图标恢复。⌘Q 停止应用自己的服务，请先结束任务。
+- 通过本机回环地址访问端口转发的远程机器时，「独立窗口」在同一个应用进程中打开远端，保留本机主窗口。再次选择同一地址会恢复对应窗口。
+- Windows 每次启动都会在 `%LOCALAPPDATA%\io.github.littlecabbage.pi-web-desktop\next` 下创建独立运行目录。两份预览密钥文件只写入该目录。下次启动会清理已退出进程的旧目录。可从托盘菜单打开运行日志。
 - 首次启动时，macOS 将运行包复制到 `~/Library/Caches/io.github.littlecabbage.pi-web-desktop/runtime/<payload-id>`，供 Next.js 轮换预览密钥，应用包本身保持只读。启动失败时检查 `~/Library/Logs/io.github.littlecabbage.pi-web-desktop/server.log`。切换端口会改变网页存储的来源。
 
 ```sh

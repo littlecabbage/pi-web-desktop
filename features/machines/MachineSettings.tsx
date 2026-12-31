@@ -7,7 +7,7 @@ import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settin
 import { ConnectionCheck, healthLabel, shortLabel } from "./ConnectionCheck";
 import { HEARTBEAT_MS, type Measurement } from "./health";
 import { Dialog } from "./Dialog";
-import { blankMachine, icons, machineDirty, machineError, machineOrigin, sameMachines, type Machine } from "./machines";
+import { blankMachine, desktopTunnel, icons, machineDirty, machineError, machineOrigin, sameMachines, type Machine } from "./machines";
 import { aliasIssue, machineLabel } from "./machine-label";
 import { Glyph, MachineIcon } from "./MachineIcon";
 import { MachineOrder } from "./MachineOrder";
@@ -43,6 +43,7 @@ export function MachineSettings({ active, onDirtyChange }: Props) {
   const addressField = useRef<HTMLInputElement>(null);
   const addressHintId = useId();
   const address = machineOrigin(draft.address);
+  const tunnel = desktopTunnel(address);
   const isSaved = address === location.origin || machines.some((item) => item.address === address);
   const dirty = order ? !sameMachines(order, base) : machineDirty(draft, editing ?? blankMachine);
   const others = base.filter((item) => item !== editing);
@@ -243,12 +244,12 @@ export function MachineSettings({ active, onDirtyChange }: Props) {
                 {(["embed", "tab"] as const).map((mode) => (
                   <label key={mode}>
                     <input type="radio" name="mode" checked={draft.mode === mode} onChange={() => update({ mode })} />
-                    <Glyph name={mode === "embed" ? "embed" : "external"} />{copy[mode]}
+                    <Glyph name={mode === "embed" ? "embed" : "external"} />{mode === "embed" && tunnel ? copy.desktopWindow : copy[mode]}
                     {draft.mode === mode && <Glyph name="check" />}
                   </label>
                 ))}
               </div>
-              {draft.mode === "embed" && <p>{copy.hint}</p>}
+              {draft.mode === "embed" && !tunnel && <p>{copy.hint}</p>}
             </fieldset>
             <div className={styles.notes}>
               <p className={styles.storage}><Glyph name="shield" size={15} />{copy.storage}</p>

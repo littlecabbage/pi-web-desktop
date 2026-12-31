@@ -162,7 +162,7 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Expected main"; exit 1; }
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::Invalid package version"; exit 1; }
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$GITHUB_SHA" ]] || { echo "::error::Build does not match run"; exit 1; }
-          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe)
+          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe Pi-Web-Desktop-windows-{x64,arm64}-Portable.zip)
           for file in "${assets[@]}"; do
             [[ -f "$file" && -s "$file" && ! -L "$file" ]] || { echo "::error::Missing or invalid $file"; exit 1; }
           done
@@ -199,7 +199,7 @@ jobs:
               [[ "$prior" != "$COMMIT" ]] || { echo "Already published nightly for $COMMIT"; exit 0; }
             fi
 
-            # Stage all four files privately before touching the current download.
+            # Stage all six files privately before touching the current download.
             stage="nightly-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             draft=$(gh api "$api/releases" -f tag_name="$stage" -f target_commitish="$COMMIT" \
               -F draft=true -F prerelease=true -f name="Pi Web Desktop Nightly" \

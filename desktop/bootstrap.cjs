@@ -129,6 +129,9 @@ if (desktopPort) {
     if (fs.readSync(0, permit, 0, 1, null) !== 1 || permit[0] !== 1) {
       throw new Error("Desktop launcher was not assigned to a job");
     }
+    const bin = path.dirname(process.argv[1]);
+    const { stageWindowsProject } = require(path.join(bin, "windows-runtime.js"));
+    stageWindowsProject(path.dirname(bin), process.env.LOCALAPPDATA);
   }
   bootstrap(Number(desktopPort)).catch((error) => {
     console.error("[desktop] " + error.message);

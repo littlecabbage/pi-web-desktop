@@ -137,12 +137,77 @@ fn open_external(url: Url) {
     });
 }
 
+// Only the local main frame gets this per-launch fragment prefix. A link in
+// embedded content must not be able to create an application window.
+fn tunnel_target(request: &Url, home: &Url, prefix: &str) -> Option<Url> {
+    if request.origin() != home.origin()
+        || request.path() != "/"
+        || request.query().is_some()
+        || !web_link(request)
+    {
+        return None;
+    }
+    let address = request.fragment()?.strip_prefix(prefix)?;
+    let target = Url::parse(address).ok()?;
+    let host = target.host_str()?;
+    if !web_link(&target)
+        || target.origin() == home.origin()
+        || address != target.origin().ascii_serialization()
+        || target.port() == Some(0)
+        || !(matches!(host, "localhost" | "[::1]")
+            || host
+                .parse::<std::net::Ipv4Addr>()
+                .is_ok_and(|ip| ip.is_loopback()))
+    {
+        return None;
+    }
+    Some(target)
+}
+
+fn show_tunnel(app: &AppHandle, target: Url) -> Result<()> {
+    let origin = target.origin();
+    let label = format!(
+        "tunnel-{}",
+        origin
+            .ascii_serialization()
+            .replace(['.', '[', ']', ':', '/'], "_")
+    );
+    if let Some(window) = app.get_webview_window(&label) {
+        window.unminimize()?;
+        window.show()?;
+        window.set_focus()?;
+        return Ok(());
+    }
+
+    // A separate top-level document works with frame-ancestors 'self'. Never
+    // inject the desktop script or expose the local window to its opener.
+    WebviewWindowBuilder::new(app, label, WebviewUrl::External(target))
+        .title(format!("{TITLE} · {}", origin.ascii_serialization()))
+        .inner_size(1200., 800.)
+        .prevent_overflow()
+        .disable_drag_drop_handler()
+        .on_navigation(move |url| {
+            matches!(url.scheme(), "about" | "blob" | "data")
+                || (web_link(url) && url.origin() == origin)
+        })
+        .on_new_window(|url, _| {
+            if web_link(&url) {
+                open_external(url);
+            }
+            NewWindowResponse::Deny
+        })
+        .build()?;
+    Ok(())
+}
+
 fn open_window(app: &AppHandle, port: u16) -> Result<()> {
     let home = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
     let origin = home.origin();
     let page_origin = origin.clone();
+    let prefix = format!("tunnel-{}/", uuid::Uuid::new_v4());
+    let handle = app.clone();
     let [width, height] = saved_size(app).unwrap_or([1300, 840]);
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(home))
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(home.clone()))
         .title(TITLE)
         .visible(false)
         .inner_size(width.into(), height.into())
@@ -153,7 +218,10 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
         // Navigation callbacks also see iframe requests (machines and previews).
         // Only this main-frame script handles external links, without native IPC.
         .initialization_script(format!(
-            "if (window === window.top && location.origin === '{}') {{ {} }}",
+            "if (window === window.top && location.origin === '{}') {{
+                window.openPiTunnel = address => window.open(location.origin + '/#{prefix}' + address, '_blank', 'noopener,noreferrer');
+                {}
+            }}",
             origin.ascii_serialization(),
             include_str!("../../window.js")
         ))
@@ -174,7 +242,15 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
             true
         })
         .on_new_window(move |url, _| {
-            if web_link(&url) && url.origin() != origin {
+            if let Some(target) = tunnel_target(&url, &home, &prefix) {
+                // WebView2 must not create a window synchronously inside a WebView callback.
+                let app = handle.clone();
+                thread::spawn(move || {
+                    if let Err(error) = show_tunnel(&app, target) {
+                        log(&app, &format!("Remote window: {error:#}"));
+                    }
+                });
+            } else if web_link(&url) && url.origin() != origin {
                 open_external(url);
             }
             NewWindowResponse::Deny
@@ -237,6 +313,20 @@ fn supervise(app: AppHandle) {
 }
 
 fn menu_action(app: &AppHandle, id: &str) {
+    if matches!(id, "hide" | "reload") {
+        if let Some((_, remote)) = app
+            .webview_windows()
+            .into_iter()
+            .find(|(label, win)| label != "main" && win.is_focused().unwrap_or(false))
+        {
+            let _ = if id == "hide" {
+                remote.close()
+            } else {
+                remote.reload()
+            };
+            return;
+        }
+    }
     match id {
         "show" => show(app),
         "hide" => {
@@ -277,6 +367,9 @@ fn main() -> Result<()> {
         .menu(menus)
         .on_menu_event(|app, event| menu_action(app, event.id().as_ref()))
         .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = save_size(window.app_handle());
@@ -341,6 +434,40 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tunnel_requests_require_the_main_origin_launch_prefix_and_a_bare_loopback_origin() {
+        let home: Url = "http://127.0.0.1:30143".parse().unwrap();
+        let request = |prefix: &str, target: &str| {
+            let link = home.join(&format!("#{prefix}/{target}")).unwrap();
+            tunnel_target(&link, &home, "test/")
+        };
+        for address in [
+            "http://localhost:30142",
+            "https://127.1.2.3",
+            "http://[::1]:9000",
+        ] {
+            assert_eq!(request("test", address), Some(address.parse().unwrap()));
+            assert!(request("stale", address).is_none());
+        }
+        for address in [
+            "http://127.0.0.1:30143",
+            "http://localhost:0",
+            "http://localhost.example",
+            "http://127.0.0.1.example",
+            "http://127.0.0.1/file",
+            "http://localhost?token",
+            "http://localhost#hash",
+            "http://a@localhost",
+            "ftp://localhost",
+        ] {
+            assert!(request("test", address).is_none(), "{address}");
+        }
+        let foreign = "http://localhost:9999/#test/http://localhost:30142"
+            .parse()
+            .unwrap();
+        assert!(tunnel_target(&foreign, &home, "test/").is_none());
+    }
+
     #[test]
     fn only_plain_web_links_can_leave_the_app() {
         for link in ["https://example.com/", "http://localhost:8080/"] {

@@ -125,19 +125,23 @@ jobs:
         run: cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path desktop/src-tauri/Cargo.toml
       - name: Build Pi Web Desktop (arm64)
         run: ARCH=arm64 bash packaging/windows/build-app.sh
-      - name: Install x64, verify the WebView2 window, port selection and shutdown, then uninstall
+      - name: Check both portable ZIPs, run x64 portable, then test x64 install, upgrade and uninstall
         shell: powershell
         run: ./packaging/windows/smoke.ps1
 
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-windows-x64
-          path: packaging/windows/out/Pi-Web-Desktop-windows-x64-Setup.exe
+          path: |
+            packaging/windows/out/Pi-Web-Desktop-windows-x64-Setup.exe
+            packaging/windows/out/Pi-Web-Desktop-windows-x64-Portable.zip
           if-no-files-found: error
           overwrite: true
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-windows-arm64
-          path: packaging/windows/out/Pi-Web-Desktop-windows-arm64-Setup.exe
+          path: |
+            packaging/windows/out/Pi-Web-Desktop-windows-arm64-Setup.exe
+            packaging/windows/out/Pi-Web-Desktop-windows-arm64-Portable.zip
           if-no-files-found: error
           overwrite: true

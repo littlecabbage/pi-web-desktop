@@ -17,9 +17,21 @@ On Windows 10 or 11, check **Settings → System → About → System type**. Do
 2. Run the matching `Setup.exe` and follow the installer. Open **Pi Web Desktop** from Start. The installed app (`Pi Web Desktop.exe`) starts its own local service and opens a standalone Tauri window. No separate Node.js installation or browser tab is needed.
 3. For shell commands, install [Git for Windows](https://git-scm.com/download/win) for Git Bash or choose PowerShell in **Settings → General**.
 
+## Portable ZIP
+
+If your release includes `Pi-Web-Desktop-windows-x64-Portable.zip` or `Pi-Web-Desktop-windows-arm64-Portable.zip`, verify its source and architecture. Extract the entire archive to a short path. Run `Pi Web Desktop.exe` with `bootstrap.cjs` and `payload` beside it. The Microsoft Edge WebView2 Runtime must already be available.
+
+The portable app shares sessions, settings and runtime directories with the installed app for the same user. Quit from the tray before switching builds. To update, extract into a fresh folder. Removing the old folder leaves user data intact.
+
+## Port forwarding
+
+For a trusted service forwarded to this PC, add its local address (for example, `http://localhost:30142`) under **Settings → Remote machines**. Select **Desktop window** to open it in the same app. Selecting the machine again focuses its window. Closing that window leaves the remote service running. **New tab** opens the system browser.
+
+In a browser, **This window** requires the remote server to allow embedding. If only direct visits work, select **New tab** or set `PI_WEB_DESKTOP_FRAME_ANCESTORS` on the remote server to the exact trusted parent origin including scheme and port. Avoid wildcards.
+
 ## Close, reopen or quit
 
-- **Close** hides the window in the system tray. The service keeps running. Launch Pi Web Desktop again to restore the same window, not a second instance.
+- **Close** hides the main window in the system tray. The service keeps running. Launch Pi Web Desktop again to restore the same window, not a second instance.
 - **Quit** from the tray icon's menu stops the app and its service. Finish tasks first. On the next start the app tries its previous port and picks another if it is busy.
 
 The app listens only on `127.0.0.1`. There is no built-in web login. Anyone who can reach the service can run commands on this PC. To use a browser or another device, see [CLI setup](../README.md#quick-start) and [remote access](../README.md#remote-access).

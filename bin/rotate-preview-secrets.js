@@ -49,7 +49,7 @@ function replaceJson(file, value) {
   }
 }
 
-function rotatePreviewSecrets(nextDir) {
+function rotatePreviewSecrets(nextDir, destination = nextDir) {
   let file;
   let manifest;
   let props;
@@ -69,18 +69,18 @@ function rotatePreviewSecrets(nextDir) {
     // Replace the runtime copy first. A failure on either file stops this
     // launch. The next attempt replaces both copies again.
     file = PREVIEW_PROPS;
-    replaceJson(path.join(nextDir, file), { ...props, ...secrets });
+    replaceJson(path.join(destination, file), { ...props, ...secrets });
     file = PRERENDER_MANIFEST;
     manifest.preview = { ...manifest.preview, ...secrets };
-    replaceJson(path.join(nextDir, file), manifest);
+    replaceJson(path.join(destination, file), manifest);
   } catch {
     return { ok: false, reason: "unwritable", file };
   }
   return { ok: true };
 }
 
-function preparePreviewSecrets(nextDir) {
-  const { ok, reason, file } = rotatePreviewSecrets(nextDir);
+function preparePreviewSecrets(nextDir, destination) {
+  const { ok, reason, file } = rotatePreviewSecrets(nextDir, destination);
   if (ok) return true;
 
   const detail = {
@@ -103,6 +103,7 @@ if (require.main === module) preparePreviewSecrets(path.join(__dirname, "..", ".
 
 module.exports = {
   PRERENDER_MANIFEST,
+  PREVIEW_PROPS,
   rotatePreviewSecrets,
   preparePreviewSecrets,
 };

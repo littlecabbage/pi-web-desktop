@@ -15,6 +15,8 @@ const installers = {
   windows: ["Pi-Web-Desktop-windows-x64-Setup.exe", "Pi-Web-Desktop-windows-arm64-Setup.exe"],
 };
 
+const portable = installers.windows.map((name) => name.replace("-Setup.exe", "-Portable.zip"));
+
 function artifacts(steps, action) {
   return steps.filter((step) => step.uses?.startsWith("actions/" + action + "-artifact@"));
 }
@@ -51,12 +53,16 @@ test("only Apple Silicon and the two Windows targets are offered on the download
   for (const [os, assets] of Object.entries(installers)) {
     const { steps } = workflow(os + "-app").jobs.build;
     const uploads = artifacts(steps, "upload");
-    assert.deepEqual(uploads.map((s) => basename(s.with.path)).sort(), [...assets].sort());
+    const files = uploads.flatMap((step) => step.with.path.trim().split("\n").map((file) => basename(file)));
+    assert.deepEqual(files.sort(), (os === "windows" ? [...assets, ...portable] : [...assets]).sort());
     for (const upload of uploads) assert.equal(upload.with["if-no-files-found"], "error");
     for (const path of [...guides, `docs/${os}-app.md`, `docs/${os}-app.zh-CN.md`, "site/index.html"]) {
       const content = read(path);
       for (const asset of assets) assert.ok(content.includes(base + asset), `${path} missing ${asset}`);
-      assert.doesNotMatch(content, /(?:agegr|littlecabbage)\/pi-web\/releases\/|releases\/[^\s")]*\.zip\b/i, path);
+      assert.doesNotMatch(content, /(?:agegr|littlecabbage)\/pi-web\/releases\//i, path);
+      const links = content.match(/releases\/[^\s")]*\.zip\b/gi) ?? [];
+      const expected = path === "site/index.html" ? portable.map((file) => "releases/latest/download/" + file) : [];
+      assert.deepEqual(links.sort(), expected.sort(), path);
     }
   }
   for (const path of [...guides, "site/index.html"]) {

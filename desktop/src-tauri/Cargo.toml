@@ -1,6 +1,6 @@
 [package]
 name = "pi-web-desktop"
-version = "0.4.0"
+version = "1.0.0"
 edition = "2021"
 publish = false
 
@@ -12,6 +12,7 @@ anyhow = "1"
 serde_json = "1"
 tauri = { version = "2", features = ["tray-icon", "custom-protocol"] }
 tauri-plugin-single-instance = "2"
+uuid = { version = "1", features = ["v4"] }
 rfd = { version = "0.18", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
