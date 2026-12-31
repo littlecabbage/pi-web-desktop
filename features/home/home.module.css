@@ -237,7 +237,14 @@
 
 .start { justify-content: center; flex-wrap: wrap; }
 .start button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.start button:first-child { background: var(--accent); color: var(--accent-contrast); }
+.start > button:first-child { background: var(--accent); color: var(--accent-contrast); border-color: transparent; }
+:global(html[data-theme="pine"]) .start > button:first-child,
+:global(html[data-theme="ember"]) .start > button:first-child,
+:global(html[data-theme="dusk"]) .start > button:first-child,
+:global(html[data-theme="slate"]) .start > button:first-child {
+  background: var(--brand);
+  color: #ffffff;
+}
 
 .sections {
   display: grid;

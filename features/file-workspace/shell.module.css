@@ -49,10 +49,16 @@
 }
 
 .header > :global(.top-bar-actions) {
-  min-width: min(100%, 394px) !important;
+  min-width: min(100%, 308px) !important;
   height: var(--top-bar-height) !important;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+@media (min-width: 1200px) {
+  .header {
+    flex-wrap: nowrap;
+  }
 }
 
 .header > button, .header :global(.top-bar-actions) > button {
@@ -85,7 +91,8 @@
 .header .tabs:has(:global([role="tab"])) { min-width: 100px; }
 
 .tabs {
-  flex: 1;
+  container-type: inline-size;
+  flex: 1 1 88px;
   min-width: 0;
   overflow: hidden;
 }
@@ -105,8 +112,9 @@
 }
 
 .project {
-  flex-shrink: 0;
-  max-width: 140px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -122,6 +130,7 @@
 }
 
 .sessionName {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,7 +142,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 140px;
+  max-width: 120px;
   height: 22px;
   padding: 0 7px;
   border-radius: 6px;
@@ -148,6 +157,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@container (max-width: 240px) {
+  .branch {
+    display: none;
+  }
+}
+
+@container (max-width: 185px) {
+  .project,
+  .slash {
+    display: none;
+  }
 }
 
 .tabs :global(.tabbar-scroll) {
