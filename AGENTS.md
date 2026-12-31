@@ -46,14 +46,11 @@ Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the 
 - Run `npm run components:assemble` after changing a package manifest. The web and server catalogs are generated from trusted local packages only. Both may be empty. Test packages live exclusively under `tests/fixtures/components/` and are copied into a separate build for integration checks.
 - Keep the SDK in `packages/component-sdk/` and the protocol in `packages/contracts/src/components.ts`. Check permission and cancellation on the server. Release subscriptions and ignore late replies on disable.
 
-## Feature boundaries
+## Component boundaries
 
-Keep desktop-specific features isolated from shared pi behavior.
+Optional desktop capabilities each have a directory named after their ID under the optional `components` directory. A component declares its web entry and optional server entry in `component.json`. Keep tests, styles and assets with their owner. Use the component SDK and typed contracts to reach the host. These components are independent of pi extensions and web cards.
 
-- Put feature components, hooks, state, data transforms and tests in `features/<name>/`. Scope styles with CSS Modules. Ensure the test runner discovers the feature tests.
-- Reuse existing data, APIs and callbacks through a small interface. Keep feature decisions inside the module and avoid duplicating session, draft, navigation or file management logic.
-- Limit shared-code edits to mounting the feature and passing data and actions. Preserve existing behavior outside the feature. When deeper changes are necessary, explain why and cover the affected paths with regression tests.
-- Keep feature implementation and integration reviewable separately. Verify both the new behavior and the original flows at the integration points.
+Core must start with no components. Keep the session, composer, file and settings workflows usable when a component is absent or disabled. Run `npm run components:assemble` after adding or removing a component before direct TypeScript or test commands. Never import an optional implementation from the shell or another component.
 
 ---
 

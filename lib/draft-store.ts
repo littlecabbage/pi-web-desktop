@@ -3,7 +3,7 @@ import {
   isBase64ImageWithinLimits,
 } from "./image-attachments";
 import { getDraftStorage, getLocalStorage, refillDraftStorage } from "./browser-storage";
-import { DRAFT_PREFIX as STORAGE_PREFIX, isDraftPending, MAX_STORED_DRAFTS, MAX_STORED_DRAFT_LENGTH } from "../features/migration/storage";
+import { DRAFT_PREFIX as STORAGE_PREFIX, isDraftPending, MAX_STORED_DRAFTS, MAX_STORED_DRAFT_LENGTH } from "../apps/web/src/storage/migration/storage";
 import {
   MAX_SESSION_REFERENCES,
   type SessionReferenceTarget,

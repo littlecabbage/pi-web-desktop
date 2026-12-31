@@ -4,7 +4,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import lockfile from "proper-lockfile";
 import { createSessionUiStateStore, type SessionUiStateCache } from "@pi-web-desktop/core/storage/session-ui-state";
 import { STATE_FILENAME } from "@pi-web-desktop/core/storage/seed-session-state";
-import { NIGHTLY_STATE_FILENAME } from "../features/migration/legacy";
+import { previousName } from "../bin/legacy-identifiers.js";
 import { errorCode } from "./errors";
 import { serializeByKey } from "./key-serializer";
 import { readRegularFileText } from "./regular-file";
@@ -73,7 +73,7 @@ export const {
   forgetSessionUiState,
 } = createSessionUiStateStore({
   defaultPath: getSessionUiStatePath,
-  nightlyFilename: NIGHTLY_STATE_FILENAME,
+  nightlyFilename: previousName + "-session-state.json",
   readRegularFileText,
   withLock,
 }, cache);

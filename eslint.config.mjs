@@ -80,7 +80,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["app/**/*.{ts,tsx}", "apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "features/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    files: ["app/**/*.{ts,tsx}", "apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
     plugins: { "pi-web": { rules: { "no-unit-cut-ellipsis": noUnitCutEllipsis } } },
     rules: { "pi-web/no-unit-cut-ellipsis": "error" },
   },

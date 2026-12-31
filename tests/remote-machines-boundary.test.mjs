@@ -6,7 +6,7 @@ import { preProcessFile } from "typescript";
 
 test("local navigation, settings, server and storage have no remote component dependency", () => {
   const root = resolve(import.meta.dirname, "..");
-  for (const file of globSync("{app,apps/web/src,lib,core/src,packages,features}/**/*.{ts,tsx}", { cwd: root })) {
+  for (const file of globSync("{app,apps/web/src,lib,core/src,packages}/**/*.{ts,tsx}", { cwd: root })) {
     if (file.endsWith("manifest.generated.ts")) continue;
     const { importedFiles } = preProcessFile(readFileSync(resolve(root, file), "utf8"), true, true);
     for (const { fileName } of importedFiles) {

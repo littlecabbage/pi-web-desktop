@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AboutSettings } from "@/features/about/AboutSettings";
-import { MigrationSettings } from "@/features/migration/MigrationSettings";
+import { AboutSettings } from "./about/AboutSettings";
+import { MigrationSettings } from "../storage/migration/MigrationSettings";
 import { activeSettingsPages, ComponentBoundary, ComponentGeneralSettings, useComponentSettings } from "../component-host/ComponentHost";
 import { ComponentSettings } from "../component-host/ComponentSettings";
 import { useBackToClose } from "@/hooks/useBackToClose";

@@ -1,4 +1,4 @@
-import { isRecord } from "../../lib/is-record";
+import { isRecord } from "../../../../../lib/is-record";
 import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
 import { cleanMachines, MAX_MACHINES, migrateMachines } from "@web/storage/stored-machines";
 import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";

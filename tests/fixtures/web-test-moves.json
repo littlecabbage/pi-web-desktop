@@ -160,5 +160,8 @@
   "features/home/use-home-project-opening.test.mjs": "components/home/web/use-home-project-opening.test.mjs",
   "features/home/use-home-search.test.mjs": "apps/web/src/workspace/use-session-search-focus.test.mjs",
   "features/home/new-session.test.mjs": "components/home/web/new-session.test.mjs",
-  "features/home/notification-navigation.test.mjs": "apps/web/src/app/notification-navigation.test.mjs"
+  "features/home/notification-navigation.test.mjs": "apps/web/src/app/notification-navigation.test.mjs",
+  "features/migration/browser.test.mjs": "apps/web/src/storage/migration/browser.test.mjs",
+  "features/migration/isolation.test.mjs": "apps/web/src/storage/migration/isolation.test.mjs",
+  "features/about/AboutSettings.test.mjs": "apps/web/src/settings/about/AboutSettings.test.mjs"
 }

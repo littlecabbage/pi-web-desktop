@@ -10,7 +10,7 @@ const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 const { AboutSettings } = await jiti.import("./AboutSettings.tsx");
 
 test("General shows About without a project", async () => {
-  const source = await readFile(new URL("../../apps/web/src/settings/SettingsPanel.tsx", import.meta.url), "utf8");
+  const source = await readFile(new URL("../SettingsPanel.tsx", import.meta.url), "utf8");
   const start = source.indexOf("function GeneralSettings(");
   const general = source.slice(start, source.indexOf("\n}", start));
   assert.match(general, /<AboutSettings \/>/);

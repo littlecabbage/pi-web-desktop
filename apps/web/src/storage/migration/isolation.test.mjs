@@ -6,8 +6,9 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../lib/session-ui-state.ts");
-const { NIGHTLY_STATE_FILENAME } = await jiti.import("./legacy.ts");
+const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../../../../lib/session-ui-state.ts");
+const { previousName } = await jiti.import("../../../../../bin/legacy-identifiers.js");
+const NIGHTLY_STATE_FILENAME = previousName + "-session-state.json";
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "pi-web-desktop-state-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -85,7 +86,7 @@ test("the worker reads and retires only its own versioned static caches", async 
     match: async (_, options) => { reads.push(options.cacheName); return new Response("cached"); },
   };
   globalThis.fetch = async () => { throw new Error("offline"); };
-  await import("../../public/sw.js");
+  await import("../../../../../public/sw.js");
   await new Promise((resolve) => handlers.get("activate")({ waitUntil: resolve }));
   assert.deepEqual(removed, ["pi-web-desktop-static-old"]);
   for (const mode of ["navigate", "cors"]) {

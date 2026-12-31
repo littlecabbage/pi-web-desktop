@@ -1,4 +1,4 @@
-import { migrateDrafts, scopedStorage } from "../features/migration/storage";
+import { migrateDrafts, scopedStorage } from "../apps/web/src/storage/migration/storage";
 
 /** The page's `localStorage`, or null on the server or where the browser blocks it. */
 export function getLocalStorage(): Storage | null {

@@ -1,14 +1,14 @@
-import { isRecord } from "../../lib/is-record";
-import { SESSION_ID_PATTERN } from "../../lib/session-ui-state-shared";
-import { isToolPreset } from "../../lib/tool-presets";
+import { isRecord } from "../../../../../lib/is-record";
+import { SESSION_ID_PATTERN } from "../../../../../lib/session-ui-state-shared";
+import { isToolPreset } from "../../../../../lib/tool-presets";
 import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
-import { canReadUpstream, NIGHTLY_STORAGE_PREFIX, readOnce, STORAGE_PREFIX, UPSTREAM_PREFIX } from "../../apps/web/src/storage/read-once";
+import { canReadUpstream, NIGHTLY_STORAGE_PREFIX, readOnce, STORAGE_PREFIX, UPSTREAM_PREFIX } from "../read-once";
 
 export { STORAGE_PREFIX };
 export const DRAFT_PREFIX = STORAGE_PREFIX + "draft:";
 export const MAX_STORED_DRAFTS = 50;
 export const MAX_STORED_DRAFT_LENGTH = 20_000;
-export { HOME_KEY, readHome } from "../../apps/web/src/storage/home-state";
+export { HOME_KEY, readHome } from "../home-state";
 const DRAFT_MARK = STORAGE_PREFIX + "migrated:drafts:v1";
 
 export interface StoredDraft { key: string; text: string; at: number }

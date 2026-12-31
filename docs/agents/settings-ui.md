@@ -15,8 +15,8 @@
 
 ## Browser data transfer
 
-- Settings → General uses `features/migration/`. Keep the export allow-list narrow. A user can inspect and re-import the same private JSON file after freeing space. Preserve existing choices, merge machines by normalized origin, and distinguish capacity limits from duplicates. A retry must never restore a draft the user already imported and then sent or cleared.
-- Exercise the two-profile flow in `e2e/migration.mjs` when changing transfer feedback or retry behavior. Unit tests in `features/migration/browser.test.mjs` cover old files, storage errors and replay.
+- Settings → General uses `apps/web/src/storage/migration/`. Keep the export allow-list narrow. A user can inspect and re-import the same private JSON file after freeing space. Preserve existing choices, merge machines by normalized origin, and distinguish capacity limits from duplicates. A retry must never restore a draft the user already imported and then sent or cleared.
+- Exercise the two-profile flow in `e2e/migration.mjs` when changing transfer feedback or retry behavior. Unit tests in `apps/web/src/storage/migration/browser.test.mjs` cover old files, storage errors and replay.
 
 ## Personalization
 - The optional title component uses `createStoredChoice` for the browser's title model. An empty `auto-name` POST follows the session. An explicit choice must be available in the current session and project scope before sending the transcript. Only the one-shot title request uses it.

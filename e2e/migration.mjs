@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { DRAFT_PREFIX, MAX_STORED_DRAFTS } = await jiti.import("../features/migration/storage.ts");
-const { NIGHTLY_STORAGE_PREFIX } = await jiti.import("../features/migration/legacy.ts");
+const { DRAFT_PREFIX, MAX_STORED_DRAFTS } = await jiti.import("../apps/web/src/storage/migration/storage.ts");
+const { NIGHTLY_STORAGE_PREFIX } = await jiti.import("../apps/web/src/storage/migration/legacy.ts");
 
 // Use separate browser profiles so the receiving workspace cannot see the
 // source's localStorage. Only the downloaded file crosses that boundary.
