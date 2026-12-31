@@ -1,3 +1,4 @@
+import { isHomeEnabled, landingSettings } from "./landing-view.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createJiti } from "jiti";
@@ -13,9 +14,7 @@ export async function checkBrowserMigration({ browser, base }) {
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
     await page.goto(base);
-    // A fresh desktop profile opens Home over the workspace sidebar.
-    await page.locator("#home-heading").locator("..")
-      .getByRole("button", { name: "Settings", exact: true }).click();
+    await landingSettings(page, await isHomeEnabled(base)).click();
     await page.getByRole("navigation", { name: "Settings", exact: true })
       .getByRole("button", { name: "General", exact: true }).click();
     await page.getByRole("heading", { name: "Transfer browser data" }).waitFor();

@@ -1,4 +1,5 @@
 // node e2e/platform-services.mjs <installed baseline> <installed candidate> [--smoke]
+import { isHomeEnabled, landingSettings } from "./landing-view.mjs";
 import assert from "node:assert/strict";
 import { copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
@@ -93,7 +94,7 @@ async function ready(page) {
   return (await page.waitForFunction(() => window.hit)).jsonValue();
 }
 
-async function openList({ page }) {
+async function openList({ page, withHome }) {
   const nav = page.getByRole("navigation", { name: "Settings", exact: true });
   // Merely switching sections retains the previous list. Remount Settings
   // on General so every measured click fetches a fresh MCP overview.
@@ -102,7 +103,7 @@ async function openList({ page }) {
     await page.keyboard.press("Escape");
     await nav.waitFor({ state: "detached" });
   }
-  await button(page.locator("#home-heading").locator(".."), "Settings").click();
+  await landingSettings(page, withHome).click();
   await page.locator(row).waitFor({ state: "detached" });
   const mcp = button(nav, "MCP");
   await arm(page, row);
@@ -194,6 +195,7 @@ async function measure(servers) {
     for (const server of servers) {
       const page = server.page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US", reducedMotion: "reduce" });
       page.setDefaultTimeout(10000);
+      server.withHome = await isHomeEnabled(server.url);
       await page.goto(server.url);
     }
     report.mcpList = await compare(servers, openList);

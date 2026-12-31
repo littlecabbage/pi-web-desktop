@@ -15,17 +15,20 @@ interface Props {
 }
 
 export function useHomeProjectOpening({ freshCwd, onNewSession, onPickFolder, onSearch, onReturn }: Props) {
+  const picker = useRef<symbol | null>(null);
   const pending = useRef<AbortController | null>(null);
   const workspace = useRef({ freshCwd, start: onNewSession, resume: onReturn });
   workspace.current = { freshCwd, start: onNewSession, resume: onReturn };
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
   useLayoutEffect(() => () => {
+    picker.current = null;
     pending.current?.abort();
     pending.current = null;
   }, []);
 
   function cancel() {
+    picker.current = null;
     pending.current?.abort();
     pending.current = null;
     setOpening(false);
@@ -33,7 +36,11 @@ export function useHomeProjectOpening({ freshCwd, onNewSession, onPickFolder, on
   }
 
   function pickFolder(opener: HTMLElement) {
+    const request = Symbol();
+    picker.current = request;
     onPickFolder(opener, (target) => {
+      if (picker.current !== request) return;
+      picker.current = null;
       const current = workspace.current;
       openHomeTarget(target, current.freshCwd, current);
     });
@@ -51,6 +58,7 @@ export function useHomeProjectOpening({ freshCwd, onNewSession, onPickFolder, on
 
   async function openProject(root: string, opener: HTMLElement) {
     if (pending.current) return;
+    picker.current = null;
     const controller = new AbortController();
     pending.current = controller;
     setOpening(true);

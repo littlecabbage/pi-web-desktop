@@ -63,7 +63,7 @@ test("C: the file tree refresh follows its own panel visibility, and reads once 
 test("a phone's closed drawer gets the same treatment", () => {
   // The class and the prop follow `sidebarOpen`, which on a phone is the drawer.
   assert.equal(sidebarOpenAtBreakpoint(true, true), false, "the phone's drawer is closed even for a desktop that is open");
-  assert.match(shell, /const homeCollapsedSidebar = home\.open && !isMobile && !homeSidebarOpen;/);
-  assert.match(shell, /const showSessions = sidebarOpen && !homeCollapsedSidebar;/);
+  assert.match(shell, /const viewCollapsedSidebar = overlay\.open && !isMobile && !viewSidebarOpen;/);
+  assert.match(shell, /const showSessions = sidebarOpen && !viewCollapsedSidebar;/);
   assert.match(shell, /visible=\{showSessions\}/);
 });

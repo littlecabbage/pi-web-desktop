@@ -15,13 +15,10 @@ import { ChatWindow } from "../chat/ChatWindow";
 import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolbar-feed";
 import { NewSessionContextBar, type NewSessionContextControl } from "../workspace/NewSessionContextBar";
 import { GetStarted } from "../workspace/GetStarted";
-import { HomeEntry } from "@/features/home/HomeEntry";
-import { homeCopy } from "@/features/home/copy";
-import { activeSettingsPages, ComponentHost, ComponentSidebar } from "../component-host/ComponentHost";
-import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
-import { HomeSurface } from "@/features/home/HomeView";
+import { activeSettingsPages, ComponentBoundary, ComponentHost, ComponentSidebar, useComponentSettings } from "../component-host/ComponentHost";
+import { ThemeSwitch } from "./ThemeSwitch";
 import styles from "./shell.module.css";
-import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
+import { useWorkspaceView, useWorkspaceActions, workspaceVisibility } from "./use-workspace-view";
 import { useNoModelsAvailable } from "../settings/ModelOnboarding";
 import { showsProjectPlaceholder } from "@/lib/model-onboarding";
 import type { ChatScrollPosition } from "@/lib/chat-scroll-position";
@@ -147,8 +144,11 @@ export function AppShell() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [initialNavigation, setInitialNavigation] = useState(() => getInitialNavigation(searchParams));
-  const home = useHome();
-  const closeHome = home.close;
+  const viewSlot = useComponentSettings().slots.find(slot => slot.contributions?.WorkspaceView);
+  const view = viewSlot?.contributions?.WorkspaceView;
+  const viewId = viewSlot?.id ?? "";
+  const overlay = useWorkspaceView(view, !!(initialNavigation.sessionId || initialNavigation.requestedCwd));
+  const closeView = overlay.close;
   // Keep the system-theme subscription mounted for the lifetime of the app.
   useTheme();
   // Restore UI/chat sizes and fonts even when Settings and the chat composer have not been opened.
@@ -323,11 +323,11 @@ export function AppShell() {
   // closed. An effect that closed it would come late: what a mount effect sets
   // has React's idle priority here, and the chat can show first.
   const [sidebarOpen, setSidebarOpen] = useState(() => sidebarOpenAtBreakpoint(isMobile, !initialNavigation.sidebarCollapsed));
-  const [homeSidebarOpen, setHomeSidebarOpen] = useState(false);
-  const homeSearchRef = useRef<(() => void) | null>(null);
-  const homeCollapsedSidebar = home.open && !isMobile && !homeSidebarOpen;
-  const showSessions = sidebarOpen && !homeCollapsedSidebar;
-  const sidebarPanelOpen = sidebarOpen && !homeCollapsedSidebar;
+  const [viewSidebarOpen, setViewSidebarOpen] = useState(false);
+  const viewSearchRef = useRef<(() => void) | null>(null);
+  const viewCollapsedSidebar = overlay.open && !isMobile && !viewSidebarOpen;
+  const showSessions = sidebarOpen && !viewCollapsedSidebar;
+  const sidebarPanelOpen = sidebarOpen && !viewCollapsedSidebar;
   const desktopSidebarOpenRef = useRef(!initialNavigation.sidebarCollapsed);
   // True once a closing sidebar has finished its slide: CSS stops rendering the
   // panel's contents from then on (`sidebar-settled`), which takes the tree, the
@@ -344,9 +344,9 @@ export function AppShell() {
   const [followSession, setFollowSession] = useState(false);
   const [dockRight, setDockRight] = useState(false);
   const [dockId, setDockId] = useState<string | null>(null);
-  const dockVisible = !isMobile && !home.open && dockId !== null;
+  const dockVisible = !isMobile && !overlay.open && dockId !== null;
   const rightDockVisible = dockVisible && dockRight && !rightPanelOpen;
-  const filesVisible = !isMobile && !home.open && filesOpen && !rightPanelOpen && !rightDockVisible;
+  const filesVisible = !isMobile && !overlay.open && filesOpen && !rightPanelOpen && !rightDockVisible;
   const panelVisible = rightPanelOpen || filesVisible;
   const [rightPanelExpanded, setRightPanelExpanded] = useState(false);
   const rightPanelFullWidth = rightPanelOpen && rightPanelExpanded && !isMobile;
@@ -622,11 +622,11 @@ export function AppShell() {
     else setRightPanelOpen(false);
   }, [filesVisible]);
   const openDesktopFiles = useCallback(() => {
-    closeHome();
+    closeView();
     if (dockRight) setDockId(null);
     setRightPanelOpen(false);
     setFilesOpen(true);
-  }, [closeHome, dockRight]);
+  }, [closeView, dockRight]);
   useBackToClose(isMobile && sidebarOpen && !settingsSection, closeSidebar);
   useBackToClose(isMobile && rightPanelOpen && !settingsSection, closeRightPanel);
 
@@ -1321,13 +1321,7 @@ export function AppShell() {
     onNewSession: (cwd: string) => {
       if (!sidebarControlRef.current?.startNewSession()) handleNewSession(`kb-${Date.now()}`, cwd);
     },
-    onSearch: () => {
-      flushSync(() => {
-        setHomeSidebarOpen(true);
-        if (!sidebarOpen) handleSidebarToggle();
-        sidebarControlRef.current?.openSessionSearch();
-      });
-    },
+    onSearch: openSessionSearch,
     activeCwd,
   });
 
@@ -1371,7 +1365,7 @@ export function AppShell() {
         tag,
         onClick: () => {
           window.focus();
-          closeHome();
+          closeView();
           if (targetSession) handleSelectSession(targetSession);
         },
       });
@@ -1388,7 +1382,7 @@ export function AppShell() {
         }
       });
     }
-  }, [closeHome, handleSelectSession, locale, notificationPreferences]);
+  }, [closeView, handleSelectSession, locale, notificationPreferences]);
 
   const handleAgentEnd = useCallback((end: AgentEndInfo) => {
     // The sidebar's reload merges the selected session's new row into it
@@ -1546,7 +1540,7 @@ export function AppShell() {
       setRightPanelOpen(true);
       setSidebarOpen(false);
     } else {
-      closeHome();
+      closeView();
       setActiveTopPanel(null);
       setWorkspaceFileId(tabId);
       if (window.innerWidth < SPLIT_PANEL_MIN_WIDTH) {
@@ -1554,7 +1548,7 @@ export function AppShell() {
         setRightPanelOpen(false);
       }
     }
-  }, [closeHome, isMobile]);
+  }, [closeView, isMobile]);
 
   // The explorer moved, renamed or deleted an entry: open tabs of it (or of
   // anything below a folder) follow it or close, parked workspaces included.
@@ -2035,13 +2029,13 @@ export function AppShell() {
   }, [windowTitle]);
 
   const revealChat = useCallback(() => {
-    closeHome();
+    closeView();
     // A sidebar pick in project mode returns to the transcript, leaving the
     // documents in the strip. Bound sessions restore their own active file.
     if (!followSession) setWorkspaceFileId(null);
-  }, [closeHome, followSession]);
-  const homeActions = useHomeWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
-  const openHome = () => {
+  }, [closeView, followSession]);
+  const workspaceActions = useWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
+  const openView = () => {
     noteSessionNavigation();
     setActiveTopPanel(null);
     setMobileToolbarMoreOpen(false);
@@ -2049,30 +2043,32 @@ export function AppShell() {
       setSidebarOpen(false);
       setRightPanelOpen(false);
     }
-    setHomeSidebarOpen(false);
-    home.show();
+    setViewSidebarOpen(false);
+    overlay.show();
   };
-  const openHomeSearch = () => {
+  function openSessionSearch() {
     // The shared search input must become visible while the click can still
     // focus the keyboard on mobile.
     flushSync(() => {
-      setHomeSidebarOpen(true);
+      setViewSidebarOpen(true);
       if (!sidebarOpen) handleSidebarToggle();
       sidebarControlRef.current?.openSessionSearch();
     });
-  };
+  }
 
+  const visibility = workspaceVisibility(overlay.open, selectedSession?.id ?? null, effectiveNewSessionCwd);
   const sidebarContent = (
     <>
       <SessionSidebar
-        selectedSessionId={home.open ? null : (selectedSession?.id ?? null)}
-        mountedSessionId={selectedSession?.id ?? null}
-        {...homeActions}
-        home={{
-          open: home.open,
-          onCatalog: home.setCatalog,
-          renderEntry: (fitHeader) => <HomeEntry active={home.open} onOpen={openHome} onWidthChange={fitHeader} />,
-        }}
+        selectedSessionId={visibility.selectedSessionId}
+        mountedSessionId={visibility.mountedSessionId}
+        {...workspaceActions}
+        onWorkspaceCatalog={overlay.open ? overlay.setCatalog : undefined}
+        renderWorkspaceEntry={view ? fitHeader => (
+          <ComponentBoundary id={viewId}>
+            <view.Entry active={overlay.open} onOpen={openView} onWidthChange={fitHeader} />
+          </ComponentBoundary>
+        ) : undefined}
         controlRef={sidebarControlRef}
         onNewSessionContextChange={handleSidebarNewSessionContext}
         visible={showSessions}
@@ -2107,7 +2103,7 @@ export function AppShell() {
         <button
           type="button"
           className="sidebar-footer-search"
-          onClick={openHomeSearch}
+          onClick={openSessionSearch}
           title={translate("sidebar.searchSessions")}
           aria-label={translate("sidebar.searchSessions")}
         >
@@ -2119,21 +2115,7 @@ export function AppShell() {
           <kbd className="sidebar-footer-kbd" aria-hidden="true">⌘K</kbd>
         </button>
         <div className="sidebar-footer-actions">
-          <button
-            type="button"
-            className="sidebar-footer-button"
-            onClick={openHome}
-            title={homeCopy[locale].allProjects}
-            aria-label={homeCopy[locale].allProjects}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            <span>{homeCopy[locale].allProjects}</span>
-          </button>
+          {view && <ComponentBoundary id={viewId}><view.FooterAction onOpen={openView} /></ComponentBoundary>}
           <button
             type="button"
             className="sidebar-footer-button"
@@ -2784,7 +2766,7 @@ export function AppShell() {
 
   const fileViewers = mountedFileTabs.map((tab) => {
     const isActive = tab.id === viewerId;
-    const activeAndOpen = (isMobile ? rightPanelOpen : !home.open) && isActive;
+    const activeAndOpen = (isMobile ? rightPanelOpen : !overlay.open) && isActive;
     const tabRevision = tab.viewerRevision ?? 0;
     return (
       <div
@@ -2838,7 +2820,7 @@ export function AppShell() {
   ));
 
   const showFiles = (view: "files" | "git") => sidebarControlRef.current?.openDesktopFiles(view);
-  const workspaceBar = !isMobile && !home.open && showChat;
+  const workspaceBar = !isMobile && !overlay.open && showChat;
   const fileActive = workspaceBar && Boolean(activeFileTab);
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
@@ -2884,7 +2866,7 @@ export function AppShell() {
         } as React.CSSProperties}
       >
         <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-          <ComponentSidebar onLocal={openHome} />
+          <ComponentSidebar onLocal={view ? openView : revealChat} />
           <div data-local-sidebar="" style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
             {sidebarContent}
           </div>
@@ -2904,17 +2886,17 @@ export function AppShell() {
 
       {/* Changing the dock is a flex-direction change. Its xterm instances
           stay mounted with the same ids, even when the chat changes. */}
-      <div className={styles.workspace} data-workspace-view={home.open || undefined} data-panel-open={panelVisible || undefined} data-right-dock={rightDockVisible || undefined}>
+      <div className={styles.workspace} data-workspace-view={overlay.open || undefined} data-panel-open={panelVisible || undefined} data-right-dock={rightDockVisible || undefined}>
       {/* Center: chat */}
       <div inert={rightPanelFullWidth} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
         {/* Top bar with sidebar toggle */}
         <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg)" }}>
         <div className={workspaceBar ? styles.header : undefined} data-workspace-bar={workspaceBar || undefined}
-          style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: home.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+          style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: overlay.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
           <button
             onClick={() => {
-              if (home.open && !isMobile) setHomeSidebarOpen(!showSessions);
-              if (!home.open || isMobile || !sidebarOpen) handleSidebarToggle();
+              if (overlay.open && !isMobile) setViewSidebarOpen(!showSessions);
+              if (!overlay.open || isMobile || !sidebarOpen) handleSidebarToggle();
             }}
             title={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
             aria-label={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
@@ -2995,9 +2977,13 @@ export function AppShell() {
               </label>
             </>
           )}
-          {home.open && <HomeToolbar onReturn={closeHome} onSearch={() => homeSearchRef.current?.()}
-            onSettings={homeCollapsedSidebar ? () => openSettingsSection("general") : undefined} />}
-          {isMobile && !home.open && (
+          {view && overlay.open && (
+            <ComponentBoundary id={viewId}>
+              <view.Toolbar onReturn={closeView} onSearch={() => viewSearchRef.current?.()}
+                onSettings={viewCollapsedSidebar ? () => openSettingsSection("general") : undefined} />
+            </ComponentBoundary>
+          )}
+          {isMobile && !overlay.open && (
             <div
               ref={mobileToolbarRef}
               data-mobile-toolbar="true"
@@ -3079,7 +3065,7 @@ export function AppShell() {
             </div>
           )}
           {!isMobile && (
-            !home.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
+            !overlay.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
               {renderChatToolbarActions(false)}
               {renderTopBarSessionTitle()}
@@ -3098,7 +3084,7 @@ export function AppShell() {
               locked={branchSwitchLocked}
               inline
               containerRef={topBarRef}
-              open={!home.open && activeTopPanel === "branches"}
+              open={!overlay.open && activeTopPanel === "branches"}
               hasSession={showChat}
             />
           )}
@@ -3363,7 +3349,7 @@ export function AppShell() {
           )}
 
         </div>
-        {!home.open && !fileActive && agentStripMembers && activeSessionFamily && selectedSession && (
+        {!overlay.open && !fileActive && agentStripMembers && activeSessionFamily && selectedSession && (
           // Hidden, not removed, under the open switcher: a press outside closes that on pointerdown,
           // and a strip coming back into the layout then moved the chat away from under the press.
           <div ref={agentStripRef} style={{ visibility: activeTopPanel === "agents" ? "hidden" : undefined }}>
@@ -3378,21 +3364,19 @@ export function AppShell() {
             />
           </div>
         )}
-        {isMobile && !home.open && renderProjectTrustWarning(true)}
+        {isMobile && !overlay.open && renderProjectTrustWarning(true)}
         </div>
 
         {/* Chat content */}
         <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
-          <HomeSurface open={home.open} catalog={home.catalog} freshCwd={selectedSession ? null : effectiveNewSessionCwd}
-            onOpenSession={openSessionInPage} onNewSession={startNewSessionHere}
-            onPickFolder={(opener, onPicked) => sidebarControlRef.current?.openFolderForNewSession(onPicked, opener)}
-            searchRef={homeSearchRef} onSearch={openHomeSearch}
-            onPinProject={(request) => sidebarControlRef.current?.pinHomeProject(request) ?? Promise.resolve(false)}
-            onAllProjects={() => {
-              setHomeSidebarOpen(true);
-              if (!sidebarOpen) handleSidebarToggle();
-            }}
-            onReturn={closeHome}>
+          <div className={overlay.open ? view?.containerClass : undefined} style={overlay.open ? undefined : { display: "contents" }}>
+          {view && overlay.open && <ComponentBoundary id={viewId}><view.Heading /></ComponentBoundary>}
+          {/* Keep transcript rows measurable when a workspace view covers the chat.
+              Removing its layout resets the reading position when a run ends. */}
+          <div inert={visibility.hidden} aria-hidden={visibility.hidden || undefined}
+            className={visibility.showComposer ? view?.composerClass : undefined}
+            style={visibility.hidden ? { position: "absolute", inset: 0, visibility: "hidden", overflow: "hidden" }
+              : visibility.showComposer ? undefined : { display: "contents" }}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
@@ -3401,11 +3385,11 @@ export function AppShell() {
               activeFileName={fileActive ? activeFileTab?.label : undefined}
               terminalOpen={terminalVisible}
               onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
-                closeHome();
+                closeView();
                 if (terminalVisible) setDockId(null);
                 else handleOpenTerminal(chatCwd);
               }}
-              onStartPrompt={home.open ? () => { setWorkspaceFileId(null); closeHome(); } : undefined}
+              onStartPrompt={overlay.open ? () => { setWorkspaceFileId(null); closeView(); } : undefined}
               session={selectedSession}
               searchTarget={searchTarget?.sessionId === selectedSession?.id ? searchTarget : null}
               onSearchTargetHandled={handleSearchTargetHandled}
@@ -3508,7 +3492,22 @@ export function AppShell() {
               </div>
             )
           ) : null}
-          </HomeSurface>
+          </div>
+          {view && overlay.open && (
+            <ComponentBoundary id={viewId}>
+              <view.Content catalog={overlay.catalog} freshCwd={selectedSession ? null : effectiveNewSessionCwd}
+                onOpenSession={openSessionInPage} onNewSession={startNewSessionHere}
+                onPickFolder={(opener, onPicked) => sidebarControlRef.current?.openFolderForNewSession(onPicked, opener)}
+                searchRef={viewSearchRef} onSearch={openSessionSearch}
+                onPinProject={request => sidebarControlRef.current?.pinProject(request) ?? Promise.resolve(false)}
+                onAllProjects={() => {
+                  setViewSidebarOpen(true);
+                  if (!sidebarOpen) handleSidebarToggle();
+                }}
+                onReturn={closeView} />
+            </ComponentBoundary>
+          )}
+          </div>
         </div>
       </div>
       {!isMobile && terminalTabs.length > 0 && (

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 /** Focuses the shared search field once both the sidebar and its Sessions panel are drawn. */
-export function useHomeSearchFocus(drawn: boolean) {
+export function useSessionSearchFocus(drawn: boolean) {
   const input = useRef<HTMLInputElement>(null);
   const waiting = useRef(false);
 

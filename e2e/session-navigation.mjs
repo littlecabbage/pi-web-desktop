@@ -2,6 +2,7 @@
 // Ctrl/Cmd-click, the row menu's "Open in new tab") while a plain click or
 // Enter keeps selecting it in this tab. Desktop Chromium; one browser context,
 // so the tabs share localStorage (workspace memory) as real tabs do.
+import { isHomeEnabled } from "./landing-view.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
@@ -190,9 +191,13 @@ export async function checkSessionNavigation({ browser, base, artifacts, a, b, a
     await page.reload({ waitUntil: "domcontentloaded" });
     await expectShows(page, a.id);
     await tab.goto(`${base}/`, { waitUntil: "domcontentloaded" });
-    // A fresh visit to the root opens Home over the tab's restored session.
-    await tab.getByRole("heading", { name: "Home", exact: true }).waitFor();
-    await tab.getByRole("button", { name: "Back to workspace", exact: true }).click();
+    // The optional landing view must never replace the restored session.
+    const heading = tab.getByRole("heading", { name: "Home", exact: true });
+    if (await isHomeEnabled(base)) {
+      await heading.waitFor();
+      await tab.getByRole("button", { name: "Back to workspace", exact: true }).click();
+    }
+    assert.equal(await heading.count(), 0);
     await expectShows(tab, b.id);
     await expectShows(page, a.id);
     await tab.close();

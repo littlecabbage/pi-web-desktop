@@ -6,7 +6,7 @@ import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { listenForNotificationNavigation } = await jiti.import("./notification-navigation.ts");
 
-test("only the explicit worker navigation message dismisses an open Home", (t) => {
+test("only the explicit worker navigation message dismisses an open view", (t) => {
   const worker = new EventTarget();
   const close = t.mock.fn();
   const remove = listenForNotificationNavigation(close, worker);
@@ -24,10 +24,10 @@ test("only the explicit worker navigation message dismisses an open Home", (t) =
   assert.equal(close.mock.callCount(), 1);
 });
 
-test("a window notification click dismisses Home before selecting its session", async () => {
-  const app = await readFile(new URL("../../apps/web/src/app/AppShell.tsx", import.meta.url), "utf8");
+test("a window notification click dismisses the view before selecting its session", async () => {
+  const app = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
   const start = app.indexOf("void showBrowserNotification({");
   const end = app.indexOf("if (Notification.permission", start);
   assert.ok(start >= 0 && end > start);
-  assert.match(app.slice(start, end), /onClick: \(\) => \{\s*window\.focus\(\);\s*closeHome\(\);\s*if \(targetSession\) handleSelectSession\(targetSession\)/);
+  assert.match(app.slice(start, end), /onClick: \(\) => \{\s*window\.focus\(\);\s*closeView\(\);\s*if \(targetSession\) handleSelectSession\(targetSession\)/);
 });

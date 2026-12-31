@@ -9,6 +9,12 @@ export const webComponents: readonly WebComponentEntry[] = [
     load: async () => (await import("../../../../components/git-graph/web/index.tsx")).default,
   },
   {
+    id: "home",
+    protocol: 1,
+    capabilities: ["panel"],
+    load: async () => (await import("../../../../components/home/web/index.tsx")).default,
+  },
+  {
     id: "prompt-optimization",
     protocol: 1,
     capabilities: ["panel","endpoint"],

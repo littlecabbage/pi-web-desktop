@@ -1,44 +1,23 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ChevronIcon } from "@pi-web-desktop/ui/SidebarIcons";
 import { useI18n } from "@/hooks/useI18n";
-import type { NewSessionTarget } from "@/lib/new-session-context";
+import type { WorkspaceContentProps } from "@pi-web-desktop/component-sdk/web";
 import { isPlainActivation } from "@/lib/session-links";
 import { HomeProjectCard } from "./HomeProjectCard";
 import { homeCopy } from "./copy";
-import { projectPinChange, type HomeCatalog, type HomeProject, type HomeProjectPinRequest } from "./home-projects";
-import { useHomeProjectOpening, type HomeFolderPicker } from "./use-home-project-opening";
+import { homeCatalog, projectPinChange, type HomeProject } from "./home-projects";
+import { useHomeProjectOpening } from "./use-home-project-opening";
 import styles from "./home.module.css";
 
-interface Props {
-  catalog: HomeCatalog | null;
-  freshCwd: string | null;
-  onOpenSession: (id: string) => boolean;
-  onNewSession: (target: NewSessionTarget) => void;
-  onPickFolder: HomeFolderPicker;
-  searchRef: Ref<() => void>;
-  onSearch: () => void;
-  onPinProject: (request: HomeProjectPinRequest) => Promise<boolean>;
-  onAllProjects?: () => void;
-  onReturn: () => void;
-}
-
-export function HomeSurface({ open, children, ...props }: Props & { open: boolean; children: ReactNode }) {
+export function HomeHeading() {
   const { locale } = useI18n();
-  const showComposer = open && !!props.freshCwd;
-  return (
-    <div className={open ? styles.view : styles.workspace}>
-      {open && <h2 className={styles.prompt}><span className="pi-mark" aria-hidden="true" />{homeCopy[locale].prompt}</h2>}
-      <div className={showComposer ? styles.composer : styles.workspace} hidden={open && !showComposer}>
-        {children}
-      </div>
-      {open && <HomeView {...props} />}
-    </div>
-  );
+  return <h2 className={styles.prompt}><span className="pi-mark" aria-hidden="true" />{homeCopy[locale].prompt}</h2>;
 }
 
-function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder, searchRef, onSearch, onPinProject, onAllProjects, onReturn }: Props) {
+export function HomeView({ catalog: source, freshCwd, onOpenSession, onNewSession, onPickFolder, searchRef, onSearch, onPinProject, onAllProjects, onReturn }: WorkspaceContentProps) {
+  const catalog = useMemo(() => source && homeCatalog(source), [source]);
   const { t, locale } = useI18n();
   const copy = homeCopy[locale];
   const view = useRef<HTMLElement>(null);

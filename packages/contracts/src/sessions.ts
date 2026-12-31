@@ -54,6 +54,13 @@ export interface SessionInfo {
   transient?: boolean;
 }
 
+export interface SessionFamily {
+  root: SessionInfo;
+  /** Every hidden member of the family: subagent runs and side chats (ADR 0007). */
+  subagents: SessionInfo[];
+  latestModified: string;
+}
+
 export interface SessionSearchResult {
   session: SessionInfo;
   entryId?: string;

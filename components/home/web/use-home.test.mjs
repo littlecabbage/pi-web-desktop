@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createJiti } from "jiti";
-import { renderHook } from "../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
+import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
 
-const shim = fileURLToPath(new URL("../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
+const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
-const { useHome, useHomeWorkspaceActions } = await jiti.import("./use-home.ts");
+const { useWorkspaceView, useWorkspaceActions } = await jiti.import("@web/app/use-workspace-view");
+const { homePreference } = await jiti.import("./preference.ts");
+const { getInitialNavigation } = await jiti.import("@/lib/initial-navigation");
+
+function useHome() {
+  const { sessionId, requestedCwd } = getInitialNavigation(window.location.searchParams);
+  return useWorkspaceView(homePreference, !!(sessionId || requestedCwd));
+}
+
 const { getTabOpen, setTabOpenNewSession, setTabOpenSession } = await jiti.import("@/lib/tab-session");
 
 const origin = "http://localhost:30142";
@@ -22,6 +30,9 @@ function tab(t, { storageAvailable = true } = {}) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
   const openDocument = (address, type = "navigate") => {
     const value = {
+      target: new EventTarget(),
+      addEventListener(...args) { this.target.addEventListener(...args); },
+      dispatchEvent(event) { return this.target.dispatchEvent(event); },
       performance: { getEntriesByType: () => [{ type }] },
       location: new URL(address, origin),
       get sessionStorage() {
@@ -174,7 +185,7 @@ test("a startup session resolving behind Home updates the workspace without dism
   const start = [];
   const page = renderHook(() => {
     const home = useHome();
-    const actions = useHomeWorkspaceActions(home.close, (...args) => picked.push(args), () => {}, (...args) => start.push(args));
+    const actions = useWorkspaceActions(home.close, (...args) => picked.push(args), () => {}, (...args) => start.push(args));
     return { ...home, ...actions };
   });
   assert.equal(page.result.open, true);
@@ -194,5 +205,50 @@ test("a startup session resolving behind Home updates the workspace without dism
   page.flush();
   assert.equal(page.result.open, false);
   assert.deepEqual(start, [["new", "/elsewhere"]]);
+  page.unmount();
+});
+
+test("a missing or disabled view ignores stale recovery state, and re-enable keeps the workspace", t => {
+  const navigate = tab(t);
+  navigate("/?session=original", "reload");
+  window.sessionStorage.setItem("pi-web-desktop:home", "/");
+  const page = renderHook(({ view }) => useWorkspaceView(view, true), {});
+  assert.equal(page.result.open, false);
+  page.rerender({ view: homePreference });
+  assert.equal(page.result.open, true);
+  page.rerender({});
+  assert.equal(page.result.open, false);
+  assert.equal(window.sessionStorage.getItem("pi-web-desktop:home"), "");
+  page.rerender({ view: homePreference });
+  assert.equal(page.result.open, false);
+  page.unmount();
+});
+
+test("a late activation cannot take over after the user starts typing", t => {
+  const navigate = tab(t);
+  navigate("/");
+  const page = renderHook(({ view }) => useWorkspaceView(view, false), {});
+  window.dispatchEvent(new Event("input"));
+  page.rerender({ view: homePreference });
+  assert.equal(page.result.open, false);
+  page.result.show();
+  page.flush();
+  assert.equal(page.result.open, true);
+  page.unmount();
+});
+
+test("a failing view preference cannot block startup or returning to the chat", t => {
+  const navigate = tab(t);
+  navigate("/");
+  const broken = () => { throw new Error("Failed preference"); };
+  const view = { remember: broken, restore: broken };
+  const page = renderHook(() => useWorkspaceView(view, false));
+  assert.equal(page.result.open, false);
+  page.result.show();
+  page.flush();
+  assert.equal(page.result.open, true);
+  page.result.close();
+  page.flush();
+  assert.equal(page.result.open, false);
   page.unmount();
 });

@@ -1,4 +1,6 @@
-import type { ComponentType } from "react";
+import type { ComponentType, Ref } from "react";
+import type { SessionFamily } from "@pi-web-desktop/contracts/sessions";
+import type { SessionUiState, SessionUiStateRequest } from "@pi-web-desktop/contracts/session-ui-state";
 import type { ComponentDescriptor } from "@pi-web-desktop/contracts/components";
 
 export type {
@@ -62,7 +64,44 @@ export interface GitSectionProps {
   readonly refreshKey: number;
 }
 
+export interface WorkspaceCatalog {
+  families: readonly SessionFamily[];
+  uiState: SessionUiState | null;
+  runningIds: ReadonlySet<string>;
+  detailsReady: boolean;
+  failed: boolean;
+}
+
+type FolderTarget = { cwd: string; projectKey?: string; projectRoot?: string };
+export type ProjectPinRequest = Extract<SessionUiStateRequest, { action: "pin-project" }>;
+
+export interface WorkspaceContentProps {
+  catalog: WorkspaceCatalog | null;
+  freshCwd: string | null;
+  onOpenSession(id: string): boolean;
+  onNewSession(target: FolderTarget): void;
+  onPickFolder(opener: HTMLElement, onPicked: (target: FolderTarget) => void): void;
+  searchRef: Ref<() => void>;
+  onSearch(): void;
+  onPinProject(request: ProjectPinRequest): Promise<boolean>;
+  onAllProjects(): void;
+  onReturn(): void;
+}
+
+export interface WorkspaceView {
+  restore(linked: boolean): boolean;
+  remember(open: boolean): void;
+  Entry: ComponentType<{ active: boolean; onOpen(): void; onWidthChange(): void }>;
+  FooterAction: ComponentType<{ onOpen(): void }>;
+  Toolbar: ComponentType<{ onReturn(): void; onSearch(): void; onSettings?: () => void }>;
+  Heading: ComponentType;
+  Content: ComponentType<WorkspaceContentProps>;
+  containerClass: string;
+  composerClass: string;
+}
+
 export interface ComponentContributions {
+  WorkspaceView?: WorkspaceView;
   GitSection?: ComponentType<GitSectionProps>;
   SessionTitleAction?: ComponentType<SessionTitleActionProps>;
   ComposerAction?: ComponentType<ComposerActionProps>;

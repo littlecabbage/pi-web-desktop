@@ -4,8 +4,8 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { homeCatalog, homeProjects, projectPinChange } = await jiti.import("./home-projects.ts");
-const { listSessionFamilies } = await jiti.import("../../lib/session-family.ts");
-const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../lib/session-ui-state-shared.ts");
+const { listSessionFamilies } = await jiti.import("../../../lib/session-family.ts");
+const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../../lib/session-ui-state-shared.ts");
 
 const time = (index) => new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString();
 

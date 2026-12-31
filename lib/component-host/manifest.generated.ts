@@ -8,6 +8,11 @@ export const serverComponents: readonly ServerComponentEntry[] = [
     capabilities: ["panel"],
   },
   {
+    id: "home",
+    protocol: 1,
+    capabilities: ["panel"],
+  },
+  {
     id: "prompt-optimization",
     protocol: 1,
     capabilities: ["panel","endpoint"],

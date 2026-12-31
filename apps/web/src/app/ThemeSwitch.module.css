@@ -1,0 +1,35 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  flex: none;
+  background: var(--bg-selected);
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.switcher button {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.switcher button::before {
+  display: block;
+  flex: none;
+  background: currentColor;
+  content: "";
+  mask: var(--icon) center no-repeat;
+}
+
+.switcher button::before { --icon: url("/icons/workspace/sun.svg"); width: 13px; height: 13px; }
+.switcher button + button::before { --icon: url("/icons/workspace/moon.svg"); }
+.switcher button[aria-pressed="true"] {
+  background: var(--elevated);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}

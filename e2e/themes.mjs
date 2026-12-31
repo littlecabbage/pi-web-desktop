@@ -1,3 +1,4 @@
+import { isHomeEnabled, landingSettings } from "./landing-view.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { createJiti } from "jiti";
@@ -36,6 +37,7 @@ function contrast(a, b) {
 }
 
 export async function checkThemes({ browser, base, artifacts }) {
+  const home = await isHomeEnabled(base);
   for (const width of [1440, 390, 320]) {
     const desktop = width === 1440;
     const context = await browser.newContext({ viewport: { width, height: 900 }, locale: "en-US", colorScheme: "light", reducedMotion: "reduce" });
@@ -44,8 +46,7 @@ export async function checkThemes({ browser, base, artifacts }) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
-      const settings = (desktop ? page.locator("#home-heading").locator("..") : page)
-        .getByRole("button", { name: "Settings", exact: true });
+      const settings = landingSettings(page, desktop && home);
       const modeGroup = page.getByRole("radiogroup", { name: "Appearance mode", exact: true });
       const familyGroup = page.getByRole("radiogroup", { name: "Focus themes", exact: true });
       const modeRadio = (mode) => modeGroup.getByRole("radio", { name: modes[mode], exact: true });
@@ -71,7 +72,7 @@ export async function checkThemes({ browser, base, artifacts }) {
       }, names);
 
       await page.goto(base);
-      if (desktop) {
+      if (desktop && home) {
         const input = page.locator(".chat-input-textarea:visible");
         await page.locator("#home-heading").waitFor();
         await input.fill("Draft from home");

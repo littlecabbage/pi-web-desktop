@@ -1,6 +1,7 @@
-import type { SessionFamily } from "@/lib/session-family";
+import type { SessionFamily } from "@pi-web-desktop/contracts/sessions";
+import type { ProjectPinRequest, WorkspaceCatalog } from "@pi-web-desktop/component-sdk/web";
 import { isFamilyArchived, projectNameOf } from "@/lib/session-tree";
-import type { SessionUiState, SessionUiStateRequest } from "@/lib/session-ui-state-shared";
+import type { SessionUiState } from "@/lib/session-ui-state-shared";
 import type { SessionInfo } from "@/lib/types";
 import { workspaceKeyOf } from "@/lib/workspace-memory";
 
@@ -26,21 +27,11 @@ export interface HomeCatalog extends HomeProjectGroups {
   error: boolean;
 }
 
-export interface HomeCatalogSource {
-  families: readonly SessionFamily[];
-  uiState: SessionUiState | null;
-  runningIds: ReadonlySet<string>;
-  detailsReady: boolean;
-  failed: boolean;
-}
-
-export type HomeProjectPinRequest = Extract<SessionUiStateRequest, { action: "pin-project" }>;
-
-export function projectPinChange(project: Pick<HomeProject, "key" | "root">, pinned: boolean): HomeProjectPinRequest {
+export function projectPinChange(project: Pick<HomeProject, "key" | "root">, pinned: boolean): ProjectPinRequest {
   return { action: "pin-project", projectKey: project.key, root: project.root, pinned };
 }
 
-export function homeCatalog({ families, uiState, runningIds, detailsReady, failed }: HomeCatalogSource): HomeCatalog | null {
+export function homeCatalog({ families, uiState, runningIds, detailsReady, failed }: WorkspaceCatalog): HomeCatalog | null {
   // The sidebar can settle its first request with an empty fallback state.
   // Show no rows until actual archive flags are available.
   if (!uiState || !detailsReady) return failed ? { pinned: [], recent: [], error: true } : null;

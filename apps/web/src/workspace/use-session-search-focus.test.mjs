@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createJiti } from "jiti";
-import { renderHook } from "../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
+import { renderHook } from "../hooks/__fixtures__/react-hook-shim.mjs";
 
-const shim = fileURLToPath(new URL("../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
+const shim = fileURLToPath(new URL("../hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
-const { useHomeSearchFocus } = await jiti.import("./use-home-search.ts");
+const { useSessionSearchFocus } = await jiti.import("./use-session-search-focus.ts");
 
 test("opening search from Home waits for a previously hidden sidebar field", (t) => {
   const page = renderHook(({ sidebarVisible, sessionsSelected }) =>
-    useHomeSearchFocus(sidebarVisible && sessionsSelected), { sidebarVisible: false, sessionsSelected: false });
+    useSessionSearchFocus(sidebarVisible && sessionsSelected), { sidebarVisible: false, sessionsSelected: false });
   const focus = t.mock.fn();
   page.result.input.current = { focus };
   page.result.requestFocus();
@@ -27,7 +27,7 @@ test("opening search from Home waits for a previously hidden sidebar field", (t)
 });
 
 test("Home focuses an already drawn search field immediately", (t) => {
-  const page = renderHook(() => useHomeSearchFocus(true));
+  const page = renderHook(() => useSessionSearchFocus(true));
   const focus = t.mock.fn();
   page.result.input.current = { focus };
   page.result.requestFocus();

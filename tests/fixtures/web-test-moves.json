@@ -151,5 +151,14 @@
   "features/session-title-model/server.test.mjs": "components/session-title-model/server/server.test.mjs",
   "lib/session-title.test.mjs": "components/session-title-model/server/generation.test.mjs",
   "features/file-workspace/chat-workspace.test.mjs": "apps/web/src/workspace/chat-workspace.test.mjs",
-  "features/file-workspace/git-graph.test.mjs": "components/git-graph/web/git-graph.test.mjs"
+  "features/file-workspace/git-graph.test.mjs": "components/git-graph/web/git-graph.test.mjs",
+  "features/home/home-projects.test.mjs": "components/home/web/home-projects.test.mjs",
+  "features/home/project-pinning.test.mjs": "components/home/web/project-pinning.test.mjs",
+  "features/home/notification-worker.test.mjs": "apps/web/src/app/notification-worker.test.mjs",
+  "features/home/use-home.test.mjs": "components/home/web/use-home.test.mjs",
+  "features/home/completion.test.mjs": "apps/web/src/app/completion.test.mjs",
+  "features/home/use-home-project-opening.test.mjs": "components/home/web/use-home-project-opening.test.mjs",
+  "features/home/use-home-search.test.mjs": "apps/web/src/workspace/use-session-search-focus.test.mjs",
+  "features/home/new-session.test.mjs": "components/home/web/new-session.test.mjs",
+  "features/home/notification-navigation.test.mjs": "apps/web/src/app/notification-navigation.test.mjs"
 }

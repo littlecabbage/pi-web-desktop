@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createJiti } from "jiti";
-import { renderHook } from "../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
+import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
 
-const shim = fileURLToPath(new URL("../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
+const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
 const { useHomeProjectOpening } = await jiti.import("./use-home-project-opening.ts");
 
@@ -69,4 +69,14 @@ test("the banner directory picker resumes the same mounted composer and starts a
   hook.result.openFolder(opener);
   handlers.onPickFolder.mock.calls[1].arguments[1](other);
   assert.deepEqual(handlers.onNewSession.mock.calls[0].arguments, [other]);
+});
+
+test("a folder picker cannot navigate after the view has been disabled", t => {
+  const { hook, handlers } = mount(t, "/current");
+  hook.result.openFolder(opener);
+  const onPicked = handlers.onPickFolder.mock.calls[0].arguments[1];
+  hook.unmount();
+  onPicked(target);
+  assert.equal(handlers.onReturn.mock.callCount(), 0);
+  assert.equal(handlers.onNewSession.mock.callCount(), 0);
 });

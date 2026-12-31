@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { isHomeEnabled } from "./landing-view.mjs";
 
 // Both sessions share a cwd. Only a session binding should separate their tabs.
 export async function checkDesktopFileWorkspace(page, { project, baseURL, sessionA, sessionB }) {
@@ -41,10 +42,12 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
 
   const initialDraft = await composer.inputValue();
   await composer.fill("Keep this draft while reading");
-  await button("Home").click();
-  await page.locator("#home-heading").waitFor();
-  assert.equal(await composer.count(), 0, "Home hides an existing chat draft");
-  await button("Back to workspace").click();
+  if (await isHomeEnabled(baseURL)) {
+    await button("Home").click();
+    await page.locator("#home-heading").waitFor();
+    assert.equal(await composer.count(), 0, "Home hides an existing chat draft");
+    await button("Back to workspace").click();
+  }
   assert.equal(await composer.inputValue(), "Keep this draft while reading");
   await file("preview.html").click();
   await tab("preview.html").waitFor();

@@ -8,12 +8,8 @@ export { STORAGE_PREFIX };
 export const DRAFT_PREFIX = STORAGE_PREFIX + "draft:";
 export const MAX_STORED_DRAFTS = 50;
 export const MAX_STORED_DRAFT_LENGTH = 20_000;
-export const HOME_KEY = STORAGE_PREFIX + "home";
+export { HOME_KEY, readHome } from "../../apps/web/src/storage/home-state";
 const DRAFT_MARK = STORAGE_PREFIX + "migrated:drafts:v1";
-
-export function readHome(storage: Storage, path: string) {
-  return readOnce(storage, HOME_KEY, (value) => value === path || value === "" ? value : null) === path;
-}
 
 export interface StoredDraft { key: string; text: string; at: number }
 

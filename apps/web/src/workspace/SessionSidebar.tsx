@@ -5,9 +5,9 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useState, useCallback,
 import type { SessionInfo } from "@/lib/types";
 import { listSessionFamilies, type SessionFamily, isHiddenRelation } from "@/lib/session-family";
 import { clearDraft } from "@/lib/draft-store";
-import { useHomeCatalog, type HomeSidebar } from "@/features/home/use-home";
-import type { HomeProjectPinRequest } from "@/features/home/home-projects";
-import { useHomeSearchFocus } from "@/features/home/use-home-search";
+import type { ProjectPinRequest, WorkspaceCatalog } from "@pi-web-desktop/component-sdk/web";
+import { useWorkspaceCatalog } from "./use-workspace-catalog";
+import { useSessionSearchFocus } from "./use-session-search-focus";
 import { dispatchSessionRowContextMenu } from "@/lib/session-row-context-menu";
 import { newSessionDeepLink, sessionDeepLink } from "@/lib/session-links";
 import { SELECT_WAIT_MS, cancelHoverPrefetch, prefetchSessionView, prefetchSessionViewOnHover, selectWhenSessionViewReady } from "@/lib/session-view-prefetch";
@@ -304,7 +304,8 @@ interface Props {
   hiddenFinishedSessionIds?: Set<string>;
   onRunningSessionIdsChange?: (ids: Set<string>) => void;
   onSessionsChange?: (sessions: SessionInfo[]) => void;
-  home?: HomeSidebar;
+  onWorkspaceCatalog?: (catalog: WorkspaceCatalog) => void;
+  renderWorkspaceEntry?: (fitHeader: () => void) => ReactNode;
   /**
    * Whether the sidebar is on screen (`sidebarOpen` in AppShell). A closed one
    * still mounts everything — its rows and the file explorer keep their state for
@@ -343,7 +344,7 @@ export interface SessionSidebarControl {
   openSession(sessionId: string): boolean;
   openSessionSearch(): void;
   openDesktopFiles(view: "files" | "git"): void;
-  pinHomeProject(request: HomeProjectPinRequest): Promise<boolean>;
+  pinProject(request: ProjectPinRequest): Promise<boolean>;
 }
 
 interface ProjectSelection {
@@ -560,7 +561,7 @@ function buttonAnchor(element: HTMLElement, align: "start" | "end"): SidebarMenu
 
 export { sameIdsOr };
 
-export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, home, visible = true, desktopFilesHost, desktopFilesVisible = true, onDesktopFilesOpen, onDesktopFilesClose, desktopActiveFilePath }: Props) {
+export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSession, onSelectSideChat, onNewSession, controlRef, onNewSessionContextChange, initialSessionId, initialSessionLinked, skipInitialProjectSelection, onInitialRestoreDone, refreshKey, onSessionDeleted, selectedCwd: selectedCwdProp, onCwdChange, onOpenFile, onFileEntryMoved, onFileEntryDeleted, onOpenTerminal, explorerRefreshKey, onExplorerRefresh, onAtMention, onAtMentions, onInsertSessionReference, onBackgroundTaskDone, hiddenFinishedSessionIds, onRunningSessionIdsChange, onSessionsChange, onWorkspaceCatalog, renderWorkspaceEntry, visible = true, desktopFilesHost, desktopFilesVisible = true, onDesktopFilesOpen, onDesktopFilesClose, desktopActiveFilePath }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   // The session list's touch layout (tall rows, ⋯ always shown) follows a
@@ -612,7 +613,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
   const explorerVisible = desktopFiles ? desktopFilesVisible : visible;
   const [savedTab, setSidebarTab] = useState<SidebarTab>(() => loadSidebarTab());
   const sidebarTab = desktopFiles ? "sessions" : savedTab;
-  const searchFocus = useHomeSearchFocus(visible && sessionSearchOpen && (stacked || sidebarTab === "sessions"));
+  const searchFocus = useSessionSearchFocus(visible && sessionSearchOpen && (stacked || sidebarTab === "sessions"));
   const [filesCollapsed, setFilesCollapsed] = useState(() => loadFilesCollapsed());
   const sessionsTabRef = useRef<HTMLButtonElement>(null);
   const filesTabRef = useRef<HTMLButtonElement>(null);
@@ -1297,7 +1298,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
     startNewSession: () => startNewSessionRef.current(),
     openSession: (sessionId) => openSessionRef.current(sessionId),
     openSessionSearch: () => openSessionSearchRef.current(),
-    pinHomeProject: applyUiStateRequest,
+    pinProject: applyUiStateRequest,
     openFolderForNewSession,
     openDefaultDirectoryForNewSession,
     openStarterProjectForNewSession,
@@ -1330,7 +1331,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
   const recentProjects = useMemo(() => getRecentProjects(allSessions), [allSessions]);
 
   const sessionFamilies = useMemo(() => listSessionFamilies(allSessions), [allSessions]);
-  useHomeCatalog(home, {
+  useWorkspaceCatalog(onWorkspaceCatalog, {
     families: sessionFamilies, runningIds: runningSessionIds, detailsReady: sessionDetailsLoaded,
     uiState: uiStateSynced ? uiState : null, failed: Boolean(error) || (uiStateLoaded && !uiStateSynced),
   }, loadSessions);
@@ -2797,7 +2798,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
           there (the panel's anchor, the versions on a click), and the
           search is the sessions'. */}
       <div ref={headerRef} className="sidebar-header">
-        {home ? home.renderEntry(fitHeader) : !sessionTabs && <PiWebTitle onWidthChange={fitHeader} />}
+        {renderWorkspaceEntry ? renderWorkspaceEntry(fitHeader) : !sessionTabs && <PiWebTitle onWidthChange={fitHeader} />}
         {sessionTabs && (
           <div className="sidebar-tabs-list" role="tablist" aria-label={t("sidebar.tabsLabel")}>
             <button

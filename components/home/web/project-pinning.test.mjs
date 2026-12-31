@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createJiti } from "jiti";
-import { renderHook } from "../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
+import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
 
-const shim = fileURLToPath(new URL("../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
+const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
-const { useSessionUiState } = await jiti.import("../../apps/web/src/hooks/useSessionUiState.ts");
-const { listSessionFamilies } = await jiti.import("../../lib/session-family.ts");
+const { useSessionUiState } = await jiti.import("../../../apps/web/src/hooks/useSessionUiState.ts");
+const { listSessionFamilies } = await jiti.import("../../../lib/session-family.ts");
 const { homeCatalog, projectPinChange } = await jiti.import("./home-projects.ts");
 
 const row = {

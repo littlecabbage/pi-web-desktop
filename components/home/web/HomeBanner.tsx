@@ -2,24 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/hooks/useI18n";
-import { useTheme } from "@/hooks/useTheme";
+import { ThemeSwitch } from "@web/app/ThemeSwitch";
 import { APP_NAME } from "@/lib/brand";
-import { resolveThemeForMode } from "@/lib/theme";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
-
-export function ThemeSwitch() {
-  const { theme, isDark, setThemePreference } = useTheme();
-  const { t } = useI18n();
-  return (
-    <div className={styles.switcher}>
-      <button type="button" aria-pressed={!isDark} title={t("settings.themeLight")} aria-label={t("settings.themeLight")}
-        onClick={() => isDark && setThemePreference(resolveThemeForMode(theme, "light"))} />
-      <button type="button" aria-pressed={isDark} title={t("settings.themeDark")} aria-label={t("settings.themeDark")}
-        onClick={() => !isDark && setThemePreference(resolveThemeForMode(theme, "dark"))} />
-    </div>
-  );
-}
 
 export function HomeToolbar({ onReturn, onSearch, onSettings }: {
   onReturn: () => void;
@@ -41,7 +27,7 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
         <span>{copy.search}</span>
         <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
       </button>
-      <ThemeSwitch />
+      <ThemeSwitch className={styles.toolbarTheme} />
       {onSettings && <button type="button" className={styles.settings} onClick={onSettings}>{t("common.settings")}</button>}
       <button type="button" className={styles.returnAction} title={copy.back} onClick={onReturn}>
         <span>{copy.back}</span>

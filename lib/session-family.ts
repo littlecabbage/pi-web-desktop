@@ -1,5 +1,5 @@
-import { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME, type SessionInfo } from "@pi-web-desktop/contracts/sessions";
-export { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME };
+import { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME, type SessionInfo, type SessionFamily } from "@pi-web-desktop/contracts/sessions";
+export { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME, type SessionFamily };
 
 /** Collapse a side chat's inherited parent messages by default until the user expands them. */
 export function getSideChatHistoryState(
@@ -46,13 +46,6 @@ export type HiddenRelation = Extract<SessionInfo["relation"], { kind: HiddenRela
 
 export function isHiddenRelation(relation: SessionInfo["relation"]): relation is HiddenRelation {
   return relation?.kind === "subagent" || relation?.kind === "side";
-}
-
-export interface SessionFamily {
-  root: SessionInfo;
-  /** Every hidden member of the family: subagent runs and side chats (ADR 0007). */
-  subagents: SessionInfo[];
-  latestModified: string;
 }
 
 function resolveFamilyRoots(sessions: readonly SessionInfo[]): Map<string, string | null> {

@@ -1,4 +1,5 @@
 // node e2e/web-workspace.mjs <installed package> <report directory>
+import { isHomeEnabled } from "./landing-view.mjs";
 import assert from "node:assert/strict";
 import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,10 +68,12 @@ export async function openFixtureChat(page, base) {
 
 async function verify(page, base, file, dir) {
   const capture = name => page.screenshot({ path: join(dir, name + ".png") });
+  const home = await isHomeEnabled(base);
   await page.goto(base);
-  await page.locator("#home-heading").waitFor();
+  if (home) await page.locator("#home-heading").waitFor();
   await page.locator(".chat-input-textarea:visible").waitFor();
-  await capture("home");
+  if (!home) assert.equal(await page.locator("#home-heading").count(), 0);
+  await capture(home ? "home" : "workspace");
 
   const editor = await openFixtureChat(page, base);
   await capture("chat");
@@ -150,7 +153,7 @@ async function run() {
         await browser.close();
       }
     }, log);
-    console.log("PASS home, chat, file, terminal, settings, dark theme, language, draft, keyboard focus and resources");
+    console.log("PASS startup, chat, file, terminal, settings, dark theme, language, draft, keyboard focus and resources");
   } catch (error) {
     report.failure = String(error);
     throw error;
