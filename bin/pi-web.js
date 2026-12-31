@@ -17,9 +17,6 @@ if (existsSync(cli)) {
     console.error(error.message);
     process.exitCode = 1;
   });
-} else if (existsSync(join(__dirname, "next-cli.js"))) {
-  // Transitional checkout only. The standalone distribution excludes this file.
-  require("./next-cli.js");
 } else {
   console.error("Pi Web Desktop CLI build is missing. Reinstall the package.");
   process.exitCode = 1;
