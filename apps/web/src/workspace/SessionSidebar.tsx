@@ -128,8 +128,8 @@ import { useScrollbarVisibility } from "@/hooks/useScrollbarVisibility";
 import { useSessionUiState } from "@/hooks/useSessionUiState";
 import { archiveViewState, filesFoldState, useSidebarMotion } from "@/hooks/useSidebarMotion";
 import { DirectoryPicker } from "./DirectoryPicker";
-import { DesktopFileActions, DesktopFilesHeader, FilesDestination } from "@/features/file-workspace/DesktopFiles";
-import { GitGraph } from "@/features/file-workspace/GitGraph";
+import { DesktopFileActions, DesktopFilesHeader, FilesDestination } from "./DesktopFiles";
+import { GitSections } from "../component-host/GitSections";
 import { FileExplorer, type FileExplorerHandle, type FileExplorerToast } from "./FileExplorer";
 import { PiWebTitle } from "../app/PiWebTitle";
 import { ProjectWorktreePicker, type ProjectWorktreePickerHandle, type WorktreeRemoval } from "./ProjectWorktreePicker";
@@ -3172,7 +3172,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
               />
             )}
             {explorerCwd && desktopFiles && !changesCollapsed && (
-              <GitGraph cwd={explorerCwd} refreshKey={explorerKey} />
+              <GitSections cwd={explorerCwd} refreshKey={explorerKey} />
             )}
           </div>
         </div>

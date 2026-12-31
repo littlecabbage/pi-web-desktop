@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { createHistory, git } from "../../../core/test/git-repository.mjs";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
@@ -39,4 +43,23 @@ test("merge commits open a second lane and reconnect to the shared base", () => 
 test("parseGitRefs extracts clean branch names and strips HEAD pointer", () => {
   assert.deepEqual(parseGitRefs("HEAD -> main, origin/main, origin/HEAD"), ["main", "origin/main"]);
   assert.deepEqual(parseGitRefs(""), []);
+});
+
+
+test("the 65-commit fixture keeps both merge lanes at each history limit", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "pi-graph-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  createHistory(cwd);
+  const commits = git(cwd, "log", "--all", "--topo-order", "--format=%H %P")
+    .split(/\r?\n/).map(row => {
+      const [hash, ...parents] = row.trim().split(" ");
+      return { hash, parents };
+    });
+  assert.equal(commits.length, 65);
+  for (const limit of [25, 20, 1, 60]) {
+    const rows = buildGitGraphRows(commits.slice(0, limit));
+    assert.equal(rows.length, limit);
+    assert.deepEqual(rows[0].outgoingEdges.map(({ toLane }) => toLane), [0, 1]);
+    assert.deepEqual(rows[0].commit.parents, git(cwd, "show", "-s", "--format=%P", "HEAD").split(" "));
+  }
 });

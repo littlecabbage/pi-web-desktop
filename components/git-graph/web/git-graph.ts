@@ -1,4 +1,4 @@
-import type { GitLogCommit } from "@/lib/git-types";
+import type { GitLogCommit } from "@pi-web-desktop/contracts/git-log";
 
 export interface GitGraphEdge {
   fromLane: number;

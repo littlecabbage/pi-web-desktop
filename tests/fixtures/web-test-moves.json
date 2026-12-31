@@ -149,5 +149,7 @@
   "features/prompt-optimization/server.test.mjs": "components/prompt-optimization/server/server.test.mjs",
   "features/session-title-model/model.test.mjs": "components/session-title-model/model.test.mjs",
   "features/session-title-model/server.test.mjs": "components/session-title-model/server/server.test.mjs",
-  "lib/session-title.test.mjs": "components/session-title-model/server/generation.test.mjs"
+  "lib/session-title.test.mjs": "components/session-title-model/server/generation.test.mjs",
+  "features/file-workspace/chat-workspace.test.mjs": "apps/web/src/workspace/chat-workspace.test.mjs",
+  "features/file-workspace/git-graph.test.mjs": "components/git-graph/web/git-graph.test.mjs"
 }

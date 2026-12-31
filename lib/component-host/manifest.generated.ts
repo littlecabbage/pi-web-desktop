@@ -3,6 +3,11 @@ import type { ServerComponentEntry } from "@pi-web-desktop/component-sdk/server"
 
 export const serverComponents: readonly ServerComponentEntry[] = [
   {
+    id: "git-graph",
+    protocol: 1,
+    capabilities: ["panel"],
+  },
+  {
     id: "prompt-optimization",
     protocol: 1,
     capabilities: ["panel","endpoint"],

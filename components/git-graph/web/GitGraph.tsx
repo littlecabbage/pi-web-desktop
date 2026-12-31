@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { formatRelativeTime } from "@/lib/i18n/format";
-import type { GitLogResponse } from "@/lib/git-types";
+import type { GitLogResponse } from "@pi-web-desktop/contracts/git-log";
+import type { GitSectionProps } from "@pi-web-desktop/component-sdk/web";
 import { buildGitGraphRows } from "./git-graph";
 import styles from "./git-graph.module.css";
 
@@ -27,42 +28,38 @@ function laneColor(index: number): string {
   return LANE_COLORS[index % LANE_COLORS.length];
 }
 
-export function GitGraph({ cwd, refreshKey = 0 }: { cwd: string; refreshKey?: string | number }) {
+export function GitGraph({ cwd, refreshKey, signal }: GitSectionProps & { signal: AbortSignal }) {
   const { locale } = useI18n();
-  const [data, setData] = useState<GitLogResponse | null>(null);
-  const [now, setNow] = useState(() => new Date());
-  const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState<{ data: GitLogResponse; now: Date } | null>(null);
 
   useEffect(() => {
+    if (signal.aborted) return;
     const controller = new AbortController();
-    setLoading(true);
+    const abort = () => controller.abort();
+    signal.addEventListener("abort", abort, { once: true });
     fetch(`/api/git/log?cwd=${encodeURIComponent(cwd)}&limit=20`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return (await res.json()) as GitLogResponse;
       })
-      .then((next) => {
-        if (!controller.signal.aborted) {
-          setData(next);
-          setNow(new Date());
-          setLoading(false);
-        }
+      .then(data => {
+        if (!controller.signal.aborted) setSnapshot({ data, now: new Date() });
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
-          setData(null);
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setSnapshot(null);
       });
-    return () => controller.abort();
-  }, [cwd, refreshKey]);
+    return () => {
+      signal.removeEventListener("abort", abort);
+      abort();
+    };
+  }, [cwd, refreshKey, signal]);
 
+  const data = snapshot?.data;
   const rows = useMemo(() => buildGitGraphRows(data?.commits ?? []), [data?.commits]);
   const maxLane = useMemo(() => rows.reduce((max, row) => Math.max(max, row.maxLane), 0), [rows]);
   const svgWidth = Math.max(18, (maxLane + 1) * LANE_SPACING + 4);
 
-  if (loading && !data) return null;
-  if (!data?.isGitRepository || rows.length === 0) return null;
+  if (!snapshot || !data?.isGitRepository || rows.length === 0) return null;
 
   return (
     <section className={styles.section} aria-label="Git Graph">
@@ -75,7 +72,7 @@ export function GitGraph({ cwd, refreshKey = 0 }: { cwd: string; refreshKey?: st
           const cx = laneX(row.lane);
           const color = laneColor(row.colorIndex);
           const relTime = row.commit.timestamp > 0
-            ? formatRelativeTime(new Date(row.commit.timestamp * 1000), locale, now)
+            ? formatRelativeTime(new Date(row.commit.timestamp * 1000), locale, snapshot.now)
             : "";
           return (
             <div key={row.commit.hash} className={styles.row} data-head={index === 0 || undefined} title={`${row.commit.shortHash} · ${row.commit.subject} (${row.commit.author})`}>

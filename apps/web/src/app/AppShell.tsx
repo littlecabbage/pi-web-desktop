@@ -20,7 +20,7 @@ import { homeCopy } from "@/features/home/copy";
 import { activeSettingsPages, ComponentHost, ComponentSidebar } from "../component-host/ComponentHost";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
-import styles from "@/features/file-workspace/shell.module.css";
+import styles from "./shell.module.css";
 import { useHome, useHomeWorkspaceActions } from "@/features/home/use-home";
 import { useNoModelsAvailable } from "../settings/ModelOnboarding";
 import { showsProjectPlaceholder } from "@/lib/model-onboarding";
@@ -2904,7 +2904,7 @@ export function AppShell() {
 
       {/* Changing the dock is a flex-direction change. Its xterm instances
           stay mounted with the same ids, even when the chat changes. */}
-      <div className={styles.workspace} data-home={home.open || undefined} data-panel-open={panelVisible || undefined} data-right-dock={rightDockVisible || undefined}>
+      <div className={styles.workspace} data-workspace-view={home.open || undefined} data-panel-open={panelVisible || undefined} data-right-dock={rightDockVisible || undefined}>
       {/* Center: chat */}
       <div inert={rightPanelFullWidth} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
         {/* Top bar with sidebar toggle */}

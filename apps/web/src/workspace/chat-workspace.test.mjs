@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import "../../apps/web/src/__fixtures__/css-modules.mjs";
+import "../__fixtures__/css-modules.mjs";
 import test from "node:test";
 import { createJiti } from "jiti";
 import { createElement } from "react";

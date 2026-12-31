@@ -6,7 +6,6 @@ import test from "node:test";
 import { createJiti } from "jiti";
 import { readGitLog } from "@pi-web-desktop/core/git/log";
 import { createHistory, git } from "../../../../core/test/git-repository.mjs";
-import { buildGitGraphRows } from "../../../../features/file-workspace/git-graph.ts";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "pi-web-git-log-route-")));
 const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -84,10 +83,9 @@ test("Git log route and standalone reader agree on limits, merge lanes and detac
     assert.equal(status, 200);
     assert.equal(body.branch, "main");
     assert.deepEqual(body.commits.map(({ hash }) => hash), history.slice(0, count));
-    const rows = buildGitGraphRows(body.commits);
-    assert.equal(rows.length, count);
-    assert.deepEqual(rows[0].commit.parents, git(cwd, "show", "-s", "--format=%P", "HEAD").split(" "));
-    assert.deepEqual(rows[0].outgoingEdges.map(({ toLane }) => toLane), [0, 1]);
+    assert.equal(body.commits.length, count);
+    assert.deepEqual(body.commits[0].parents, git(cwd, "show", "-s", "--format=%P", "HEAD").split(" "));
+    assert.deepEqual(body.commits[0].parents, [history[2], history[1]]);
   }
   git(cwd, "checkout", "--quiet", "--detach", "HEAD");
   const { body } = await compare(cwd, "20");

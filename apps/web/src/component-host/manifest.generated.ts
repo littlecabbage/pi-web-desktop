@@ -3,6 +3,12 @@ import type { WebComponentEntry } from "@pi-web-desktop/component-sdk/web";
 
 export const webComponents: readonly WebComponentEntry[] = [
   {
+    id: "git-graph",
+    protocol: 1,
+    capabilities: ["panel"],
+    load: async () => (await import("../../../../components/git-graph/web/index.tsx")).default,
+  },
+  {
     id: "prompt-optimization",
     protocol: 1,
     capabilities: ["panel","endpoint"],

@@ -57,7 +57,13 @@ export interface SessionTitleActionProps {
   onTitle(title: string): void;
 }
 
+export interface GitSectionProps {
+  readonly cwd: string;
+  readonly refreshKey: number;
+}
+
 export interface ComponentContributions {
+  GitSection?: ComponentType<GitSectionProps>;
   SessionTitleAction?: ComponentType<SessionTitleActionProps>;
   ComposerAction?: ComponentType<ComposerActionProps>;
   Personalization?: { order: number; Section: ComponentType<PersonalizationProps> };
