@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [locks, held, burst, stalled]
+        scenario: [locks, held, burst, mapped]
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
