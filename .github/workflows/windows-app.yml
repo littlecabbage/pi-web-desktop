@@ -3,15 +3,74 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Windows App run with x64 test archive
+        description: Completed Windows test run (leave empty to build the current source)
         type: string
-        required: true
+        required: false
 permissions:
   contents: read
   actions: read
 jobs:
+  package:
+    if: ${{ !inputs.source }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack Pi Web Desktop once for both platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          tarball=$(npm pack --silent)
+          mv "$tarball" pi-web-desktop.tgz
+          tar -xOzf pi-web-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
+            .name == "@littlecabbage/pi-web-desktop" and .version == $version and .bin == {"pi-web-desktop": "bin/pi-web.js"}'
+          tar -tzf pi-web-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pi-web-desktop-npm
+          path: pi-web-desktop.tgz
+          if-no-files-found: error
+          overwrite: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-sources
+          path: |
+            package.json
+            package-lock.json
+            packaging/
+            desktop/
+            public/icons/
+          if-no-files-found: error
+          overwrite: true
+
+  windows:
+    needs: package
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      use-package: true
+
   forwarded:
-    runs-on: windows-latest
+    needs: windows
+    if: always() && !cancelled() && (needs.windows.result == 'success' || inputs.source)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
@@ -23,14 +82,16 @@ jobs:
           cache: npm
       - uses: actions/download-artifact@v8
         with:
-          name: pi-web-desktop-windows-x64
-          run-id: ${{ inputs.source }}
+          name: pi-web-desktop-windows-${{ matrix.arch }}
+          run-id: ${{ inputs.source || github.run_id }}
           github-token: ${{ github.token }}
       - name: Extract portable app and load locked test dependencies
         shell: pwsh
         run: |
           $out=Join-Path $env:RUNNER_TEMP 'portable'
-          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\Pi-Web-Desktop-windows-x64-Portable.zip", $out)
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\Pi-Web-Desktop-windows-${{ matrix.arch }}-Portable.zip", $out)
+          & "$out\payload\node\node.exe" -p "process.arch + ' on ' + process.platform"
+          if ((& "$out\payload\node\node.exe" -p "process.arch") -ne '${{ matrix.arch }}') { throw 'Bundled Node architecture mismatch' }
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise the actual WebView2 machine sidebar against a restricted forwarded origin
         run: node packaging/windows/forwarded.mjs

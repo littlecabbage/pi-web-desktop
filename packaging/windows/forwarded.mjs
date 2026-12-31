@@ -49,7 +49,8 @@ try {
   await main.waitForFunction(() => typeof window.openPiTunnel === "function");
   console.log("Local primary window loaded", main.url());
   main.on("pageerror", e => console.log("Webview error", e.message));
-  main.on("console", m => { if (/frame-ancestors/.test(m.text())) console.log(m.text()); });
+  let blocked = false;
+  main.on("console", m => { if (/frame-ancestors/.test(m.text())) { blocked = true; console.log(m.text()); } });
   await main.evaluate(address => {
     const key = "pi-web-desktop:machines:v1";
     const value = JSON.stringify([{ name: "Forwarded", mode: "embed", address, icon: "server" }]);
@@ -67,7 +68,7 @@ try {
     control.src = address;
     document.body.append(control);
   }, address);
-  await until("blocked control frame", () => main.frames().some(f => f.url().startsWith("chrome-error:")));
+  await until("blocked control frame", () => blocked || main.frames().some(f => /^(chrome|edge)-error:/.test(f.url())));
   await main.locator("#frame-control").evaluate(el => el.remove());
   console.log("Restricted iframe blocked as expected");
   await machine.click({ timeout: 10000 });
