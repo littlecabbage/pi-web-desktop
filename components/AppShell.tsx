@@ -2091,6 +2091,7 @@ export function AppShell() {
   const homeActions = useHomeWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
   const openHome = () => {
     noteSessionNavigation();
+    invalidateWorkspaceRestore();
     setActiveTopPanel(null);
     setMobileToolbarMoreOpen(false);
     if (isMobile) {
@@ -2098,7 +2099,27 @@ export function AppShell() {
       setRightPanelOpen(false);
     }
     setHomeSidebarOpen(false);
+    setWorkspaceFileId(null);
+    skipWorkspaceRestoreRef.current = true;
+    setInitialSessionRestored(true);
+    const targetCwd = selectedSession?.cwd || newSessionCwd || activeCwd || null;
+    if (selectedSession) {
+      clearTabOpenSession(selectedSession.id);
+      const draftId = typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const draftKey = targetCwd ? newSessionDraftKeyFor(draftId, targetCwd) : null;
+      if (targetCwd && draftKey) rekeyDraft(parkedNewSessionDraftKey(targetCwd), draftKey);
+      setNewSessionDraftId(draftId);
+      activeNewSessionDraftKeyRef.current = draftKey;
+      setSelectedSession(null);
+      setNewSessionCwd(targetCwd);
+      if (targetCwd) setActiveCwd(targetCwd);
+      setSessionKey((k) => k + 1);
+    }
+    if (targetCwd) setTabOpenNewSession(targetCwd);
     home.show();
+    router.replace(typeof window !== "undefined" ? window.location.pathname : "/", { scroll: false });
   };
   const openHomeSearch = () => {
     // The shared search input must become visible while the click can still
@@ -3103,7 +3124,7 @@ export function AppShell() {
               </label>
             </>
           )}
-          {home.open && <HomeToolbar onReturn={closeHome} onSearch={() => homeSearchRef.current?.()}
+          {home.open && <HomeToolbar onSearch={() => homeSearchRef.current?.()}
             onSettings={homeCollapsedSidebar ? () => openSettingsSection("general") : undefined} />}
           {isMobile && !home.open && (
             <div

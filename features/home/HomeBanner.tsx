@@ -21,8 +21,7 @@ export function ThemeSwitch() {
   );
 }
 
-export function HomeToolbar({ onReturn, onSearch, onSettings }: {
-  onReturn: () => void;
+export function HomeToolbar({ onSearch, onSettings }: {
   onSearch: () => void;
   onSettings?: () => void;
 }) {
@@ -43,9 +42,6 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
       </button>
       <ThemeSwitch />
       {onSettings && <button type="button" className={styles.settings} onClick={onSettings}>{t("common.settings")}</button>}
-      <button type="button" className={styles.returnAction} title={copy.back} onClick={onReturn}>
-        <span>{copy.back}</span>
-      </button>
     </div>
   );
 }

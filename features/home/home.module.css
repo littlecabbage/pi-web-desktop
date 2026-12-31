@@ -74,7 +74,7 @@
   clip: rect(0 0 0 0);
 }
 
-.toolbar, .toolbar h1, .switcher, .searchAction, .returnAction, .sectionHeader,
+.toolbar, .toolbar h1, .switcher, .searchAction, .sectionHeader,
 .sectionToggle, .start, .projectHeader h3, .session {
   display: flex;
   align-items: center;
@@ -119,7 +119,7 @@
   color: var(--text);
 }
 
-.toolbar .searchAction, .toolbar .returnAction, .start button {
+.toolbar .searchAction, .start button {
   height: 32px;
   padding-inline: 12px;
   background: var(--tool-bg);
@@ -135,7 +135,7 @@
   color: var(--text-dim);
 }
 
-.searchAction::before, .returnAction::after, .switcher button::before,
+.searchAction::before, .switcher button::before,
 .projectHeader h3::before, .newAction::before {
   display: block;
   flex: none;
@@ -155,10 +155,10 @@
   color: var(--text-dim);
   font: 10px/14px var(--font-mono);
 }
-.returnAction::after, .allProjectsAction::after { --icon: url("/icons/workspace/arrow-right.svg"); width: 13px; height: 13px; }
+.allProjectsAction::after { --icon: url("/icons/workspace/arrow-right.svg"); width: 13px; height: 13px; }
 .allProjectsAction { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; color: var(--text) !important; font-weight: 500; }
 .allProjectsAction::after { display: block; flex: none; background: currentColor; content: ""; mask: var(--icon) center no-repeat; }
-.returnAction:dir(rtl)::after, .allProjectsAction:dir(rtl)::after, .sectionChevron:dir(rtl) { transform: scaleX(-1); }
+.allProjectsAction:dir(rtl)::after, .sectionChevron:dir(rtl) { transform: scaleX(-1); }
 .sectionActions { display: flex; align-items: center; gap: 6px; }
 .toolbar .settings { padding: 6px 8px; }
 
@@ -353,8 +353,6 @@
   .toolbar .searchAction { position: static; transform: none; width: auto; }
   .searchAction span, .searchAction .kbd, .toolbar h1 span, .toolbar .switcher { display: none; }
   .toolbar h1, .toolbar .searchAction { flex: none; }
-  .toolbar .returnAction { min-width: 0; }
-  .returnAction span { overflow: hidden; text-overflow: ellipsis; }
 }
 
 @container (max-width: 960px) {
@@ -370,7 +368,7 @@
   .prompt { font-size: 23px; gap: 10px; margin-bottom: 16px; }
   .sections { margin-top: 28px; }
   .toolbar { padding-inline: 4px 10px; }
-  .toolbar .searchAction, .toolbar .returnAction { padding: 8px; min-height: 38px; }
+  .toolbar .searchAction { padding: 8px; min-height: 38px; }
 }
 
 @media (pointer: coarse) {

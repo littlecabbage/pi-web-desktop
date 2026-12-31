@@ -19,6 +19,16 @@ test("Home gives the sidebar no selected session while the workspace stays mount
   assert.match(surface, /hidden=\{open && !showComposer\}>\s*\{children\}/);
   assert.match(app, /freshCwd=\{selectedSession \? null : effectiveNewSessionCwd\}/);
   assert.match(app, /if \(!initialNavigation\.sessionId && !initialNavigation\.requestedCwd\) \{\s*skipWorkspaceRestoreRef\.current = true;/);
+  const banner = await readFile(new URL("./HomeBanner.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(banner, /returnAction|onReturn|copy\.back/);
+  const copy = await readFile(new URL("./copy.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(copy, /\bback\b/);
+  const openHomeBlock = app.slice(app.indexOf("const openHome = () => {"), app.indexOf("const openHomeSearch = () => {"));
+  assert.match(openHomeBlock, /invalidateWorkspaceRestore\(\);/);
+  assert.match(openHomeBlock, /setSelectedSession\(null\);/);
+  assert.match(openHomeBlock, /router\.replace\(typeof window !== "undefined" \? window\.location\.pathname : "\/", \{ scroll: false \}\);/);
+  const toolbarMarkup = app.slice(app.indexOf("<HomeToolbar"), app.indexOf("{isMobile && !home.open && ("));
+  assert.doesNotMatch(toolbarMarkup, /onReturn/);
 });
 
 test("the mounted chat and background poll share one completion claim in either delivery order", () => {
