@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { once } from "node:events";
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -9,7 +10,7 @@ import { pageFramingHeaders } from "../../lib/frame-ancestors.ts";
 
 const local = "http://127.0.0.1:30143";
 const address = "http://localhost:30142";
-const endpoint = "http://127.0.0.1:9222";
+let endpoint;
 const tmp = process.env.RUNNER_TEMP;
 const requests = [];
 const remote = createServer((req, res) => {
@@ -32,17 +33,25 @@ async function until(label, f, seconds = 30) {
   throw new Error("Timeout: " + label);
 }
 
-const app = spawn(join(tmp, "portable", "Pi Web Desktop.exe"), [], { env: {
+const log = join(process.env.LOCALAPPDATA, "io.github.littlecabbage.pi-web-desktop", "logs", "server.log");
+const app = spawn(join(tmp, "portable", "Pi Web Desktop.exe"), [], { cwd: tmp, stdio: "ignore", env: {
   ...process.env, PI_CODING_AGENT_DIR: join(tmp, "test-agent"),
-  WEBVIEW2_USER_DATA_FOLDER: join(tmp, "webview-test"),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222",
 } });
 let browser;
 try {
   await until("WebView startup", async () => {
     assert.equal(app.exitCode, null);
-    try { return (await fetch(endpoint + "/json/version")).ok; } catch { return false; }
-  }, 90);
+    for (const host of ["127.0.0.1", "[::1]"]) {
+      endpoint = "http://" + host + ":9222";
+      try {
+        const resp = await fetch(endpoint + "/json/version", {signal: AbortSignal.timeout(600)});
+        if (resp.ok) return true;
+      } catch { /* startup */ }
+    }
+    if (existsSync(log) && /failed|channel is empty/i.test(readFileSync(log, "utf8"))) throw Error("launcher failed");
+    return false;
+  }, 45);
   browser = await chromium.connectOverCDP(endpoint);
   const pages = () => browser.contexts().flatMap((context) => context.pages());
   const main = await until("main window", () => pages().find(p => p.url().startsWith(local + "/")));
@@ -88,6 +97,15 @@ try {
   assert.equal(pid, String(app.pid));
   console.log("PASS: main and forwarded windows share one application process. Repeated click kept document state.");
 } finally {
+  if (existsSync(log)) console.log("App server log", readFileSync(log, "utf8").slice(-1450));
+  console.log(execFileSync("pwsh", ["-NoProfile", "-Command", `
+    Get-Process -Name 'Pi Web Desktop' -ErrorAction SilentlyContinue | Format-List Id, MainWindowTitle
+    Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=${app.pid}" | ForEach-Object {
+      [pscustomobject]@{ PID=$_.ProcessId; DebugPort= [regex]::Match($_.CommandLine, '--remote-debugging-port=([0-9]+)').Value }
+    }
+    netstat -ano | Select-String ':9222\\s|:3014[23]\\s' | Select-Object -First 10
+    exit 0
+  `], {encoding:"utf8"}));
   if (browser) {
     console.log("Final URLs", browser.contexts().flatMap(c => c.pages().map(p => p.url())));
     await browser.close();
