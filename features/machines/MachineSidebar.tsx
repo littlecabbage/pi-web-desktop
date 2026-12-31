@@ -11,7 +11,7 @@ import { healthLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
 import { Dialog } from "./Dialog";
 import { Glyph, StatusMark } from "./MachineIcon";
-import { desktopTunnel, type Machine } from "./machines";
+import { machineOpening, type Machine } from "./machines";
 import styles from "./machines.module.css";
 
 interface RailProps {
@@ -89,7 +89,10 @@ export function MachineSidebar({ children, onHome }: {
   const railWidth = machineRailWidth();
   const { machines, results, recheck } = useMachines();
   const [active, setActive] = useState<string | null>(null);
-  const selected = machines.find((machine) => machine.address === active && machine.mode === "embed");
+  const current = machines.find((machine) => machine.address === active);
+  const opening = current && machineOpening(current);
+  const selected = opening?.mode === "embed" ? current : undefined;
+  const openWindow = opening?.openWindow;
   const activeResult = selected && results[selected.address];
   const goLocal = () => setActive(null);
 
@@ -101,10 +104,10 @@ export function MachineSidebar({ children, onHome }: {
 
   const railProps = {
     machines, copy, results,
-    onOpen: ({ address }: Machine) => {
-      const open = desktopTunnel(address);
-      if (open) open(address);
-      else setActive(address);
+    onOpen: (machine: Machine) => {
+      const opening = machineOpening(machine);
+      if (opening.mode === "desktopWindow" && opening.openWindow) opening.openWindow();
+      else setActive(machine.address);
     },
   };
 
@@ -127,6 +130,13 @@ export function MachineSidebar({ children, onHome }: {
                 <StatusMark state={activeResult?.state ?? "checking"} />
                 {healthLabel(copy, activeResult)}
               </button>
+              {/* Cross-origin framing failures need not fire an iframe error event. */}
+              {openWindow && (
+                <button type="button" className={styles.openWindow} onClick={openWindow}
+                  title={copy.desktopWindow} aria-label={copy.desktopWindow}>
+                  <Glyph name="desktopWindow" /><b>{copy.desktopWindow}</b>
+                </button>
+              )}
               <a href={selected.address} target="_blank" rel="noreferrer" aria-label={copy.external} title={copy.external}>
                 <Glyph name="external" /><b>{copy.external}</b>
               </a>

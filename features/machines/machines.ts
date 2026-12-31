@@ -8,7 +8,7 @@ export interface Machine {
   name: string;
   address: string;
   icon: typeof icons[number];
-  mode: "embed" | "tab";
+  mode: "embed" | "desktopWindow" | "tab";
   alias?: string;
 }
 
@@ -40,6 +40,14 @@ export function desktopTunnel(address: string | null, shell: DesktopShell = wind
   if (!shell.openPiTunnel || !address || address === shell.location.origin || machineOrigin(address) !== address) return;
   const { hostname } = new URL(address);
   if (hostname === "localhost" || hostname === "[::1]" || /^127(?:\.\d+){3}$/.test(hostname)) return shell.openPiTunnel;
+}
+
+// A desktop preference imported in a browser still opens in the current view.
+export function machineOpening(machine: Machine, shell: DesktopShell = window) {
+  const address = machineOrigin(machine.address);
+  const tunnel = desktopTunnel(address, shell);
+  const mode = machine.mode === "desktopWindow" && !tunnel ? "embed" : machine.mode;
+  return { mode, openWindow: tunnel && address ? () => tunnel(address) : undefined };
 }
 
 // Only suggest a clean origin. Never repeat a pasted login, token or path
@@ -97,7 +105,7 @@ export function readMachines(storage: Pick<Storage, "getItem"> | null, local: st
     const result: Machine[] = [];
     for (const item of data) {
       if (!item || typeof item.name !== "string" || typeof item.address !== "string"
-        || !icons.includes(item.icon) || (item.mode !== "tab" && item.mode !== "embed")
+        || !icons.includes(item.icon) || (item.mode !== "tab" && item.mode !== "embed" && item.mode !== "desktopWindow")
         || machineError(item, result, local)) continue;
       result.push(normalizeMachine(item));
     }
