@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
+      - run: node --test tests/inventory.test.mjs
       - run: npm test
 
   e2e:
@@ -44,11 +45,12 @@ jobs:
           node-version: 22.19.0
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chrome
       - run: npm run build
       - run: npm run test:e2e
         env:
           E2E_SERVER_MODE: start
+          PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL: chrome
           PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1"
       - uses: actions/upload-artifact@v7
         if: failure()

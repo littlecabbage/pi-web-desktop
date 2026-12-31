@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { load } from "js-yaml";
@@ -29,7 +30,7 @@ test("the native runner packages this run's tarball and uploads only the checked
 });
 
 function fixture(t) {
-  const dir = mkdtempSync(join(import.meta.dirname, "fixture with spaces-"));
+  const dir = mkdtempSync(join(tmpdir(), "fixture with spaces-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const put = (file, text, mode) => {
     mkdirSync(dirname(join(dir, file)), { recursive: true });

@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -47,12 +47,23 @@ import { checkBackButton } from "./back-button.mjs";
 import { checkQuoteFilePreview, checkQuoteSelection } from "./quote-selection.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const target = process.env.E2E_BASE_URL && new URL(process.env.E2E_BASE_URL);
+const external = target && !process.env.E2E_SERVER_DIR;
+const serverDir = resolve(process.env.E2E_SERVER_DIR || root);
 const mode = process.env.E2E_SERVER_MODE || "dev";
-assert.ok(mode === "dev" || mode === "start", "E2E_SERVER_MODE must be dev or start");
-assert.ok(mode !== "dev" || !existsSync(join(root, ".next/dev/lock")), "Use a checkout without an active dev server");
+if (target) {
+  assert.ok(target.protocol === "http:" && target.hostname === "127.0.0.1" && Number(target.port) > 0
+    && target.href === target.origin + "/", "E2E_BASE_URL must be http://127.0.0.1:<port>");
+}
+if (!external) {
+  assert.ok(["dev", "start", "cli"].includes(mode), "E2E_SERVER_MODE must be dev, start or cli");
+  assert.ok(mode !== "dev" || !existsSync(join(serverDir, ".next/dev/lock")), "Use a checkout without an active dev server");
+}
 const artifacts = join(root, "test-results/e2e");
 mkdirSync(artifacts, { recursive: true });
-const agentDir = mkdtempSync(join(tmpdir(), "pi-web-e2e-"));
+const home = mkdtempSync(join(tmpdir(), "pi-web-e2e-"));
+const agentDir = join(home, "agent");
+mkdirSync(agentDir);
 const project = join(agentDir, "project");
 const sessionDir = join(agentDir, "sessions", "e2e");
 mkdirSync(project);
@@ -232,21 +243,36 @@ try {
   const missingCwdFork = createMissingCwdForkFixtures({ agentDir, sessionDir, timestamp });
   const missingCwdNewSession = createMissingCwdNewSessionFixtures({ agentDir, sessionDir, timestamp });
 
+  // Even an external candidate must start with this run's fixtures. Never
+  // contact an already-running desktop instance or send it a mutation.
   const probe = createServer();
-  probe.listen(0, "127.0.0.1");
+  probe.listen(target ? Number(target.port) : 0, "127.0.0.1");
   await once(probe, "listening");
   const port = probe.address().port;
   await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
   const base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, [join(root, "node_modules/next/dist/bin/next"), mode, "-H", "127.0.0.1", "-p", String(port)], {
-    cwd: root,
-    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, NEXT_TELEMETRY_DISABLED: "1" },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  server.once("error", (error) => { serverError = error; });
-  serverExited = once(server, "exit");
-  server.stdout.pipe(serverLog, { end: false });
-  server.stderr.pipe(serverLog, { end: false });
+  const fixtureEnv = {
+    HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: agentDir,
+    NEXT_TELEMETRY_DISABLED: "1", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1",
+  };
+  if (external) {
+    console.log(`Start the candidate at ${base} with this environment within 120s:`);
+    console.log("E2E_FIXTURES=" + JSON.stringify(fixtureEnv));
+  } else {
+    console.log(`Testing ${serverDir} (${mode}) at ${base}`);
+    const entry = mode === "cli"
+      ? [join(serverDir, "bin/pi-web.js"), "--no-open"]
+      : [join(serverDir, "node_modules/next/dist/bin/next"), mode];
+    server = spawn(process.execPath, [...entry, "-H", "127.0.0.1", "-p", String(port)], {
+      cwd: serverDir,
+      env: { ...process.env, ...fixtureEnv },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    server.once("error", (error) => { serverError = error; });
+    serverExited = once(server, "close");
+    server.stdout.pipe(serverLog, { end: false });
+    server.stderr.pipe(serverLog, { end: false });
+  }
 
   async function api(path, status = 200) {
     const response = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(30_000) });
@@ -273,10 +299,13 @@ try {
   const deadline = Date.now() + 120_000;
   while (true) {
     if (serverError) throw serverError;
-    assert.equal(server.exitCode, null, "Server exited before readiness; see server.log");
-    const response = await fetch(`${base}/api/sessions`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
+    assert.ok(!process.exitCode, "Interrupted before readiness");
+    if (server) assert.ok(server.exitCode === null && !server.signalCode, "Server exited before readiness; see server.log");
+    const response = await fetch(`${base}/api/sessions`, { redirect: "manual", signal: AbortSignal.timeout(5000) }).catch(() => null);
     if (response?.ok) {
       const { sessions } = await response.json();
+      assert.ok(sessions.some((s) => s.id === LONG && s.cwd === project),
+        "Server is not using this run's isolated PI_CODING_AGENT_DIR");
       assert.deepEqual(sessions.map((session) => session.id).sort(), [LONG, SHAPE, LONG_CARDS, BRANCH, RICH, COMPACTED, APPEND, CODE_BACKGROUND, projectNavigation.id, missingCwdFork.id, missingCwdFork.worktreeId, missingCwdFork.repoChatId, ...missingCwdNewSession.ids].sort());
       break;
     }
@@ -366,6 +395,9 @@ try {
     assert.ok(latestUser, "Latest user message must be mounted before pagination");
     const sentinel = page.getByText("Scroll up to load earlier messages", { exact: true });
     await sentinel.waitFor({ state: "attached" });
+    const transcriptIds = () => page.locator(".transcript-rows > [data-entry-id]")
+      .evaluateAll((rows) => rows.map((row) => row.dataset.entryId));
+    assert.deepEqual(await transcriptIds(), ids(4950, 5000), "Only the last 50 messages should be mounted");
     assert.equal(await page.getByText(text(4949), { exact: true }).count(), 0);
     // The minimap numbers turns from the session's first, not the loaded page's (#791):
     // e0..e4949 hold 2475 user messages, so the turn asking text(4998) is 2500.
@@ -461,8 +493,10 @@ try {
         `A page landing at the top moved ${before.entryId} from ${before.offset}px to ${moved?.offset}px (scrollTop ${moved?.scrollTop})`);
       assert.equal(olderResponses.length, responsesBefore + 1,
         "A page landing at the top must not fetch the next one without a scroll");
+      assert.deepEqual(await transcriptIds(), ids(4950 - (turn + 1) * 50, 5000), "Each page prepends 50 consecutive entries");
       await page.getByText(text(4999), { exact: true }).evaluate((element) => element.scrollIntoView({ block: "end", behavior: "instant" }));
     }
+    console.log(`PASS: ${viewport.width}px 5,000 messages, e4950–e4999 on open, e4850–e4999 after two pages`);
 
     // The other half of the fix: hold the page's response, keep scrolling while
     // it is in flight, and the landing must keep the row the reader is on. The
@@ -697,6 +731,22 @@ try {
     await page.goto(`${base}/?session=${BRANCH}`, { waitUntil: "domcontentloaded" });
     await page.getByText("Active branch answer", { exact: true }).waitFor();
     assert.equal(await page.getByText("Inactive branch answer", { exact: true }).count(), 0);
+    if (viewport.width > 600) {
+      const branches = page.getByRole("button", { name: "Branches", exact: true });
+      for (const [leaf, answer] of [["old", "Inactive branch answer"], ["new", "Active branch answer"]]) {
+        if (await branches.getAttribute("aria-pressed") !== "true") await branches.click();
+        const navigation = page.waitForResponse((response) => {
+          const request = response.request();
+          return new URL(request.url()).pathname === `/api/agent/${BRANCH}`
+            && request.method() === "POST" && request.postDataJSON().type === "navigate_tree";
+        });
+        await page.getByText(answer, { exact: true }).click();
+        await page.locator(".transcript-rows").getByText(answer, { exact: true }).waitFor();
+        assert.deepEqual(await transcriptIds(), ["root", leaf], "The other branch must be absent");
+        assert.equal((await navigation).status(), 200);
+      }
+      console.log("PASS: session branch new → old → new, only the selected leaf is rendered");
+    }
     const thinkingRequests = [];
     page.on("request", (request) => {
       if (new URL(request.url()).pathname.endsWith("/thinking")) thinkingRequests.push(request.url());
@@ -851,6 +901,7 @@ try {
         await page.getByRole("button", { name: "Branches", exact: true }).click();
         await page.getByText("E2E alternate history branch", { exact: true }).click();
         await page.locator("[data-entry-id='alternate']:not([data-message-role])").waitFor({ state: "visible" });
+        assert.deepEqual(await transcriptIds(), ["e0", "alternate"]);
         await page.screenshot({ path: join(artifacts, "scroll-restore-branch.png") });
       } finally {
         releaseHistory();
@@ -966,7 +1017,7 @@ try {
     clearTimeout(forceKill);
   }
   serverLog.end();
-  rmSync(agentDir, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
   process.off("SIGINT", interrupt);
   process.off("SIGTERM", interrupt);
 }

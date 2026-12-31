@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { inventory, testInventory } from "./inventory.mjs";
+import { missingCases } from "./inventory-reporter.mjs";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const baseline = JSON.parse(readFileSync(new URL("./fixtures/p0-inventory.json", import.meta.url), "utf8"));
+
+test("npm test selects every root test file, including new directories", () => {
+  const files = testInventory(root);
+  assert.deepEqual(files.selected, files.root);
+  for (const [directory, count] of Object.entries(baseline.tests.byDirectory)) {
+    assert.ok(files.byDirectory[directory] >= count, `${directory}/ had ${count} test files in P0`);
+  }
+  for (const file of baseline.tests.independent) assert.ok(files.independent.includes(file), file);
+});
+
+test("the P0 API, separate PWA response and public resource URLs are still present", async () => {
+  const current = await inventory(root, baseline.commit);
+  assert.equal(Object.keys(baseline.api).length, 77);
+  assert.equal(Object.values(baseline.api).flatMap(methods => methods.split(" ")).length, 108);
+  for (const [path, methods] of Object.entries(baseline.api)) assert.equal(current.api[path], methods, path);
+  assert.deepEqual(current.manifest, baseline.manifest);
+  for (const url of baseline.resources) assert.ok(current.resources.includes(url), url);
+});
+
+test("case comparison catches omitted duplicates, moves and newly skipped tests while allowing additions", () => {
+  const item = { file: "app/sample.test.mjs", name: "sample", outcome: "pass" };
+  const other = { ...item, file: "lib/sample.test.mjs" };
+  const skipped = { ...item, outcome: "skip" };
+  assert.deepEqual(missingCases([item, item], [item]), [item]);
+  assert.deepEqual(missingCases([item], [other]), [item]);
+  assert.deepEqual(missingCases([item], [skipped]), [item]);
+  assert.deepEqual(missingCases([item, skipped], [item, item, other]), []);
+  assert.deepEqual(missingCases([item, skipped], [item]), [skipped]);
+});

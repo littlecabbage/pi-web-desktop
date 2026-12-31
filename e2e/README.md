@@ -3,9 +3,11 @@
 Adapted from @Nuctori's CI/E2E proposal in #617 and #599. The performance
 scanner, reverse reader, sidebar changes, and timing benchmarks are not included.
 
+With Git and Google Chrome installed, run the suite in its own checkout.
+
 ```sh
 npm ci
-npx playwright install chromium
+export PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL=chrome
 npm run test:e2e
 ```
 
@@ -23,6 +25,34 @@ the application in a clean checkout and runs the same browser tests with
 `E2E_SERVER_MODE=start` against `next start`. Do not build in a checkout used
 for development.
 
+## Compare launchers
+
+Every run creates a fresh home and agent directory with the same synthetic
+sessions, linked worktree, models and extensions. Keep the test checkout
+fixed. Change only the target. The runner launches and stops the selected
+server and writes its output to `test-results/e2e/server.log`.
+
+```sh
+# Already built production checkout, automatic free loopback port
+E2E_SERVER_DIR=/tmp/baseline E2E_SERVER_MODE=start npm run test:e2e
+
+# Already built candidate, specific unused loopback address
+E2E_SERVER_DIR=/tmp/candidate E2E_SERVER_MODE=start \
+  E2E_BASE_URL=http://127.0.0.1:38627 npm run test:e2e
+
+# Installed npm package, through its own launcher with --no-open
+E2E_SERVER_DIR=/tmp/install/node_modules/@littlecabbage/pi-web-desktop \
+  E2E_SERVER_MODE=cli npm run test:e2e
+```
+
+For a different server, set `E2E_BASE_URL=http://127.0.0.1:38627` alone.
+The runner prints `E2E_FIXTURES=` followed by a JSON environment map.
+Pass those variables to the external server and start it on the selected
+address within 120 seconds. Its owner must stop it after the run. The runner
+only removes its own temporary data. It refuses occupied ports before making
+a request and checks the session catalog and the long session’s unique project
+path before any write. These tests create, edit and delete data.
+
 Coverage:
 
 - Browser migration between two profiles exports no login state. When only one
@@ -33,7 +63,9 @@ Coverage:
 - Desktop and mobile scrolling load two consecutive older pages. Each response
   has the expected IDs, no gaps or duplicates, and the messages appear once in
   the chat. A small session checks pagination through the root.
-- Branch context follows the selected leaf and excludes the other branch.
+- A desktop browser switches branches twice and checks both the navigation
+  response and the rendered entries. A pending history read on the long
+  session cannot insert rows from another branch.
 - Markdown, code blocks, and real tool-call/tool-result blocks render.
 - Chat width and font size persist, existing drafts resize, and short settings
   panels keep every language option reachable on desktop and mobile.

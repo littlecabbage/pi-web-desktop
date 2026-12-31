@@ -13,7 +13,8 @@ export async function checkBrowserMigration({ browser, base }) {
     const page = await context.newPage();
     page.setDefaultTimeout(30_000);
     await page.goto(base);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    // The home toolbar and the workspace sidebar both expose Settings.
+    await page.locator("#session-sidebar").getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("navigation", { name: "Settings", exact: true })
       .getByRole("button", { name: "General", exact: true }).click();
     await page.getByRole("heading", { name: "Transfer browser data" }).waitFor();
