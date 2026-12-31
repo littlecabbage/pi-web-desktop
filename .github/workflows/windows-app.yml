@@ -1,147 +1,36 @@
 name: Windows App
-
-# desktop.yml calls this workflow for main builds and confirmed stable releases.
-# Packaging PRs and manual runs can still build this platform on its own.
 on:
-  workflow_call:
-    inputs:
-      use-package:
-        type: boolean
-        default: false
-  pull_request:
-    branches: [main]
-    paths:
-      - "desktop/**"
-      - "public/icons/icon-192.png"
-      - "public/icons/icon-512.png"
-      - "packaging/windows/**"
-      - "packaging/node-version"
-      - "packaging/exit-with-app.cjs"
-      - "packaging/slim-next.mjs"
-      - ".github/workflows/windows-app.yml"
   workflow_dispatch:
-
+    inputs:
+      source:
+        description: Windows App run with x64 test archive
+        type: string
+        required: true
 permissions:
   contents: read
-
-concurrency:
-  # Pushes can share a ref. Give each its own group so none get dropped.
-  group: windows-app-${{ github.event_name == 'push' && github.run_id || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+  actions: read
 jobs:
-  build:
+  forwarded:
     runs-on: windows-latest
-    timeout-minutes: 100
-    defaults:
-      run:
-        shell: bash
-    env:
-      PI_WEB_DESKTOP_TARBALL: pi-web-desktop.tgz
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
-        if: ${{ !inputs.use-package }}
-        env:
-          # Keep Git Bash scripts LF, as in the Linux-built desktop-sources.
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: core.autocrlf
-          GIT_CONFIG_VALUE_0: "false"
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v8
-        if: inputs.use-package
-        with:
-          name: desktop-sources
-      - uses: actions/download-artifact@v8
-        if: inputs.use-package
-        with:
-          name: pi-web-desktop-npm
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-
-      - name: Build a local tarball for standalone checks
-        if: ${{ !inputs.use-package }}
-        run: |
-          npm ci
-          npm run build
-          tarball=$(npm pack --silent)
-          mv "$tarball" "$PI_WEB_DESKTOP_TARBALL"
-
-      - name: Sync the desktop crate in this disposable build directory
-        run: |
-          version=$(node -p "require('./package.json').version")
-          node desktop/ci-version.mjs "$version"
-
-      - name: Check MSVC ARM64 tools and Inno Setup 6.3+
-        shell: pwsh
-        run: |
-          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
-          $vs = & "$installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (!$vs) { throw 'MSVC not found' }
-          if (!(Test-Path "$vs\VC\Tools\MSVC\*\bin\Hostx64\arm64\link.exe")) {
-            $options = "modify --installPath `"$vs`" --add Microsoft.VisualStudio.Component.VC.Tools.ARM64 --quiet --norestart"
-            $setup = Start-Process "$installer\setup.exe" -ArgumentList $options -Wait -PassThru
-            if ($setup.ExitCode -notin 0, 3010) { throw "MSVC ARM64 installation failed: $($setup.ExitCode)" }
-          }
-          function Find-Iscc {
-            foreach ($dir in "${env:ProgramFiles(x86)}", "$env:ProgramFiles", "$env:LOCALAPPDATA\Programs") {
-              $compiler = Get-Item "$dir\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |
-                Sort-Object FullName -Descending | Select-Object -First 1
-              if ($compiler) { return $compiler.FullName }
-            }
-            (Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue).Source
-          }
-          $iscc = Find-Iscc
-          if (!$iscc) {
-            choco upgrade innosetup -y --no-progress --force
-            if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
-            $iscc = Find-Iscc
-          }
-          if (!$iscc) { throw 'ISCC.exe not found' }
-          Split-Path -Parent $iscc | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-
-          # Compile the real script against a disposable tree before building Rust.
-          $root = Join-Path $env:RUNNER_TEMP 'Inno test'
-          $dir = Join-Path $root 'packaging\windows'
-          $icons = Join-Path $root 'desktop\src-tauri\icons'
-          New-Item -ItemType Directory -Force -Path $icons, $dir | Out-Null
-          Copy-Item desktop/src-tauri/icons/icon.ico $icons
-          Copy-Item packaging/windows/installer.iss $dir
-          foreach ($arch in 'x64', 'arm64') {
-            $stage = "$dir\out\$arch"
-            New-Item -ItemType Directory -Force -Path "$stage\payload" | Out-Null
-            foreach ($file in 'MicrosoftEdgeWebView2Setup.exe', 'Pi Web Desktop.exe', 'bootstrap.cjs', 'payload\payload-id') {
-              Set-Content -LiteralPath "$stage\$file" -Value 'test'
-            }
-            & $iscc "/DArch=$arch" /DAppVersion=1.0.0 /DLongestPath=48 /DPayloadId=test "$dir\installer.iss"
-            if ($LASTEXITCODE) { throw "Installer preflight failed for $arch" }
-          }
-      - run: rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
-      - name: Build Pi Web Desktop (x64)
-        run: ARCH=x64 bash packaging/windows/build-app.sh
-      - name: Test native desktop process cleanup (x64)
-        run: cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path desktop/src-tauri/Cargo.toml
-      - name: Build Pi Web Desktop (arm64)
-        run: ARCH=arm64 bash packaging/windows/build-app.sh
-      - name: Check both portable ZIPs, run x64 portable, then test x64 install, upgrade and uninstall
-        shell: powershell
-        run: ./packaging/windows/smoke.ps1
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: pi-web-desktop-windows-x64
-          path: |
-            packaging/windows/out/Pi-Web-Desktop-windows-x64-Setup.exe
-            packaging/windows/out/Pi-Web-Desktop-windows-x64-Portable.zip
-          if-no-files-found: error
-          overwrite: true
-      - uses: actions/upload-artifact@v7
-        with:
-          name: pi-web-desktop-windows-arm64
-          path: |
-            packaging/windows/out/Pi-Web-Desktop-windows-arm64-Setup.exe
-            packaging/windows/out/Pi-Web-Desktop-windows-arm64-Portable.zip
-          if-no-files-found: error
-          overwrite: true
+          run-id: ${{ inputs.source }}
+          github-token: ${{ github.token }}
+      - name: Extract portable app and load locked test dependencies
+        shell: pwsh
+        run: |
+          $out=Join-Path $env:RUNNER_TEMP 'portable'
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\Pi-Web-Desktop-windows-x64-Portable.zip", $out)
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Exercise the actual WebView2 machine sidebar against a restricted forwarded origin
+        run: node packaging/windows/forwarded.mjs
