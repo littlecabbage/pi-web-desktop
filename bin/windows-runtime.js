@@ -41,7 +41,7 @@ function stageWindowsProject(source, localAppData) {
     const dir = path.join(source, name);
     if (fs.existsSync(dir)) fs.symlinkSync(dir, path.join(app, name), "junction");
   }
-  for (const name of ["next.config.ts", "package.json"]) {
+  for (const name of ["next.config.mjs", "package.json"]) {
     fs.copyFileSync(path.join(source, name), path.join(app, name));
   }
   const next = path.join(source, ".next");
