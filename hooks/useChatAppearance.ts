@@ -3,8 +3,13 @@
 import { useSyncExternalStore } from "react";
 
 export const CHAT_CONTENT_WIDTH_DEFAULT = 740;
-export const CHAT_CONTENT_WIDTH_MIN = CHAT_CONTENT_WIDTH_DEFAULT;
+export const CHAT_CONTENT_WIDTH_MIN = 640;
 export const CHAT_CONTENT_WIDTH_MAX = 2000;
+export const CHAT_CONTENT_WIDTH_PRESETS = [
+  { width: 640, label: "settings.widthCompact" },
+  { width: 740, label: "settings.widthStandard" },
+  { width: 860, label: "settings.widthWide" },
+] as const;
 export const CHAT_CONTENT_WIDTH_STORAGE_KEY = "pi-chat-content-width";
 export const CHAT_CONTENT_FONT_SIZE_DEFAULT = 15;
 export const CHAT_CONTENT_FONT_SIZE_MIN = 12;
@@ -14,18 +19,27 @@ export const UI_FONT_SIZE_DEFAULT = 14;
 export const UI_FONT_SIZE_MIN = 12;
 export const UI_FONT_SIZE_MAX = 18;
 export const UI_FONT_SIZE_STORAGE_KEY = "pi-ui-font-size";
+export const USER_BUBBLE_TINT_STORAGE_KEY = "pi-user-bubble-tint";
+export const COMPOSER_FOCUS_GLOW_STORAGE_KEY = "pi-composer-focus-glow";
+export const QUIET_MACHINE_LATENCY_STORAGE_KEY = "pi-quiet-machine-latency";
 export const TERMINAL_FONT_SIZE_DEFAULT = CHAT_CONTENT_FONT_SIZE_DEFAULT - 1;
 
 interface ChatAppearance {
   width: number;
   fontSize: number;
   uiFontSize: number;
+  userBubbleTint: boolean;
+  composerFocusGlow: boolean;
+  quietMachineLatency: boolean;
 }
 
 const DEFAULT_APPEARANCE: ChatAppearance = {
   width: CHAT_CONTENT_WIDTH_DEFAULT,
   fontSize: CHAT_CONTENT_FONT_SIZE_DEFAULT,
   uiFontSize: UI_FONT_SIZE_DEFAULT,
+  userBubbleTint: true,
+  composerFocusGlow: true,
+  quietMachineLatency: true,
 };
 let appearance: ChatAppearance | null = null;
 const listeners = new Set<() => void>();
@@ -64,12 +78,26 @@ function readStoredPreference(key: string): string | null {
   }
 }
 
-function applyAppearance({ width, fontSize, uiFontSize }: ChatAppearance): void {
+function readStoredBoolean(key: string, fallback: boolean): boolean {
+  const raw = readStoredPreference(key);
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return fallback;
+}
+
+function applyAppearance({ width, fontSize, uiFontSize, userBubbleTint, composerFocusGlow, quietMachineLatency }: ChatAppearance): void {
   if (typeof document === "undefined") return;
-  document.documentElement.style.setProperty("--chat-content-max-width", `${width}px`);
-  document.documentElement.style.setProperty("--chat-content-font-size", `${fontSize}px`);
-  document.documentElement.style.setProperty("--ui-font-size", `${uiFontSize}px`);
-  document.documentElement.style.setProperty("--ui-font-size-offset", `${uiFontSize - UI_FONT_SIZE_DEFAULT}px`);
+  const root = document.documentElement;
+  root.style.setProperty("--chat-content-max-width", `${width}px`);
+  root.style.setProperty("--chat-content-font-size", `${fontSize}px`);
+  root.style.setProperty("--ui-font-size", `${uiFontSize}px`);
+  root.style.setProperty("--ui-font-size-offset", `${uiFontSize - UI_FONT_SIZE_DEFAULT}px`);
+  if (userBubbleTint) delete root.dataset.userTint;
+  else root.dataset.userTint = "off";
+  if (composerFocusGlow) delete root.dataset.composerGlow;
+  else root.dataset.composerGlow = "off";
+  if (quietMachineLatency) root.dataset.quietMachineStatus = "true";
+  else delete root.dataset.quietMachineStatus;
 }
 
 function getSnapshot(): ChatAppearance {
@@ -79,6 +107,9 @@ function getSnapshot(): ChatAppearance {
       width: clampChatContentWidth(readStoredPreference(CHAT_CONTENT_WIDTH_STORAGE_KEY)),
       fontSize: clampChatContentFontSize(readStoredPreference(CHAT_CONTENT_FONT_SIZE_STORAGE_KEY)),
       uiFontSize: clampUiFontSize(readStoredPreference(UI_FONT_SIZE_STORAGE_KEY)),
+      userBubbleTint: readStoredBoolean(USER_BUBBLE_TINT_STORAGE_KEY, true),
+      composerFocusGlow: readStoredBoolean(COMPOSER_FOCUS_GLOW_STORAGE_KEY, true),
+      quietMachineLatency: readStoredBoolean(QUIET_MACHINE_LATENCY_STORAGE_KEY, true),
     };
     applyAppearance(appearance);
   }
@@ -95,9 +126,12 @@ const STORAGE_KEYS: Record<keyof ChatAppearance, string> = {
   width: CHAT_CONTENT_WIDTH_STORAGE_KEY,
   fontSize: CHAT_CONTENT_FONT_SIZE_STORAGE_KEY,
   uiFontSize: UI_FONT_SIZE_STORAGE_KEY,
+  userBubbleTint: USER_BUBBLE_TINT_STORAGE_KEY,
+  composerFocusGlow: COMPOSER_FOCUS_GLOW_STORAGE_KEY,
+  quietMachineLatency: QUIET_MACHINE_LATENCY_STORAGE_KEY,
 };
 
-function setPreference(key: keyof ChatAppearance, value: number): void {
+function setNumericPreference(key: "width" | "fontSize" | "uiFontSize", value: number): void {
   const nextValue = key === "width"
     ? clampChatContentWidth(value)
     : key === "uiFontSize"
@@ -113,11 +147,33 @@ function setPreference(key: keyof ChatAppearance, value: number): void {
   listeners.forEach((listener) => listener());
 }
 
-const setWidth = (value: number) => setPreference("width", value);
-const setFontSize = (value: number) => setPreference("fontSize", value);
-const setUiFontSize = (value: number) => setPreference("uiFontSize", value);
+function setBooleanPreference(key: "userBubbleTint" | "composerFocusGlow" | "quietMachineLatency", value: boolean): void {
+  appearance = { ...getSnapshot(), [key]: value };
+  applyAppearance(appearance);
+  try {
+    window.localStorage.setItem(STORAGE_KEYS[key], String(value));
+  } catch {
+    // Best-effort browser preference persistence.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+const setWidth = (value: number) => setNumericPreference("width", value);
+const setFontSize = (value: number) => setNumericPreference("fontSize", value);
+const setUiFontSize = (value: number) => setNumericPreference("uiFontSize", value);
+const setUserBubbleTint = (value: boolean) => setBooleanPreference("userBubbleTint", value);
+const setComposerFocusGlow = (value: boolean) => setBooleanPreference("composerFocusGlow", value);
+const setQuietMachineLatency = (value: boolean) => setBooleanPreference("quietMachineLatency", value);
 
 export function useChatAppearance() {
   const snapshot = useSyncExternalStore(subscribeChatAppearance, getSnapshot, () => DEFAULT_APPEARANCE);
-  return { ...snapshot, setWidth, setFontSize, setUiFontSize };
+  return {
+    ...snapshot,
+    setWidth,
+    setFontSize,
+    setUiFontSize,
+    setUserBubbleTint,
+    setComposerFocusGlow,
+    setQuietMachineLatency,
+  };
 }

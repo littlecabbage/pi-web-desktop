@@ -144,6 +144,10 @@
 }
 .status { font-size: 12px; line-height: 1.5; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 .status[data-state="online"], .mark[data-state="online"] { color: var(--success); }
+:global(html[data-quiet-machine-status="true"]) .rail .mark[data-state="online"] {
+  color: var(--text-dim);
+  opacity: 0.45;
+}
 :is(.rail, .dialog, .details, .settings) :is([data-state="slow"], [data-state="blocked"], [data-state="timeout"]) { color: var(--warning); }
 :is(.rail, .dialog, .details, .settings) [data-state="unreachable"] { color: var(--danger); }
 .mark[data-state="checking"] { animation: spin 900ms linear infinite; }

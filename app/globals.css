@@ -3825,8 +3825,19 @@ span.token.table {
 
 .chat-input-card .chat-composer-row { min-height: 30px; }
 
+html[data-user-tint="off"] {
+  --user-bg: var(--tool-bg);
+  --user-border: var(--border);
+}
+
 .chat-input-card:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--composer-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent), 0 8px 24px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+html[data-composer-glow="off"] .chat-input-card:focus-within {
   border-color: color-mix(in srgb, var(--text-muted) 30%, var(--composer-border));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 4%);
 }
 
 .chat-input-card[data-queued] { border-color: var(--warning); }
