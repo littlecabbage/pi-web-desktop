@@ -5,22 +5,30 @@
 
 .panel .header {
   align-items: center;
+  gap: 6px;
   height: 48px;
   padding: 0 10px 0 16px;
 }
 
+.tabGroup {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
 .panel .header :global(.sidebar-tab) {
-  min-width: 65px;
+  min-width: 0;
   height: 30px;
   padding: 0 10px;
   border: 0;
   border-radius: 0;
   background: var(--bg-selected);
+  white-space: nowrap;
 }
 
 .header :global(.sidebar-tab-icon) { display: none; }
-.panel .header :global(.sidebar-tab):first-child { border-radius: 8px 0 0 8px; }
-.panel .header :global(.sidebar-tab):nth-child(2) { border-radius: 0 8px 8px 0; }
+.tabGroup :global(.sidebar-tab):first-child { border-radius: 9px 0 0 9px; }
+.tabGroup :global(.sidebar-tab):last-child { border-radius: 0 9px 9px 0; }
 .panel .header :global(.sidebar-tab)[aria-pressed="true"] {
   background: var(--elevated);
   box-shadow: inset 0 0 0 3px var(--bg-selected);
@@ -34,6 +42,8 @@
 
 .branch {
   display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   max-width: 112px;

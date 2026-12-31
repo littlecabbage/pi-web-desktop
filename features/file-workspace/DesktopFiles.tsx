@@ -15,30 +15,38 @@ export function FilesDestination({ host, ...props }: ComponentPropsWithRef<"div"
   return createPortal(<div {...props} className={`${props.className} ${styles.panel}`} />, host);
 }
 
+export type DesktopFilesView = "files" | "changes" | "graph";
+
 interface HeaderProps {
-  git: boolean;
+  view: DesktopFilesView;
   count: number;
   branch?: string | null;
-  onChange: (git: boolean) => void;
+  onChange: (view: DesktopFilesView) => void;
   onClose?: () => void;
   refresh?: ReactNode;
 }
 
-export function DesktopFilesHeader({ git, count, branch, onChange, onClose, refresh }: HeaderProps) {
+export function DesktopFilesHeader({ view, count, branch, onChange, onClose, refresh }: HeaderProps) {
   const { t } = useI18n();
   return (
     <div className={`sidebar-header ${styles.header}`}>
-      <button type="button" className={`sidebar-tab${git ? "" : " is-selected"}`}
-        aria-pressed={!git} onClick={() => onChange(false)}>
-        <FolderIcon className="sidebar-tab-icon" size={14} />
-        {t("sidebar.tabFiles")}
-      </button>
-      <button type="button" className={`sidebar-tab${git ? " is-selected" : ""}`}
-        aria-pressed={git} onClick={() => onChange(true)} title={t("sidebar.changedFiles", { count })}>
-        <BranchIcon className="sidebar-tab-icon" size={14} />
-        Git
-        {count > 0 && <span className="sidebar-tab-count" aria-hidden="true">{count}</span>}
-      </button>
+      <div className={styles.tabGroup} role="group" aria-label={t("sidebar.tabFiles")}>
+        <button type="button" className={`sidebar-tab${view === "files" ? " is-selected" : ""}`}
+          aria-pressed={view === "files"} onClick={() => onChange("files")}>
+          <FolderIcon className="sidebar-tab-icon" size={14} />
+          {t("sidebar.tabFiles")}
+        </button>
+        <button type="button" className={`sidebar-tab${view === "changes" ? " is-selected" : ""}`}
+          aria-pressed={view === "changes"} onClick={() => onChange("changes")} title={t("sidebar.changedFiles", { count })}>
+          <BranchIcon className="sidebar-tab-icon" size={14} />
+          {t("files.tabChanges")}
+          {count > 0 && <span className="sidebar-tab-count" aria-hidden="true">{count}</span>}
+        </button>
+        <button type="button" className={`sidebar-tab${view === "graph" ? " is-selected" : ""}`}
+          aria-pressed={view === "graph"} onClick={() => onChange("graph")}>
+          {t("files.tabGraph")}
+        </button>
+      </div>
       <span className="sidebar-header-spacer" />
       {branch && (
         <span className={styles.branch} dir="ltr" title={branch}>
@@ -46,7 +54,7 @@ export function DesktopFilesHeader({ git, count, branch, onChange, onClose, refr
           <span>{branch}</span>
         </span>
       )}
-      {git && refresh}
+      {(view === "changes" || view === "graph") && refresh}
       <button type="button" className="sidebar-search-toggle" aria-label={t("files.hidePanel")}
         title={t("files.hidePanel")} onClick={onClose}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

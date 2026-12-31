@@ -2938,7 +2938,7 @@ export function AppShell() {
     </div>
   ));
 
-  const showFiles = (view: "files" | "git") => sidebarControlRef.current?.openDesktopFiles(view);
+  const showFiles = (view: "files" | "changes" | "graph") => sidebarControlRef.current?.openDesktopFiles(view);
   const workspaceBar = !isMobile && !home.open && showChat;
   const fileActive = workspaceBar && Boolean(activeFileTab);
   return (
@@ -3614,7 +3614,8 @@ export function AppShell() {
           <div className={styles.dockBar}>
             {dockRight && <>
               <button type="button" onClick={() => showFiles("files")}>{translate("sidebar.tabFiles")}</button>
-              <button type="button" onClick={() => showFiles("git")}>Git</button>
+              <button type="button" onClick={() => showFiles("changes")}>{translate("files.tabChanges")}</button>
+              <button type="button" onClick={() => showFiles("graph")}>{translate("files.tabGraph")}</button>
             </>}
             <div className={styles.tabs}>
               <TabBar tabs={dockTabs} activeTabId={dockId ?? ""} onSelectTab={setDockId}

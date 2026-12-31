@@ -35,6 +35,8 @@ export interface GitLogCommit {
   refs: string[];
   subject: string;
   author: string;
+  authorEmail?: string;
+  body?: string;
   timestamp: number;
 }
 

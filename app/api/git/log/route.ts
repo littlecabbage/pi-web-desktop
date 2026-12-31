@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     const rawLimit = Number(request.nextUrl.searchParams.get("limit") ?? 25);
-    const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(60, Math.round(rawLimit))) : 25;
+    const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.round(rawLimit))) : 25;
     return NextResponse.json(await getGitLog(cwd, limit, request.signal));
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) }, { status: 500 });

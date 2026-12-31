@@ -1,5 +1,7 @@
 import type { GitLogCommit } from "@/lib/git-types";
 
+export const BRANCH_COLOR_COUNT = 8;
+
 export interface GitGraphEdge {
   fromLane: number;
   toLane: number;
@@ -12,25 +14,50 @@ export interface GitGraphRow {
   colorIndex: number;
   /** Active lanes passing straight through from row above to row below. */
   passThroughLanes: Array<{ lane: number; colorIndex: number }>;
+  /** Extra lanes above that converge into this commit node from the top edge. */
+  incomingMergeLanes: Array<{ fromLane: number; colorIndex: number }>;
   /** Edges leaving this commit node downward toward parent lanes in the next row. */
   outgoingEdges: GitGraphEdge[];
-  /** Lanes entering this commit node from above (when it was expected by a child). */
+  /** Whether the commit's own lane enters this node straight from above. */
   hasIncoming: boolean;
   maxLane: number;
+}
+
+export interface GitRefBadge {
+  raw: string;
+  label: string;
+  kind: "head" | "tag" | "remote" | "branch";
 }
 
 /**
  * Pure topological lane assignment for a git log list (newest first).
  * Tracks which commit hash each column is waiting for so merges and branches
- * form smooth non-overlapping lanes.
+ * form smooth non-overlapping lanes with distinct branch colors.
  */
 export function buildGitGraphRows(commits: readonly GitLogCommit[]): GitGraphRow[] {
   const lanes: Array<{ hash: string; colorIndex: number } | null> = [];
   let nextColor = 0;
 
+  const pickColor = (): number => {
+    const used = new Set<number>();
+    for (const slot of lanes) {
+      if (slot) used.add(slot.colorIndex % BRANCH_COLOR_COUNT);
+    }
+    for (let offset = 0; offset < BRANCH_COLOR_COUNT; offset += 1) {
+      const candidate = (nextColor + offset) % BRANCH_COLOR_COUNT;
+      if (!used.has(candidate)) {
+        nextColor = (candidate + 1) % BRANCH_COLOR_COUNT;
+        return candidate;
+      }
+    }
+    const fallback = nextColor % BRANCH_COLOR_COUNT;
+    nextColor = (fallback + 1) % BRANCH_COLOR_COUNT;
+    return fallback;
+  };
+
   const allocLane = (hash: string, colorIndex?: number): number => {
     const emptyIdx = lanes.findIndex((slot) => slot === null);
-    const slot = { hash, colorIndex: colorIndex ?? nextColor++ };
+    const slot = { hash, colorIndex: (colorIndex ?? pickColor()) % BRANCH_COLOR_COUNT };
     if (emptyIdx >= 0) {
       lanes[emptyIdx] = slot;
       return emptyIdx;
@@ -46,17 +73,20 @@ export function buildGitGraphRows(commits: readonly GitLogCommit[]): GitGraphRow
     }
 
     const hasIncoming = matchingIndices.length > 0;
+    const incomingMergeLanes: Array<{ fromLane: number; colorIndex: number }> = [];
     let lane: number;
     let colorIndex: number;
     if (hasIncoming) {
       lane = matchingIndices[0];
       colorIndex = lanes[lane]!.colorIndex;
-      // Collapse duplicate lanes waiting on the same commit.
+      // Collapse duplicate lanes waiting on the same commit and connect them visually.
       for (let i = 1; i < matchingIndices.length; i += 1) {
-        lanes[matchingIndices[i]] = null;
+        const extraLane = matchingIndices[i];
+        incomingMergeLanes.push({ fromLane: extraLane, colorIndex: lanes[extraLane]!.colorIndex });
+        lanes[extraLane] = null;
       }
     } else {
-      colorIndex = nextColor++;
+      colorIndex = pickColor();
       lane = allocLane(commit.hash, colorIndex);
     }
 
@@ -88,7 +118,7 @@ export function buildGitGraphRows(commits: readonly GitLogCommit[]): GitGraphRow
         if (existing >= 0) {
           outgoingEdges.push({ fromLane: lane, toLane: existing, colorIndex: lanes[existing]!.colorIndex });
         } else {
-          const parentColor = nextColor++;
+          const parentColor = pickColor();
           const parentLane = allocLane(parent, parentColor);
           outgoingEdges.push({ fromLane: lane, toLane: parentLane, colorIndex: parentColor });
         }
@@ -102,6 +132,7 @@ export function buildGitGraphRows(commits: readonly GitLogCommit[]): GitGraphRow
     const maxLane = Math.max(
       lane,
       ...passThroughLanes.map((p) => p.lane),
+      ...incomingMergeLanes.map((m) => m.fromLane),
       ...outgoingEdges.map((e) => Math.max(e.fromLane, e.toLane)),
     );
 
@@ -110,11 +141,19 @@ export function buildGitGraphRows(commits: readonly GitLogCommit[]): GitGraphRow
       lane,
       colorIndex,
       passThroughLanes,
+      incomingMergeLanes,
       outgoingEdges,
       hasIncoming,
       maxLane,
     };
   });
+}
+
+export function describeGitRef(ref: string, currentBranch?: string | null): GitRefBadge {
+  if (ref.startsWith("tag: ")) return { raw: ref, label: ref.slice(5), kind: "tag" };
+  if (currentBranch && ref === currentBranch) return { raw: ref, label: ref, kind: "head" };
+  if (/^(?:origin|upstream|remote)\//.test(ref)) return { raw: ref, label: ref, kind: "remote" };
+  return { raw: ref, label: ref, kind: "branch" };
 }
 
 export function parseGitRefs(raw: string): string[] {

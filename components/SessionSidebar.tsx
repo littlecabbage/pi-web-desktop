@@ -128,7 +128,7 @@ import { useScrollbarVisibility } from "@/hooks/useScrollbarVisibility";
 import { useSessionUiState } from "@/hooks/useSessionUiState";
 import { archiveViewState, filesFoldState, useSidebarMotion } from "@/hooks/useSidebarMotion";
 import { DirectoryPicker } from "./DirectoryPicker";
-import { DesktopFileActions, DesktopFilesHeader, FilesDestination } from "@/features/file-workspace/DesktopFiles";
+import { DesktopFileActions, DesktopFilesHeader, FilesDestination, type DesktopFilesView } from "@/features/file-workspace/DesktopFiles";
 import { GitGraph } from "@/features/file-workspace/GitGraph";
 import { FileExplorer, type FileExplorerHandle, type FileExplorerToast } from "./FileExplorer";
 import { PiWebTitle } from "./PiWebTitle";
@@ -342,7 +342,7 @@ export interface SessionSidebarControl {
    *  its parent's tab, as a search hit opens it); false when it is not listed. */
   openSession(sessionId: string): boolean;
   openSessionSearch(): void;
-  openDesktopFiles(view: "files" | "git"): void;
+  openDesktopFiles(view: DesktopFilesView): void;
   pinHomeProject(request: HomeProjectPinRequest): Promise<boolean>;
 }
 
@@ -586,6 +586,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
   const [sessionSearchQuery, setSessionSearchQuery] = useState("");
   const [changesCount, setChangesCount] = useState(0);
   const [changesCollapsed, setChangesCollapsed] = useState(true);
+  const [desktopFilesView, setDesktopFilesView] = useState<DesktopFilesView>("files");
   const [showIgnoredFiles, setShowIgnoredFiles] = useState(() => loadShowIgnoredFiles());
   const [explorerRefreshDone, setExplorerRefreshDone] = useState(false);
   const [fileManager, setFileManager] = useState<FileManagerAvailability | null>(null);
@@ -1285,9 +1286,10 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
   const startNewSessionRef = useRef<() => boolean>(() => false);
   const openSessionSearchRef = useRef<() => void>(() => {});
 
-  const openDesktopFiles = useCallback((view: "files" | "git") => {
-    setChangesCollapsed(view === "files");
-    if (view === "git") setFileSearchOpen(false);
+  const openDesktopFiles = useCallback((view: DesktopFilesView) => {
+    setDesktopFilesView(view);
+    setChangesCollapsed(view !== "changes");
+    if (view !== "files") setFileSearchOpen(false);
     onDesktopFilesOpen?.();
   }, [onDesktopFilesOpen]);
 
@@ -3012,7 +3014,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
         ref={filesPanelRef}
         id="session-sidebar-panel-files"
         role={sessionTabs ? "tabpanel" : "region"}
-        aria-label={sessionTabs ? undefined : desktopFiles && !changesCollapsed ? "Git" : t("sidebar.tabFiles")}
+        aria-label={sessionTabs ? undefined : desktopFiles ? (desktopFilesView === "changes" ? t("files.tabChanges") : desktopFilesView === "graph" ? t("files.tabGraph") : t("sidebar.tabFiles")) : t("sidebar.tabFiles")}
         aria-labelledby={!sessionTabs ? undefined : "session-sidebar-tab-files"}
         hidden={sessionTabs && sidebarTab !== "files"}
         className="sidebar-panel sidebar-files-panel"
@@ -3021,12 +3023,12 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
       >
         {desktopFiles && (
           <DesktopFilesHeader
-            git={!changesCollapsed}
+            view={desktopFilesView}
             count={explorerCwd ? changesCount : 0}
             branch={newSessionContext?.worktrees?.find(
               (worktree) => worktree.path === (newSessionContext.currentWorktreePath ?? explorerCwd),
             )?.branch ?? null}
-            onChange={(git) => openDesktopFiles(git ? "git" : "files")}
+            onChange={openDesktopFiles}
             onClose={onDesktopFilesClose}
             refresh={explorerCwd && refreshButton}
           />
@@ -3120,7 +3122,7 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
                 edits files and commits. The folder's actions first, the
                 tree's two views last (what it lists, then its changes); its
                 search is the toolbar row's search button. */}
-            {desktopFiles && explorerCwd && changesCollapsed && (
+            {desktopFiles && explorerCwd && desktopFilesView === "files" && (
               <DesktopFileActions
                 searchOpen={fileSearchOpen}
                 onSearch={() => setFileSearchOpen((open) => !open)}
@@ -3149,29 +3151,36 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
               progress survive a switch. */}
           <div ref={explorerScrollRef} className="sidebar-files-scroll scrollbar-subtle">
             {explorerCwd && (
-              <FileExplorer
-                ref={fileExplorerRef}
-                cwd={explorerCwd}
-                onOpenFile={onOpenFile ?? (() => {})}
-                onToast={showFileToast}
-                fileManager={fileManagerReveal}
-                mobile={isMobile}
-                onEntryMoved={onFileEntryMoved}
-                onEntryDeleted={onFileEntryDeleted}
-                refreshKey={explorerKey}
-                onAtMention={onAtMention}
-                onAtMentions={onAtMentions}
-                onUploadBusyChange={setExplorerUploadBusy}
-                changesCollapsed={changesCollapsed}
-                gitTab={desktopFiles && !changesCollapsed}
-                activeFilePath={desktopFiles ? desktopActiveFilePath : null}
-                onChangesCountChange={setChangesCount}
-                fileSearchOpen={fileSearchOpen && (!desktopFiles || changesCollapsed)}
-                onFileSearchOpenChange={setFileSearchOpen}
-                showHidden={showIgnoredFiles}
-              />
+              <div
+                hidden={desktopFiles && desktopFilesView === "graph"}
+                style={desktopFiles && desktopFilesView === "graph"
+                  ? undefined
+                  : { display: "flex", flexDirection: "column", minHeight: desktopFiles && desktopFilesView === "changes" ? undefined : "100%" }}
+              >
+                <FileExplorer
+                  ref={fileExplorerRef}
+                  cwd={explorerCwd}
+                  onOpenFile={onOpenFile ?? (() => {})}
+                  onToast={showFileToast}
+                  fileManager={fileManagerReveal}
+                  mobile={isMobile}
+                  onEntryMoved={onFileEntryMoved}
+                  onEntryDeleted={onFileEntryDeleted}
+                  refreshKey={explorerKey}
+                  onAtMention={onAtMention}
+                  onAtMentions={onAtMentions}
+                  onUploadBusyChange={setExplorerUploadBusy}
+                  changesCollapsed={desktopFiles ? desktopFilesView !== "changes" : changesCollapsed}
+                  gitTab={desktopFiles && desktopFilesView === "changes"}
+                  activeFilePath={desktopFiles ? desktopActiveFilePath : null}
+                  onChangesCountChange={setChangesCount}
+                  fileSearchOpen={fileSearchOpen && (!desktopFiles || desktopFilesView === "files")}
+                  onFileSearchOpenChange={setFileSearchOpen}
+                  showHidden={showIgnoredFiles}
+                />
+              </div>
             )}
-            {explorerCwd && desktopFiles && !changesCollapsed && (
+            {explorerCwd && desktopFiles && desktopFilesView === "graph" && (
               <GitGraph cwd={explorerCwd} refreshKey={explorerKey} />
             )}
           </div>

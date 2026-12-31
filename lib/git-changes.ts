@@ -17,6 +17,7 @@ import {
 } from "./git-status";
 import { readOnlyGitEnvironment } from "./git-environment";
 import { resolveExistingPath } from "./paths";
+import { shortenText } from "./text-cut";
 
 const execFileAsync = promisify(execFile);
 const GIT_TIMEOUT_MS = 10_000;
@@ -474,8 +475,8 @@ export async function getGitLog(
       "--all",
       "--topo-order",
       `-n`,
-      String(Math.max(1, Math.min(60, Math.round(limit)))),
-      "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ct%x1e",
+      String(Math.max(1, Math.min(100, Math.round(limit)))),
+      "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ae%x1f%ct%x1f%b%x1e",
     ], { signal });
   } catch {
     return { isGitRepository: true, branch, commits: [] };
@@ -485,9 +486,20 @@ export async function getGitLog(
   for (const record of stdout.split("\x1e")) {
     const trimmed = record.trim();
     if (!trimmed) continue;
-    const [hash = "", shortHash = "", parentsRaw = "", refsRaw = "", subject = "", author = "", tsRaw = "0"] = trimmed.split("\x1f");
+    const [
+      hash = "",
+      shortHash = "",
+      parentsRaw = "",
+      refsRaw = "",
+      subject = "",
+      author = "",
+      authorEmail = "",
+      tsRaw = "0",
+      bodyRaw = "",
+    ] = trimmed.split("\x1f");
     if (!hash) continue;
     const timestamp = Number(tsRaw);
+    const body = bodyRaw.trim();
     commits.push({
       hash,
       shortHash: shortHash || hash.slice(0, 7),
@@ -495,6 +507,8 @@ export async function getGitLog(
       refs: parseLogRefs(refsRaw),
       subject,
       author,
+      ...(authorEmail.trim() ? { authorEmail: authorEmail.trim() } : {}),
+      ...(body ? { body: shortenText(body, 600) } : {}),
       timestamp: Number.isFinite(timestamp) ? timestamp : 0,
     });
   }

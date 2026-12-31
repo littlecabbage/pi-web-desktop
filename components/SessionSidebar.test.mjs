@@ -92,16 +92,19 @@ test("the desktop rail reserves the left sidebar for sessions while its files ho
   assert.doesNotMatch(html, /session-sidebar-panel-files|sidebar-files-section|sidebar-tabs-list|sidebar-files-keys/);
 });
 
-test("the desktop Git button stays available with no changes and shows the count when present", () => {
-  const header = (git, count) => renderToStaticMarkup(h(I18nProvider, null,
-    h(DesktopFilesHeader, { git, count, onChange: noop, onClose: noop })));
-  const files = header(false, 0);
+test("the desktop right rail shows Files, Changes, and Graph tabs with count when present", () => {
+  const header = (view, count) => renderToStaticMarkup(h(I18nProvider, null,
+    h(DesktopFilesHeader, { view, count, onChange: noop, onClose: noop })));
+  const files = header("files", 0);
   assert.match(files, /aria-pressed="true"[^>]*>.*Files<\/button>/);
-  assert.match(files, /aria-pressed="false"[^>]*>.*Git<\/button>/);
+  assert.match(files, /aria-pressed="false"[^>]*>.*Changes<\/button>/);
+  assert.match(files, /aria-pressed="false"[^>]*>.*Graph<\/button>/);
   assert.doesNotMatch(files, /disabled|sidebar-tab-count|Terminal/);
-  const git = header(true, 2);
-  assert.match(git, /aria-pressed="true"[^>]*>.*Git<span class="sidebar-tab-count" aria-hidden="true">2<\/span>/);
-  assert.match(git, /aria-label="Hide file panel"/);
+  const changes = header("changes", 2);
+  assert.match(changes, /aria-pressed="true"[^>]*>.*Changes<span class="sidebar-tab-count" aria-hidden="true">2<\/span>/);
+  assert.match(changes, /aria-label="Hide file panel"/);
+  const graph = header("graph", 0);
+  assert.match(graph, /aria-pressed="true"[^>]*>.*Graph<\/button>/);
 });
 
 test("desktop file search and the secondary menu are separate controls", () => {
