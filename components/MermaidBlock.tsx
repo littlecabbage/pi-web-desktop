@@ -589,7 +589,14 @@ export const CodeBlock = memo(function CodeBlock({ code, lang, headerAction, isS
             borderRadius: 0,
             backgroundColor: "var(--code-bg)",
           }}
-          codeTagProps={{ style: { fontFamily: "var(--font-mono)", fontWeight: "var(--font-mono-weight)" } }}
+          codeTagProps={{
+            style: {
+              fontFamily: "var(--font-mono)",
+              fontWeight: "var(--font-mono-weight)",
+              fontSize: "inherit",
+              lineHeight: "inherit",
+            },
+          }}
         >
           {code}
         </SyntaxHighlighter>

@@ -50,3 +50,18 @@ test("overflowing tabs keep the whole bar: the strip has no scrollbar", () => {
     assert.equal(tab["align-items"], "center");
   }
 });
+
+test("file and non-file tabs share the UI font stack", () => {
+  const html = renderToStaticMarkup(React.createElement(I18nProvider, null,
+    React.createElement(TabBar, {
+      tabs: [
+        { id: "file", label: "README.md", filePath: "/p/README.md" },
+        { id: "term", label: "Terminal", filePath: "/p", kind: "terminal" },
+      ],
+      activeTabId: "file",
+      onSelectTab() {},
+      onCloseTab() {},
+    })));
+  assert.doesNotMatch(html, /font-family:var\(--font-mono\)[^>]*title="\/p\/README\.md">README\.md<\/span>/);
+  assert.doesNotMatch(html, /font-family:var\(--font-mono\)[^>]*title="\/p">Terminal<\/span>/);
+});

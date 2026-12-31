@@ -14,11 +14,11 @@ export const FILE_CODE_STYLE: CSSProperties = {
   fontFamily: "var(--font-mono)",
   fontWeight: "var(--font-mono-weight)",
   fontSize: 13,
-  lineHeight: 1.6,
+  lineHeight: 24 / 13,
 };
 
-// `lineHeight` is FILE_CODE_STYLE's 13px * 1.6, so both columns share one line
-// box; a code-font change must move it with fontSize.
+// `lineHeight` is FILE_CODE_STYLE's 13px * (24 / 13) = 24px, so both columns
+// share one line box; a code-font change must move it with fontSize.
 export const FILE_LINE_NUMBER_STYLE: CSSProperties = {
   width: 48,
   minWidth: 48,
@@ -29,10 +29,10 @@ export const FILE_LINE_NUMBER_STYLE: CSSProperties = {
   borderRight: "1px solid var(--border)",
   fontFamily: "var(--font-mono)",
   fontWeight: "var(--font-mono-weight)",
-  fontSize: 11,
+  fontSize: 12,
   fontStyle: "normal",
   fontVariantNumeric: "tabular-nums",
-  lineHeight: "20.8px",
+  lineHeight: "24px",
   userSelect: "none",
   flexShrink: 0,
   verticalAlign: "top",

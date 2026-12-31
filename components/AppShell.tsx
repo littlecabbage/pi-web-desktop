@@ -2218,8 +2218,9 @@ export function AppShell() {
           color: "var(--warning)",
           cursor: "pointer",
           flexShrink: 0,
-          fontSize: 11,
-          lineHeight: 1.35,
+          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+          fontWeight: 500,
+          lineHeight: "16px",
           textAlign: "left",
         }}
         data-mobile-trust-banner={mobileBanner ? "true" : undefined}
@@ -2298,7 +2299,7 @@ export function AppShell() {
         borderRight: "1px solid var(--border)",
         color: activeTopPanel === "agents" ? "var(--text)" : activeSessionFamily ? "var(--text-muted)" : "var(--text-dim)",
         cursor: activeSessionFamily ? "pointer" : "not-allowed", opacity: activeSessionFamily ? 1 : 0.45,
-        flexShrink: 0, fontSize: 11, whiteSpace: "nowrap",
+        flexShrink: 0, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
       }}
       data-mobile-toolbar-action={mobile ? "agents" : undefined}
     >
@@ -2339,7 +2340,9 @@ export function AppShell() {
             cursor: selectedSession ? "pointer" : "not-allowed",
             opacity: selectedSession ? 1 : 0.45,
             flexShrink: 0,
-            fontSize: 11,
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
             whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
@@ -2418,7 +2421,7 @@ export function AppShell() {
                 color: isError ? "var(--danger)" : isSuccess ? "var(--accent)" : disabled ? "var(--text-dim)" : "var(--text-muted)",
                 cursor: disabled ? "not-allowed" : "pointer",
                 opacity: disabled && autoNameStatus.kind !== "naming" ? 0.45 : 1,
-                flexShrink: 0, fontSize: 11, whiteSpace: "nowrap",
+                flexShrink: 0, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
               }}
               onMouseEnter={(event) => {
                 if (disabled) return;
@@ -2471,7 +2474,7 @@ export function AppShell() {
               borderTop: activeTopPanel === "branches" ? "2px solid var(--accent)" : "2px solid transparent",
               borderRight: "1px solid var(--border)",
               color: activeTopPanel === "branches" ? "var(--text)" : "var(--text-muted)",
-              cursor: "pointer", flexShrink: 0, fontSize: 11, whiteSpace: "nowrap",
+              cursor: "pointer", flexShrink: 0, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
             }}
             onMouseEnter={(event) => { event.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(event) => {
@@ -2508,7 +2511,7 @@ export function AppShell() {
             cursor: mobile && !showChat ? "not-allowed" : "pointer",
             color: activeTopPanel === "system" ? "var(--text)" : "var(--text-muted)",
             opacity: mobile && !showChat ? 0.45 : 1,
-            fontSize: 11, whiteSpace: "nowrap",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
             if (mobile && !showChat) return;
@@ -2546,7 +2549,7 @@ export function AppShell() {
             cursor: mobile && !showChat ? "not-allowed" : "pointer",
             color: activeTopPanel === "tools" ? "var(--text)" : "var(--text-muted)",
             opacity: mobile && !showChat ? 0.45 : 1,
-            fontSize: 11, whiteSpace: "nowrap",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
             if (mobile && !showChat) return;
@@ -2639,7 +2642,7 @@ export function AppShell() {
           background: activeTopPanel === "session" ? "var(--bg-selected)" : "none",
           border: "none",
           borderTop: activeTopPanel === "session" ? "2px solid var(--accent)" : "2px solid transparent",
-          fontSize: 11, color: "var(--text-muted)",
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))", color: "var(--text-muted)",
           whiteSpace: "nowrap", cursor: showChat ? "pointer" : "default",
           fontVariantNumeric: "tabular-nums",
         }}
@@ -2749,8 +2752,8 @@ export function AppShell() {
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            fontSize: 12,
-            fontWeight: 500,
+            fontSize: "calc(13px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 600,
             color: "var(--text)",
           }}
         >

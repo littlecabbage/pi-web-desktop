@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Mono } from "next/font/google";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import { APP_NAME } from "@/lib/brand";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -11,14 +10,6 @@ import "./sidebar-menu.css";
 import "./debug-panel.css";
 import "./system-panels.css";
 import "./session-info.css";
-
-const notoSansMono = Noto_Sans_Mono({
-  // Only what every page preloads. The other subsets stay in the font's CSS by `unicode-range`:
-  // the browser fetches one (Cyrillic, Greek) once a page shows its characters.
-  subsets: ["latin"],
-  variable: "--font-noto-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: APP_NAME,
@@ -67,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" translate="no" className={`${notoSansMono.variable} notranslate`} suppressHydrationWarning>
+    <html lang="en" translate="no" className="notranslate" suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <meta name="google" content="notranslate" />

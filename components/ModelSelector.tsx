@@ -223,7 +223,9 @@ export function ModelSelector({
         background: open ? "var(--bg-hover)" : "none",
         color: "var(--text-muted)",
         cursor: locked ? "not-allowed" : "pointer",
-        fontSize: 12,
+        fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+        fontWeight: 500,
+        lineHeight: "16px",
         opacity: locked ? 0.5 : 1,
       };
 

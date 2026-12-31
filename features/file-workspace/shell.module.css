@@ -81,10 +81,17 @@
   height: 30px;
   padding-inline: 10px;
   background: transparent;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
 }
 
+.header .session[aria-pressed="false"],
+.header .scope {
+  background: var(--tool-bg);
+  border-color: var(--border);
+}
+
+.header .scope { color: var(--text); }
 .header .scope select { background: transparent; }
 .header .session[aria-pressed="true"] { background: var(--bg-selected); box-shadow: none; }
 .header .scope:hover, .header .session:hover { background: var(--bg-hover); }
@@ -149,7 +156,7 @@
   background: var(--bg-selected);
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
 }
 
@@ -188,11 +195,28 @@
 .tabs :global([role="tab"][aria-selected="true"]) { background: var(--bg-selected) !important; }
 
 @media (min-width: 960px) {
-  .workspace :global(.file-source-view) { padding: 8px 16px 20px !important; }
-  .workspace :global(.file-source-line) { padding-block: 3px; }
+  .workspace :global(.file-source-view) {
+    --file-source-font-size: calc(12px + var(--chat-font-size-offset, 1px));
+    padding: 20px 36px 28px !important;
+    font-size: var(--file-source-font-size) !important;
+    line-height: 1.846 !important;
+  }
+  .workspace :global(.file-source-line) { padding-block: 2px; }
   .workspace :global(.file-source-line:not(.is-link-target) > :first-child) {
+    width: 50px !important;
+    min-width: 50px !important;
+    padding: 0 20px 0 0 !important;
     background: var(--bg) !important;
     border-color: transparent !important;
+    font-size: calc(11px + var(--chat-font-size-offset, 1px)) !important;
+    line-height: calc(var(--file-source-font-size) * 1.846) !important;
+  }
+  .workspace :global(.file-source-line.is-link-target > :first-child) {
+    width: 50px !important;
+    min-width: 50px !important;
+    padding: 0 20px 0 0 !important;
+    font-size: calc(11px + var(--chat-font-size-offset, 1px)) !important;
+    line-height: calc(var(--file-source-font-size) * 1.846) !important;
   }
 }
 
@@ -209,7 +233,9 @@
   background: var(--bg-panel);
   border: none;
   border-right: 1px solid var(--border);
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-weight: 500;
+  line-height: 16px;
   cursor: pointer;
 }
 

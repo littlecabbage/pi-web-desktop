@@ -68,6 +68,8 @@ export const HighlightedText = memo(function HighlightedText({
         style: {
           fontFamily: "var(--font-mono)",
           fontWeight: "var(--font-mono-weight)",
+          fontSize: "inherit",
+          lineHeight: "inherit",
         },
       }}
     >

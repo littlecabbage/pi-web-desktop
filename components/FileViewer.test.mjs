@@ -110,6 +110,10 @@ test("a highlighted diff line keeps the row's line box, wrap and background", as
   for (const rule of [/border: 0/, /fontFamily: "inherit"/, /lineHeight: "inherit"/, /whiteSpace: "inherit"/]) {
     assert.match(customStyle, rule);
   }
+  const codeTagStyle = lineCode.slice(lineCode.indexOf("codeTagProps={{"), lineCode.indexOf("}}", lineCode.indexOf("codeTagProps={{")));
+  for (const rule of [/fontSize: "inherit"/, /lineHeight: "inherit"/]) {
+    assert.match(codeTagStyle, rule);
+  }
   // vs colors <pre> with backgroundColor: the shorthand beside it left a white
   // box behind each line after a dark-to-light switch (as #1060 in the source view).
   assert.match(customStyle, /backgroundColor: "transparent"/);
@@ -176,6 +180,11 @@ test("the line-number gutter is pinned only in views of at most SOURCE_HIGHLIGHT
   // The gutter repeats the code line's height in px, so a code-font change
   // without it puts the numbers off the line boxes they belong to.
   assert.equal(parseFloat(numberStyle.lineHeight), Number((codeStyle.fontSize * codeStyle.lineHeight).toFixed(1)));
+  // The highlighted <code> element must inherit <pre>'s fontSize and lineHeight
+  // so Prism's vs (0.9em/1.2em) and vscDarkPlus (13px/1.5) themes do not shrink
+  // or misalign code text against the line-number gutter.
+  assert.equal(highlightedSource.props.codeTagProps.style.fontSize, "inherit");
+  assert.equal(highlightedSource.props.codeTagProps.style.lineHeight, "inherit");
 });
 
 test("the split diff sets each old line beside the line that replaced it", () => {

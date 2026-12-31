@@ -2912,7 +2912,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     borderRadius: 9,
                     color: "var(--text-muted)",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+                    fontWeight: 500,
+                    lineHeight: "16px",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = "var(--bg-hover)";
@@ -3009,7 +3011,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     borderRadius: 9,
                     color: "var(--text-muted)",
                     cursor: isStreaming ? "not-allowed" : "pointer",
-                    fontSize: 12,
+                    fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+                    fontWeight: 500,
+                    lineHeight: "16px",
                     opacity: isStreaming ? 0.5 : 1,
                   }}
                   onMouseEnter={(e) => {
@@ -3090,7 +3094,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     borderRadius: 9,
                     color: isCompacting ? "var(--danger)" : "var(--text-muted)",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+                    fontWeight: 500,
+                    lineHeight: "16px",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = isCompacting ? "rgba(239,68,68,0.16)" : "var(--bg-hover)";
@@ -3191,8 +3197,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 title={t(terminalOpen ? "terminal.hide" : "terminal.open")}
                 aria-label={t(terminalOpen ? "terminal.hide" : "terminal.open")}
                 aria-expanded={terminalOpen}
-                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 text-xs whitespace-nowrap text-text hover:bg-bg-hover aria-expanded:bg-bg-selected aria-expanded:text-accent"
-                style={{ height: controlSize }}
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 font-medium whitespace-nowrap text-text-muted hover:bg-bg-hover hover:text-text aria-expanded:bg-bg-selected aria-expanded:text-accent"
+                style={{ height: controlSize, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", lineHeight: "16px" }}
               >
                 <TerminalIcon size={14} />
                 {t("terminal.title")}

@@ -447,8 +447,9 @@ function GitStatusBadge({ status, t }: { status: GitFileStatus; t: Translate }) 
         justifyContent: "center",
         color: GIT_STATUS_COLORS[status.status],
         fontFamily: "var(--font-mono)",
-        fontSize: 11,
-        fontWeight: 600,
+        fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+        fontWeight: 500,
+        lineHeight: "15px",
       }}
     >
       {status.code}
@@ -630,10 +631,12 @@ export function TreeNode({
     }
   }, [node.fullPath, node.outsideLinkEncloses, pendingLinkTarget, loadChildren, t]);
 
+  const isCurrent = manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath);
+
   return (
     <div>
       <div
-        aria-current={manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath) || undefined}
+        aria-current={isCurrent || undefined}
         className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
         onClick={handleClick}
         onContextMenu={manage && !renaming ? (event) => {
@@ -727,8 +730,10 @@ export function TreeNode({
         <span
           data-hidden-reason={hidden}
           style={{
-            fontSize: 12,
-            color: hidden ? "var(--text-muted)" : "var(--text)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: isCurrent ? 500 : 400,
+            lineHeight: "16px",
+            color: isCurrent ? "var(--text)" : "var(--text-muted)",
             opacity: hidden ? HIDDEN_ENTRY_OPACITY : 1,
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -949,9 +954,10 @@ function ChangeRow({
   const lastSlash = rel.lastIndexOf("/");
   const dirPart = !treeMode && lastSlash >= 0 ? rel.slice(0, lastSlash + 1) : "";
   const baseName = treeMode ? name : (lastSlash >= 0 ? rel.slice(lastSlash + 1) : rel);
+  const isCurrent = manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath);
   return (
     <div
-      aria-current={manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath) || undefined}
+      aria-current={isCurrent || undefined}
       className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
       onClick={() => onOpenFile(status.filePath, name, { modeHint: "diff" })}
       onContextMenu={manage ? (event) => {
@@ -981,8 +987,10 @@ function ChangeRow({
       <span
         title={status.filePath}
         style={{
-          fontSize: 12,
-          color: "var(--text)",
+          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+          fontWeight: isCurrent ? 500 : 400,
+          lineHeight: "16px",
+          color: isCurrent ? "var(--text)" : "var(--text-muted)",
           display: "flex",
           alignItems: "center",
           minWidth: 0,
@@ -1076,8 +1084,9 @@ function ChangesFolderRow({
       </span>
       <span
         style={{
-          fontSize: 12,
-          color: "var(--text)",
+          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+          lineHeight: "16px",
+          color: "var(--text-muted)",
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
@@ -1932,7 +1941,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
             }}
             placeholder={t("sidebar.searchFilesPlaceholder")}
             aria-label={t("sidebar.searchFiles")}
-            style={{ width: "100%", boxSizing: "border-box", padding: "6px 24px", border: "1px solid var(--border)", borderRadius: 8, outline: "none", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            style={{ width: "100%", boxSizing: "border-box", padding: "6px 24px", border: "1px solid var(--border)", borderRadius: 8, outline: "none", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-mono)", fontSize: "calc(11px + var(--ui-font-size-offset, 0px))" }}
           />
           {searchQuery && (
             <button
@@ -1998,7 +2007,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
               additions: gitLineStats.additions,
               deletions: gitLineStats.deletions,
             })}
-            style={{ display: "flex", alignItems: "center", gap: 6, height: "var(--row-height-compact)", padding: "0 8px 0 10px", fontSize: 12 }}
+            style={{ display: "flex", alignItems: "center", gap: 6, height: "var(--row-height-compact)", padding: "0 8px 0 10px", fontSize: "calc(12px + var(--ui-font-size-offset, 0px))" }}
           >
             <span style={{ color: "var(--text-dim)" }}>
               {t("files.changedCount", { count: gitFiles.length })}
