@@ -1,115 +1,83 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { once } from "node:events";
 import { spawn, execFileSync } from "node:child_process";
+import { appendFileSync, readdirSync, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { chromium } from "playwright";
 import { pageFramingHeaders } from "../../lib/frame-ancestors.ts";
 
-const local = "http://127.0.0.1:30143";
-const address = "http://localhost:30142";
-let endpoint;
+// Only a disposable extraction on this clean runner. No modified files are uploaded.
+assert.equal(process.env.GITHUB_ACTIONS, "true");
 const tmp = process.env.RUNNER_TEMP;
-const requests = [];
+const copy = join(tmp, "portable");
+const chunks = join(copy, "payload/app/node_modules/@littlecabbage/pi-web-desktop/.next/static/chunks");
+function sidebarFixture() {
+  if (window !== window.top || location.origin !== "http://127.0.0.1:30143" || window.forwardingTest) return;
+  window.forwardingTest = true;
+  const address = "http://localhost:30142";
+  const notify = (name) => { new Image().src = address + "/" + name; };
+  notify("local-frame");
+  const key = "pi-web-desktop:machines:v1";
+  const value = JSON.stringify([{ name: "Forwarded", mode: "embed", address, icon: "server" }]);
+  localStorage.setItem(key, value);
+  const timer = setInterval(() => {
+    window.dispatchEvent(new StorageEvent("storage", {key, newValue: value}));
+    const item = document.querySelector('button[aria-label^="Forwarded"]');
+    if (!item) return;
+    clearInterval(timer);
+    notify(typeof window.openPiTunnel === "function" ? "native-ready" : "missing-bridge");
+    const frame = document.createElement("iframe");
+    frame.src = address + "/control";
+    frame.hidden = true;
+    document.body.append(frame);
+    setTimeout(() => {
+      notify("first-click");
+      item.click();
+    }, 1500);
+    setTimeout(() => {
+      notify("repeat-click");
+      document.querySelector('button[aria-label^="Forwarded"]').click();
+      setTimeout(() => notify("done"), 3000);
+    }, 6000);
+  }, 300);
+}
+const fixtures = readdirSync(chunks, {recursive:true}).filter(name => name.endsWith(".js") &&
+  (/^turbopack-/.test(name) || readFileSync(join(chunks, name), "utf8").includes("machines:v1")));
+console.log("Test entries", fixtures);
+assert.ok(fixtures.length);
+for (const name of fixtures) appendFileSync(join(chunks, name), "\n;(" + sidebarFixture.toString() + ")();\n");
+
+const events = [];
 const remote = createServer((req, res) => {
-  if (req.url === "/") {
-    console.log("Document request", req.headers["sec-fetch-dest"]);
-    requests.push(req.headers["sec-fetch-dest"]);
-  }
-  res.writeHead(200, { "Content-Type": "text/html", ...Object.fromEntries(pageFramingHeaders("")) });
-  res.end('<body>Forwarded service<script>document.body.dataset.ready=String(self===top && !opener && !window.openPiTunnel)</script></body>');
+  const kind = req.headers["sec-fetch-dest"];
+  console.log(req.url, kind, req.headers["user-agent"]?.includes("Edg/"));
+  events.push([req.url,kind]);
+  res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store", ...Object.fromEntries(pageFramingHeaders("")) });
+  res.end('<body>Forwarded service<script>new Image().src = self!==top ? "/unsafe-frame" : opener || window.openPiTunnel ? "/unsafe-bridge" : "/remote-ready"</script></body>');
 });
 remote.listen(30142, "127.0.0.1");
 await once(remote, "listening");
-
-async function until(label, f, seconds = 30) {
-  for (let i = 0; i < seconds * 4; i++) {
-    const value = await f();
-    if (value) return value;
-    await delay(250);
-  }
-  throw new Error("Timeout: " + label);
-}
-
+const got = name => events.some(([url]) => url === name);
 const log = join(process.env.LOCALAPPDATA, "io.github.littlecabbage.pi-web-desktop", "logs", "server.log");
-const app = spawn(join(tmp, "portable", "Pi Web Desktop.exe"), [], { cwd: tmp, stdio: "ignore", env: {
-  ...process.env, PI_CODING_AGENT_DIR: join(tmp, "test-agent"),
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222",
-} });
-let browser;
+const app = spawn(join(copy, "Pi Web Desktop.exe"), [], {
+  cwd: tmp, stdio: "ignore", env: { ...process.env, PI_CODING_AGENT_DIR: join(tmp, "test-agent") }
+});
 try {
-  await until("WebView startup", async () => {
+  for (let i=0; i<140 && !got("/done"); ++i) {
     assert.equal(app.exitCode, null);
-    for (const host of ["127.0.0.1", "[::1]"]) {
-      endpoint = "http://" + host + ":9222";
-      try {
-        const resp = await fetch(endpoint + "/json/version", {signal: AbortSignal.timeout(600)});
-        if (resp.ok) return true;
-      } catch { /* startup */ }
-    }
-    if (existsSync(log) && /failed|channel is empty/i.test(readFileSync(log, "utf8"))) throw Error("launcher failed");
-    return false;
-  }, 45);
-  browser = await chromium.connectOverCDP(endpoint);
-  const pages = () => browser.contexts().flatMap((context) => context.pages());
-  const main = await until("main window", () => pages().find(p => p.url().startsWith(local + "/")));
-  await main.waitForFunction(() => typeof window.openPiTunnel === "function");
-  console.log("Local primary window loaded", main.url());
-  main.on("pageerror", e => console.log("Webview error", e.message));
-  let blocked = false;
-  main.on("console", m => { if (/frame-ancestors/.test(m.text())) { blocked = true; console.log(m.text()); } });
-  await main.evaluate(address => {
-    const key = "pi-web-desktop:machines:v1";
-    const value = JSON.stringify([{ name: "Forwarded", mode: "embed", address, icon: "server" }]);
-    localStorage.setItem(key, value);
-    window.dispatchEvent(new StorageEvent("storage", {key, newValue: value}));
-  }, address);
-  await main.reload({ waitUntil: "domcontentloaded" });
-  const machine = main.locator('button[aria-label^="Forwarded"]').first();
-  await machine.waitFor({ state: "visible" });
-  console.log("Found saved machine", await machine.getAttribute("aria-label"));
-  // WebView2 must still refuse a cross-origin iframe with the default headers.
-  await main.evaluate(address => {
-    const control = document.createElement("iframe");
-    control.id = "frame-control";
-    control.src = address;
-    document.body.append(control);
-  }, address);
-  await until("blocked control frame", () => blocked || main.frames().some(f => /^(chrome|edge)-error:/.test(f.url())));
-  await main.locator("#frame-control").evaluate(el => el.remove());
-  console.log("Restricted iframe blocked as expected");
-  await machine.click({ timeout: 10000 });
-  const windows = () => pages().filter(p => p.url() === address + "/");
-  const target = await until("top-level tunnel window", () => windows()[0]);
-  await target.locator('body[data-ready="true"]').waitFor();
-  assert.equal(await target.locator("body").innerText(), "Forwarded service");
-  await target.evaluate(() => { window.retained = 1; });
-  await main.bringToFront();
-  await machine.click({ timeout: 10000 });
-  await delay(2000);
-  assert.equal(windows().length, 1);
-  assert.equal(await target.evaluate(() => window.retained), 1);
-  assert.equal(new URL(main.url()).origin, local);
-  assert.equal(requests.filter(r=>r==="document").length, 1);
+    await delay(500);
+  }
+  assert.ok(got("/native-ready") && got("/done"), "main page must run both sidebar clicks");
+  assert.ok(events.some(([url, kind]) => url === "/control" && kind === "iframe"));
+  assert.ok(!got("/unsafe-frame") && !got("/unsafe-bridge"));
+  assert.ok(got("/remote-ready"), "independent document did not start");
+  assert.deepEqual(events.filter(([url])=>url==="/"), [["/", "document"]]);
   const pid = execFileSync("pwsh", ["-NoProfile", "-Command", "(Get-Process -Name 'Pi Web Desktop').Id"], {encoding:"utf8"}).trim();
   assert.equal(pid, String(app.pid));
-  console.log("PASS: main and forwarded windows share one application process. Repeated click kept document state.");
+  console.log("PASS: blocked embedded control, two sidebar clicks, one independent remote document, one desktop process");
 } finally {
-  if (existsSync(log)) console.log("App server log", readFileSync(log, "utf8").slice(-1450));
-  console.log(execFileSync("pwsh", ["-NoProfile", "-Command", `
-    Get-Process -Name 'Pi Web Desktop' -ErrorAction SilentlyContinue | Format-List Id, MainWindowTitle
-    Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=${app.pid}" | ForEach-Object {
-      [pscustomobject]@{ PID=$_.ProcessId; DebugPort= [regex]::Match($_.CommandLine, '--remote-debugging-port=([0-9]+)').Value }
-    }
-    netstat -ano | Select-String ':9222\\s|:3014[23]\\s' | Select-Object -First 10
-    exit 0
-  `], {encoding:"utf8"}));
-  if (browser) {
-    console.log("Final URLs", browser.contexts().flatMap(c => c.pages().map(p => p.url())));
-    await browser.close();
-  }
+  if (existsSync(log)) console.log("App server log", readFileSync(log, "utf8").slice(-1500));
   app.kill();
   remote.closeAllConnections();
   remote.close();

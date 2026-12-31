@@ -85,13 +85,12 @@ jobs:
           name: pi-web-desktop-windows-${{ matrix.arch }}
           run-id: ${{ inputs.source || github.run_id }}
           github-token: ${{ github.token }}
-      - name: Extract portable app and load locked test dependencies
+      - name: Extract the disposable portable test copy
         shell: pwsh
         run: |
           $out=Join-Path $env:RUNNER_TEMP 'portable'
           [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\Pi-Web-Desktop-windows-${{ matrix.arch }}-Portable.zip", $out)
           & "$out\payload\node\node.exe" -p "process.arch + ' on ' + process.platform"
           if ((& "$out\payload\node\node.exe" -p "process.arch") -ne '${{ matrix.arch }}') { throw 'Bundled Node architecture mismatch' }
-          npm ci --ignore-scripts --no-audit --no-fund
       - name: Exercise the actual WebView2 machine sidebar against a restricted forwarded origin
         run: node packaging/windows/forwarded.mjs
