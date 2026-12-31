@@ -89,3 +89,27 @@ test("parallel starts build one real SDK wrapper and process exit synchronously 
   });
   assert.deepEqual(output.split("\n").filter(line => line === "shutdown"), ["shutdown"]);
 });
+
+test("shutdown destroys a late SDK session before it can bind extensions or enter the live registry", async () => {
+  const host = { process: new EventEmitter() };
+  const registry = createSessionRegistry(host, 1000);
+  const barrier = Promise.withResolvers();
+  let destroyed = 0;
+  const pending = registry.start("late", async () => {
+    await barrier.promise;
+    const session = {
+      sessionId: "late",
+      destroy() { destroyed++; },
+      start() { assert.fail("started after shutdown"); },
+    };
+    registry.register(session);
+    return session;
+  });
+  host.process.emit("SIGTERM");
+  barrier.resolve();
+  await assert.rejects(pending, /shutting down/);
+  await assert.rejects(registry.start("other", () => assert.fail("created after shutdown")), /shutting down/);
+  assert.equal(destroyed, 1);
+  assert.equal(registry.all().size, 0);
+  assert.deepEqual(registry.startingIds(), []);
+});

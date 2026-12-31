@@ -1,3 +1,4 @@
+import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { NextResponse } from "next/server";
 import type { McpErrorResponse, McpTestResponse } from "@/lib/api-types";
 import { isMcpEntryRefusal, mcpEntryRefusalResponse, readConnectableMcpEntry } from "@/lib/mcp-entry-request";
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   if (isMcpEntryRefusal(entry)) return mcpEntryRefusalResponse(entry);
   const { scope, name, sourcePath, configKey, config, cwd, internals } = entry;
   try {
-    const result = await testMcpServer({ scope, name, sourcePath, configKey, config, cwd }, internals, { signal: req.signal });
+    const result = await testMcpServer({ scope, name, sourcePath, configKey, config, cwd }, internals, { signal: AbortSignal.any([req.signal, serviceLifecycle().signal]) });
     return NextResponse.json({ scope, name, configKey, result } satisfies McpTestResponse);
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error), reason: "internal" } satisfies McpErrorResponse, { status: 500 });

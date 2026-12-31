@@ -1,3 +1,5 @@
+import { isServiceClosing, serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
+
 interface RegisteredSession {
   readonly sessionId: string;
   isAlive(): boolean;
@@ -16,7 +18,7 @@ type ClosingWait = { done: boolean; promise: Promise<void> };
 // Each route bundle has its own module instance. Keep the existing keys on the
 // process-wide host so reloads share the sessions and their outstanding work.
 interface RegistryHost<S extends RegisteredSession> {
-  process: Pick<NodeJS.Process, "once">;
+  process: Pick<NodeJS.Process, "once" | "off">;
   __piSessions?: Map<string, S>;
   __piStartLocks?: Map<string, Promise<Started<S>>>;
   __piStartRegisteredIds?: Map<string, string>;
@@ -28,19 +30,23 @@ export function createSessionRegistry<S extends RegisteredSession>(host: Registr
   function sessions(): Map<string, S> {
     if (!host.__piSessions) {
       host.__piSessions = new Map();
-      const shutdown = () => {
-        const active = Array.from(host.__piSessions?.values() ?? []);
-        void Promise.allSettled(active.map((session) => session.shutdown()));
-      };
-      // Node cannot await an exit handler. Start destruction synchronously.
-      host.process.once("exit", () => host.__piSessions?.forEach((session) => session.destroy()));
-      host.process.once("SIGINT", shutdown);
-      host.process.once("SIGTERM", shutdown);
+      serviceLifecycle(host.process).onShutdown(
+        async () => {
+          const active = Array.from(host.__piSessions?.values() ?? []);
+          await Promise.allSettled(active.map((session) => session.shutdown()));
+        },
+        () => host.__piSessions?.forEach((session) => session.destroy()),
+      );
     }
     return host.__piSessions;
   }
 
   function register(wrapper: S, startKey = wrapper.sessionId): void {
+    // SDK creation can finish after the signal has drained the live registry.
+    if (isServiceClosing(host.process)) {
+      wrapper.destroy();
+      throw new Error("pi-web server shutting down");
+    }
     const registry = sessions();
     const id = wrapper.sessionId;
     wrapper.onDestroy(() => {
@@ -101,6 +107,7 @@ export function createSessionRegistry<S extends RegisteredSession>(host: Registr
   }
 
   function start(key: string, create: (trackCwd: (cwd: string) => void) => Promise<S>): Promise<Started<S>> {
+    if (isServiceClosing(host.process)) return Promise.reject(new Error("pi-web server shutting down"));
     // A session_start dialog can be answered through the registered wrapper
     // before its original start promise resolves.
     const existing = sessions().get(key);
@@ -124,6 +131,7 @@ export function createSessionRegistry<S extends RegisteredSession>(host: Registr
           const replacement = sessions().get(key);
           if (replacement?.isAlive()) return { session: replacement, realSessionId: key };
         }
+        if (isServiceClosing(host.process)) throw new Error("pi-web server shutting down");
         const session = await create(trackCwd);
         return { session, realSessionId: session.sessionId };
       } finally {

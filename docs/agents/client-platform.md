@@ -1,5 +1,7 @@
 # Mobile and browser behavior
 
+`core/src/terminal/manager.ts` owns PTY leases, replay, resize, and cleanup. `lib/terminal-manager.ts` chooses the shell and loads node-pty on first use. `core/src/events/web-push.ts` handles delivery preferences and expired subscriptions. `lib/web-push.ts` supplies storage, translations, and the web-push transport. The global HTTP dispatcher reads settings in `core/src/config/http-settings.ts`.
+
 ## Mobile software keyboard (`hooks/useViewportHeight.ts`)
 - While an editor has focus and the visual viewport is more than `KEYBOARD_MIN_HEIGHT_PX` (60px) shorter than `innerHeight / scale`, the hook writes `visualViewport.height` to `--app-viewport-height`; smaller shrinks are Safari toolbars. Always compare against that zoom-corrected height, or iOS auto-zoom and pinch zoom leave the composer behind the keyboard.
 - Android Chrome can shrink the layout viewport with the keyboard as well: on Android 16 / Chrome 133, `innerHeight` and `visualViewport.height` both changed from 783px to 471px at 100%. In that case `100dvh` already keeps the composer visible and the hook need not set `data-keyboard-open`. Native keyboard checks must assert the actual IME state and editor geometry, not require that attribute on every browser.

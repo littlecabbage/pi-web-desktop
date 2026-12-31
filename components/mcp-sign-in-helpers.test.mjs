@@ -31,7 +31,7 @@ const { MCP_SIGN_IN_SUMMARY_KEYS, MCP_TEST_SUMMARY_KEYS, mcpTestSummaryKey } = a
 const { enLocale } = await jiti.import("@/lib/i18n/messages/en.ts");
 const messages = enLocale.messages;
 const source = await readFile(new URL("./mcp-sign-in-helpers.ts", import.meta.url), "utf8");
-const apiTypesSource = await readFile(new URL("../lib/api-types.ts", import.meta.url), "utf8");
+const mcpTypesSource = await readFile(new URL(import.meta.resolve("@pi-web-desktop/contracts/mcp")), "utf8");
 
 const flow = (phase, extra = {}) => ({ flowId: "f1", scope: "global", name: "docs", configKey: "k", phase, expiresInMs: 60_000, ...extra });
 const connected = { state: "connected", tools: [], toolCount: 1, durationMs: 3, testedAt: 1 };
@@ -48,9 +48,9 @@ test("every key the sign-in helpers pick at run time exists in the locale files"
   assert.ok(keys.length >= 30);
   for (const key of keys) assert.equal(typeof messages[key], "string", `${key} is missing from en.ts`);
   // Every failure the route can report has its sentence.
-  const failures = [...apiTypesSource.slice(
-    apiTypesSource.indexOf("export type McpSignInFailure"),
-    apiTypesSource.indexOf("export interface McpSignInFlowInfo"),
+  const failures = [...mcpTypesSource.slice(
+    mcpTypesSource.indexOf("export type McpSignInFailure"),
+    mcpTypesSource.indexOf("export interface McpSignInFlowInfo"),
   ).matchAll(/\| "([a-z-]+)"/g)].map((match) => match[1]);
   assert.deepEqual(Object.keys(MCP_SIGN_IN_FAILURE_KEYS).sort(), failures.sort());
   // The summary of the connection after a sign-in takes the same parameters as a test's.

@@ -1,5 +1,7 @@
 # Sessions, branching and live events
 
+`lib/server-services.ts` starts the server once per process. It shares one shutdown handler with the session registry and terminals through `core/src/events/service-lifecycle.ts`. Each route can register a stream in `core/src/events/agent-streams.ts`. The session wrapper still schedules parked prompts. SDK queue reads and mode changes live in `runtime/pi/src/sessions/queue.ts`.
+
 The chat transcript and composer are in [chat-transcript.md](chat-transcript.md); the session sidebar, search and the new-session bar in [session-sidebar.md](session-sidebar.md).
 
 ## AgentSession lifecycle (`lib/rpc-manager.ts`, `lib/agent-session-wrapper.ts`)

@@ -1,3 +1,8 @@
+import type { DebugSubagentRun, DebugParentNotification } from "@pi-web-desktop/contracts/subagents";
+export type { DebugSubagentRun, DebugParentNotification } from "@pi-web-desktop/contracts/subagents";
+import type { DebugMcpHost } from "@pi-web-desktop/contracts/mcp";
+export type { DebugMcpHost, DebugMcpServer } from "@pi-web-desktop/contracts/mcp";
+
 /**
  * Client-safe shapes of the debug panel: what `GET /api/agent/debug` answers and what the page
  * reads about itself. Everything here is a state, a count or a time (epoch ms on the clock of the
@@ -109,47 +114,6 @@ export interface DebugServerPage {
   agent: number;
   terminal: number;
   fileWatch: number;
-}
-
-export interface DebugSubagentRun {
-  sessionId: string;
-  parentSessionId: string;
-  status: string;
-  profile: string | null;
-  background: boolean;
-  resumed: boolean;
-  /** When this run (or resume) entered the run map. */
-  dispatchedAt: number | null;
-  abortRequested: boolean;
-  mcpWaiting: boolean;
-}
-
-/** A background run's completion still being delivered to its parent (`notifyParent()`). */
-export interface DebugParentNotification {
-  sessionId: string;
-  parentSessionId: string;
-  since: number | null;
-}
-
-export interface DebugMcpServer {
-  name: string;
-  scope: string;
-  state: string;
-  hasError: boolean;
-  released: boolean;
-}
-
-export interface DebugMcpHost {
-  active: boolean;
-  disposed: boolean;
-  runActive: boolean;
-  /** `PI_WEB_MCP_IDLE_MS`; 0 = never released. */
-  idleMs: number;
-  /** When idle servers are let go; null while a run is active or nothing is connected. */
-  idleReleaseAt: number | null;
-  servers: DebugMcpServer[];
-  /** Servers that are configured but not registered or not trusted. */
-  problems: number;
 }
 
 export interface DebugSessionDetail {

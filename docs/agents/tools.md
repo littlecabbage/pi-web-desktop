@@ -1,5 +1,7 @@
 # Tool selection and built-in extensions
 
+`runtime/pi/src/extensions/builtins.ts` builds the SDK extensions. The trust checks live in `runtime/pi/src/extensions/project-trust.ts`. `runtime/pi/src/tools/` holds SDK tool selection, shell adapters, and Code mode settings. `runtime/pi/src/tools/global-settings-file.ts` owns the settings file lock. `core/src/config/queue-modes.ts` preserves the legacy queueMode migration and pi defaults.
+
 ## New session tool preset
 Tool names are passed at session creation (`POST /api/agent/new` → `toolNames[]`) and persisted in versioned `pi-web:tool-selection` custom entries (ADR 0002). No entry, or a later `cleared: true` one, means no pin: the session follows pi's `defaultTools`, as the `configured` preset ("From Settings", the Built-in tools row of Settings › General) does by sending no `toolNames`. An empty array is Chat only, resolved before services are created: no extensions/skills/prompts/themes, and the ordered contents of Pi's discovered context files replace Pi's base prompt. Crossing the Chat-only boundary or clearing a pin rebuilds the wrapper; changing between nonempty presets updates it in place.
 

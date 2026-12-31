@@ -1,5 +1,7 @@
 # Models and provider auth
 
+`runtime/pi/src/models/runtime.ts` owns provider loading and shared reads. The host supplies project trust and deferred model callbacks. `runtime/pi/src/models/credentials.ts` locks credential writes. `runtime/pi/src/models/oauth.ts` binds each pending response to the exact provider and login attempt. Closing a login stream cancels only its own prompts.
+
 ## Model defaults for new sessions
 `GET /api/models` returns `defaultModel` from `~/.pi/agent/settings.json`; `ChatWindow` pre-selects it for new sessions. Browser model/thinking picks are applied atomically while the AgentSession is built and are **session-scoped**: neither startup nor a mid-session `set_model` / `set_thinking_level` writes `settings.json`, as pi's `/model` and `/thinking` persist only on Ctrl+S (otherwise a one-off pick becomes the TUI's default too).
 

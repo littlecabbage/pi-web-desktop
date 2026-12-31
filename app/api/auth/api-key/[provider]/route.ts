@@ -1,7 +1,7 @@
 import { LLAMA_CPP_PROVIDER_ID } from "@/lib/provider-listing";
 import { NextResponse } from "next/server";
 import { invalidateModelsCache } from "@/lib/models-cache";
-import { removeStoredCredentialIfType, storeProviderCredential } from "@/lib/provider-credential-store";
+import { removeStoredCredentialIfType, saveProviderApiKey } from "@/lib/provider-credential-store";
 import { getModelRuntimeWithExtensions } from "@/lib/model-runtime";
 import { refreshModelCatalogs } from "@/lib/model-catalog-refresh";
 import { hasAvailableModel, saveProviderDefaultAfterAuth } from "@/lib/provider-default-model";
@@ -24,33 +24,8 @@ export async function POST(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Enter an http or https llama.cpp router URL" }, { status: 400 });
     }
     const modelRuntime = await getModelRuntimeWithExtensions();
-    const apiKeyAuth = modelRuntime.getProvider(provider)?.auth.apiKey;
-    if (!apiKeyAuth?.login) {
-      throw new Error(`${provider} does not support API key login`);
-    }
     const hadModel = await hasAvailableModel(modelRuntime);
-    let keySubmitted = false;
-    const credential = await apiKeyAuth.login({
-      signal: req.signal,
-      notify: () => {},
-      prompt: async (prompt) => {
-        if (routerUrl && prompt.type === "text") return routerUrl.href;
-        if (prompt.type === "select") {
-          const keyOption = prompt.options.find((option) => option.id === "api-key" || option.id === "bearer-token");
-          if (keyOption) return keyOption.id;
-          throw new Error(`${provider} requires interactive authentication setup`);
-        }
-        if (!keySubmitted && prompt.type === "secret") {
-          keySubmitted = true;
-          return apiKey.trim();
-        }
-        throw new Error(`${provider} requires additional authentication settings`);
-      },
-    });
-    // ModelRuntime.login() persists the credential and then performs an
-    // unbounded network catalog refresh. Store the returned credential
-    // directly so a slow catalog cannot leave the save request hanging.
-    await storeProviderCredential(provider, credential);
+    await saveProviderApiKey(modelRuntime, provider, apiKey, routerUrl, req.signal);
     invalidateModelsCache();
     if (llama) {
       const catalog = await refreshModelCatalogs({ providers: [provider], signal: req.signal });

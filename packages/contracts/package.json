@@ -14,6 +14,15 @@
     "./turns": "./src/turns.ts",
     "./text-cut": "./src/text-cut.ts",
     "./is-record": "./src/is-record.ts",
-    "./session-ui-state": "./src/session-ui-state.ts"
+    "./session-ui-state": "./src/session-ui-state.ts",
+    "./mcp": "./src/mcp.ts",
+    "./mcp-secrets": "./src/mcp-secrets.ts",
+    "./mcp-command": "./src/mcp-command.ts",
+    "./mcp-config-values": "./src/mcp-config-values.ts",
+    "./safe-decode": "./src/safe-decode.ts",
+    "./host-env": "./src/host-env.ts",
+    "./tool-presets": "./src/tool-presets.ts",
+    "./subagents": "./src/subagents.ts",
+    "./thinking-levels": "./src/thinking-levels.ts"
   }
 }

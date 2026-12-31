@@ -1,6 +1,6 @@
 import { createSessionRegistry } from "@pi-web-desktop/pi-runtime/sessions/registry";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import { createAgentSessionFromServices, createAgentSessionServices, createEventBus, getAgentDir, initTheme, SessionManager, SettingsManager, type ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { createAgentSessionFromServices, createAgentSessionServices, getAgentDir, initTheme, SessionManager, SettingsManager, type ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { randomUUID } from "crypto";
 import { existsSync } from "fs";
 import { llamaCppExtension } from "./pi-sdk-internals";
@@ -25,7 +25,8 @@ import type {
   SessionInfo,
   SubagentSessionStatus,
 } from "./types";
-import { WebPluginHost } from "./web-plugins";
+import { createSessionEventBus } from "@pi-web-desktop/pi-runtime/extensions/event-bus";
+import { applyQueueModes } from "@pi-web-desktop/pi-runtime/sessions/queue";
 import {
   createSubagentExtension,
   preferPiWebSubagentExtension,
@@ -171,24 +172,8 @@ export function evictStaleRpcSession(sessionId: string, commandType: string): bo
   return getLiveRpcSession(sessionId)?.evictIfDiskAhead() === true;
 }
 
-/**
- * Settings › General changed pi's global `steeringMode` or `followUpMode`: each open
- * session takes the values its own settings resolve now (a project's .pi/settings.json
- * still wins), as pi's TUI applies its /settings choice to the running session at once.
- * Queued messages stay queued; they go out by the new mode.
- */
-export async function applyQueueModesToLiveSessions(): Promise<void> {
-  await Promise.all(Array.from(sessionRegistry.all().values(), async (wrapper) => {
-    if (!wrapper.isAlive()) return;
-    const { settingsManager, agent } = wrapper.inner;
-    try {
-      await settingsManager.reload();
-      agent.steeringMode = settingsManager.getSteeringMode();
-      agent.followUpMode = settingsManager.getFollowUpMode();
-    } catch {
-      // Unreadable settings keep this session's mode until it reloads.
-    }
-  }));
+export function applyQueueModesToLiveSessions(): Promise<void> {
+  return applyQueueModes(sessionRegistry.all().values());
 }
 
 /**
@@ -698,8 +683,7 @@ export async function startRpcSession(
           subagentBaseLoaderOptions.extensionsOverride ? subagentBaseLoaderOptions.extensionsOverride(base) : base,
         )
       : subagentBaseLoaderOptions?.extensionsOverride;
-    const eventBus = createEventBus();
-    const webPlugins = new WebPluginHost(eventBus);
+    const { eventBus, webPlugins } = createSessionEventBus();
     // Before any wrapper exists: an extension's footer reads the git branch as it is created.
     await prepareGitBranchSource();
     const services = await createAgentSessionServices({

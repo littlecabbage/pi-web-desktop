@@ -18,7 +18,7 @@ const {
 } = await jiti.import("./ProjectTrustDialog.tsx");
 const { enLocale } = await jiti.import("@/lib/i18n/messages/en.ts");
 const source = await readFile(new URL("./ProjectTrustDialog.tsx", import.meta.url), "utf8");
-const apiTypesSource = await readFile(new URL("../lib/api-types.ts", import.meta.url), "utf8");
+const mcpTypesSource = await readFile(new URL(import.meta.resolve("@pi-web-desktop/contracts/mcp")), "utf8");
 const settingsCss = await readFile(new URL("../app/settings.css", import.meta.url), "utf8");
 
 const h = React.createElement;
@@ -320,13 +320,13 @@ test("every string the dialog shows is translated", async () => {
   const returnedKeys = [...source.matchAll(/return "([a-z]+\.[\w.-]+)";/g)].map((match) => match[1]);
   const helperSource = await readFile(new URL("../lib/mcp-server-display.ts", import.meta.url), "utf8");
   const helperKeys = [...helperSource.matchAll(/"(mcp\.[\w.-]+)"/g)].map((match) => match[1]);
-  const reasonCodes = [...apiTypesSource.slice(
-    apiTypesSource.indexOf("export type McpRefusalReason"),
-    apiTypesSource.indexOf("export interface McpErrorResponse"),
+  const reasonCodes = [...mcpTypesSource.slice(
+    mcpTypesSource.indexOf("export type McpRefusalReason"),
+    mcpTypesSource.indexOf("export interface McpErrorResponse"),
   ).matchAll(/\| "([a-z-]+)"/g)].map((match) => match[1]).filter((code) => code !== "internal");
-  const problemReasons = [...apiTypesSource.slice(
-    apiTypesSource.indexOf("export type McpConfigFileProblemReason"),
-    apiTypesSource.indexOf("export interface McpConfigFileProblem "),
+  const problemReasons = [...mcpTypesSource.slice(
+    mcpTypesSource.indexOf("export type McpConfigFileProblemReason"),
+    mcpTypesSource.indexOf("export interface McpConfigFileProblem "),
   ).matchAll(/\| "([a-z-]+)"/g)].map((match) => match[1]);
   assert.equal(problemReasons.length, 9);
   // Every reason but `internal`, whose diagnostic is shown instead, is translated.

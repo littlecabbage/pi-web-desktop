@@ -1,3 +1,4 @@
+import { mergedQueuedMessages, parkedQueueMessages, queuedAgentImages } from "@pi-web-desktop/pi-runtime/sessions/queue";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { SessionOptions } from "@pi-web-desktop/core/ports/agent";
 import type { PiWebAgentEvent, ServerAgentEvent } from "./agent-events";
@@ -939,55 +940,8 @@ export class AgentSessionWrapper {
     return hasUnsettledSubagentRun(this.sessionId) ? { ...event, subagentsActive: true } : event;
   }
 
-  /** Parked prompts as queue rows: a plain one is a steer, as the TUI parks Enter during compaction. */
-  private parkedQueueMessages(entries: readonly ParkedPrompt[]): { steering: string[]; followUp: string[] } {
-    const steering: string[] = [];
-    const followUp: string[] = [];
-    for (const entry of entries) {
-      (entry.streamingBehavior === "followUp" ? followUp : steering).push(entry.message);
-    }
-    return { steering, followUp };
-  }
-
-  /**
-   * Images on pi's queued steers and follow-ups. `clearQueue()` returns their
-   * texts only; the full user messages (content blocks) sit in the agent's
-   * private PendingMessageQueues, so read them before clearing. An extension's
-   * custom message waits there too, and `clearQueue()` returns no text for it:
-   * its images are not the user's to get back.
-   */
-  private queuedAgentImages(): Array<{ data: string; mimeType: string }> {
-    const agent = this.inner.agent as unknown as {
-      steeringQueue?: { messages?: readonly { role?: unknown; content?: unknown }[] };
-      followUpQueue?: { messages?: readonly { role?: unknown; content?: unknown }[] };
-    };
-    const images: Array<{ data: string; mimeType: string }> = [];
-    for (const queue of [agent.steeringQueue, agent.followUpQueue]) {
-      for (const message of queue?.messages ?? []) {
-        if (message.role !== "user" || !Array.isArray(message.content)) continue;
-        for (const block of message.content) {
-          if (!block || typeof block !== "object") continue;
-          const { type, data, mimeType } = block as { type?: unknown; data?: unknown; mimeType?: unknown };
-          if (type === "image" && typeof data === "string" && typeof mimeType === "string") {
-            images.push({ data, mimeType });
-          }
-        }
-      }
-    }
-    return images;
-  }
-
-  /** pi's own queue plus the prompts parked during compaction, as the TUI's `getAllQueuedMessages()`. */
-  private mergedQueuedMessages(): { steering: string[]; followUp: string[] } {
-    const parked = this.parkedQueueMessages(this.parkedDuringCompaction);
-    return {
-      steering: [...this.inner.getSteeringMessages(), ...parked.steering],
-      followUp: [...this.inner.getFollowUpMessages(), ...parked.followUp],
-    };
-  }
-
   private emitQueueUpdate(): void {
-    this.emit({ type: "queue_update", ...this.mergedQueuedMessages() });
+    this.emit({ type: "queue_update", ...mergedQueuedMessages(this.inner, this.parkedDuringCompaction) });
   }
 
   private parkDuringCompaction(entry: ParkedPrompt): void {
@@ -1009,7 +963,7 @@ export class AgentSessionWrapper {
     // A plain prompt's client waits for prompt_done; nothing ran.
     if (parked.some((entry) => entry.streamingBehavior === undefined)) this.emitPiWeb({ type: "prompt_done", aborted: true });
     const images = parked.flatMap((entry) => entry.images ?? []).map(({ data, mimeType }) => ({ data, mimeType }));
-    return { ...this.parkedQueueMessages(parked), ...(images.length ? { images } : {}) };
+    return { ...parkedQueueMessages(parked), ...(images.length ? { images } : {}) };
   }
 
   /**
@@ -1671,7 +1625,7 @@ export class AgentSessionWrapper {
         // take at its next turn boundary was still sent, and the rest went out with the
         // next prompt. Prompts parked behind a compaction come back too: Stop ends the
         // compaction, whose end would send them.
-        const agentImages = this.queuedAgentImages();
+        const agentImages = queuedAgentImages(this.inner.agent);
         const cleared = this.inner.clearQueue();
         const recalled = this.recallParkedPrompts();
         try {
@@ -1792,7 +1746,7 @@ export class AgentSessionWrapper {
         // Full clear only: pi has no single-item dequeue, and clear+requeue
         // races against the agent loop pulling messages mid-flight. Prompts
         // parked during compaction come back too, as the TUI's clearAllQueues().
-        const agentImages = this.queuedAgentImages();
+        const agentImages = queuedAgentImages(this.inner.agent);
         const cleared = this.inner.clearQueue();
         const recalled = this.recallParkedPrompts();
         const images = [...agentImages, ...(recalled.images ?? [])];
@@ -2168,7 +2122,7 @@ export class AgentSessionWrapper {
       model: model ? { id: model.id, provider: model.provider } : undefined,
       messageCount: 0,
       pendingMessageCount: this.inner.pendingMessageCount,
-      queuedMessages: this.mergedQueuedMessages(),
+      queuedMessages: mergedQueuedMessages(this.inner, this.parkedDuringCompaction),
       contextUsage: contextUsage
         ? { percent: contextUsage.percent, contextWindow: contextUsage.contextWindow, tokens: contextUsage.tokens }
         : null,

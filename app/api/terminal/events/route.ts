@@ -1,3 +1,4 @@
+import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { pageStreamLabel, registerPageStream } from "@/lib/page-stream-registry";
 import { subscribeTerminal, type TerminalEvent } from "@/lib/terminal-manager";
 
@@ -13,6 +14,7 @@ export type TerminalStreamEvent = (TerminalEvent | { type: "missing" }) & { id: 
  * its current offsets when its set of terminals changes; each terminal replays from its offset.
  */
 export async function GET(req: Request) {
+  const signal = AbortSignal.any([req.signal, serviceLifecycle().signal]);
   const terminals = new Map<string, number | undefined>();
   for (const value of new URL(req.url).searchParams.getAll("t")) {
     const [id, cursor] = value.split(":");
@@ -37,7 +39,7 @@ export async function GET(req: Request) {
         if (heartbeat) clearInterval(heartbeat);
         for (const unsubscribe of unsubscribes.values()) unsubscribe();
         unsubscribes.clear();
-        req.signal.removeEventListener("abort", abort);
+        signal.removeEventListener("abort", abort);
         if (closeController) {
           try { controller.close(); } catch { /* already closed */ }
         }
@@ -72,8 +74,8 @@ export async function GET(req: Request) {
         if (subscription.exited) send({ type: "exit", exitCode: subscription.exitCode ?? 0, id });
       }
       if (closed) return;
-      req.signal.addEventListener("abort", abort, { once: true });
-      if (req.signal.aborted) {
+      signal.addEventListener("abort", abort, { once: true });
+      if (signal.aborted) {
         abort();
         return;
       }

@@ -10,7 +10,10 @@
     "./git/*": "./src/git/*.ts",
     "./security/*": "./src/security/*.ts",
     "./sessions/*": "./src/sessions/*.ts",
-    "./storage/*": "./src/storage/*.ts"
+    "./storage/*": "./src/storage/*.ts",
+    "./config/*": "./src/config/*.ts",
+    "./events/*": "./src/events/*.ts",
+    "./terminal/*": "./src/terminal/*.ts"
   },
   "dependencies": {
     "@pi-web-desktop/contracts": "0.0.0"

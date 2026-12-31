@@ -1,3 +1,5 @@
+import { isServiceClosing } from "@pi-web-desktop/core/events/service-lifecycle";
+import { activeStreamClosers, type StreamCloser } from "@pi-web-desktop/core/events/agent-streams";
 import type { SessionEvents } from "@pi-web-desktop/core/ports/agent";
 import {
   AGENT_EVENT_HEARTBEAT_MS,
@@ -88,25 +90,6 @@ function logBackpressure(
 }
 
 /**
- * Registry of live SSE streams, closed from the SIGINT/SIGTERM hook in
- * instrumentation.ts.
- *
- * In production Next 16 handles those signals with `server.close()` and waits
- * for every connection to end, with no timeout and no `closeAllConnections`
- * (that call is dev-only in next/dist/server/lib/start-server.js). An SSE
- * stream only ends when the client disconnects, so without this the process
- * stops listening (502 upstream) but never exits.
- *
- * instrumentation.ts and the route handlers are bundled into separate module
- * graphs, each with its own copy of this module; a plain module-level Set
- * would be two disconnected registries. Symbol.for + globalThis shares one.
- */
-const CLOSER_REGISTRY: symbol = Symbol.for("pi-web.agentEventStreamClosers");
-type StreamCloser = (closeController: boolean | "error") => void;
-const activeStreamClosers: Set<StreamCloser> =
-  ((globalThis as Record<symbol, Set<StreamCloser>>)[CLOSER_REGISTRY] ??= new Set<StreamCloser>());
-
-/**
  * What the debug panel lists of each live stream, keyed by its closer. A registry of its own:
  * older module copies share the closer Set's shape, and a stream opened before a hot reload of
  * this file is counted there but not listed here.
@@ -126,12 +109,7 @@ interface AgentEventStreamInfo {
 const streamInfos: Map<StreamCloser, AgentEventStreamInfo> =
   ((globalThis as Record<symbol, Map<StreamCloser, AgentEventStreamInfo>>)[STREAM_INFO_REGISTRY] ??= new Map());
 
-/** Close every live SSE stream (called on process shutdown signals). */
-export function closeAllAgentEventStreams(): void {
-  for (const close of [...activeStreamClosers]) {
-    try { close("error"); } catch { /* stream already closed */ }
-  }
-}
+export { closeAllAgentEventStreams } from "@pi-web-desktop/core/events/agent-streams";
 
 /** The live streams, for the debug panel: times and counts, never the request or a payload. */
 export function listAgentEventStreams(): (DebugEventStream & { sessionId: string })[] {
@@ -374,6 +352,10 @@ export function createAgentEventStream(
       // Attach the rejection handler before checking the request signal. The
       // route may already have started a shared cold-start promise.
       void publishSession();
+      if (isServiceClosing()) {
+        cleanup("error");
+        return;
+      }
 
       abortHandler = () => cleanup(true);
       if (req.signal.aborted) {

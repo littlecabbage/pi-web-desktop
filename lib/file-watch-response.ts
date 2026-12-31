@@ -1,3 +1,4 @@
+import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import fs from "node:fs";
 import path from "node:path";
 import { samePath } from "./paths";
@@ -6,6 +7,7 @@ import { FILE_WATCH_HEARTBEAT_MS } from "./file-version";
 import { pageStreamLabel, registerPageStream } from "./page-stream-registry";
 
 export function watchFile(request: Request, filePath: string, stat: fs.Stats | undefined): Response {
+  const signal = AbortSignal.any([request.signal, serviceLifecycle().signal]);
   let watcher: fs.FSWatcher | null = null;
   // The debug panel's count of open watches; released when the watcher fails or the client cancels.
   let releaseWatch: (() => void) | null = null;
@@ -67,6 +69,7 @@ export function watchFile(request: Request, filePath: string, stat: fs.Stats | u
         const releaseCount = registerFileWatch();
         const releasePage = registerPageStream(pageStreamLabel("file-watch", request));
         releaseWatch = () => {
+          signal.removeEventListener("abort", onAbort);
           releaseCount();
           releasePage();
         };
@@ -79,11 +82,11 @@ export function watchFile(request: Request, filePath: string, stat: fs.Stats | u
           releaseWatch?.();
           try { controller.close(); } catch { /* ignore */ }
         };
-        if (request.signal.aborted) {
+        if (signal.aborted) {
           onAbort();
           return;
         }
-        request.signal.addEventListener("abort", onAbort, { once: true });
+        signal.addEventListener("abort", onAbort, { once: true });
         // The client snapshots only after this event, so emit it after the
         // watcher exists to avoid dropping changes between those steps.
         send("connected", { filePath });
