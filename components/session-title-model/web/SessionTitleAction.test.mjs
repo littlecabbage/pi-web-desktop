@@ -12,7 +12,8 @@ test("the optional title action keeps its accessible name when the toolbar hides
   const render = mobile => renderToStaticMarkup(h(I18nProvider, null, h(SessionTitleAction, {
     sessionId: "example", mobile, saved: true, hasMessages: true, signal: new AbortController().signal,
   })));
-  assert.match(render(false), /class="top-bar-label">Generate title/);
+  assert.match(render(false), /aria-label="Generate title"/);
+  assert.doesNotMatch(render(false), /class="top-bar-label"/);
   assert.match(render(true), /aria-label="Generate title"/);
   assert.doesNotMatch(render(true), /class="top-bar-label"/);
 });

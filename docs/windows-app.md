@@ -2,7 +2,7 @@
 
 [简体中文](./windows-app.zh-CN.md)
 
-> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install 0.4.0 manually. The update check skips lower version numbers.
+> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install the latest stable release.
 
 ## Install
 
@@ -12,6 +12,8 @@ On Windows 10 or 11, check **Settings → System → About → System type**. Do
 | --- | --- | --- |
 | x64 (Intel or AMD) | `Pi-Web-Desktop-windows-x64-Setup.exe` | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) |
 | Arm64 | `Pi-Web-Desktop-windows-arm64-Setup.exe` | [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) |
+
+Setup requires administrator approval and defaults to `C:\Program Files\Pi Web Desktop` for all users. If you previously installed under `%LOCALAPPDATA%\Programs`, quit and uninstall that copy first to avoid duplicate shortcuts. Keep your pi data directory.
 
 1. The installers are **unsigned**. SmartScreen may warn about an unknown publisher. Verify the repository, release and file before running it. If in doubt, stop.
 2. Run the matching `Setup.exe` and follow the installer. Open **Pi Web Desktop** from Start. The installed app (`Pi Web Desktop.exe`) starts its own local service and opens a standalone Tauri window. No separate Node.js installation or browser tab is needed.

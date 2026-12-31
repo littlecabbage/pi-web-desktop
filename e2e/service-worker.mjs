@@ -146,6 +146,9 @@ try {
       page = await context.newPage();
       page.setDefaultTimeout(20000);
       page.on("pageerror", error => report.errors.push(error.message));
+      page.on("console", message => {
+        if (message.text().includes("Failed to register the ")) report.errors.push(message.text());
+      });
       await offlineCycle(page, base, run, label);
       await page.close();
     }, log, {}, port);
@@ -155,7 +158,20 @@ try {
   report.passed = true;
 } catch (error) {
   report.errors.push(error.stack);
-  if (page && !page.isClosed()) await page.screenshot({ path: join(out, "failure.png") }).catch(() => {});
+  if (page && !page.isClosed()) {
+    report.worker = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return {
+        document: document.querySelector('meta[name="pi-web-build"]')?.content,
+        controller: navigator.serviceWorker.controller?.scriptURL,
+        active: registration?.active?.scriptURL,
+        waiting: registration?.waiting?.scriptURL,
+        installing: registration?.installing?.scriptURL,
+        caches: await caches.keys(),
+      };
+    }).catch(() => null);
+    await page.screenshot({ path: join(out, "failure.png") }).catch(() => {});
+  }
   throw error;
 } finally {
   report.finished = new Date().toISOString();

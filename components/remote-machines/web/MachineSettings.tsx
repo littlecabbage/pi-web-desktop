@@ -7,7 +7,7 @@ import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settin
 import { ConnectionCheck, healthLabel, shortLabel } from "./ConnectionCheck";
 import { HEARTBEAT_MS, type Measurement } from "./health";
 import { Dialog } from "./Dialog";
-import { blankMachine, desktopTunnel, icons, machineDirty, machineError, machineOrigin, sameMachines, type Machine } from "./machines";
+import { blankMachine, machineOpening, icons, machineDirty, machineError, machineOrigin, sameMachines, type Machine } from "./machines";
 import { aliasIssue, machineLabel } from "./machine-label";
 import { Glyph, MachineIcon } from "./MachineIcon";
 import { MachineOrder } from "./MachineOrder";
@@ -46,7 +46,7 @@ export function MachineSettings({ active, onDirtyChange, session, openTunnel }: 
   const addressField = useRef<HTMLInputElement>(null);
   const addressHintId = useId();
   const address = machineOrigin(draft.address);
-  const tunnel = desktopTunnel(address, { location, openPiTunnel: openTunnel });
+  const { mode: selectedMode, openWindow } = machineOpening(draft, { location, openPiTunnel: openTunnel });
   const isSaved = address === location.origin || machines.some((item) => item.address === address);
   const dirty = order ? !sameMachines(order, base) : machineDirty(draft, editing ?? blankMachine);
   const others = base.filter((item) => item !== editing);
@@ -145,7 +145,8 @@ export function MachineSettings({ active, onDirtyChange, session, openTunnel }: 
       (problem === "missingName" ? nameField : addressField).current?.focus();
       return;
     }
-    persist(editing ? base.map((item) => item === editing ? draft : item) : [...base, draft], address);
+    const next = { ...draft, mode: selectedMode };
+    persist(editing ? base.map((item) => item === editing ? next : item) : [...base, next], address);
   }
 
   return (
@@ -244,15 +245,15 @@ export function MachineSettings({ active, onDirtyChange, session, openTunnel }: 
             <fieldset>
               <legend>{copy.mode}</legend>
               <div className={styles.options}>
-                {(["embed", "tab"] as const).map((mode) => (
+                {(["embed", "desktopWindow", "tab"] as const).map((mode) => (mode !== "desktopWindow" || openWindow) && (
                   <label key={mode}>
-                    <input type="radio" name="mode" checked={draft.mode === mode} onChange={() => update({ mode })} />
-                    <Glyph name={mode === "embed" ? "embed" : "external"} />{mode === "embed" && tunnel ? copy.desktopWindow : copy[mode]}
-                    {draft.mode === mode && <Glyph name="check" />}
+                    <input type="radio" name="mode" checked={selectedMode === mode} onChange={() => update({ mode })} />
+                    <Glyph name={mode === "tab" ? "external" : mode} />{copy[mode]}
+                    {selectedMode === mode && <Glyph name="check" />}
                   </label>
                 ))}
               </div>
-              {draft.mode === "embed" && !tunnel && <p>{copy.hint}</p>}
+              {selectedMode === "embed" && !openWindow && <p>{copy.hint}</p>}
             </fieldset>
             <div className={styles.notes}>
               <p className={styles.storage}><Glyph name="shield" size={15} />{copy.storage}</p>

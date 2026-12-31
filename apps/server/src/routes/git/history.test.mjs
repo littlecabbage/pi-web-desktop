@@ -77,7 +77,7 @@ test("Git log route and standalone reader agree on limits, merge lanes and detac
   createHistory(cwd);
   assert.equal(git(cwd, "rev-list", "--count", "--all"), "65");
   const history = git(cwd, "log", "--all", "--topo-order", "--format=%H").split(/\r?\n/);
-  for (const [limit, count] of [[undefined, 25], ["20", 20], ["0", 1], ["100", 60]]) {
+  for (const [limit, count] of [[undefined, 25], ["20", 20], ["0", 1], ["60", 60], ["100", 65]]) {
     const { status, body } = await compare(cwd, limit);
     assert.equal(status, 200);
     assert.equal(body.branch, "main");
@@ -90,4 +90,21 @@ test("Git log route and standalone reader agree on limits, merge lanes and detac
   const { body } = await compare(cwd, "20");
   assert.equal(body.branch, null);
   assert.equal(body.commits[0].hash, history[0]);
+});
+
+test("Git log returns tooltip metadata and safely truncates only long bodies", async () => {
+  const cwd = join(allowed, "metadata");
+  mkdirSync(cwd);
+  createHistory(cwd);
+  const commit = (body) => git(cwd, "-c", "user.name=Graph Test", "-c", "user.email=test@example.invalid",
+    "commit", "--allow-empty", "-m", "New subject", "-m", body);
+  const multiline = "first\n\nsecond\x1e and \x1f separators";
+  commit(multiline);
+  commit("a".repeat(598) + "🐈 longer than the hover preview");
+  const { body } = await compare(cwd, "3");
+  assert.equal(body.commits[0].authorEmail, "test@example.invalid");
+  assert.equal(body.commits[0].body, "a".repeat(598) + "…");
+  assert.equal(body.commits[1].body, multiline);
+  assert.equal(body.commits[2].subject, "Merge topic");
+  assert.equal("body" in body.commits[2], false);
 });

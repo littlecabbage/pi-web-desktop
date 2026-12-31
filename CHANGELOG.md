@@ -2,6 +2,16 @@
 
 Pi Web Desktop is an independent open-source project derived from [agegr/pi-web](https://github.com/agegr/pi-web). Session browsing, file previews and Git diffs come from upstream. The [original MIT notice](./LICENSE) is retained.
 
+## [1.0.0](https://github.com/littlecabbage/pi-web-desktop/releases/tag/v1.0.0) · 2026-12-31
+
+Windows 现在提供 x64 和 Arm64 免安装包。请完整解压 ZIP 后运行，切换安装版与免安装版前请先从托盘退出。参见[Windows 指南](./docs/windows-app.zh-CN.md)。
+
+- Windows users can choose an installer or a portable ZIP for x64 and Arm64. Extract the entire ZIP before starting the app. Both builds use the same user data.
+- Windows restarts now use fresh runtime files when an installed preview manifest is locked. Relaunching restores the existing window.
+- Open a machine forwarded to a loopback address in its own desktop window. Selecting it again focuses that window.
+- Adjust the interface font size, chat width and paired themes in Appearance & theme. New profiles use the same 740 px chat width as Reset.
+- Browse the read-only Git graph and preview Markdown beside its source. Home cards and narrow sidebars handle long names and pointer movement more reliably.
+
 ## [0.4.0](https://github.com/littlecabbage/pi-web-desktop/releases/tag/v0.4.0) · 2026-12-30
 
 Pi Web Desktop’s first stable release. If you have preview 0.25.x or 0.26.0, back up your data and install 0.4.0 manually. The update check skips lower version numbers.

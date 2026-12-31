@@ -7,7 +7,7 @@ import { createHistory, git } from "../../../core/test/git-repository.mjs";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { buildGitGraphRows, parseGitRefs } = await jiti.import("./git-graph.ts");
+const { buildGitGraphRows, describeGitRef, parseGitRefs } = await jiti.import("./git-graph.ts");
 
 test("linear history stays on lane 0 with incoming and outgoing vertical edges", () => {
   const rows = buildGitGraphRows([
@@ -23,7 +23,7 @@ test("linear history stays on lane 0 with incoming and outgoing vertical edges",
   assert.equal(rows[2].outgoingEdges.length, 0);
 });
 
-test("merge commits open a second lane and reconnect to the shared base", () => {
+test("merge commits open a second lane with a distinct color and reconnect to the shared base", () => {
   const rows = buildGitGraphRows([
     { hash: "m1", shortHash: "m1", parents: ["p1", "b1"], refs: ["main"], subject: "merge", author: "a", timestamp: 400 },
     { hash: "b1", shortHash: "b1", parents: ["p1"], refs: ["feat/x"], subject: "branch work", author: "a", timestamp: 300 },
@@ -33,11 +33,48 @@ test("merge commits open a second lane and reconnect to the shared base", () => 
   assert.equal(rows[0].lane, 0);
   assert.equal(rows[0].outgoingEdges.length, 2);
   assert.equal(rows[0].outgoingEdges[1].toLane, 1);
+  assert.notEqual(rows[0].colorIndex, rows[1].colorIndex);
   assert.equal(rows[1].lane, 1);
   assert.equal(rows[1].passThroughLanes.length, 1);
   assert.equal(rows[1].passThroughLanes[0].lane, 0);
   assert.equal(rows[1].outgoingEdges[0].toLane, 0);
   assert.equal(rows[2].lane, 0);
+});
+
+test("parallel active branch tips receive distinct colors and converging lanes connect cleanly", () => {
+  const rows = buildGitGraphRows([
+    { hash: "a1", shortHash: "a1", parents: ["base"], refs: ["main"], subject: "main tip", author: "a", timestamp: 400 },
+    { hash: "b1", shortHash: "b1", parents: ["base"], refs: ["feat/b"], subject: "b tip", author: "a", timestamp: 350 },
+    { hash: "c1", shortHash: "c1", parents: ["base"], refs: ["feat/c"], subject: "c tip", author: "a", timestamp: 300 },
+    { hash: "base", shortHash: "base", parents: [], refs: [], subject: "base", author: "a", timestamp: 100 },
+  ]);
+
+  const colors = new Set([rows[0].colorIndex, rows[1].colorIndex, rows[2].colorIndex]);
+  assert.equal(colors.size, 3);
+  assert.equal(rows[1].outgoingEdges[0].toLane, 0);
+  assert.equal(rows[2].outgoingEdges[0].toLane, 0);
+  assert.equal(rows[3].lane, 0);
+});
+
+test("merge parents sharing a common ancestor reconnect to the existing lane", () => {
+  const rows = buildGitGraphRows([
+    { hash: "m1", shortHash: "m1", parents: ["p1", "p2"], refs: ["main"], subject: "merge", author: "a", timestamp: 400 },
+    { hash: "p1", shortHash: "p1", parents: ["root"], refs: [], subject: "p1", author: "a", timestamp: 300 },
+    { hash: "p2", shortHash: "p2", parents: ["root"], refs: [], subject: "p2", author: "a", timestamp: 250 },
+    { hash: "root", shortHash: "root", parents: [], refs: [], subject: "root", author: "a", timestamp: 100 },
+  ]);
+
+  assert.equal(rows[2].outgoingEdges[0].fromLane, 1);
+  assert.equal(rows[2].outgoingEdges[0].toLane, 0);
+  assert.equal(rows[3].lane, 0);
+  assert.deepEqual(rows[3].incomingMergeLanes, []);
+});
+
+test("describeGitRef distinguishes head, branch, remote, and tag refs", () => {
+  assert.deepEqual(describeGitRef("main", "main"), { raw: "main", label: "main", kind: "head" });
+  assert.deepEqual(describeGitRef("feat/graph", "main"), { raw: "feat/graph", label: "feat/graph", kind: "branch" });
+  assert.deepEqual(describeGitRef("origin/main", "main"), { raw: "origin/main", label: "origin/main", kind: "remote" });
+  assert.deepEqual(describeGitRef("tag: v1.0.0", "main"), { raw: "tag: v1.0.0", label: "v1.0.0", kind: "tag" });
 });
 
 test("parseGitRefs extracts clean branch names and strips HEAD pointer", () => {
@@ -56,7 +93,7 @@ test("the 65-commit fixture keeps both merge lanes at each history limit", t => 
       return { hash, parents };
     });
   assert.equal(commits.length, 65);
-  for (const limit of [25, 20, 1, 60]) {
+  for (const limit of [25, 20, 1, 50, 60, 65]) {
     const rows = buildGitGraphRows(commits.slice(0, limit));
     assert.equal(rows.length, limit);
     assert.deepEqual(rows[0].outgoingEdges.map(({ toLane }) => toLane), [0, 1]);

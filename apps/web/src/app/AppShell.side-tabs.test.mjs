@@ -7,7 +7,7 @@ import { createJiti } from "jiti";
 
 const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
 const start = source.indexOf("  const sideTabOwner = activeSessionFamily?.root.id ?? null;");
-const end = source.indexOf("  // sessionStorage is empty during SSR.", start);
+const end = source.indexOf("\n  //", start);
 assert.ok(start !== -1 && end > start);
 const effect = stripTypeScriptTypes(source.slice(start, end));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });

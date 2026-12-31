@@ -92,15 +92,28 @@ export interface WorkspaceView {
   restore(linked: boolean): boolean;
   remember(open: boolean): void;
   Entry: ComponentType<{ active: boolean; onOpen(): void; onWidthChange(): void }>;
-  FooterAction: ComponentType<{ onOpen(): void }>;
-  Toolbar: ComponentType<{ onReturn(): void; onSearch(): void; onSettings?: () => void }>;
+  Toolbar: ComponentType<{ onSearch(): void; onSettings?: () => void }>;
   Heading: ComponentType;
   Content: ComponentType<WorkspaceContentProps>;
   containerClass: string;
   composerClass: string;
 }
 
+export interface TurnRailProps {
+  readonly turns: readonly {
+    readonly labels: readonly string[];
+    readonly timestamp?: number;
+    /** Only the hovered turn needs its prompt and reply text. */
+    preview(): { title: string; replies: readonly string[] };
+  }[];
+  readonly activeIndex: number | null;
+  readonly turnsBefore: number;
+  onSelectTurn(index: number, behavior: ScrollBehavior): void;
+  onEarlier(behavior: ScrollBehavior): void;
+}
+
 export interface ComponentContributions {
+  TurnRail?: ComponentType<TurnRailProps>;
   WorkspaceView?: WorkspaceView;
   GitSection?: ComponentType<GitSectionProps>;
   SessionTitleAction?: ComponentType<SessionTitleActionProps>;

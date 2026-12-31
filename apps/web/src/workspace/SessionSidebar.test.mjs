@@ -92,16 +92,22 @@ test("the desktop rail reserves the left sidebar for sessions while its files ho
   assert.doesNotMatch(html, /session-sidebar-panel-files|sidebar-files-section|sidebar-tabs-list|sidebar-files-keys/);
 });
 
-test("the desktop Git button stays available with no changes and shows the count when present", () => {
-  const header = (git, count) => renderToStaticMarkup(h(I18nProvider, null,
-    h(DesktopFilesHeader, { git, count, onChange: noop, onClose: noop })));
-  const files = header(false, 0);
+test("the desktop right rail shows Files, Changes, and Graph tabs with count when present", () => {
+  const header = (view, count, hasGraph = true) => renderToStaticMarkup(h(I18nProvider, null,
+    h(DesktopFilesHeader, { view, count, hasGraph, onChange: noop, onClose: noop })));
+  const files = header("files", 0);
   assert.match(files, /aria-pressed="true"[^>]*>.*Files<\/button>/);
-  assert.match(files, /aria-pressed="false"[^>]*>.*Git<\/button>/);
+  assert.match(files, /aria-pressed="false"[^>]*>.*Changes<\/button>/);
+  assert.match(files, /aria-pressed="false"[^>]*>.*Graph<\/button>/);
   assert.doesNotMatch(files, /disabled|sidebar-tab-count|Terminal/);
-  const git = header(true, 2);
-  assert.match(git, /aria-pressed="true"[^>]*>.*Git<span class="sidebar-tab-count" aria-hidden="true">2<\/span>/);
-  assert.match(git, /aria-label="Hide file panel"/);
+  const changes = header("changes", 2);
+  assert.match(changes, /aria-pressed="true"[^>]*>.*Changes<span class="sidebar-tab-count" aria-hidden="true">2<\/span>/);
+  assert.match(changes, /aria-label="Hide file panel"/);
+  const withoutGraph = header("changes", 2, false);
+  assert.match(withoutGraph, /Changes<span/);
+  assert.doesNotMatch(withoutGraph, /Graph/);
+  const graph = header("graph", 0);
+  assert.match(graph, /aria-pressed="true"[^>]*>.*Graph<\/button>/);
 });
 
 test("desktop file search and the secondary menu are separate controls", () => {
@@ -192,11 +198,11 @@ test("without a separate desktop rail the sidebar defaults to showing both secti
   // and useIsMobile's server snapshots): the stacked layout.
   const html = render({ selectedCwd: "/work/alpha", onOpenTerminal: noop });
   assert.match(html, /^<div class="session-sidebar is-files-below" style="--sidebar-files-height:320px">/);
-  // No tabs: the brand (its name says the versions a click shows), then New
-  // and the sessions' search. No view options.
-  assert.match(html, /<div class="sidebar-header"><button type="button" class="sidebar-brand" aria-label="Pi Web Desktop [^",]+, pi [^",]+">Pi Web Desktop<\/button><span class="sidebar-header-spacer"><\/span><button type="button" class="sidebar-new-button"/);
-  assert.doesNotMatch(html, /role="tablist"|role="tab"|role="tabpanel"|View options|sidebar-title/);
-  assert.match(html, /<span class="sidebar-new-label">New<\/span><\/button><button type="button" title="Search conversations" aria-label="Search conversations" aria-expanded="false" aria-controls="session-search-input" class="sidebar-search-toggle">/);
+  // No tabs: the brand (its name says the versions a click shows), then sort,
+  // icon-only New and the sessions' search. No view options.
+  assert.match(html, /<div class="sidebar-header"><button type="button" class="sidebar-brand" aria-label="Pi Web Desktop [^",]+, pi [^",]+">Pi Web Desktop<\/button><span class="sidebar-header-spacer"><\/span><button type="button" class="sidebar-search-toggle sidebar-list-mode-toggle"/);
+  assert.doesNotMatch(html, /role="tablist"|role="tab"|role="tabpanel"|View options|sidebar-title|sidebar-new-label/);
+  assert.match(html, /<button type="button" class="sidebar-new-button" disabled="" aria-label="New" title="Select project…" aria-keyshortcuts="Control\+Alt\+N"><svg width="15" height="15"[\s\S]*?<\/svg><\/button><button type="button" title="Search conversations" aria-label="Search conversations" aria-expanded="false" aria-controls="session-search-input" class="sidebar-search-toggle">/);
   // Two regions, both shown: the sessions, the separator, the files.
   const sessions = openingTag(html, "session-sidebar-panel-sessions");
   const files = openingTag(html, "session-sidebar-panel-files");

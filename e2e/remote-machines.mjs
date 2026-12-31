@@ -19,10 +19,14 @@ const report = { absent, errors: [], cycles: [], checks: [] };
 const id = "remote-machines";
 const key = "pi-web-desktop:machines:v1";
 const imported = { name: "Deferred", icon: "desktop", address: "https://deferred.invalid", mode: "embed" };
+const loopback = "http://127.0.0.2:30220";
+const separate = "http://127.0.0.2:30221";
 const machines = [
   { name: "Offline", icon: "server", address: "https://offline.invalid", mode: "embed" },
   { name: "Preview", icon: "cloud", address: "https://preview.invalid", mode: "embed" },
   { name: "External", icon: "laptop", address: "https://external.invalid", mode: "tab" },
+  { name: "Embedded", icon: "server", address: loopback, mode: "embed" },
+  { name: "Separate", icon: "desktop", address: separate, mode: "desktopWindow" },
 ];
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const capture = (page, name) => page.screenshot({ path: join(artifacts, name + ".png") });
@@ -31,13 +35,16 @@ async function exercise(browser, base) {
   const context = await browser.newContext({ viewport, locale: "en-US", reducedMotion: "reduce" });
   await context.tracing.start({ screenshots: true, snapshots: true });
   await context.addInitScript(({ key, machines }) => {
-    if (window === window.top && !localStorage.getItem(key)) {
+    if (window !== window.top) return;
+    window.previewWindows = [];
+    window.piDesktopTunnel = (component, address) => window.previewWindows.push([component, address]);
+    if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify(machines));
       localStorage.setItem("pi-web-desktop:settings-navigation", JSON.stringify({ section: "machines" }));
     }
   }, { key, machines });
   // Reserved origins stay inside the test. Check failure, iframe and tab behavior independently.
-  await context.route(/^https:\/\/[a-z]+\.invalid\//, route => {
+  await context.route(/^(https:\/\/[a-z]+\.invalid|http:\/\/127\.0\.0\.2:3022[01])\//, route => {
     const url = new URL(route.request().url());
     if (url.searchParams.has("heartbeat") || url.hostname === "offline.invalid") return route.abort("connectionrefused");
     return route.fulfill({ contentType: "text/html", body: "<main>Remote fixture</main>" });
@@ -129,9 +136,20 @@ async function exercise(browser, base) {
       await permission(204);
       await rail.getByRole("button", { name: /Preview/ }).click();
       await page.frameLocator("iframe[title=Preview]").getByText("Remote fixture").waitFor();
+      assert.equal(await button(page, "Desktop window").count(), 0);
       await capture(page, "01-iframe");
       await page.keyboard.press("Escape");
       await page.locator("iframe[title=Preview]").waitFor({ state: "detached" });
+      await rail.getByRole("button", { name: /Embedded/ }).click();
+      await page.frameLocator("iframe[title=Embedded]").getByText("Remote fixture").waitFor();
+      assert.deepEqual(await page.evaluate(() => window.previewWindows), []);
+      await button(page, "Desktop window").click();
+      await page.keyboard.press("Escape");
+      await page.locator("iframe[title=Embedded]").waitFor({ state: "detached" });
+      await rail.getByRole("button", { name: /Separate/ }).click();
+      assert.equal(await page.locator("iframe[title=Separate]").count(), 0);
+      assert.deepEqual(await page.evaluate(() => window.previewWindows), [[id, loopback], [id, separate]]);
+      report.checks.push("loopback embed, manual window and configured window through simulated desktop bridge");
       const [popup] = await Promise.all([
         context.waitForEvent("page"),
         rail.getByRole("link", { name: /External/ }).click(),

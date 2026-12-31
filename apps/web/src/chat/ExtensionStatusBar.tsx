@@ -119,6 +119,8 @@ export function ExtensionStatusBar({
   onFooterResize,
   onCommand,
   commandsDisabled = false,
+  barRef,
+  leadingActions = null,
 }: {
   statuses: ExtensionStatusItem[];
   widgets?: ExtensionWidgetItem[];
@@ -129,11 +131,16 @@ export function ExtensionStatusBar({
   /** Sends the command of a `command:` status; without it those buttons stay disabled. */
   onCommand?: (command: string) => void;
   commandsDisabled?: boolean;
+  /** Optional ref attached to the shelf root for anchoring upward popovers. */
+  barRef?: React.Ref<HTMLDivElement>;
+  /** Optional desktop toolbar actions rendered at the bottom-left while statuses align right. */
+  leadingActions?: React.ReactNode;
 }) {
   const cells = buildExtensionStatusCells(statuses, { customFooter: footer !== null });
   // A footer that draws nothing takes no room, as in pi's TUI.
   const footerText = footer && !footer.every(isBlankAnsiLine) ? footer.join("\n") : null;
-  if (cells.length === 0 && widgets.length === 0 && !footerText) return null;
+  const hasLeading = Boolean(leadingActions);
+  if (!hasLeading && cells.length === 0 && widgets.length === 0 && !footerText) return null;
 
   const hasCommands = cells.some((cell) => cell.kind === "command");
   const plainStatusLine = cells
@@ -169,13 +176,31 @@ export function ExtensionStatusBar({
     </div>
   ) : null;
 
+  const statusContent = widgets.length > 0
+    ? <ExtensionWidgets widgets={widgets}>{statusLine}</ExtensionWidgets>
+    : statusLine;
+
   return (
     <div
-      className={`extension-status-shelf${widgets.length > 0 ? " has-widgets" : ""}${cells.length > 0 ? " has-status" : ""}${hasCommands ? " has-commands" : ""}${footerText ? " has-footer" : ""}`}
+      ref={barRef}
+      className={`extension-status-shelf${hasLeading ? " has-leading-actions" : ""}${widgets.length > 0 ? " has-widgets" : ""}${cells.length > 0 ? " has-status" : ""}${hasCommands ? " has-commands" : ""}${footerText ? " has-footer" : ""}`}
     >
-      {widgets.length > 0 ? <ExtensionWidgets widgets={widgets}>{statusLine}</ExtensionWidgets> : statusLine}
-      {footerText && (
-        <ExtensionFooter text={footerText} onResize={onFooterResize} />
+      {hasLeading && footerText ? (
+        <>
+          <div className="extension-status-top-row">
+            <div className="extension-status-leading">{leadingActions}</div>
+            {statusContent}
+          </div>
+          <ExtensionFooter text={footerText} onResize={onFooterResize} />
+        </>
+      ) : (
+        <>
+          {hasLeading && <div className="extension-status-leading">{leadingActions}</div>}
+          {statusContent}
+          {footerText && (
+            <ExtensionFooter text={footerText} onResize={onFooterResize} />
+          )}
+        </>
       )}
     </div>
   );

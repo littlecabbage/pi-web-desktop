@@ -1,4 +1,5 @@
 // node e2e/git-graph.mjs <installed baseline> <installed candidate>
+// node e2e/git-graph.mjs --present <installed candidate>
 // node e2e/git-graph.mjs --absent <installed package without git-graph>
 import assert from "node:assert/strict";
 import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -11,10 +12,10 @@ import { monitorWorkspace, openFixtureChat, seedWorkspace, session } from "./web
 import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
 
 const absent = process.argv[2] === "--absent";
-const baseline = absent ? null : realpathSync(process.argv[2]);
+const baseline = absent || process.argv[2] === "--present" ? null : realpathSync(process.argv[2]);
 const candidate = realpathSync(process.argv[3]);
 assert.notEqual(candidate, baseline);
-const root = resolve(import.meta.dirname, "../test-results/p3-4");
+const root = resolve(import.meta.dirname, "../test-results/p8/git-graph");
 mkdirSync(root, { recursive: true });
 const dir = mkdtempSync(join(root, absent ? "absent-" : "graph-"));
 console.error("Git graph evidence", dir);
@@ -23,13 +24,13 @@ const temp = realpathSync(mkdtempSync(join(tmpdir(), "pi-graph-")));
 const report = {
   absent, node: process.version, os: platform() + " " + release(), arch: process.arch, cpus: cpus().length, load: loadavg(),
   builds: [baseline, candidate].filter(Boolean).map(pkg => productionBuild(pkg)),
-  rounds: absent ? 0 : 30, warmups: absent ? 0 : 1, errors: [], checks: [],
+  rounds: baseline ? 30 : 0, warmups: baseline ? 1 : 0, errors: [], checks: [],
 };
 const button = (node, name) => node.getByRole("button", { name, exact: true });
 const capture = (page, name) => page.screenshot({ path: join(dir, name + ".png") });
 const isHistory = url => new URL(url).pathname === "/api/git/log";
 const rail = page => page.locator("[data-desktop-files]");
-const graph = page => rail(page).getByRole("region", { name: "Git Graph" });
+const graph = page => rail(page).locator('section[aria-label="Graph"], section[aria-label="Git Graph"]');
 
 function seed(name) {
   const home = join(temp, name);
@@ -60,23 +61,26 @@ async function connect(browser, base, fixture) {
   });
   await openFixtureChat(page, base);
   await showSidebarFiles(page);
+  assert.deepEqual(history, [], "the Files view must not load Git history");
   return { ...fixture, page, base, history };
 }
 
 // Both timestamps are in the same foreground tab, from its click event to
-// the first animation frame with all 20 nodes and the two-parent merge drawn.
+// the first animation frame with the entire history page and its merge drawn.
 async function openGraph({ page, project }) {
   await page.bringToFront();
   await showSidebarFiles(page);
   await graph(page).waitFor({ state: "detached" });
-  const git = button(rail(page), "Git");
-  await git.evaluate(el => {
+  const legacy = await button(rail(page), "Git").isVisible();
+  const expected = legacy ? 20 : 50;
+  const git = button(rail(page), legacy ? "Git" : "Graph");
+  await git.evaluate((el, count) => {
     window.graphMs = null;
     el.addEventListener("click", () => {
       const start = performance.now();
       function check() {
-        const graph = document.querySelector('[aria-label="Git Graph"]');
-        if (graph?.checkVisibility() && graph.querySelectorAll("svg circle").length === 20 &&
+        const graph = document.querySelector('section[aria-label="Graph"], section[aria-label="Git Graph"]');
+        if (graph?.checkVisibility() && graph.querySelectorAll("svg circle:last-of-type").length === count &&
             graph.querySelector("[data-head] svg path")) {
           window.graphMs = performance.now() - start;
           return;
@@ -85,14 +89,14 @@ async function openGraph({ page, project }) {
       }
       requestAnimationFrame(check);
     }, { once: true, capture: true });
-  });
+  }, expected);
   const [response] = await Promise.all([page.waitForResponse(r => isHistory(r.url())), git.click()]);
   const url = new URL(response.url());
-  assert.equal(url.searchParams.get("limit"), "20");
+  assert.equal(url.searchParams.get("limit"), String(expected));
   assert.equal(url.searchParams.get("cwd"), project);
   assert.equal(response.status(), 200);
   const { commits } = await response.json();
-  assert.equal(commits.length, 20);
+  assert.equal(commits.length, expected);
   assert.equal(commits[0].parents.length, 2);
   const ms = await (await page.waitForFunction(() => window.graphMs)).jsonValue();
   await graph(page).getByText("Merge topic", { exact: true }).waitFor();
@@ -141,11 +145,11 @@ async function switchProject({ page, project, other }) {
   await showSidebarFiles(page);
   const [response] = await Promise.all([
     page.waitForResponse(r => isHistory(r.url()) && new URL(r.url()).searchParams.get("cwd") === other),
-    button(rail(page), "Git").click(),
+    button(rail(page), "Graph").click(),
   ]);
   assert.equal(response.status(), 200);
   await graph(page).getByText("Separate history", { exact: true }).waitFor();
-  assert.equal(await graph(page).locator("svg circle").count(), 1);
+  assert.equal(await graph(page).locator("svg circle:last-of-type").count(), 1);
   assert.equal(await graph(page).getByText("Merge topic", { exact: true }).count(), 0);
   await capture(page, "other-project");
   await switchSession(page, session, project);
@@ -182,15 +186,34 @@ async function verifyFiles(instance) {
   const draft = "Unsaved file draft";
   await editor.fill(draft);
   const original = await editor.elementHandle();
-  if (absent) await button(files, "Git").click();
-  else await openGraph(instance);
+  await button(files, "Changes").click();
   const status = files.locator(".file-tree-row").filter({ hasText: "note.txt" }).getByTitle("Untracked", { exact: true });
   await status.waitFor();
   if (!absent) {
+    await openGraph(instance);
+    const head = graph(page).getByRole("button").filter({ hasText: "Merge topic" });
+    await head.hover();
+    const tip = page.getByRole("tooltip");
+    await tip.getByText("test@example.invalid", { exact: true }).waitFor();
+    const hash = git(project, "rev-parse", "HEAD");
+    await tip.getByText(hash, { exact: true }).waitFor();
+    // Intercept the write so that the test leaves the system clipboard intact.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copied = text; } } });
+    });
+    await head.click();
+    await head.getByText("Copied " + hash.slice(0, 7), { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.copied), hash);
+    report.checks.push("merge-graph", "commit-tooltip", "copy-full-hash-via-stub");
     await capture(page, "before-disable");
+    await page.keyboard.press("Escape");
+    await tip.waitFor({ state: "detached" });
     await disable(page);
+    report.checks.push("disable");
   }
   const before = absent ? 0 : history.length;
+  assert.equal(await button(files, "Graph").count(), 0);
+  await button(files, "Changes").click();
   assert.equal(await editor.evaluate((node, previous) => node === previous, original), true);
   assert.equal(await editor.inputValue(), draft);
   assert.equal(await input.inputValue(), "Keep my chat draft");
@@ -204,7 +227,7 @@ async function verifyFiles(instance) {
   assert.equal(readFileSync(file, "utf8"), draft);
   await showSidebarFiles(page);
   await files.getByTitle(file.replaceAll("\\", "/"), { exact: true }).waitFor();
-  await button(files, "Git").click();
+  await button(files, "Changes").click();
   await status.waitFor();
   await button(viewer, "Diff").click();
   await viewer.locator(".file-diff-view").filter({ hasText: draft }).waitFor();
@@ -213,7 +236,7 @@ async function verifyFiles(instance) {
   await page.reload({ waitUntil: "domcontentloaded" });
   await showSidebarFiles(page);
   await files.getByTitle(file.replaceAll("\\", "/"), { exact: true }).waitFor();
-  await button(files, "Git").click();
+  await button(files, "Changes").click();
   await status.waitFor();
   const list = await (await page.request.get(base + "/api/components")).json();
   const component = list.components.find(item => item.id === "git-graph");
@@ -243,6 +266,9 @@ try {
           try { await measure(reference, instance); }
           finally { await reference.page.close(); }
         }, log);
+      }
+      if (!absent) {
+        if (!baseline) await openGraph(instance);
         await switchProject(instance);
       }
       await verifyFiles(instance);

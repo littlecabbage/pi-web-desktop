@@ -231,7 +231,7 @@ export async function checkFilesPlacement(page) {
   if (await fileSearch.getAttribute("aria-expanded") !== "true") await fileSearch.click();
   await fileQuery.fill("e2e-placement");
   const tree = await files.locator(".sidebar-files-scroll > *").first().elementHandle();
-  await bar.getByRole("button", { name: "Hide sidebar", exact: true }).click();
+  await page.locator("#session-sidebar").getByRole("button", { name: "Hide sidebar", exact: true }).click();
   await page.locator("#session-sidebar.sidebar-settled").waitFor({ state: "attached" });
   assert.equal(await fileQuery.isVisible(), true, "the file search remains usable with the session list closed");
   await files.getByRole("button", { name: "Hide file panel", exact: true }).click();
@@ -245,10 +245,10 @@ export async function checkFilesPlacement(page) {
   await fileQuery.waitFor({ state: "detached" });
   await bar.getByRole("button", { name: "Show sidebar", exact: true }).click();
   await sessions.waitFor();
-  const git = rail.getByRole("button", { name: /^Git/ });
+  const git = rail.getByRole("button", { name: /^Changes/ });
   await git.click();
   assert.equal(await git.getAttribute("aria-pressed"), "true");
-  await rail.getByRole("region", { name: "Git", exact: true }).waitFor();
+  await rail.getByRole("region", { name: "Changes", exact: true }).waitFor();
   await showSidebarFiles(page);
   await files.waitFor();
 

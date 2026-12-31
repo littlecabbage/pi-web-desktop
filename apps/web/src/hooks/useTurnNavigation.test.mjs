@@ -60,3 +60,18 @@ test("without labels every turn has none", () => {
   assert.deepEqual(hook.result.allNodes.map((node) => node.targetTurn.labels), [[]]);
   hook.unmount();
 });
+
+test("the turn time prefers the prompt, falling back to the first dated assistant message", () => {
+  const messages = [{ ...user("q1"), timestamp: 10 }, { ...reply("a1"), timestamp: 20 },
+    user("q2"), { ...reply("a2"), timestamp: 30 }, { ...reply("a3"), timestamp: 40 }];
+  const hook = renderHook(useTurnNavigation, {
+    messages,
+    turnAnchors: [true, false, true, false, false],
+    messageRefs: { current: messages.map((_, index) => box(index * 100)) },
+    scrollContainer,
+    getStreamingMessage: () => null,
+    onRevealHistory() {},
+  });
+  assert.deepEqual(hook.result.allNodes.map(node => node.targetTurn.timestamp), [10, 30]);
+  hook.unmount();
+});

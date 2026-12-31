@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { desktopTunnel, blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines, suggestedOrigin, moveMachine, sameMachines } = await jiti.import("./machines.ts");
+const { machineOpening, desktopTunnel, blankMachine, MACHINE_KEY, machineDirty, machineError, machineOrigin, normalizeMachine, readMachines, storeMachines, suggestedOrigin, moveMachine, sameMachines } = await jiti.import("./machines.ts");
 
 const local = "http://127.0.0.1:30141";
 const dev = { ...blankMachine, name: "开发机", address: "https://dev.example.com" };
@@ -185,5 +185,37 @@ test("only forwarded machine origins in the desktop shell get a separate window"
   for (const address of [null, local, dev.address, "http://127.0.0.1.example", "http://localhost.example",
     "http://localhost:30142/t", "http://u@localhost", "http://localhost?test", "file:///"]) {
     assert.equal(desktopTunnel(address, shell), undefined);
+  }
+});
+
+test("desktop tunnels default to embedding with a manual window action, and remember explicit choices", () => {
+  const calls = [];
+  const shell = { location: { origin: local }, openPiTunnel: address => calls.push(address) };
+  const browser = { location: shell.location };
+  const machine = { ...dev, address: "http://localhost:30142" };
+  const { storage } = storageOf();
+  for (const mode of ["embed", "desktopWindow", "tab"]) {
+    assert.equal(storeMachines(storage, [{ ...machine, mode }]), true);
+    const [saved] = readMachines(storage, local);
+    assert.equal(saved.mode, mode);
+    const opening = machineOpening(saved, shell);
+    assert.equal(opening.mode, mode);
+    assert.equal(machineOpening(saved, browser).mode, mode === "tab" ? "tab" : "embed");
+    assert.equal(machineOpening(saved, browser).openWindow, undefined);
+    if (mode === "embed") {
+      assert.equal(calls.length, 0);
+      opening.openWindow();
+      assert.deepEqual(calls, [machine.address]);
+    }
+  }
+  assert.equal(blankMachine.mode, "embed");
+});
+
+test("a window preference cannot open a native window for a LAN address or the main page", () => {
+  const shell = { location: { origin: local }, openPiTunnel: () => assert.fail() };
+  for (const address of [local, "http://192.168.0.2:30142", "http://localhost.example"]) {
+    const opening = machineOpening({ ...dev, address, mode: "desktopWindow" }, shell);
+    assert.equal(opening.mode, "embed");
+    assert.equal(opening.openWindow, undefined);
   }
 });

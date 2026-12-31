@@ -10,7 +10,7 @@ export interface Machine {
   name: string;
   address: string;
   icon: typeof icons[number];
-  mode: "embed" | "tab";
+  mode: "embed" | "desktopWindow" | "tab";
   alias?: string;
 }
 
@@ -72,7 +72,7 @@ export function parseMachines(raw: string, local: string): Machine[] {
     const result: Machine[] = [];
     for (const item of data) {
       if (!item || typeof item.name !== "string" || typeof item.address !== "string"
-        || !icons.includes(item.icon) || (item.mode !== "tab" && item.mode !== "embed")
+        || !icons.includes(item.icon) || (item.mode !== "tab" && item.mode !== "embed" && item.mode !== "desktopWindow")
         || machineError(item, result, local)) continue;
       result.push(normalizeMachine(item));
     }

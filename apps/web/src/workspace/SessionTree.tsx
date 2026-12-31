@@ -47,6 +47,7 @@ import {
   MoreIcon,
   PinIcon,
   PlusIcon,
+  ProjectFolderIcon,
   RestoreIcon,
   SpinnerIcon,
   TrashIcon,
@@ -1025,13 +1026,14 @@ const GroupRowView = memo(function GroupRowView({
         title={project.root}
         onClick={(event) => handlers.current.onToggleGroup(project.key, event.altKey)}
       >
-        {/* A section header, not one more row: the chevron leads in a
-            column of its own, so the name starts where the session titles
-            below it do and every header's chevron lines up. */}
-        <ChevronIcon size={12} strokeWidth={3} className={`session-tree-chevron${expanded ? " is-open" : ""}`} />
+        {/* Project folder leads on the left; chevron sits at the right end. */}
+        <ProjectFolderIcon size={14} className="session-tree-group-folder" />
         <span className="session-tree-group-name">{project.name}</span>
         {project.pinned && <PinIcon size={10} className="session-tree-group-pin" label={t("sidebar.pinnedProject")} />}
-        {!expanded && <ActivitySummary running={row.running} awaiting={row.awaiting} unread={row.unread} t={t} />}
+        <span className="session-tree-group-end">
+          {!expanded && <ActivitySummary running={row.running} awaiting={row.awaiting} unread={row.unread} t={t} />}
+          <ChevronIcon size={12} strokeWidth={2} className={`session-tree-chevron session-tree-group-chevron${expanded ? " is-open" : ""}`} />
+        </span>
       </button>
       <span className="session-tree-group-actions">
         <button
@@ -1246,9 +1248,12 @@ const ArchiveGroupRowView = memo(function ArchiveGroupRowView({
         title={project.root}
         onClick={(event) => handlers.current.onToggleArchiveGroup?.(project.key, event.altKey)}
       >
-        <ChevronIcon size={12} strokeWidth={3} className={`session-tree-chevron${expanded ? " is-open" : ""}`} />
+        <ProjectFolderIcon size={14} className="session-tree-group-folder" />
         <span className="session-tree-group-name">{project.name}</span>
         <span className="session-tree-archive-group-count">· {row.count}</span>
+        <span className="session-tree-group-end">
+          <ChevronIcon size={12} strokeWidth={2} className={`session-tree-chevron session-tree-group-chevron${expanded ? " is-open" : ""}`} />
+        </span>
       </button>
       <span className="session-tree-group-actions">
         <button

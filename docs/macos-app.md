@@ -2,7 +2,7 @@
 
 [简体中文](./macos-app.zh-CN.md)
 
-> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install 0.4.0 manually. The update check skips lower version numbers.
+> If you use preview 0.25.x or 0.26.0, [back up your data](#switch-update-or-roll-back) and install the latest stable release.
 
 ## Install on Apple silicon
 

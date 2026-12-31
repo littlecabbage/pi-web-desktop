@@ -3,7 +3,6 @@ import { startBackEntries } from "@/lib/back-entries";
 import { AppShell } from "./app/AppShell";
 import { PwaRegistration } from "./app/PwaRegistration";
 import { I18nProvider } from "./hooks/useI18n";
-import "@fontsource-variable/noto-sans-mono";
 import "katex/dist/katex.min.css";
 import "./styles/globals.css";
 import "./styles/settings.css";

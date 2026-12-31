@@ -114,7 +114,7 @@ export async function checkFilePanel(page, filePath) {
       await toggle("Hide file panel").click();
       const wider = await width();
       assert.ok(wider > originalWidth, "closing the explorer gives its width to the document");
-      await toggle("Hide sidebar").click();
+      await page.locator("#session-sidebar").getByRole("button", { name: "Hide sidebar", exact: true }).click();
       assert.ok(await width() > wider, "closing the session list widens the document again");
       await assertPreview();
       await toggle("Show sidebar").press("Enter");

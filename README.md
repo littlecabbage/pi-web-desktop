@@ -14,7 +14,7 @@ On Apple silicon Macs and Windows PCs, the standalone app starts its own local s
 
 - **Home**: pin projects, resume recent sessions from project cards, search across sessions or open a new folder.
 - **Multiple machines**: add trusted Pi Web Desktop servers in **Settings → Remote machines**. Check reachability in the sidebar and open a server in a new tab or, if it allows embedding, in the current window. Sessions stay on their own machines.
-- **Central file tabs**: on desktop, select a file or Git diff in the right sidebar to open it next to the **Session** tab. Share tabs across a project or choose **Follow session** to keep a separate set for each chat.
+- **Central file tabs** open files and Git diffs alongside the Session tab. Chats in a project share file tabs. Use **Split view** to keep a file visible as you switch chats.
 - **Dockable terminal**: open multiple shells in the same folder. Dock them below the workspace or on the right, or hide the terminal without stopping your commands.
 - **Prompt optimization**: in the composer, choose **Quick rewrite** to tighten the wording or **Deep rewrite** to refine goals and constraints. Only the draft text goes to the rewrite model, not attachments or chat history. You decide when to send the message.
 - **Custom session title model**: in **Settings → Personalization**, choose a model for **Generate title**. It receives a chat excerpt when you click the command. Your chat model stays the same.
@@ -55,7 +55,7 @@ For installation, use the [latest stable release](https://github.com/littlecabba
 <details>
 <summary>Stable desktop downloads and CLI installation</summary>
 
-If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install 0.4.0 manually. The update check skips lower version numbers.
+If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install the latest stable release.
 
 ### Desktop App
 

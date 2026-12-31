@@ -22,7 +22,9 @@ const button = (scope, name) => scope.getByRole("button", { name, exact: true })
 const capture = (page, name) => page.screenshot({ path: join(artifacts, name + ".png") });
 const release = () => writeFileSync(join(home, "project/release"), "");
 const linked = "Another local session";
+const card = 'section[aria-labelledby="home-heading"] a[href="?session=platform"]';
 const draft = "Unsent local scratchpad";
+const scratch = "Independent Home draft";
 
 function seed() {
   seedWorkspace(home);
@@ -36,6 +38,18 @@ function seed() {
     { ...header, id: "linked" }, { ...user, message: { ...user.message, content: "Another" } },
     { ...reply, message: { ...reply.message, content: linked } },
   ]);
+  // Five projects let us check the four-card limit in a real catalog.
+  for (let i = 1; i <= 4; i++) {
+    const id = "older-" + i;
+    const cwd = join(home, id);
+    const timestamp = "2026-08-22T00:00:0" + i + ".000Z";
+    mkdirSync(cwd);
+    save(join(sessions, timestamp.replaceAll(":", "-").replace(".", "-") + "_" + id + ".jsonl"), [
+      { ...header, id, cwd, timestamp },
+      { ...user, timestamp, message: { ...user.message, content: id } },
+      { ...reply, timestamp, message: { ...reply.message, content: "Older project" } },
+    ]);
+  }
   const history = [header];
   for (let index = 0; index < 70; index++) {
     history.push(
@@ -80,9 +94,11 @@ async function timings(page) {
   for (let round = 0; round <= 30; round++) {
     let step = "enter";
     try {
-      const enter = await transition(page, button(page, "Home"), 'section[aria-labelledby="home-heading"] a[href="?session=platform"]');
+      const enter = await transition(page, button(page, "Home"), card);
       step = "resume";
-      const resume = await transition(page, button(page, "Back to workspace"), ".chat-input-textarea");
+      const resume = await transition(page, page.locator(card), "body:not(:has(#home-heading)) .chat-input-textarea");
+      await page.waitForURL(url => url.searchParams.get("session") === session);
+      await page.locator(".transcript-rows").getByText("Local session ready", { exact: true }).waitFor();
       if (round) {
         report.enter.push(enter);
         report.resume.push(resume);
@@ -98,13 +114,55 @@ async function timings(page) {
   }
 }
 
-async function returning(page, editor) {
-  await button(page, "Home").click();
+async function pinning(page) {
+  const pins = page.locator("[data-home-pin]");
+  const positions = () => pins.evaluateAll(nodes => nodes.map(node => node.dataset.homePin));
+  const slots = () => page.evaluate(() => JSON.parse(localStorage.getItem("pi-web-desktop:home-pinned-slots")));
+  await pins.nth(3).waitFor();
+  const before = await positions();
+  assert.equal(before.length, 4);
+  const saved = page.waitForResponse(res => res.url().endsWith("/api/sessions/ui-state") && res.request().method() === "POST");
+  await pins.nth(2).click();
+  assert.ok((await saved).ok());
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await pins.nth(3).waitFor();
+  assert.deepEqual(await positions(), before);
+  assert.equal(await pins.nth(2).getAttribute("aria-pressed"), "true");
+  const pinned = [null, null, before[2], null];
+  assert.deepEqual(await slots(), pinned);
+
+  const refuse = route => route.request().method() === "POST"
+    ? route.fulfill({ status: 409, json: { error: "locked" } })
+    : route.continue();
+  await page.route("**/api/sessions/ui-state", refuse);
+  await pins.nth(1).click();
+  await page.getByText("Unable to save the project pin", { exact: true }).waitFor();
+  await page.unroute("**/api/sessions/ui-state", refuse);
+  assert.equal(await pins.nth(1).getAttribute("aria-pressed"), "false");
+  assert.deepEqual(await slots(), pinned);
+  assert.deepEqual(await positions(), before);
+  report.checks.push("four cards, third pin survives reload, second pin rolls back on refusal");
+}
+
+async function returning(page, base, editor) {
+  const homeComposer = async () => {
+    await page.locator("#home-heading").waitFor();
+    await page.waitForURL(url => url.pathname === "/" && !url.search);
+    assert.equal(await button(page, "Back to workspace").count(), 0);
+    await editor.waitFor();
+    assert.equal(await editor.inputValue(), "");
+  };
+  // A remembered session must not take over a root navigation.
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await homeComposer();
+  await pinning(page);
+  await homeComposer();
   await button(page, "Search all sessions").click();
   await page.waitForFunction(() => document.activeElement?.id === "session-search-input");
-  await button(page, "Back to workspace").click();
-  await editor.waitFor();
-  report.checks.push("search focus");
+  await page.locator(card).click();
+  await page.waitForURL(url => url.searchParams.get("session") === session);
+  await page.waitForFunction(() => document.querySelector(".chat-input-textarea")?.value === "pi");
+  report.checks.push("root startup, fresh composer, search focus, session card restores its draft");
   await editor.fill("!bash wait.sh");
   await Promise.all([
     page.waitForResponse(async res => new URL(res.url()).pathname === "/api/agent/running"
@@ -113,17 +171,10 @@ async function returning(page, editor) {
     button(page, "Stop").waitFor(),
   ]);
   await editor.fill(draft);
-  const mounted = await editor.elementHandle();
-  const transcript = page.locator(".scrollbar-subtle.overflow-y-auto:visible").filter({ has: page.locator(".transcript-rows") });
-  const before = await transcript.evaluate(el => new Promise(resolve => {
-    el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.scrollTop)));
-  }));
-  assert.ok(before > 20);
   await button(page, "Home").click();
-  await page.locator("#home-heading").waitFor();
-  assert.equal(await editor.count(), 0);
-  assert.equal(await mounted.evaluate(el => el.isConnected), true);
+  await homeComposer();
+  const fresh = await editor.elementHandle();
+  await editor.fill(scratch);
   release();
   await page.waitForFunction(id => JSON.parse(localStorage.getItem("pi-web:unread-session-ids") || "{}")[id], session);
   await page.waitForFunction(() => window.chimeClaims > 0);
@@ -136,18 +187,19 @@ async function returning(page, editor) {
   await page.keyboard.press("Escape");
   await nav.waitFor({ state: "detached" });
   await editor.waitFor();
-  assert.equal(await editor.evaluate((el, original) => el === original, mounted), true);
-  assert.equal(await editor.inputValue(), draft);
-  assert.equal(new URL(page.url()).searchParams.get("session"), session);
+  assert.equal(await editor.evaluate((el, original) => el === original, fresh), true);
+  assert.equal(await editor.inputValue(), scratch);
+  assert.equal(new URL(page.url()).searchParams.get("session"), null);
   assert.equal(await button(page, "Home").count(), 0);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("pi-web-desktop:home")), "");
+  await page.locator('.session-tree-scroll a[href="?session=platform"]:visible').first().click();
+  await page.waitForURL(url => url.searchParams.get("session") === session);
+  await page.waitForFunction(value => document.querySelector(".chat-input-textarea")?.value === value, draft);
   await page.waitForFunction(id => !JSON.parse(localStorage.getItem("pi-web:unread-session-ids") || "{}")[id], session);
-  report.scroll = { before, after: await transcript.evaluate(el => el.scrollTop) };
-  assert.ok(Math.abs(report.scroll.after - before) <= 2, JSON.stringify(report.scroll));
   report.chimeClaims = await page.evaluate(() => window.chimeClaims);
   assert.equal(report.chimeClaims, 1);
   await capture(page, "resumed");
-  report.checks.push("hidden completion, one claim, unread then read, same editor, draft and scroll after disable");
+  report.checks.push("background completion, one claim, unread then read, fresh editor and separate drafts after disable");
 }
 
 async function localWorkspace(page, base, editor) {
@@ -163,6 +215,8 @@ async function localWorkspace(page, base, editor) {
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await page.locator(".sidebar-new-button").click();
   await page.waitForURL(url => url.searchParams.get("cwd") === join(home, "project"));
+  await page.waitForFunction(() => document.activeElement?.classList.contains("chat-input-textarea"));
+  assert.equal(await editor.inputValue(), absent ? "" : scratch);
   await editor.fill(draft);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.activeElement?.classList.contains("chat-input-textarea"));
@@ -198,7 +252,7 @@ async function check(browser, base) {
     const editor = await openFixtureChat(page, base);
     if (!absent) await timings(page);
     if (!baseline) {
-      if (!absent) await returning(page, editor);
+      if (!absent) await returning(page, base, editor);
       await localWorkspace(page, base, editor);
     }
     assert.deepEqual(report.errors, []);

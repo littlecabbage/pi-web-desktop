@@ -61,12 +61,13 @@ async function withCandidate(run) {
   assert.match(invalid.stderr.toString(), /Port must be/);
   const unreadable = join(homes[1], "not-a-directory");
   writeFileSync(unreadable, "");
-  await withService(live, candidate, { ...env, PI_CODING_AGENT_DIR: unreadable }, async url => {
-    const response = await history(url, repo, 20);
-    assert.ok([403, 500].includes(response.status));
-    assert.ok(response.body.error);
-    report.permissionsUnavailable = response.status;
-  }, log);
+  // The service must now claim its writer lock before it can serve any requests.
+  const denied = spawnSync(process.execPath, [live, "-p", "0"], {
+    cwd: candidate, env: { ...env, PI_CODING_AGENT_DIR: unreadable }, timeout: 10000,
+  });
+  assert.equal(denied.status, 1);
+  assert.match(denied.stderr.toString(), /ENOTDIR|EEXIST/);
+  report.permissionsUnavailable = "startup rejected";
   if (process.platform !== "win32") env.PATH = homes[1] + delimiter + env.PATH;
   return withService(live, candidate, env, run, log);
 }
@@ -84,16 +85,31 @@ async function history(base, cwd, limit) {
   return { status: response.status, headers, body: await response.json() };
 }
 
+// Older installations omitted the author email and capped the page at 60.
+// The test repository has 65 commits from a single known author.
+async function referenceHistory(base, cwd, limit) {
+  const result = await history(base, cwd, limit);
+  for (const commit of result.body.commits ?? []) commit.authorEmail ??= "test@example.invalid";
+  return result;
+}
+
 async function contract(urls) {
   report.contracts = [];
   for (const [cwd, limit, status, count] of [
     ["relative", 20, 400], [fixture, 20, 403], [join(repo, "missing"), 20, 404],
-    [repo, undefined, 200, 25], [repo, 20, 200, 20], [repo, 0, 200, 1], [repo, 100, 200, 60],
+    [repo, undefined, 200, 25], [repo, 20, 200, 20], [repo, 0, 200, 1], [repo, 100, 200, 65],
     [empty, 20, 200, 0], [plain, 20, 200, 0],
   ]) {
-    const reference = await history(urls[0], cwd, limit);
+    const reference = await referenceHistory(urls[0], cwd, limit);
     const actual = await history(urls[1], cwd, limit);
-    assert.deepEqual(actual, reference);
+    if (limit === 100 && reference.body.commits?.length === 60) {
+      const { commits } = actual.body;
+      assert.deepEqual({ ...actual, body: { ...actual.body, commits: commits.slice(0, 60) } }, reference);
+      assert.deepEqual(commits.slice(60).map(commit => commit.subject), ["Commit 5", "Commit 4", "Commit 3", "Commit 2", "Commit 1"]);
+      assert.ok(commits.every(commit => commit.authorEmail === "test@example.invalid"));
+    } else {
+      assert.deepEqual(actual, reference);
+    }
     assert.equal(actual.status, status);
     if (status === 200) {
       assert.equal(actual.body.commits.length, count);
@@ -106,7 +122,7 @@ async function contract(urls) {
     report.contracts.push({ cwd, limit, status, count, headers: actual.headers });
   }
   git(repo, "checkout", "-q", "--detach");
-  const [a, b] = await Promise.all(urls.map(url => history(url, repo, 20)));
+  const [a, b] = await Promise.all([referenceHistory(urls[0], repo, 20), history(urls[1], repo, 20)]);
   assert.deepEqual(a, b);
   assert.equal(a.body.branch, null);
   git(repo, "checkout", "-q", "main");
@@ -239,8 +255,11 @@ async function compareGraph(urls) {
     await page.locator(".chat-input-textarea:visible").waitFor();
     const show = page.getByRole("button", { name: "Show file panel", exact: true });
     if (await show.isVisible()) await show.click();
-    const panel = page.locator("#file-panel");
-    const graph = panel.getByRole("region", { name: "Git Graph" });
+    const panel = page.locator("[data-desktop-files]");
+    const open = panel.getByRole("button", { name: /^(Git|Graph)$/ });
+    await open.waitFor();
+    const limit = await panel.getByRole("button", { name: "Git", exact: true }).isVisible() ? 20 : 50;
+    const graph = panel.locator('section[aria-label="Graph"], section[aria-label="Git Graph"]');
     for (const [index, url] of urls.entries()) {
       target = url;
       if (index) {
@@ -249,14 +268,14 @@ async function compareGraph(urls) {
       }
       const [response] = await Promise.all([
         page.waitForResponse(res => new URL(res.url()).pathname === "/api/git/log"),
-        panel.getByRole("button", { name: "Git", exact: true }).click(),
+        open.click(),
       ]);
       assert.equal(response.status(), 200);
-      assert.equal(new URL(response.url()).searchParams.get("limit"), "20");
+      assert.equal(new URL(response.url()).searchParams.get("limit"), String(limit));
       await graph.getByText("Merge topic", { exact: true }).waitFor();
-      const rows = await graph.locator("svg circle").count();
+      const rows = await graph.locator("svg circle:last-of-type").count();
       const mergeEdges = await graph.locator("[data-head] svg > path").count();
-      assert.equal(rows, 20);
+      assert.equal(rows, limit);
       assert.ok(mergeEdges >= 1);
       report.graph.push({ url, rows, mergeEdges });
       await page.screenshot({ path: join(artifacts, index ? "candidate.png" : "baseline.png") });
@@ -276,7 +295,7 @@ try {
       const urls = [baselineUrl, candidateUrl];
       await contract(urls);
       report.git = await measure(urls, async url => {
-        const reply = await history(url, repo, 20);
+        const reply = await (url === baselineUrl ? referenceHistory : history)(url, repo, 20);
         assert.equal(reply.status, 200);
         assert.equal(reply.body.commits.length, 20);
         return reply.body;

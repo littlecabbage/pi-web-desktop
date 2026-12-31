@@ -5,26 +5,39 @@
 
 .panel .header {
   align-items: center;
+  gap: 6px;
   height: 48px;
-  padding: 0 10px 0 16px;
+  padding: 0 10px 0 14px;
+}
+
+.tabGroup {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
 }
 
 .panel .header :global(.sidebar-tab) {
-  min-width: 65px;
+  min-width: 0;
   height: 30px;
   padding: 0 10px;
   border: 0;
   border-radius: 0;
   background: var(--bg-selected);
+  color: var(--text-muted);
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 .header :global(.sidebar-tab-icon) { display: none; }
-.panel .header :global(.sidebar-tab):first-child { border-radius: 8px 0 0 8px; }
-.panel .header :global(.sidebar-tab):nth-child(2) { border-radius: 0 8px 8px 0; }
+.tabGroup :global(.sidebar-tab):first-child { border-radius: 9px 0 0 9px; }
+.tabGroup :global(.sidebar-tab):last-child { border-radius: 0 9px 9px 0; }
 .panel .header :global(.sidebar-tab)[aria-pressed="true"] {
   background: var(--elevated);
-  box-shadow: inset 0 0 0 3px var(--bg-selected);
-  font-weight: 600;
+  color: var(--text);
+  box-shadow: inset 0 0 0 3px var(--bg-selected), 0 1px 2px rgb(0 0 0 / 6%);
+  font-weight: 500;
 }
 
 .header :global(.sidebar-tool-button) {
@@ -34,13 +47,15 @@
 
 .branch {
   display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   max-width: 112px;
-  margin-inline-end: 4px;
+  margin-inline-end: 2px;
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
 }
 
@@ -56,6 +71,10 @@
 
 .panel :global(.project-picker.is-row) :global(.project-picker-button) {
   height: 28px;
+}
+
+.panel :global(.project-picker-path) {
+  color: var(--text-muted);
 }
 
 .panel :global(.project-picker.is-row) :global(.project-picker-button:not(.is-project)) {
@@ -78,9 +97,10 @@
   flex: 0 1 auto;
   min-width: 0;
   padding-inline: 8px;
-  gap: 6px;
+  gap: 5px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  line-height: 15px;
   white-space: nowrap;
 }
 
@@ -99,5 +119,6 @@
 
 .panel :global(.file-tree-row)[aria-current="true"] {
   background: var(--bg-selected-row);
+  color: var(--text);
   font-weight: 500;
 }

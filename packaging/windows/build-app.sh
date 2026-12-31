@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the portable app and per-user Tauri installer in Git Bash on Windows. Requires Node,
+# Build the portable app and machine-wide Tauri installer in Git Bash on Windows. Requires Node,
 # npm, the matching Rust/MSVC target and Inno Setup 6.3+ (ISCC.exe on PATH).
 #
 # ARCH                    x64 (default) or arm64

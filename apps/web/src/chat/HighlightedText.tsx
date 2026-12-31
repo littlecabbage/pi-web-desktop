@@ -2,21 +2,10 @@
 
 import { memo } from "react";
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
-import vs from "react-syntax-highlighter/dist/esm/styles/prism/vs";
-import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
 import { useHighlightTurn } from "@/hooks/usePrismLanguages";
 import { useTheme } from "@/hooks/useTheme";
 import { languageOfFile } from "@/lib/file-languages";
-
-// The light theme colors <pre> with backgroundColor, the dark one with the background shorthand:
-// dropped, as CodeBlock does, so a theme switch never makes React remove one beside the other.
-const darkTheme = {
-  ...vscDarkPlus,
-  'pre[class*="language-"]': {
-    ...vscDarkPlus['pre[class*="language-"]'],
-  },
-};
-delete darkTheme['pre[class*="language-"]'].background;
+import { fileViewerPrismTheme } from "@/lib/prism-theme";
 
 /**
  * Text in a language's colors, for a box that draws its own background, padding and lines: only the
@@ -45,7 +34,7 @@ export const HighlightedText = memo(function HighlightedText({
   return (
     <SyntaxHighlighter
       language={language}
-      style={isDark ? darkTheme : vs}
+      style={fileViewerPrismTheme(isDark)}
       showLineNumbers={false}
       wrapLongLines={wrapLines}
       PreTag="span"
@@ -68,6 +57,8 @@ export const HighlightedText = memo(function HighlightedText({
         style: {
           fontFamily: "var(--font-mono)",
           fontWeight: "var(--font-mono-weight)",
+          fontSize: "inherit",
+          lineHeight: "inherit",
         },
       }}
     >

@@ -20,7 +20,9 @@ test("the standalone Git reader returns the pre-refactor merge sample", async (t
     getAllowedRoots: async () => new Set([cwd]),
     readOnlyGitEnvironment: () => ({ PATH: process.env.PATH, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" }),
   });
-  assert.deepEqual(result, { status: 200, body: JSON.parse(readFileSync(sample, "utf8")) });
+  const expected = JSON.parse(readFileSync(sample, "utf8"));
+  for (const commit of expected.commits) commit.authorEmail = "test@example.invalid";
+  assert.deepEqual(result, { status: 200, body: expected });
 });
 
 test("cancellation while resolving roots starts no Git child", async (t) => {

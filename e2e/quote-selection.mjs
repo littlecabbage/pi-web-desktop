@@ -91,7 +91,7 @@ export async function checkQuoteFilePreview({ browser, base, project, sessionId 
       if (where === "with both sidebars closed") {
         const bar = page.locator("[data-workspace-bar]");
         await bar.getByRole("button", { name: "Hide file panel", exact: true }).click();
-        await bar.getByRole("button", { name: "Hide sidebar", exact: true }).click();
+        await page.locator("#session-sidebar").getByRole("button", { name: "Hide sidebar", exact: true }).click();
       }
       await panel.getByText("Rewrite the parser first.").click({ clickCount: 3 });
       const popover = page.getByRole("toolbar", { name: "Selected text actions" });

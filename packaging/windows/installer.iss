@@ -12,8 +12,8 @@ AppName=Pi Web Desktop
 AppVersion={#AppVersion}
 VersionInfoVersion={#AppVersion}.0
 AppPublisher=littlecabbage
-PrivilegesRequired=lowest
-DefaultDirName={localappdata}\Programs\Pi Web Desktop
+PrivilegesRequired=admin
+DefaultDirName={commonpf64}\Pi Web Desktop
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\Pi Web Desktop.exe
 SetupIconFile=..\..\apps\desktop\src-tauri\icons\icon.ico
@@ -51,8 +51,8 @@ Source: "out\{#Arch}\bootstrap.cjs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "out\{#Arch}\payload\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\Pi Web Desktop"; Filename: "{app}\Pi Web Desktop.exe"; WorkingDir: "{app}"; AppUserModelID: "io.github.littlecabbage.pi-web-desktop"
-Name: "{userdesktop}\Pi Web Desktop"; Filename: "{app}\Pi Web Desktop.exe"; WorkingDir: "{app}"; Tasks: desktopicon; AppUserModelID: "io.github.littlecabbage.pi-web-desktop"
+Name: "{commonprograms}\Pi Web Desktop"; Filename: "{app}\Pi Web Desktop.exe"; WorkingDir: "{app}"; AppUserModelID: "io.github.littlecabbage.pi-web-desktop"
+Name: "{commondesktop}\Pi Web Desktop"; Filename: "{app}\Pi Web Desktop.exe"; WorkingDir: "{app}"; Tasks: desktopicon; AppUserModelID: "io.github.littlecabbage.pi-web-desktop"
 
 [Run]
 Filename: "{app}\Pi Web Desktop.exe"; Description: "{cm:LaunchProgram,Pi Web Desktop}"; Flags: postinstall nowait skipifsilent
@@ -73,7 +73,7 @@ begin
   Result := OwnedPayload;
 end;
 
-// Previous data lives in this AppId's per-user uninstall registration. A file
+// Previous data lives in this AppId's machine-wide uninstall registration. A file
 // named payload-id in an arbitrary /DIR is not proof of a previous install.
 procedure RegisterPreviousData(PreviousDataKey: Integer);
 begin
@@ -139,8 +139,7 @@ begin
 
   // EdgeUpdate registers the machine-wide runtime in the 32-bit registry view.
   if HasWebView2(HKLM32, ExpandConstant('{commonpf32}')) or
-     HasWebView2(HKLM32, ExpandConstant('{commonpf64}')) or
-     HasWebView2(HKCU, ExpandConstant('{localappdata}')) then Exit;
+     HasWebView2(HKLM32, ExpandConstant('{commonpf64}')) then Exit;
   ExtractTemporaryFile('MicrosoftEdgeWebView2Setup.exe');
   if not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebView2Setup.exe'), '/silent /install', '',
               SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then

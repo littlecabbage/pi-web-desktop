@@ -32,4 +32,10 @@ export const webComponents: readonly WebComponentEntry[] = [
     capabilities: ["panel","endpoint"],
     load: async () => (await import("../../../../components/session-title-model/web/index.tsx")).default,
   },
+  {
+    id: "turn-preview",
+    protocol: 1,
+    capabilities: ["panel"],
+    load: async () => (await import("../../../../components/turn-preview/web/index.tsx")).default,
+  },
 ];

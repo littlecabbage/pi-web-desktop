@@ -12,6 +12,8 @@ interface Props {
   onLeafChange: (leafId: string | null) => void;
   /** Only the panel, under `containerRef`: the top bar draws its button itself */
   inline?: boolean;
+  /** Anchor direction when `inline` is true (defaults to `"top"`, opening downward). */
+  placement?: "top" | "bottom";
   /** When inline, use this ref's bounding rect to size/position the panel */
   containerRef?: React.RefObject<HTMLElement | null>;
   /** Controlled open state for inline mode */
@@ -300,11 +302,11 @@ function TreeNodeView({ node, activePathIds, depth, isLast, parentLines, onSelec
   );
 }
 
-export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, containerRef, open: openProp, hasSession, locked = false, labels }: Props) {
+export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, placement = "top", containerRef, open: openProp, hasSession, locked = false, labels }: Props) {
   const { t } = useI18n();
   const [openInternal, setOpenInternal] = useState(false);
   const open = openProp !== undefined ? openProp : openInternal;
-  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
 
   useEffect(() => {
     if (!open || !inline) return;
@@ -312,13 +314,21 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
     if (!anchor) return;
     const update = () => {
       const rect = anchor.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom, left: rect.left, width: rect.width });
+      if (placement === "bottom") {
+        setDropdownPos({ bottom: window.innerHeight - rect.top, left: rect.left, width: rect.width });
+      } else {
+        setDropdownPos({ top: rect.bottom, left: rect.left, width: rect.width });
+      }
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(anchor);
-    return () => ro.disconnect();
-  }, [open, inline, containerRef]);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [open, inline, placement, containerRef]);
 
   const activePathIds = useMemo(
     () => buildActivePath(tree, activeLeafId),
@@ -363,14 +373,18 @@ export function BranchNavigator({ tree, activeLeafId, onLeafChange, inline, cont
 
   if (inline) {
     if (!open || !dropdownPos) return null;
+    const openUp = placement === "bottom";
     return (
-      <div style={{
+      <div className={openUp ? "motion-open-up" : "motion-open-down"} style={{
         position: "fixed",
-        top: dropdownPos.top,
+        top: openUp ? undefined : dropdownPos.top,
+        bottom: openUp ? dropdownPos.bottom : undefined,
         left: dropdownPos.left,
         width: dropdownPos.width,
         background: "var(--bg-panel)",
-        borderBottom: "1px solid var(--border)",
+        borderBottom: openUp ? undefined : "1px solid var(--border)",
+        borderTop: openUp ? "1px solid var(--border)" : undefined,
+        boxShadow: openUp ? "0 -10px 28px rgba(0,0,0,0.10)" : undefined,
         zIndex: 500,
       }}>
         {hasContent ? (

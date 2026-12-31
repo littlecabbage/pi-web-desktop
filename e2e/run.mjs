@@ -27,7 +27,7 @@ import { checkDesktopFileWorkspace } from "./desktop-files.mjs";
 import { checkPromptOptimization } from "./prompt-optimization.mjs";
 import { checkCodeBackground } from "./code-background.mjs";
 import { checkFoldsFromAnywhere } from "./fold-in-place.mjs";
-import { checkMinimapPreviewOpensAtReadingTurn } from "./minimap-preview.mjs";
+import { checkMinimapPreviewOpensAtReadingTurn, hoverMinimapTurn } from "./minimap-preview.mjs";
 import { checkLongCards, longCardsEntries } from "./long-cards.mjs";
 import { checkStreamingMetrics } from "./streaming-metrics.mjs";
 import { checkModelDiscovery } from "./model-discovery.mjs";
@@ -400,17 +400,12 @@ try {
     // The minimap numbers turns from the session's first, not the loaded page's (#791):
     // e0..e4949 hold 2475 user messages, so the turn asking text(4998) is 2500.
     const readMinimapTurn = async (screenshot) => {
-      const node = page.locator("[data-minimap-node-index='0']");
-      await node.waitFor();
-      const rect = await node.boundingBox();
-      assert.ok(rect);
-      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const preview = page.locator("[data-minimap-preview-box]");
-      const turn = preview.locator("[data-minimap-preview-index]").filter({ hasText: text(4998) });
-      const result = {
-        number: await turn.locator("span[aria-hidden='true']").first().textContent(),
-        earlier: await preview.locator("[data-minimap-preview-earlier]").textContent(),
-      };
+      await page.locator("[data-minimap-earlier]").hover();
+      const earlier = await page.locator("[data-minimap-preview-earlier]").textContent();
+      const preview = await hoverMinimapTurn(page, page.locator("[data-minimap-node-index]").last());
+      await preview.getByText(text(4998), { exact: true }).waitFor();
+      const count = await preview.getByText(/^\d+ of \d+$/).textContent();
+      const result = { number: count.split(" ")[0], earlier };
       await page.screenshot({ path: join(artifacts, screenshot) });
       await page.mouse.move(0, 0);
       await preview.waitFor({ state: "detached" });
@@ -582,16 +577,11 @@ try {
     assert.deepEqual(rendered.filter((value) => value !== text(0)),
       Array.from({ length: 5000 - oldest }, (_, i) => text(oldest + i)), "Missing, reordered, or duplicate chat messages");
     if (viewport.width > 600) {
-      // The minimap lists the turns again a moment after a page lands (its
-      // measure is throttled), while `turnsBefore` changes with the page: read
-      // too soon, the last page's turns are numbered from the new count.
-      let paged;
-      for (let attempt = 0; attempt < 20; attempt++) {
-        paged = await readMinimapTurn("minimap-turns-paged.png");
-        if (paged.number === "2500") break;
-        await page.waitForTimeout(100);
-      }
-      assert.deepEqual(paged, {
+      // Measuring the rail is throttled. Wait until the last new dot is in
+      // the DOM before targeting the earlier button, which moves with the stack.
+      const lastIndex = (5000 - oldest) / 2 - 1;
+      await page.locator(`[data-minimap-node-index="${lastIndex}"]`).waitFor();
+      assert.deepEqual(await readMinimapTurn("minimap-turns-paged.png"), {
         number: "2500",
         earlier: `Earlier turns not loaded: ${oldest / 2}. Click to load`,
       }, "Loading older pages must not renumber minimap turns");
@@ -813,21 +803,23 @@ try {
     await page.goto(`${base}/?session=${COMPACTED}`, { waitUntil: "domcontentloaded" });
     const heading = page.getByRole("heading", { name: "E2E compacted heading", exact: true });
     await heading.waitFor({ state: "attached" });
-    if (viewport.width > 600) {
-      const node = page.locator("[data-minimap-node-index='0']");
-      await node.waitFor();
-      const rect = await node.boundingBox();
-      assert.ok(rect);
-      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
-      const preview = page.locator("[data-minimap-preview-box]");
-      await preview.getByRole("button", { name: "E2E compaction anchor", exact: true }).waitFor();
-      await preview.getByRole("button", { name: "E2E compacted heading", exact: true }).click();
+    if (viewport.width <= 600) {
+      // The full heading outline lives in the phone's turn sheet.
+      await page.locator("[data-mobile-toolbar-minimap]").click();
+      const sheet = page.locator("#chat-minimap-panel");
+      await sheet.getByRole("button", { name: "E2E compaction anchor", exact: true }).waitFor();
+      await sheet.getByRole("button", { name: "E2E compacted heading", exact: true }).click();
       await page.waitForFunction(() => {
         const heading = document.querySelector("[data-entry-id='answer'] h2");
         const scroll = heading?.closest(".overflow-y-auto");
         return heading && scroll && Math.abs(heading.getBoundingClientRect().top
           - scroll.getBoundingClientRect().top - scroll.clientHeight * 0.3) < 5;
       });
+      await page.screenshot({ path: join(artifacts, "compaction-heading.png") });
+    } else {
+      const preview = await hoverMinimapTurn(page, page.locator("[data-minimap-node-index='0']"));
+      await preview.getByText("E2E compaction anchor", { exact: true }).waitFor();
+      assert.ok((await preview.innerText()).includes("E2E compacted answer paragraph."));
       await page.screenshot({ path: join(artifacts, "compaction-minimap.png") });
 
       // A session row of the sidebar's sessions, found by its visible title

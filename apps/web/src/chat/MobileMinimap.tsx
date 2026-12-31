@@ -26,8 +26,7 @@ interface Props {
 }
 
 /**
- * A phone's full-screen minimap. The desktop minimap is a hover/drag rail;
- * a finger gets the same preview list in a screen-sized panel.
+ * A phone's full-screen turn and heading list stays available without a desktop rail.
  */
 export const MobileMinimap = memo(function MobileMinimap({
   open,
@@ -78,7 +77,7 @@ export const MobileMinimap = memo(function MobileMinimap({
     return focusModalPanel(document, panelRef.current, { restoreTextEntry: false });
   }, [open, portalTarget]);
 
-  // Start at the turn the reader is on, like the hover preview's auto-centering.
+  // Start at the turn the reader is on.
   useLayoutEffect(() => {
     if (!open || activeIndex === null) return;
     const body = bodyRef.current;
@@ -117,7 +116,6 @@ export const MobileMinimap = memo(function MobileMinimap({
       </div>
       <div ref={bodyRef} className={styles.body}>
         <ChatMinimapTurnsList
-          touch
           nodes={allNodes}
           turnsBefore={turnsBefore}
           activeIndex={activeIndex}

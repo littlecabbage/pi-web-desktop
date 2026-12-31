@@ -31,6 +31,7 @@ import { isAudioPath, isVideoPath } from "@/lib/file-types";
 import { dropDeletedFileTabs, movedFilePath, openFileTab, retargetFileTabId, retargetFileTabs, saveFileViewerState, saveParkedFileViewerState, switchFileWorkspace, updateKeptFileTabIds, type ParkedFileWorkspace } from "../workspace/file-tab-state";
 import { dropFileDrafts, endFileDraft, hasUnsavedFileDraft, moveFileDrafts } from "@/lib/file-drafts";
 import { SettingsSectionIcon } from "../settings/SettingsSectionIcon";
+import { useHasGitSection } from "../component-host/GitSections";
 import { SessionTitleActions } from "../component-host/SessionTitleActions";
 import type { ProjectTrustFailure } from "../settings/ProjectTrustDialog";
 import { BranchNavigator, hasSessionBranches } from "../chat/BranchNavigator";
@@ -143,6 +144,7 @@ export function AppShell() {
   const router = browserAddress;
   const searchParams = useAddressQuery();
   const [initialNavigation, setInitialNavigation] = useState(() => getInitialNavigation(searchParams));
+  const hasGraph = useHasGitSection();
   const viewSlot = useComponentSettings().slots.find(slot => slot.contributions?.WorkspaceView);
   const view = viewSlot?.contributions?.WorkspaceView;
   const viewId = viewSlot?.id ?? "";
@@ -340,7 +342,14 @@ export function AppShell() {
   const [filesHost, setFilesHost] = useState<HTMLDivElement | null>(null);
   const [filesOpen, setFilesOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= SPLIT_PANEL_MIN_WIDTH);
   const [workspaceFileId, setWorkspaceFileId] = useState<string | null>(null);
-  const [followSession, setFollowSession] = useState(false);
+  const [sessionSplit, setSessionSplit] = useState(false);
+  useEffect(() => {
+    try {
+      setSessionSplit(localStorage.getItem("pi-web:session-split") === "true");
+    } catch {
+      // Browser storage is best-effort.
+    }
+  }, []);
   const [dockRight, setDockRight] = useState(false);
   const [dockId, setDockId] = useState<string | null>(null);
   const dockVisible = !isMobile && !overlay.open && dockId !== null;
@@ -446,6 +455,7 @@ export function AppShell() {
   // `/side <prompt>`: the text that seeds the side chat's composer, until its panel consumes it.
   const [sideChatPrompts, setSideChatPrompts] = useState<Record<string, string>>({});
   const topBarRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
   const agentStripRef = useRef<HTMLDivElement>(null);
   const mobileToolbarRef = useRef<HTMLDivElement>(null);
   // The main chat's side of the toolbar (lib/chat-toolbar-feed.ts): branches, system prompt and
@@ -508,7 +518,7 @@ export function AppShell() {
 
   // Single active panel — only one dropdown open at a time
   const [activeTopPanel, setActiveTopPanel] = useState<TopPanel | null>(null);
-  const [topPanelPos, setTopPanelPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [topPanelPos, setTopPanelPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
 
   useEffect(() => {
     if (!sessionHasBranches) {
@@ -555,11 +565,16 @@ export function AppShell() {
       if (!restoreFocus) return;
       requestAnimationFrame(() => focusIfLost(
         document,
-        topBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`) ?? null,
+        bottomBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? document.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? topBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? null,
       ));
     });
     const handlePointerDown = (event: PointerEvent) => {
-      if (isPressOutside(event, topBarRef.current)) close();
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-top-panel-button="session"]')) return;
+      if (isPressOutside(event, topBarRef.current) && isPressOutside(event, bottomBarRef.current)) close();
     };
     const outsidePress = closesOnOutsidePress(activeTopPanel);
     document.addEventListener("keydown", handleKeyDown);
@@ -688,24 +703,45 @@ export function AppShell() {
 
   useEffect(() => {
     if (!activeTopPanel || !topBarRef.current) return;
+    const anchorEl = !isMobile && bottomBarRef.current ? bottomBarRef.current : topBarRef.current;
+    const openUp = !isMobile && Boolean(bottomBarRef.current);
     const update = () => {
-      const topBarRect = topBarRef.current!.getBoundingClientRect();
-      if (activeTopPanel === "agents") {
+      const rect = anchorEl.getBoundingClientRect();
+      if (openUp) {
         setTopPanelPos({
-          // The switcher takes the place of the strip, which keeps its room under it.
-          top: agentStripRef.current?.getBoundingClientRect().top ?? topBarRect.bottom,
-          left: topBarRect.left,
-          width: Math.min(AGENT_PANEL_WIDTH, topBarRect.width),
+          bottom: window.innerHeight - rect.top,
+          left: rect.left,
+          width: activeTopPanel === "agents" ? Math.min(AGENT_PANEL_WIDTH, rect.width) : rect.width,
+          maxHeight: Math.max(120, rect.top - 16),
         });
         return;
       }
-      setTopPanelPos({ top: topBarRect.bottom, left: topBarRect.left, width: topBarRect.width });
+      if (activeTopPanel === "agents") {
+        setTopPanelPos({
+          // The switcher takes the place of the strip, which keeps its room under it.
+          top: agentStripRef.current?.getBoundingClientRect().top ?? rect.bottom,
+          left: rect.left,
+          width: Math.min(AGENT_PANEL_WIDTH, rect.width),
+          maxHeight: Math.max(120, window.innerHeight - (agentStripRef.current?.getBoundingClientRect().top ?? rect.bottom)),
+        });
+        return;
+      }
+      setTopPanelPos({
+        top: rect.bottom,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.max(120, window.innerHeight - rect.bottom),
+      });
     };
     update();
     const ro = new ResizeObserver(update);
-    ro.observe(topBarRef.current);
-    return () => ro.disconnect();
-  }, [activeTopPanel, isMobile]);
+    ro.observe(anchorEl);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [activeTopPanel, isMobile, overlay.open]);
 
   // Keep up to MAX_KEPT_FILE_TABS file viewers mounted (hidden when inactive)
   // for instant switching; an evicted tab remounts from its viewerState.
@@ -899,28 +935,9 @@ export function AppShell() {
     }
   }, [activeFileTabId, fileTabs, isMobile, rightPanelOpen, viewerId]);
 
-  // A new chat receives its permanent id without a remount. In that case
-  // adopt the new key in place, so the first send never empties its tabs.
-  const ownerKey = selectedSession ? `session:${selectedSession.id}` : `draft:${newSessionDraftId}`;
-  const ownerRef = useRef({ key: ownerKey, sessionKey });
-  useLayoutEffect(() => {
-    const previous = ownerRef.current;
-    ownerRef.current = { key: ownerKey, sessionKey };
-    if (!followSession || previous.key === ownerKey) return;
-    if (previous.key.startsWith("draft:") && previous.sessionKey === sessionKey && selectedSession) return;
-    swapFiles(previous.key, ownerKey);
-  }, [followSession, ownerKey, selectedSession, sessionKey, swapFiles]);
-
-  const selectFileScope = (bound: boolean) => {
-    const project = activeProjectKeyRef.current ?? activeCwd;
-    if (!project || bound === followSession) return;
-    swapFiles(bound ? project : ownerKey, bound ? ownerKey : project, true);
-    setFollowSession(bound);
-  };
-
   const changeFileWorkspace = useCallback((currentKey: string | null, nextKey: string) => {
     if (currentKey === nextKey) return;
-    if (!followSession) swapFiles(currentKey, nextKey);
+    swapFiles(currentKey, nextKey);
     // Subagent tabs are project-scoped; side tabs are saved under their main session.
     setAgentTabs((tabs) => tabs.filter((tab) => tab.side));
     if (sideTabsReadyRef.current && sideTabOwnerRef.current) {
@@ -931,7 +948,7 @@ export function AppShell() {
       setActiveFileTabId(null);
       if (currentKey) setRightPanelOpen(false);
     }
-  }, [activeFileTabId, followSession, isMobile, rememberSideTabs, swapFiles]);
+  }, [activeFileTabId, isMobile, rememberSideTabs, swapFiles]);
 
   // Same path format as the chat input's @ autocomplete.
   const handleAtMention = useCallback((relativePath: string, isDir: boolean) => {
@@ -1001,9 +1018,8 @@ export function AppShell() {
     if (sideTabOwner) rememberSideTabs(sideTabOwner);
     sideTabsSavedOnWorkspaceSwitchRef.current = false;
   }, [activeFileTabId, catalogLoaded, fileTabs, initialSessionRestored, rememberSideTabs, rightPanelOpen, selectedSession?.id, sessionCatalog, sideTabOwner, terminalTabs, isMobile]);
-  // sessionStorage is empty during SSR. Applying the tab's remembered session
-  // in the useState initializer made the first client tree differ from the
-  // server HTML (sidebar "select project" vs ""). Restore after mount instead.
+  // Start the core without waiting for optional views. A view claiming the root
+  // after discovery cancels any still pending restoration below.
   useLayoutEffect(() => {
     const next = withTabOpen(initialNavigation, getTabOpen());
     if (next === initialNavigation) return;
@@ -2028,13 +2044,14 @@ export function AppShell() {
 
   const revealChat = useCallback(() => {
     closeView();
-    // A sidebar pick in project mode returns to the transcript, leaving the
-    // documents in the strip. Bound sessions restore their own active file.
-    if (!followSession) setWorkspaceFileId(null);
-  }, [closeView, followSession]);
+    // In split mode the file stays pinned on the right while switching sessions;
+    // in single-pane mode return to the transcript and keep tabs in the strip.
+    if (!sessionSplit) setWorkspaceFileId(null);
+  }, [closeView, sessionSplit]);
   const workspaceActions = useWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
   const openView = () => {
     noteSessionNavigation();
+    invalidateWorkspaceRestore();
     setActiveTopPanel(null);
     setMobileToolbarMoreOpen(false);
     if (isMobile) {
@@ -2044,6 +2061,35 @@ export function AppShell() {
     setViewSidebarOpen(false);
     overlay.show();
   };
+  // Entering the root explicitly and opening it after lazy discovery both
+  // start a fresh draft. A late restore must not obscure that draft.
+  const viewWasOpen = useRef(false);
+  useLayoutEffect(() => {
+    const entering = overlay.open && !viewWasOpen.current;
+    viewWasOpen.current = overlay.open;
+    if (!entering && !(overlay.open && selectedSession)) return;
+    invalidateWorkspaceRestore();
+    setWorkspaceFileId(null);
+    skipWorkspaceRestoreRef.current = !activeCwd;
+    setInitialSessionRestored(true);
+    const targetCwd = selectedSession?.cwd || newSessionCwd || activeCwd || null;
+    if (selectedSession) {
+      clearTabOpenSession(selectedSession.id);
+      const draftId = typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const draftKey = targetCwd ? newSessionDraftKeyFor(draftId, targetCwd) : null;
+      if (targetCwd && draftKey) rekeyDraft(parkedNewSessionDraftKey(targetCwd), draftKey);
+      setNewSessionDraftId(draftId);
+      activeNewSessionDraftKeyRef.current = draftKey;
+      setSelectedSession(null);
+      setNewSessionCwd(targetCwd);
+      if (targetCwd) setActiveCwd(targetCwd);
+      setSessionKey((k) => k + 1);
+    }
+    if (targetCwd) setTabOpenNewSession(targetCwd);
+    router.replace(typeof window !== "undefined" ? window.location.pathname : "/", { scroll: false });
+  }, [overlay.open, selectedSession, activeCwd, newSessionCwd, invalidateWorkspaceRestore, router]);
   function openSessionSearch() {
     // The shared search input must become visible while the click can still
     // focus the keyboard on mobile.
@@ -2067,6 +2113,10 @@ export function AppShell() {
             <view.Entry active={overlay.open} onOpen={openView} onWidthChange={fitHeader} />
           </ComponentBoundary>
         ) : undefined}
+        onCollapseSidebar={() => {
+          if (overlay.open && !isMobile) setViewSidebarOpen(false);
+          if (!overlay.open || isMobile) handleSidebarToggle();
+        }}
         controlRef={sidebarControlRef}
         onNewSessionContextChange={handleSidebarNewSessionContext}
         visible={showSessions}
@@ -2075,7 +2125,7 @@ export function AppShell() {
         desktopActiveFilePath={activeFileTab?.filePath}
         onDesktopFilesOpen={openDesktopFiles}
         onDesktopFilesClose={closeRightPanel}
-        initialSessionId={initialSessionId}
+        initialSessionId={overlay.open ? null : initialSessionId}
         initialSessionLinked={initialLinkedSessionId !== null}
         skipInitialProjectSelection={initialNavigation.requestedCwd !== null}
         onInitialRestoreDone={handleInitialRestoreDone}
@@ -2098,22 +2148,7 @@ export function AppShell() {
         onSessionsChange={handleSessionsChange}
       />
       <div className="sidebar-footer">
-        <button
-          type="button"
-          className="sidebar-footer-search"
-          onClick={openSessionSearch}
-          title={translate("sidebar.searchSessions")}
-          aria-label={translate("sidebar.searchSessions")}
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className="sidebar-footer-search-label">{translate("sidebar.searchSessions")}</span>
-          <kbd className="sidebar-footer-kbd" aria-hidden="true">⌘K</kbd>
-        </button>
         <div className="sidebar-footer-actions">
-          {view && <ComponentBoundary id={viewId}><view.FooterAction onOpen={openView} /></ComponentBoundary>}
           <button
             type="button"
             className="sidebar-footer-button"
@@ -2157,8 +2192,9 @@ export function AppShell() {
           color: "var(--warning)",
           cursor: "pointer",
           flexShrink: 0,
-          fontSize: 11,
-          lineHeight: 1.35,
+          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+          fontWeight: 500,
+          lineHeight: "16px",
           textAlign: "left",
         }}
         data-mobile-trust-banner={mobileBanner ? "true" : undefined}
@@ -2237,7 +2273,7 @@ export function AppShell() {
         borderRight: "1px solid var(--border)",
         color: activeTopPanel === "agents" ? "var(--text)" : activeSessionFamily ? "var(--text-muted)" : "var(--text-dim)",
         cursor: activeSessionFamily ? "pointer" : "not-allowed", opacity: activeSessionFamily ? 1 : 0.45,
-        flexShrink: 0, fontSize: 11, whiteSpace: "nowrap",
+        flexShrink: 0, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
       }}
       data-mobile-toolbar-action={mobile ? "agents" : undefined}
     >
@@ -2247,6 +2283,26 @@ export function AppShell() {
       {!mobile && <span className="top-bar-label">{translate("agentSwitcher.title")}</span>}
       {agentsBadge && agentsBadge.count > 0 && renderAgentsBadge(agentsBadge, mobile)}
     </button>
+  );
+
+  const renderSessionTitleActions = (mobile: boolean) => (
+    <SessionTitleActions key="session-title"
+      mobile={mobile}
+      sessionId={selectedSession?.id}
+      saved={!!selectedSession && !selectedSession.transient}
+      hasMessages={(sessionStats?.userMessages ?? 0) > 0 || (selectedSession?.messageCount ?? 0) > 0}
+      onStart={() => {
+        setActiveTopPanel(null);
+        if (mobile && isNarrowMobile) setMobileToolbarMoreOpen(true);
+      }}
+      onTitle={(title) => {
+        setRefreshKey((key) => key + 1);
+        const current = selectedSessionRef.current;
+        if (!current || current.id !== selectedSession?.id || current.name !== selectedSession.name) return;
+        setSelectedSession((session) => session?.id === current.id && session.name === current.name ? { ...session, name: title } : session);
+        toolbarFeedRef.current?.renameSession(current.id, title);
+      }}
+    />
   );
 
   const renderChatToolbarActions = (mobile: boolean) => {
@@ -2278,7 +2334,9 @@ export function AppShell() {
             cursor: selectedSession ? "pointer" : "not-allowed",
             opacity: selectedSession ? 1 : 0.45,
             flexShrink: 0,
-            fontSize: 11,
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
             whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
@@ -2313,23 +2371,7 @@ export function AppShell() {
           </svg>
           {!mobile && <span className="top-bar-label">{translate("history.label")}</span>}
         </button>
-        <SessionTitleActions
-          mobile={mobile}
-          sessionId={selectedSession?.id}
-          saved={!!selectedSession && !selectedSession.transient}
-          hasMessages={(sessionStats?.userMessages ?? 0) > 0 || (selectedSession?.messageCount ?? 0) > 0}
-          onStart={() => {
-            setActiveTopPanel(null);
-            if (mobile && isNarrowMobile) setMobileToolbarMoreOpen(true);
-          }}
-          onTitle={(title) => {
-            setRefreshKey((key) => key + 1);
-            const current = selectedSessionRef.current;
-            if (!current || current.id !== selectedSession?.id || current.name !== selectedSession.name) return;
-            setSelectedSession((session) => session?.id === current.id && session.name === current.name ? { ...session, name: title } : session);
-            toolbarFeedRef.current?.renameSession(current.id, title);
-          }}
-        />
+        {renderSessionTitleActions(mobile)}
         {!(mobile && isNarrowMobile) && renderAgentsButton(mobile)}
         {sessionHasBranches && (
           // Its panel is the BranchNavigator after the bar's buttons: inside the desktop
@@ -2350,7 +2392,7 @@ export function AppShell() {
               borderTop: activeTopPanel === "branches" ? "2px solid var(--accent)" : "2px solid transparent",
               borderRight: "1px solid var(--border)",
               color: activeTopPanel === "branches" ? "var(--text)" : "var(--text-muted)",
-              cursor: "pointer", flexShrink: 0, fontSize: 11, whiteSpace: "nowrap",
+              cursor: "pointer", flexShrink: 0, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
             }}
             onMouseEnter={(event) => { event.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(event) => {
@@ -2387,7 +2429,7 @@ export function AppShell() {
             cursor: mobile && !showChat ? "not-allowed" : "pointer",
             color: activeTopPanel === "system" ? "var(--text)" : "var(--text-muted)",
             opacity: mobile && !showChat ? 0.45 : 1,
-            fontSize: 11, whiteSpace: "nowrap",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
             if (mobile && !showChat) return;
@@ -2425,7 +2467,7 @@ export function AppShell() {
             cursor: mobile && !showChat ? "not-allowed" : "pointer",
             color: activeTopPanel === "tools" ? "var(--text)" : "var(--text-muted)",
             opacity: mobile && !showChat ? 0.45 : 1,
-            fontSize: 11, whiteSpace: "nowrap",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", fontWeight: 500, lineHeight: "16px", whiteSpace: "nowrap",
           }}
           onMouseEnter={(event) => {
             if (mobile && !showChat) return;
@@ -2518,7 +2560,7 @@ export function AppShell() {
           background: activeTopPanel === "session" ? "var(--bg-selected)" : "none",
           border: "none",
           borderTop: activeTopPanel === "session" ? "2px solid var(--accent)" : "2px solid transparent",
-          fontSize: 11, color: "var(--text-muted)",
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))", color: "var(--text-muted)",
           whiteSpace: "nowrap", cursor: showChat ? "pointer" : "default",
           fontVariantNumeric: "tabular-nums",
         }}
@@ -2628,8 +2670,8 @@ export function AppShell() {
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            fontSize: 12,
-            fontWeight: 500,
+            fontSize: "calc(13px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 600,
             color: "var(--text)",
           }}
         >
@@ -2714,6 +2756,233 @@ export function AppShell() {
         </svg>
       </button>
     );
+  };
+
+  const renderComposerSessionStats = () => {
+    if (!showChat || (!sessionStats && !contextUsage)) return null;
+    const tokens = sessionStats?.tokens;
+
+    let contextColor = "var(--text-muted)";
+    let contextText: string | null = null;
+    if (contextUsage?.contextWindow) {
+      const percent = contextUsage.percent;
+      if (percent !== null && percent > 90) contextColor = "var(--danger)";
+      else if (percent !== null && percent > 70) contextColor = "var(--warning)";
+      contextText = percent !== null
+        ? `${percent.toFixed(0)}% / ${formatCompactCount(contextUsage.contextWindow)}`
+        : `? / ${formatCompactCount(contextUsage.contextWindow)}`;
+    }
+    if (!contextText) return null;
+
+    const tooltipParts: string[] = [];
+    if (tokens) {
+      tooltipParts.push(`${translate("session.input")}: ${tokens.input.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.output")}: ${tokens.output.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.cacheRead")}: ${tokens.cacheRead.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.cacheWrite")}: ${tokens.cacheWrite.toLocaleString(locale)}`);
+    }
+    if (contextUsage?.contextWindow) {
+      const percent = contextUsage.percent;
+      tooltipParts.push(`${translate("session.context")}: ${percent !== null ? `${percent.toFixed(1)}%` : "?"} / ${contextUsage.contextWindow.toLocaleString(locale)}`);
+    }
+    const active = activeTopPanel === "session";
+    return (
+      <button
+        type="button"
+        data-top-panel-button="session"
+        onClick={() => toggleTopPanel("session")}
+        title={tooltipParts.join("  |  ") || translate("session.title")}
+        aria-label={translate("session.title")}
+        aria-pressed={active}
+        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 font-mono whitespace-nowrap transition-colors hover:bg-bg-hover"
+        style={{
+          height: 28,
+          border: "none",
+          background: active ? "var(--bg-selected)" : "transparent",
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          lineHeight: "14px",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: contextColor }}>
+          <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 9 L1 5 Q1 1 5 1 Q9 1 9 5 L9 9" /><line x1="1" y1="9" x2="9" y2="9" />
+          </svg>
+          {contextText}
+        </span>
+      </button>
+    );
+  };
+
+  const renderBottomBarActions = () => {
+    const iconBtn = (
+      key: string,
+      props: {
+        onClick: () => void;
+        disabled?: boolean;
+        title: string;
+        ariaLabel: string;
+        pressed?: boolean;
+        panelKey?: TopPanel;
+        activeColor?: string;
+        ref?: React.Ref<HTMLButtonElement>;
+        children: React.ReactNode;
+      },
+    ) => (
+      <button
+        key={key}
+        ref={props.ref}
+        type="button"
+        data-top-panel-button={props.panelKey}
+        onClick={props.onClick}
+        disabled={props.disabled}
+        title={props.title}
+        aria-label={props.ariaLabel}
+        aria-pressed={props.pressed}
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 28,
+          padding: 0,
+          border: "none",
+          borderRadius: 6,
+          background: props.pressed ? "var(--bg-selected)" : "transparent",
+          color: props.pressed
+            ? "var(--text)"
+            : props.disabled
+              ? "var(--text-dim)"
+              : (props.activeColor ?? "var(--text-muted)"),
+          opacity: props.disabled ? 0.45 : 1,
+          cursor: props.disabled ? "not-allowed" : "pointer",
+          flexShrink: 0,
+        }}
+        onMouseEnter={(event) => {
+          if (props.disabled) return;
+          event.currentTarget.style.background = props.pressed ? "var(--bg-selected)" : "var(--bg-hover)";
+          event.currentTarget.style.color = props.activeColor ?? "var(--text)";
+        }}
+        onMouseLeave={(event) => {
+          event.currentTarget.style.background = props.pressed ? "var(--bg-selected)" : "transparent";
+          event.currentTarget.style.color = props.pressed
+            ? "var(--text)"
+            : props.disabled
+              ? "var(--text-dim)"
+              : (props.activeColor ?? "var(--text-muted)");
+        }}
+      >
+        {props.children}
+      </button>
+    );
+
+    const items: React.ReactNode[] = [
+      iconBtn("history", {
+        onClick: handleViewFullHistory,
+        disabled: !selectedSession,
+        title: selectedSession ? translate("history.full") : translate("history.unsaved"),
+        ariaLabel: translate("history.full"),
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" />
+          </svg>
+        ),
+      }),
+      renderSessionTitleActions(false),
+      iconBtn("agents", {
+        ref: agentsButtonRef,
+        panelKey: "agents",
+        onClick: () => toggleTopPanel("agents"),
+        disabled: !activeSessionFamily,
+        title: agentsButtonLabel,
+        ariaLabel: agentsButtonLabel,
+        pressed: activeTopPanel === "agents",
+        children: (
+          <>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="5" y="7" width="14" height="11" rx="2" /><path d="M9 11h.01M15 11h.01M9 15h6M12 7V4M10 4h4" />
+            </svg>
+            {agentsBadge && agentsBadge.count > 0 && renderAgentsBadge(agentsBadge, true)}
+          </>
+        ),
+      }),
+      ...(sessionHasBranches ? [iconBtn("branches", {
+        panelKey: "branches",
+        onClick: () => toggleTopPanel("branches"),
+        title: translate("i18n.branches"),
+        ariaLabel: translate("i18n.branches"),
+        pressed: activeTopPanel === "branches",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: branchTree.length > 0 ? "var(--accent)" : undefined }} aria-hidden="true">
+            <line x1="6" y1="3" x2="6" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />
+          </svg>
+        ),
+      })] : []),
+      iconBtn("system", {
+        ref: systemBtnRef,
+        panelKey: "system",
+        onClick: () => handleSystemInfoToggle("system"),
+        title: translate("system.prompt"),
+        ariaLabel: translate("system.prompt"),
+        pressed: activeTopPanel === "system",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: systemPrompt ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+        ),
+      }),
+      iconBtn("tools", {
+        panelKey: "tools",
+        onClick: () => handleSystemInfoToggle("tools"),
+        title: translate("tools.title"),
+        ariaLabel: translate("tools.title"),
+        pressed: activeTopPanel === "tools",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: systemTools?.some((tool) => tool.active) ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
+          </svg>
+        ),
+      }),
+      iconBtn("debug", {
+        panelKey: "debug",
+        onClick: () => toggleTopPanel("debug"),
+        title: translate("debug.title"),
+        ariaLabel: translate("debug.title"),
+        pressed: activeTopPanel === "debug",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: activeTopPanel === "debug" ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1v-1a3 3 0 0 1 6 0v1" /><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9" /><path d="M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M21 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4" />
+          </svg>
+        ),
+      }),
+      iconBtn("sound", {
+        onClick: onSoundToggle,
+        title: soundEnabled ? translate("chat.disableSound") : translate("chat.enableSound"),
+        ariaLabel: soundEnabled ? translate("chat.disableSound") : translate("chat.enableSound"),
+        pressed: soundEnabled,
+        activeColor: soundEnabled ? undefined : "var(--text-dim)",
+        children: soundEnabled ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.55 }} aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        ),
+      }),
+    ];
+
+    return items.flatMap((item, index) => (
+      index < items.length - 1
+        ? [item, <span key={`div-${index}`} className="extension-bottom-bar-divider" aria-hidden="true" />]
+        : [item]
+    ));
   };
 
   // On a phone the minimap opens a full-screen list, next to the file panel toggle.
@@ -2817,9 +3086,23 @@ export function AppShell() {
     </div>
   ));
 
-  const showFiles = (view: "files" | "git") => sidebarControlRef.current?.openDesktopFiles(view);
+  const showFiles = (view: "files" | "changes" | "graph") => sidebarControlRef.current?.openDesktopFiles(view);
   const workspaceBar = !isMobile && !overlay.open && showChat;
   const fileActive = workspaceBar && Boolean(activeFileTab);
+  const splitActive = workspaceBar && sessionSplit;
+  const chatFileCovered = fileActive && !splitActive;
+  const setWorkspaceSplit = (next: boolean) => {
+    if (next === sessionSplit) return;
+    setSessionSplit(next);
+    try {
+      localStorage.setItem("pi-web:session-split", String(next));
+    } catch {
+      // Keep the current page usable when storage is unavailable.
+    }
+    if (next && !workspaceFileId && workspaceTabs.length > 0) {
+      setWorkspaceFileId(workspaceTabs[0].id);
+    }
+  };
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
     <div style={{
@@ -2891,13 +3174,14 @@ export function AppShell() {
         <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg)" }}>
         <div className={workspaceBar ? styles.header : undefined} data-workspace-bar={workspaceBar || undefined}
           style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: overlay.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+          {!showSessions && (
           <button
             onClick={() => {
-              if (overlay.open && !isMobile) setViewSidebarOpen(!showSessions);
+              if (overlay.open && !isMobile) setViewSidebarOpen(true);
               if (!overlay.open || isMobile || !sidebarOpen) handleSidebarToggle();
             }}
-            title={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
-            aria-label={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
+            title={translate("sidebar.show")}
+            aria-label={translate("sidebar.show")}
             style={{
               display: "flex", alignItems: "center", justifyContent: "center",
               width: TOP_BAR_ICON_BUTTON_SIZE, height: TOP_BAR_ICON_BUTTON_SIZE, padding: 0,
@@ -2907,29 +3191,21 @@ export function AppShell() {
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
           >
-            {showSessions ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            )}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
           </button>
+          )}
           {workspaceBar && (
             <>
-              <button className={styles.session} type="button" aria-pressed={!fileActive}
-                onClick={() => setWorkspaceFileId(null)}>
-                {fileActive ? (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                  </svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 4h16v12H9l-5 4z" />
-                  </svg>
-                )}
+              <button className={styles.session} type="button" aria-pressed={splitActive || !fileActive}
+                onClick={() => {
+                  if (splitActive) chatInputRef.current?.focus();
+                  else setWorkspaceFileId(null);
+                }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 4h16v12H9l-5 4z" />
+                </svg>
                 {translate("files.sessionTab")}
               </button>
               <div className={styles.tabs}>
@@ -2961,23 +3237,11 @@ export function AppShell() {
                     </span>
                   )}
               </div>
-              <label className={styles.scope}>
-                <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true">
-                  <path d="M9 7H7a5 5 0 0 0 0 10h2m6-10h2a5 5 0 0 1 0 10h-2" />
-                  <path d={followSession ? "M8 12h8" : "M10 4l4 16"} />
-                </svg>
-                <select data-file-scope="" value={followSession ? "session" : "project"}
-                  aria-label={translate("files.followSession")}
-                  onChange={(event) => selectFileScope(event.target.value === "session")}>
-                  <option value="project">{translate("files.independent")}</option>
-                  <option value="session">{translate("files.followSession")}</option>
-                </select>
-              </label>
             </>
           )}
           {view && overlay.open && (
             <ComponentBoundary id={viewId}>
-              <view.Toolbar onReturn={closeView} onSearch={() => viewSearchRef.current?.()}
+              <view.Toolbar onSearch={() => viewSearchRef.current?.()}
                 onSettings={viewCollapsedSidebar ? () => openSettingsSection("general") : undefined} />
             </ComponentBoundary>
           )}
@@ -3063,12 +3327,26 @@ export function AppShell() {
             </div>
           )}
           {!isMobile && (
-            !overlay.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
+            !overlay.open && !chatFileCovered && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
-              {renderChatToolbarActions(false)}
               {renderTopBarSessionTitle()}
-              {renderDebugButton(false)}
-              {renderSessionStatsButton(false)}
+            </div>
+          )}
+          {workspaceBar && (
+            <div className={styles.layoutSwitch} role="group" data-workspace-layout="" aria-label={translate("files.splitSession")}>
+              <button type="button" aria-pressed={!sessionSplit} title={translate("files.singleView")} aria-label={translate("files.singleView")}
+                onClick={() => setWorkspaceSplit(false)}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                </svg>
+              </button>
+              <button type="button" aria-pressed={sessionSplit} title={translate("files.splitSession")} aria-label={translate("files.splitSession")}
+                onClick={() => setWorkspaceSplit(true)}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                </svg>
+              </button>
             </div>
           )}
           {workspaceBar && <ThemeSwitch />}
@@ -3081,21 +3359,25 @@ export function AppShell() {
               onLeafChange={handleBranchLeafChange}
               locked={branchSwitchLocked}
               inline
-              containerRef={topBarRef}
+              placement={!isMobile && !overlay.open && !chatFileCovered && showChat ? "bottom" : "top"}
+              containerRef={!isMobile && !overlay.open && !chatFileCovered && showChat ? bottomBarRef : topBarRef}
               open={!overlay.open && activeTopPanel === "branches"}
               hasSession={showChat}
             />
           )}
           {/* Top panel dropdown — shared, only one active at a time */}
           {activeTopPanel && topPanelPos && (
-            <div key={activeTopPanel} className="motion-open-down" style={{
+            <div key={activeTopPanel} className={topPanelPos.bottom !== undefined ? "motion-open-up" : "motion-open-down"} style={{
               position: "fixed",
               top: topPanelPos.top,
+              bottom: topPanelPos.bottom,
               left: topPanelPos.left,
               width: topPanelPos.width,
-              maxHeight: `calc(100dvh - ${topPanelPos.top}px)`,
+              maxHeight: topPanelPos.maxHeight,
               overflowY: "auto",
               zIndex: 500,
+              borderTop: topPanelPos.bottom !== undefined ? "1px solid var(--border)" : undefined,
+              boxShadow: topPanelPos.bottom !== undefined ? "0 -10px 28px rgba(0,0,0,0.10)" : undefined,
             }}>
               {activeTopPanel === "agents" && activeSessionFamily && selectedSession && (
                 <AgentSessionPanel
@@ -3347,7 +3629,7 @@ export function AppShell() {
           )}
 
         </div>
-        {!overlay.open && !fileActive && agentStripMembers && activeSessionFamily && selectedSession && (
+        {!overlay.open && !chatFileCovered && agentStripMembers && activeSessionFamily && selectedSession && (
           // Hidden, not removed, under the open switcher: a press outside closes that on pointerdown,
           // and a strip coming back into the layout then moved the chat away from under the press.
           <div ref={agentStripRef} style={{ visibility: activeTopPanel === "agents" ? "hidden" : undefined }}>
@@ -3375,12 +3657,14 @@ export function AppShell() {
             className={visibility.showComposer ? view?.composerClass : undefined}
             style={visibility.hidden ? { position: "absolute", inset: 0, visibility: "hidden", overflow: "hidden" }
               : visibility.showComposer ? undefined : { display: "contents" }}>
+          <div className={styles.splitContainer} data-session-split={splitActive ? "true" : undefined}>
+          <div className={styles.chatPane}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
-              workspaceFile={isMobile ? undefined : fileViewers}
-              fileActive={fileActive}
-              activeFileName={fileActive ? activeFileTab?.label : undefined}
+              workspaceFile={isMobile || splitActive ? undefined : fileViewers}
+              fileActive={chatFileCovered}
+              activeFileName={chatFileCovered ? activeFileTab?.label : undefined}
               terminalOpen={terminalVisible}
               onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
                 closeView();
@@ -3414,6 +3698,9 @@ export function AppShell() {
               onToolbarFeed={handleToolbarFeed}
               onLongLivedUiFeed={setLongLivedUiFeed}
               onSessionStatsPanelOpen={openSessionStatsPanel}
+              sessionStatsSlot={!isMobile && !overlay.open && !chatFileCovered && showChat ? renderComposerSessionStats() : undefined}
+              bottomBarLeading={!isMobile && !overlay.open && !chatFileCovered && showChat ? renderBottomBarActions() : undefined}
+              bottomBarRef={bottomBarRef}
               onOpenSettings={openSettingsSection}
               onOpenFile={handleOpenLinkedFile}
               onFilesUploaded={handleExplorerRefresh}
@@ -3491,6 +3778,17 @@ export function AppShell() {
             )
           ) : null}
           </div>
+          {splitActive && (
+            <div className={styles.filePane}>
+              {activeFileTab ? fileViewers : (
+                <div className={styles.filePaneEmpty}>
+                  <span>{translate("files.noneOpen")}</span>
+                </div>
+              )}
+            </div>
+          )}
+          </div>
+          </div>
           {view && overlay.open && (
             <ComponentBoundary id={viewId}>
               <view.Content catalog={overlay.catalog} freshCwd={selectedSession ? null : effectiveNewSessionCwd}
@@ -3513,7 +3811,8 @@ export function AppShell() {
           <div className={styles.dockBar}>
             {dockRight && <>
               <button type="button" onClick={() => showFiles("files")}>{translate("sidebar.tabFiles")}</button>
-              <button type="button" onClick={() => showFiles("git")}>Git</button>
+              <button type="button" onClick={() => showFiles("changes")}>{translate("files.tabChanges")}</button>
+              {hasGraph && <button type="button" onClick={() => showFiles("graph")}>{translate("files.tabGraph")}</button>}
             </>}
             <div className={styles.tabs}>
               <TabBar tabs={dockTabs} activeTabId={dockId ?? ""} onSelectTab={setDockId}

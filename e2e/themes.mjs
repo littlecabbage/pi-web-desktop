@@ -76,10 +76,9 @@ export async function checkThemes({ browser, base, artifacts }) {
         const input = page.locator(".chat-input-textarea:visible");
         await page.locator("#home-heading").waitFor();
         await input.fill("Draft from home");
-        await page.getByRole("button", { name: "Back to workspace", exact: true }).click();
-        assert.equal(await input.inputValue(), "Draft from home");
-        await page.getByRole("button", { name: "Home", exact: true }).click();
-        assert.equal(await input.inputValue(), "Draft from home");
+        await page.reload();
+        await page.locator("#home-heading").waitFor();
+        await page.waitForFunction(() => document.querySelector(".chat-input-textarea")?.value === "Draft from home");
       }
       await openSettings();
       assert.deepEqual(await values(modeGroup), Object.keys(modes));

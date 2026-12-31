@@ -4,13 +4,13 @@ $ErrorActionPreference = 'Stop'
 $nativeArch = (& node -p 'process.arch')
 if ($nativeArch -notin 'x64', 'arm64') { throw 'Use a native x64 or arm64 Node runtime' }
 $setup = Join-Path $PSScriptRoot "out\Pi-Web-Desktop-windows-$nativeArch-Setup.exe"
-$dir = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop'
+$dir = Join-Path $env:ProgramFiles 'Pi Web Desktop'
 $exe = Join-Path $dir 'Pi Web Desktop.exe'
 $package = Join-Path $dir 'payload\app\node_modules\@littlecabbage\pi-web-desktop'
 $marker = Join-Path $dir 'payload\payload-id'
 $uninstaller = Join-Path $dir 'unins000.exe'
 $version = (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\..\package.json') | ConvertFrom-Json).version
-$shortcuts = @('Programs', 'DesktopDirectory') | ForEach-Object {
+$shortcuts = @('CommonPrograms', 'CommonDesktopDirectory') | ForEach-Object {
   Join-Path ([Environment]::GetFolderPath($_)) 'Pi Web Desktop.lnk'
 }
 $env:PI_CODING_AGENT_DIR = Join-Path $env:RUNNER_TEMP 'desktop-smoke-agent'

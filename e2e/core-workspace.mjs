@@ -19,7 +19,7 @@ const { positionals: [installed, dir], values } = parseArgs({
 });
 assert.ok(installed && dir, "Expected an installed package and a report directory");
 const legacy = values["legacy-p2"] === true;
-const ids = ["remote-machines", "prompt-optimization", "session-title-model", "git-graph", "home"];
+const ids = ["remote-machines", "prompt-optimization", "session-title-model", "git-graph", "home", "turn-preview"];
 const expected = values.components ? values.components.split(",").sort() : [];
 assert.ok(expected.every(id => ids.includes(id)) && new Set(expected).size === expected.length);
 assert.ok(!legacy || !expected.length);
@@ -135,12 +135,16 @@ async function checkSettings(page) {
 
 async function checkFile(page, file) {
   await showSidebarFiles(page);
-  await button(page.locator("[data-desktop-files]"), "Git").click();
-  const graph = page.getByRole("region", { name: "Git Graph" });
+  const rail = page.locator("[data-desktop-files]");
+  await button(rail, legacy ? "Git" : "Changes").click();
+  if (!legacy) await rail.getByRole("region", { name: "Changes", exact: true }).waitFor();
+  const graph = rail.getByRole("region", { name: legacy ? "Git Graph" : "Graph", exact: true });
   if (has("git-graph")) {
+    if (!legacy) await button(rail, "Graph").click();
     await graph.getByText("Workspace fixture", { exact: true }).waitFor();
     await capture(page, "graph");
   } else {
+    assert.equal(await button(rail, "Graph").count(), 0);
     assert.equal(await graph.count(), 0);
   }
   await showSidebarFiles(page);

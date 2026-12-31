@@ -1,23 +1,3 @@
-.preview {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  z-index: 100;
-  width: 320px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-  background: var(--bg);
-  border-left: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  box-shadow: -10px 0 26px rgba(0, 0, 0, 0.07);
-  pointer-events: auto;
-  cursor: default;
-  user-select: text;
-}
-
 .earlier {
   display: block;
   width: 100%;
@@ -47,11 +27,6 @@
   transition: background 120ms ease, box-shadow 120ms ease;
 }
 
-.turn[data-located="true"] {
-  background: color-mix(in srgb, var(--text) 4%, var(--bg));
-  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--text-muted) 70%, transparent);
-}
-
 .number {
   position: relative;
   z-index: 1;
@@ -72,12 +47,7 @@
   text-align: center;
 }
 
-.turn[data-located="true"] .number {
-  color: var(--text-muted);
-}
-
-/* Tool-call count for the whole turn. Sits under the serial number so the
-   34px rail column keeps its width and the dot rail stays untouched. */
+/* Keep the tool count below the turn number in a 34px column. */
 .toolBadge {
   display: block;
   min-width: 15px;
@@ -87,10 +57,6 @@
   color: var(--text-muted);
   font-size: 9px;
   line-height: 12px;
-}
-
-.turn[data-located="true"] .toolBadge {
-  color: var(--text);
 }
 
 .content {
@@ -271,18 +237,6 @@
   outline-offset: 1px;
 }
 
-/* Lock toggle at the bottom of the rail: while locked, the preview panel
-   does not pop out on hover. Only where it sits; its look is LockToggle's. */
-.lock {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  z-index: 3;
-  width: 30px;
-  height: 30px;
-  transform: translateX(-50%);
-}
-
 .list {
   position: relative;
 }
@@ -294,8 +248,8 @@
   text-align: center;
 }
 
-/* The phone panel renders the same list with finger-sized rows. */
-.list[data-touch="true"] .earlier {
+/* Finger-sized rows in the phone panel. */
+.list .earlier {
   min-height: 44px;
   padding: 10px 16px;
   box-sizing: border-box;
@@ -304,20 +258,20 @@
   line-height: 20px;
 }
 
-.list[data-touch="true"] .turn[data-turn-active] {
+.list .turn[data-turn-active] {
   background: color-mix(in srgb, var(--text) 4%, var(--bg));
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-.list[data-touch="true"] .turn[data-turn-active] .number {
+.list .turn[data-turn-active] .number {
   color: var(--accent);
 }
 
-.list[data-touch="true"] .turn[data-turn-active] .toolBadge {
+.list .turn[data-turn-active] .toolBadge {
   color: var(--text);
 }
 
-.list[data-touch="true"] .number {
+.list .number {
   height: auto;
   min-height: 56px;
   box-sizing: border-box;
@@ -328,7 +282,7 @@
   line-height: 18px;
 }
 
-.list[data-touch="true"] .user {
+.list .user {
   min-height: 56px;
   max-height: none;
   box-sizing: border-box;
@@ -336,12 +290,12 @@
   line-height: 20px;
 }
 
-.list[data-touch="true"] .userText {
+.list .userText {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
 
-.list[data-touch="true"] .assistantJump {
+.list .assistantJump {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -352,13 +306,13 @@
   line-height: normal;
 }
 
-.list[data-touch="true"] .assistant:has(.heading:first-child) .assistantJump {
+.list .assistant:has(.heading:first-child) .assistantJump {
   height: 44px;
   line-height: normal;
 }
 
-.list[data-touch="true"] .heading,
-.list[data-touch="true"] .paragraph {
+.list .heading,
+.list .paragraph {
   min-height: 44px;
   box-sizing: border-box;
   padding-top: 11px;
@@ -366,15 +320,15 @@
   line-height: 22px;
 }
 
-.list[data-touch="true"] .heading {
+.list .heading {
   padding-left: 56px;
 }
 
-.list[data-touch="true"] .heading[data-level="2"] {
+.list .heading[data-level="2"] {
   padding-left: 66px;
 }
 
-.list[data-touch="true"] .heading[data-level="3"] {
+.list .heading[data-level="3"] {
   padding-left: 76px;
 }
 
@@ -396,7 +350,7 @@
   white-space: nowrap;
 }
 
-.list[data-touch="true"] .label {
+.list .label {
   padding: 0 16px 8px 22px;
   font-size: 12px;
   line-height: 18px;

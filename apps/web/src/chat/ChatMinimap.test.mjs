@@ -123,12 +123,10 @@ test("a page that starts inside a long turn still offers the earlier turns (#215
       onSelectHeading() {},
       ...props,
     })));
-  for (const touch of [false, true]) {
-    const html = render({ turnsBefore: 3, touch });
-    assert.match(html, /<button type="button" class="earlier"/);
-    assert.doesNotMatch(html, /No turns yet/);
-    assert.match(render({ turnsBefore: 0, touch }), /No turns yet/);
-  }
+  const html = render({ turnsBefore: 3 });
+  assert.match(html, /<button type="button" class="earlier"/);
+  assert.doesNotMatch(html, /No turns yet/);
+  assert.match(render({ turnsBefore: 0 }), /No turns yet/);
 });
 
 test("the minimap has rows for loaded turns or turns above the page (#2157)", () => {
@@ -137,26 +135,23 @@ test("the minimap has rows for loaded turns or turns above the page (#2157)", ()
   assert.equal(minimapHasRows(0, 3), true);
 });
 
-test("a turn's entry labels show under its prompt, on the desktop preview and the phone list", () => {
+test("the phone turn list shows each entry label under its prompt", () => {
   const turn = (text, labels) => ({ userMessage: { role: "user", content: text }, assistantPreviews: [], scrollTop: 0, toolCount: 0, labels });
-  for (const touch of [false, true]) {
-    const html = renderToStaticMarkup(React.createElement(I18nProvider, null,
-      React.createElement(ChatMinimapTurnsList, {
-        nodes: [
-          { index: 0, topRatio: 0, targetTurn: turn("first prompt", ["start", "result"]) },
-          { index: 1, topRatio: 1, targetTurn: turn("second prompt", []) },
-        ],
-        turnsBefore: 0,
-        activeIndex: null,
-        touch,
-        onEarlier() {},
-        onSelectTurn() {},
-        onSelectAssistant() {},
-        onSelectHeading() {},
-      })));
-    assert.equal((html.match(/data-turn-label=""/g) ?? []).length, 2);
-    assert.ok(html.indexOf("first prompt") < html.indexOf(">start<"));
-    assert.ok(html.indexOf(">result<") < html.indexOf("second prompt"));
-    assert.match(html, /class="label"[^>]*title="Label: start"/);
-  }
+  const html = renderToStaticMarkup(React.createElement(I18nProvider, null,
+    React.createElement(ChatMinimapTurnsList, {
+      nodes: [
+        { index: 0, topRatio: 0, targetTurn: turn("first prompt", ["start", "result"]) },
+        { index: 1, topRatio: 1, targetTurn: turn("second prompt", []) },
+      ],
+      turnsBefore: 0,
+      activeIndex: null,
+      onEarlier() {},
+      onSelectTurn() {},
+      onSelectAssistant() {},
+      onSelectHeading() {},
+    })));
+  assert.equal((html.match(/data-turn-label=""/g) ?? []).length, 2);
+  assert.ok(html.indexOf("first prompt") < html.indexOf(">start<"));
+  assert.ok(html.indexOf(">result<") < html.indexOf("second prompt"));
+  assert.match(html, /class="label"[^>]*title="Label: start"/);
 });

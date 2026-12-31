@@ -5,8 +5,7 @@ import { memo, useEffect, useLayoutEffect, useState, useRef, useCallback, useMem
 import type { SyntaxHighlighterProps } from "react-syntax-highlighter";
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
 import renderSyntaxNode from "react-syntax-highlighter/dist/esm/create-element";
-import vs from "react-syntax-highlighter/dist/esm/styles/prism/vs";
-import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
+import { fileViewerPrismTheme } from "@/lib/prism-theme";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useTheme } from "@/hooks/useTheme";
 import { usePrismLanguage } from "@/hooks/usePrismLanguages";
@@ -132,19 +131,6 @@ const DISPLAY_MODE_KEYS: Record<DisplayMode, MessageKey> = {
   split: "files.viewSplit",
   diff: "files.viewDiff",
 };
-
-// Prism's light theme colors <pre> with backgroundColor, its dark theme with
-// the background shorthand. The source view sets backgroundColor itself and the
-// dark theme's shorthand is dropped, as CodeBlock does: a theme switch then never
-// makes React remove one beside the other (it warned, and the view lost its
-// background).
-const fileViewerDarkTheme = {
-  ...vscDarkPlus,
-  'pre[class*="language-"]': {
-    ...vscDarkPlus['pre[class*="language-"]'],
-  },
-};
-delete fileViewerDarkTheme['pre[class*="language-"]'].background;
 
 type SourceCodeRendererProps = Parameters<NonNullable<SyntaxHighlighterProps["renderer"]>>[0] & {
   wrapLines: boolean;
@@ -290,7 +276,7 @@ export function highlightedSourceView({ content, language, prismReady, isDark, w
     <SyntaxHighlighter
       className={wrapLines ? "file-source-view is-wrapped" : "file-source-view"}
       language={language === "text" || !prismReady ? "plaintext" : language}
-      style={isDark ? fileViewerDarkTheme : vs}
+      style={fileViewerPrismTheme(isDark)}
       showLineNumbers
       lineNumberStyle={{
         ...FILE_PINNED_LINE_NUMBER_STYLE,
@@ -310,6 +296,8 @@ export function highlightedSourceView({ content, language, prismReady, isDark, w
         style: {
           fontFamily: "var(--font-mono)",
           fontWeight: "var(--font-mono-weight)",
+          fontSize: "inherit",
+          lineHeight: "inherit",
           overflowWrap: wrapLines ? "anywhere" : "normal",
         },
       }}
@@ -509,7 +497,8 @@ function DiffGapMarker({ count }: { count: number | null }) {
         padding: "2px 16px",
         color: "var(--text-dim)",
         background: "var(--bg-panel)",
-        fontSize: 11,
+        fontFamily: "var(--font-mono)",
+        fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
         borderTop: "1px solid var(--border)",
         borderBottom: "1px solid var(--border)",
       }}
@@ -753,19 +742,32 @@ function ImageViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div
+        className="file-viewer-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: 10,
+          padding: "6px 14px",
           borderBottom: "1px solid var(--border)",
-          fontSize: 11,
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          fontVariantNumeric: "tabular-nums",
+          lineHeight: "15px",
           color: "var(--text-dim)",
           background: "var(--bg)",
           flexShrink: 0,
         }}
       >
-        <span style={{ fontFamily: "var(--font-mono)" }} title={filePath}>
+        <span
+          className="file-viewer-path"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
+            color: "var(--text)",
+          }}
+          title={filePath}
+        >
           {getRelativeFilePath(filePath, cwd)}
         </span>
         <span style={{ marginLeft: "auto" }}>{ext || "image"}</span>
@@ -852,19 +854,32 @@ function AudioViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div
+        className="file-viewer-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: 10,
+          padding: "6px 14px",
           borderBottom: "1px solid var(--border)",
-          fontSize: 11,
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          fontVariantNumeric: "tabular-nums",
+          lineHeight: "15px",
           color: "var(--text-dim)",
           background: "var(--bg)",
           flexShrink: 0,
         }}
       >
-        <span style={{ fontFamily: "var(--font-mono)" }} title={filePath}>
+        <span
+          className="file-viewer-path"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
+            color: "var(--text)",
+          }}
+          title={filePath}
+        >
           {getRelativeFilePath(filePath, cwd)}
         </span>
         <span style={{ marginLeft: "auto" }}>{ext || "audio"}</span>
@@ -935,19 +950,32 @@ function VideoViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Pr
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div
+        className="file-viewer-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: 10,
+          padding: "6px 14px",
           borderBottom: "1px solid var(--border)",
-          fontSize: 11,
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          fontVariantNumeric: "tabular-nums",
+          lineHeight: "15px",
           color: "var(--text-dim)",
           background: "var(--bg)",
           flexShrink: 0,
         }}
       >
-        <span style={{ fontFamily: "var(--font-mono)" }} title={filePath}>
+        <span
+          className="file-viewer-path"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
+            color: "var(--text)",
+          }}
+          title={filePath}
+        >
           {getRelativeFilePath(filePath, cwd)}
         </span>
         <span style={{ marginLeft: "auto" }}>{ext || "video"}</span>
@@ -1022,19 +1050,32 @@ function DocumentViewer({ filePath, cwd, sourceSessionId, initialPage, watchEnab
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div
+        className="file-viewer-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 12,
-          padding: "4px 16px",
+          gap: 10,
+          padding: "6px 14px",
           borderBottom: "1px solid var(--border)",
-          fontSize: 11,
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          fontVariantNumeric: "tabular-nums",
+          lineHeight: "15px",
           color: "var(--text-dim)",
           background: "var(--bg)",
           flexShrink: 0,
         }}
       >
-        <span style={{ fontFamily: "var(--font-mono)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={filePath}>
+        <span
+          className="file-viewer-path"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
+            color: "var(--text)",
+          }}
+          title={filePath}
+        >
           {getRelativeFilePath(filePath, cwd)}
         </span>
         <span style={{ marginLeft: "auto" }}>{ext === "docx" ? "docx preview" : "pdf"}</span>
@@ -1914,20 +1955,41 @@ function TextFileViewer({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
-          padding: "5px 12px",
+          gap: 10,
+          padding: "6px 14px",
           borderBottom: "1px solid var(--border)",
-          fontSize: 11,
+          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
           color: "var(--text-dim)",
           background: "var(--bg)",
           flexShrink: 0,
         }}
       >
-        <span className="file-viewer-path" style={{ fontFamily: "var(--font-mono)" }} title={filePath}>
+        <span
+          className="file-viewer-path"
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+            fontWeight: 500,
+            lineHeight: "16px",
+            color: "var(--text)",
+          }}
+          title={filePath}
+        >
           {getRelativeFilePath(filePath, cwd)}
         </span>
 
-        <span className="file-viewer-meta" title={metadata}>{metadata}</span>
+        <span
+          className="file-viewer-meta"
+          style={{
+            fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+            fontVariantNumeric: "tabular-nums",
+            lineHeight: "15px",
+            color: "var(--text-dim)",
+          }}
+          title={metadata}
+        >
+          {metadata}
+        </span>
         {!isDeletedDiff && (
           <span
             title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
@@ -1981,10 +2043,6 @@ function TextFileViewer({
                     title={mode === "diff" ? t("i18n.compareHead") : undefined}
                     aria-pressed={active}
                     className="file-viewer-mode-button"
-                    style={{
-                      background: active ? "var(--bg-selected)" : "transparent",
-                      color: active ? "var(--text)" : "var(--text-muted)",
-                    }}
                   >
                     {t(DISPLAY_MODE_KEYS[mode])}
                   </button>
@@ -2097,7 +2155,8 @@ function TextFileViewer({
             border: "1px solid var(--border)",
             borderRadius: 6,
             color: "var(--text-dim)",
-            fontSize: 11,
+            fontFamily: "var(--font-mono)",
+            fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
           }}
         >
           <span>{formatSize(data.nextOffset)} / {formatSize(data.size)}</span>

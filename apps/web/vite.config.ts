@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -9,7 +9,6 @@ const load = createRequire(import.meta.url);
 const { THEME_INIT_SCRIPT } = load("../../lib/theme.ts");
 const root = join(import.meta.dirname, "../..");
 const publicDir = join(root, "public");
-const font = dirname(load.resolve("@fontsource-variable/noto-sans-mono"));
 const { version, dependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const rewriteEmail: (source: string) => string = load("../../lib/gfm-autolink-email-loader.cjs");
 
@@ -17,11 +16,8 @@ function browserAssets(): Plugin {
   return {
     name: "pi-browser-assets",
     enforce: "pre",
-    transformIndexHtml(html, { bundle }) {
-      const latin = Object.keys(bundle ?? {}).find(name => name.startsWith("assets/noto-sans-mono-latin-wght-normal-"));
-      return html
-        .replace("<!-- initial-theme -->", "<script>" + THEME_INIT_SCRIPT + "</script>")
-        .replace("<!-- preload-mono -->", latin ? `<link rel="preload" href="/${latin}" as="font" type="font/woff2" crossorigin />` : "");
+    transformIndexHtml(html) {
+      return html.replace("<!-- initial-theme -->", "<script>" + THEME_INIT_SCRIPT + "</script>");
     },
     transform(source, id) {
       if (id.endsWith("/mdast-util-gfm-autolink-literal/lib/index.js")) return rewriteEmail(source);
@@ -39,7 +35,6 @@ function browserAssets(): Plugin {
     writeBundle({ dir }) {
       if (!dir) throw new Error("Missing web output directory");
       cpSync(publicDir, dir, { recursive: true, filter: file => !file.endsWith(".test.mjs") });
-      copyFileSync(join(font, "LICENSE"), join(dir, "Noto-Sans-Mono-LICENSE.txt"));
 
       // Nightlies and component selections can share a package version. Include
       // public assets as well as generated chunks in the worker cache identity.

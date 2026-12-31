@@ -13,6 +13,14 @@ export function desktopTunnel(address: string | null, shell: DesktopShell) {
   if (hostname === "localhost" || hostname === "[::1]" || /^127(?:\.\d+){3}$/.test(hostname)) return shell.openPiTunnel;
 }
 
+// A desktop preference imported in a browser still opens in the current view.
+export function machineOpening(machine: Machine, shell: DesktopShell) {
+  const address = machineOrigin(machine.address);
+  const tunnel = desktopTunnel(address, shell);
+  const mode = machine.mode === "desktopWindow" && !tunnel ? "embed" : machine.mode;
+  return { mode, openWindow: tunnel && address ? () => tunnel(address) : undefined };
+}
+
 // Only suggest a clean origin. Never repeat a pasted login, token or path
 // in the hint, or send a request until the corrected value is tested.
 export function suggestedOrigin(input: string): string | null {

@@ -11,6 +11,16 @@ export function useComponentSettings() {
   return { slots, setEnabled: host.setEnabled };
 }
 
+function activeTurnRail() {
+  return host.snapshot().find(slot => slot.contributions?.TurnRail);
+}
+
+export function useTurnRail() {
+  const slot = useSyncExternalStore(host.subscribe, activeTurnRail, () => undefined);
+  const Rail = slot?.contributions?.TurnRail;
+  return slot && Rail ? { id: slot.id, Rail } : undefined;
+}
+
 export function activeSettingsPages(slots = host.snapshot()) {
   return slots.flatMap(({ id, contributions }) => contributions?.settings
     ? [{ componentId: id, ...contributions.settings }]

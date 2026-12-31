@@ -1,6 +1,6 @@
 import type { WebComponent } from "@pi-web-desktop/component-sdk/web";
 import { HomeToolbar } from "./HomeBanner";
-import { HomeEntry, ProjectsAction } from "./HomeEntry";
+import { HomeEntry } from "./HomeEntry";
 import { HomeHeading, HomeView } from "./HomeView";
 import { homePreference } from "./preference";
 import styles from "./home.module.css";
@@ -11,7 +11,6 @@ export default {
       WorkspaceView: {
         ...homePreference,
         Entry: HomeEntry,
-        FooterAction: ProjectsAction,
         Toolbar: HomeToolbar,
         Heading: HomeHeading,
         Content: HomeView,

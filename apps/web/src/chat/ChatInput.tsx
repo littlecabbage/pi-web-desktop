@@ -182,6 +182,8 @@ interface Props {
   onSoundToggle?: () => void;
   onToggleTerminal?: () => void;
   terminalOpen?: boolean;
+  /** Compact session stats trigger shown inside the desktop composer toolbar. */
+  sessionStatsSlot?: React.ReactNode;
   activeFileName?: string;
   onAudioUnlock?: () => void;
   draftKey?: string;
@@ -213,15 +215,6 @@ export interface ChatInputHandle {
 }
 
 // "configured" sends no override, so the session follows settings.json defaultTools.
-const TOOL_PRESETS = ["configured", "chat-only", "read-only", "default", "full"] as const;
-type ToolPresetLabel = typeof TOOL_PRESETS[number];
-const TOOL_PRESET_MAP: Record<ToolPresetLabel, ToolPreset> = {
-  configured: "configured",
-  "chat-only": "none",
-  "read-only": "read-only",
-  default: "default",
-  full: "full",
-};
 const THINKING_LEVELS = ["auto", "off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 const THINKING_LEVEL_DESC_KEYS: Record<typeof THINKING_LEVELS[number], MessageKey> = {
   auto: "chat.thinkingUseDefault", off: "chat.thinkingOff", minimal: "chat.thinkingMinimal", low: "chat.thinkingLow",
@@ -473,14 +466,14 @@ function paletteCardStyle(active: boolean): React.CSSProperties {
 export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatInput({
   onSend, onAbort, onScrollTranscript, onSteer, onSideChat, onFollowUp, isStreaming, model, isAutoModelSelection, modelNames, modelList, modelError, missingCwd, onForkMissingCwd, modelScopeWarnings, allModelList, onLoadAllModels, onModelChange, modelSwitching,
   defaultModel, onSetDefaultModel,
-  onCompact, onAbortCompaction, isCompacting, compactError, onDismissCompactError, compactResult, toolPreset, onToolPresetChange,
+  onCompact, onAbortCompaction, isCompacting, compactError, onDismissCompactError, compactResult, toolPreset,
   thinkingLevel, isAutoThinkingSelection = false, onThinkingLevelChange, availableThinkingLevels, thinkingLevelMap,
   savedDefaultThinkingLevel, onSetDefaultThinkingLevel,
   retryInfo, queuedMessages, inputHistory = [], onRecallQueue,
   slashCommands, slashCommandsLoading, onLoadSlashCommands, onGetArgumentCompletions,
   extensionUiOpen = false, extensionUiWaiting = false, awaitsAnswer = false,
   onBuiltinCommand,
-  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, activeFileName,
+  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, sessionStatsSlot, activeFileName,
   onPromptWithStreamingBehavior,
   draftKey, sessionId, onActionSettings,
   cwd,
@@ -497,9 +490,25 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   const showTerminal = !isMobile && !!onToggleTerminal;
   const enterSendMode = useEnterSendMode();
   const [value, setValue] = useState(() => (draftKey ? getDraft(draftKey)?.value ?? "" : ""));
-  const [toolDropdownOpen, setToolDropdownOpen] = useState(false);
   const [thinkingDropdownOpen, setThinkingDropdownOpen] = useState(false);
   const [controlsMenuOpen, setControlsMenuOpen] = useState(false);
+  const controlsRowRef = useRef<HTMLDivElement>(null);
+  const [controlsStacked, setControlsStacked] = useState(false);
+  useEffect(() => {
+    if (isMobile) {
+      setControlsStacked(false);
+      return;
+    }
+    const el = controlsRowRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      if (el.clientWidth > 0) setControlsStacked(el.clientWidth < 640);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isMobile]);
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>(() => (
     draftKey ? draftImagesToAttachedImages(getDraft(draftKey)?.images) : []
   ));
@@ -547,7 +556,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [composerHost, setComposerHost] = useState<HTMLDivElement | null>(null);
-  const toolDropdownRef = useRef<HTMLDivElement>(null);
   const thinkingDropdownRef = useRef<HTMLDivElement>(null);
   const controlsMenuRef = useRef<HTMLDivElement>(null);
   const historyMenuRef = useRef<HTMLDivElement>(null);
@@ -1841,15 +1849,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     if (lvl === "auto" || !thinkingLevelMap) return lvl;
     return thinkingLevelMap[lvl] ?? lvl;
   })();
-  const rawToolPresetLabel = Object.entries(TOOL_PRESET_MAP).find(([, v]) => v === (toolPreset ?? "configured"))?.[0] ?? "configured";
-  const toolPresetLabel = rawToolPresetLabel === "chat-only" ? t("chat.chatOnly") : rawToolPresetLabel;
 
   // Close dropdowns on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (toolDropdownRef.current && !toolDropdownRef.current.contains(e.target as Node)) {
-        setToolDropdownOpen(false);
-      }
       if (thinkingDropdownRef.current && !thinkingDropdownRef.current.contains(e.target as Node)) {
         setThinkingDropdownOpen(false);
       }
@@ -1863,11 +1866,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
-
-  useEffect(() => {
-    if (!isStreaming) return;
-    setToolDropdownOpen(false);
-  }, [isStreaming]);
 
   // Set in the commit that swaps Stop for Compact, before any click can reach it.
   const runEndedAtRef = useRef(Number.NEGATIVE_INFINITY);
@@ -1902,7 +1900,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         padding: compact ? 0 : touchRows ? "0 16px 8px" : "8px 16px 22px",
         // The transcript's right side: its 16px padding, the ChatMinimap's 36px
         // on a desktop, and its scrollbar's gutter, measured by ChatWindow (#1991).
-        paddingRight: compact ? 0 : `calc(${isMobile ? 16 : 52}px + var(--chat-scrollbar, 0px))`,
+        paddingRight: compact ? 0 : `calc(16px + var(--chat-rail-width, 0px) + var(--chat-scrollbar, 0px))`,
         opacity: builtinCommandPending ? 0.5 : 1,
         transition: "opacity 0.15s",
       }}
@@ -2786,17 +2784,28 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         )}
 
         {/* Bottom bar: left | center (context) | right */}
-        {!compact && <div className="chat-input-controls" style={{
-          marginTop: isMobile ? 4 : 13,
-          display: isMobile ? "grid" : "flex",
-          flexWrap: isMobile ? undefined : "wrap",
-          gridTemplateColumns: isMobile ? "minmax(0, 1fr) auto" : undefined,
-          alignItems: "center",
-          gap: 6,
-        }}>
+        {!compact && <div
+          ref={controlsRowRef}
+          className="chat-input-controls"
+          data-stacked={!isMobile && controlsStacked ? "true" : undefined}
+          style={{
+            marginTop: isMobile ? 4 : 13,
+            display: isMobile ? "grid" : undefined,
+            gridTemplateColumns: isMobile ? "minmax(0, 1fr) auto" : undefined,
+            alignItems: isMobile ? "center" : undefined,
+            gap: isMobile ? 6 : undefined,
+          }}
+        >
 
           {/* LEFT: attach + model selector (idle) or steer/followup toggle (streaming) */}
-          <div style={{ flex: isMobile ? "1 1 auto" : "0 0 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 2 }}>
+          <div className="composer-controls-primary" style={{
+            flex: isMobile ? "1 1 auto" : "0 1 auto",
+            minWidth: 0,
+            maxWidth: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+          }}>
             <button
               onClick={() => fileInputRef.current?.click()}
              title={t("chat.attachFiles")}
@@ -2837,18 +2846,15 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             )}
           </div>
 
-          {/* spacer */}
-          {!isMobile && <div style={{ flex: 1 }} />}
-
           {/* The desktop terminal stays beside sound during a run, too. */}
-          <div ref={controlsMenuRef} style={{
-            flex: "0 0 auto",
-            maxWidth: showTerminal ? "100%" : undefined,
+          <div ref={controlsMenuRef} className="composer-controls-secondary" style={{
+            flex: isMobile ? "0 0 auto" : "0 1 auto",
+            minWidth: 0,
+            maxWidth: "100%",
             display: "flex",
             alignItems: "center",
-            justifyContent: "flex-end",
+            justifyContent: isMobile ? "flex-end" : undefined,
             position: "relative",
-            marginLeft: isMobile ? 0 : "auto",
           }}>
             {isMobile && (
               <button
@@ -2892,9 +2898,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 {t("chat.moreControls")}
               </button>
             )}
-            <div style={{
+            <div className="composer-controls-secondary-inner" style={{
               display: isMobile ? (controlsMenuOpen ? "flex" : "none") : "flex",
-              ...(showTerminal ? { minWidth: 0, flexWrap: "wrap", justifyContent: "flex-end" } : null),
+              ...(showTerminal && !isMobile ? { minWidth: 0 } : null),
               alignItems: "center",
               gap: isMobile ? 1 : 2,
               ...(isMobile ? {
@@ -2932,7 +2938,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     borderRadius: 9,
                     color: "var(--text-muted)",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+                    fontWeight: 500,
+                    lineHeight: "16px",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = "var(--bg-hover)";
@@ -3007,95 +3015,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 )}
               </div>
             )}
-            {!isStreaming && onToolPresetChange && (
-              <div ref={toolDropdownRef} style={{
-                // On a phone the menu opens from the strip's right edge, not
-                // the button's: its preset descriptions are wider than the room
-                // right of the button, so it ran off the screen.
-                position: isMobile ? "static" : "relative",
-              }}>
-                <button
-                  onClick={(e) => { if (!isStreaming && !isStrayClick(e)) setToolDropdownOpen((v) => !v); }}
-                  disabled={isStreaming}
-                  title={t("chat.changeToolPreset") + `: ${toolPresetLabel}`}
-                  aria-label={t("chat.changeToolPreset")}
-                  style={{
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-                    padding: isMobile ? "0 10px" : "8px 12px",
-                    width: isMobile ? "auto" : undefined,
-                    height: controlSize,
-                    background: toolDropdownOpen ? "var(--bg-hover)" : "none",
-                    border: "none",
-                    borderRadius: 9,
-                    color: "var(--text-muted)",
-                    cursor: isStreaming ? "not-allowed" : "pointer",
-                    fontSize: 12,
-                    opacity: isStreaming ? 0.5 : 1,
-                  }}
-                  onMouseEnter={(e) => {
-                    if (isStreaming) return;
-                    e.currentTarget.style.background = "var(--bg-hover)";
-                    e.currentTarget.style.color = "var(--text)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = toolDropdownOpen ? "var(--bg-hover)" : "none";
-                    e.currentTarget.style.color = "var(--text-muted)";
-                  }}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-                  </svg>
-                  {(!isMobile || controlsMenuOpen) && <span style={{ whiteSpace: "nowrap" }}>{toolPresetLabel}</span>}
-                </button>
-                {toolDropdownOpen && (
-                  <div className="motion-open-up" style={{
-                    position: "absolute",
-                    bottom: "calc(100% + 6px)",
-                    right: 0,
-                    maxWidth: isMobile ? "calc(100vw - 16px)" : undefined,
-                    zIndex: 100, background: "var(--bg)", border: "1px solid var(--border)",
-                    borderRadius: 8, boxShadow: "0 -4px 16px rgba(0,0,0,0.10)",
-                    overflow: "hidden", minWidth: 120,
-                  }}>
-                    {TOOL_PRESETS.map((lvl) => {
-                      const preset = TOOL_PRESET_MAP[lvl];
-                      const isActive = (toolPreset ?? "configured") === preset;
-                      let desc: string;
-                      if (lvl === "configured") desc = t("chat.configuredTools");
-                      else if (lvl === "chat-only") desc = t("chat.chatOnly");
-                      else if (lvl === "read-only") desc = t("chat.readOnlyTools", { count: 4 });
-                      else if (lvl === "default") desc = t("chat.builtInTools", { count: 4 });
-                      else desc = t("chat.allBuiltInTools");
-                      return (
-                        <button
-                          key={lvl}
-                          onClick={() => { setToolDropdownOpen(false); if (!isActive) onToolPresetChange(preset); }}
-                          style={{
-                            display: "flex", alignItems: "center", gap: 8,
-                            width: "100%", padding: "7px 12px",
-                            background: isActive ? "var(--bg-selected)" : "none",
-                            border: "none",
-                            color: isActive ? "var(--text)" : "var(--text-muted)",
-                            cursor: "pointer", fontSize: 12, textAlign: "left",
-                            fontWeight: isActive ? 600 : 400,
-                            whiteSpace: "nowrap",
-                          }}
-                          onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = "var(--bg-hover)"; }}
-                          onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = "none"; }}
-                        >
-                          {isActive
-                            ? <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polyline points="1.5 5 4 7.5 8.5 2.5" /></svg>
-                            : <span style={{ width: 10, flexShrink: 0 }} />}
-                          <span style={{ flex: 1 }}>{lvl}</span>
-                          <span style={{ fontSize: 11, color: "var(--text-dim)", marginLeft: 8 }}>{desc}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
             {(!isStreaming || isCompacting) && onCompact && (
               <div>
                 <button
@@ -3110,7 +3029,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                     borderRadius: 9,
                     color: isCompacting ? "var(--danger)" : "var(--text-muted)",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
+                    fontWeight: 500,
+                    lineHeight: "16px",
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = isCompacting ? "rgba(239,68,68,0.16)" : "var(--bg-hover)";
@@ -3161,7 +3082,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
               </button>
             )}
 
-            {onSoundToggle !== undefined && (
+            {isMobile && onSoundToggle !== undefined && (
               <button
                 onClick={onSoundToggle}
                  title={soundEnabled ? t("chat.disableSound") : t("chat.enableSound")}
@@ -3204,6 +3125,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 )}
               </button>
             )}
+            {!isMobile && sessionStatsSlot}
             {showTerminal && (
               <button
                 type="button"
@@ -3211,8 +3133,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 title={t(terminalOpen ? "terminal.hide" : "terminal.open")}
                 aria-label={t(terminalOpen ? "terminal.hide" : "terminal.open")}
                 aria-expanded={terminalOpen}
-                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 text-xs whitespace-nowrap text-text hover:bg-bg-hover aria-expanded:bg-bg-selected aria-expanded:text-accent"
-                style={{ height: controlSize }}
+                className="composer-terminal-button flex cursor-pointer items-center justify-center gap-1.5 rounded-[9px] px-2 font-medium whitespace-nowrap text-text-muted hover:bg-bg-hover hover:text-text aria-expanded:bg-bg-selected aria-expanded:text-accent"
+                style={{ height: controlSize, fontSize: "calc(12px + var(--ui-font-size-offset, 0px))", lineHeight: "16px" }}
               >
                 <TerminalIcon size={14} />
                 {t("terminal.title")}
@@ -3225,7 +3147,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                  aria-label={t("chat.collapseControls")}
                 aria-expanded={true}
                 onClick={() => {
-                  setToolDropdownOpen(false);
                   setThinkingDropdownOpen(false);
                   setControlsMenuOpen(false);
                 }}
@@ -3259,7 +3180,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             )}
             </div>
           </div>
-          {!touchRows && (!isStreaming || bashMode) && sendButton}
+          {!touchRows && (!isStreaming || bashMode) && (
+            <div className="composer-controls-send">{sendButton}</div>
+          )}
         </div>}
         </div>
       </div>

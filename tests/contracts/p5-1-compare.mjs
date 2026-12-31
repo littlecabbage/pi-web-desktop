@@ -92,19 +92,26 @@ async function workspace(browser, base, file, mobile, legacy = false) {
     assert.equal(await page.evaluate(() => window.firstTheme), "dark");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    const font = await page.evaluate(async () => {
-      const family = getComputedStyle(document.documentElement).getPropertyValue("--font-noto-mono");
-      const faces = await document.fonts.load("14px " + family, "abc");
-      return faces.some(face => face.status === "loaded");
-    });
-    assert.equal(font, true);
+    if (legacy) {
+      const font = await page.evaluate(async () => {
+        const family = getComputedStyle(document.documentElement).getPropertyValue("--font-noto-mono");
+        const faces = await document.fonts.load("14px " + family, "abc");
+        return faces.some(face => face.status === "loaded");
+      });
+      assert.equal(font, true);
+    } else {
+      const mono = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--font-mono-default"));
+      assert.match(mono, /Menlo.*Monaco.*Consolas/);
+    }
     await screenshot(page, tag + "-start");
     if (core) {
       assert.equal(await heading.count(), 0);
       assert.equal(await button(page, "Home").count(), 0);
-    } else {
+    } else if (legacy) {
       await button(page, "Back to workspace").click();
       await heading.waitFor({ state: "detached" });
+    } else {
+      assert.equal(await button(page, "Back to workspace").count(), 0);
     }
     await page.goto(url);
     await content.waitFor();

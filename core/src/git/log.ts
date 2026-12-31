@@ -1,4 +1,5 @@
 import { parseGitLogLimit, type GitLogCommit, type GitLogQuery, type GitLogResult } from "@pi-web-desktop/contracts/git-log";
+import { shortenText } from "@pi-web-desktop/contracts/text-cut";
 import { authorizeGitDirectory, type GitReadScope } from "./access.ts";
 import { createReadOnlyGit } from "./read-only.ts";
 
@@ -43,7 +44,8 @@ export async function readGitLog(
       "--topo-order",
       "-n",
       String(parseGitLogLimit(query.limit)),
-      "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ct%x1e",
+      "-z",
+      "--format=%H%x00%h%x00%P%x00%D%x00%s%x00%an%x00%ae%x00%ct%x00%b",
     ]);
   } catch {
     signal?.throwIfAborted();
@@ -51,11 +53,14 @@ export async function readGitLog(
   }
 
   const commits: GitLogCommit[] = [];
-  for (const record of stdout.split("\x1e")) {
-    const trimmed = record.trim();
-    if (!trimmed) continue;
-    const [hash = "", shortHash = "", parentsRaw = "", refsRaw = "", subject = "", author = "", tsRaw = "0"] = trimmed.split("\x1f");
-    if (!hash) continue;
+  // Commit text can contain line breaks and ASCII record separators. Git's -z
+  // terminates each body with the same NUL used between the nine fields.
+  const fields = stdout.split("\0");
+  const width = 9;
+  for (let i = 0; i + width <= fields.length; i += width) {
+    const [hash, shortHash, parentsRaw, refsRaw, subject, author, email, tsRaw, rawBody] = fields.slice(i, i + width);
+    const body = rawBody.trim();
+    const authorEmail = email.trim();
     const timestamp = Number(tsRaw);
     commits.push({
       hash,
@@ -64,6 +69,8 @@ export async function readGitLog(
       refs: parseLogRefs(refsRaw),
       subject,
       author,
+      ...(authorEmail ? { authorEmail } : {}),
+      ...(body ? { body: shortenText(body, 600) } : {}),
       timestamp: Number.isFinite(timestamp) ? timestamp : 0,
     });
   }

@@ -32,7 +32,6 @@ test("the phone minimap is a full-screen panel like the file panel", () => {
   assert.match(panel, /focusModalPanel\(document, panelRef\.current, \{ restoreTextEntry: false \}\)/);
   assert.match(panel, /listenForStackedDialogEscape\(document, onClose\)/);
   assert.match(panel, /import \{ ChatMinimapTurnsList \} from "\.\/ChatMinimap";/);
-  assert.match(panel, /<ChatMinimapTurnsList[\s\S]*?\btouch\b/);
   assert.doesNotMatch(panel, /<AssistantOutline|getUserPreview|chatMinimap\.locateAssistant|data-minimap-preview|data-turn-active|className=\{styles\.(earlier|turn|number|toolBadge|user|userText|assistant|assistantJump|heading|paragraph)\}/);
   const panelRule = panelCss.slice(panelCss.indexOf(".panel {"), panelCss.indexOf("}", panelCss.indexOf(".panel {")));
   assert.match(panelRule, /position: fixed;/);
@@ -41,20 +40,16 @@ test("the phone minimap is a full-screen panel like the file panel", () => {
   assert.doesNotMatch(panelCss, /\.(earlier|turn|number|toolBadge|userText|assistantJump|empty)\b/);
 });
 
-test("the desktop preview and phone panel share ChatMinimapTurnsList and its styles", () => {
+test("the optional desktop rail and the phone turn list share the active turn", () => {
   assert.match(minimap, /export const ChatMinimapTurnsList = memo/);
-  assert.match(minimap, /<ChatMinimapTurnsList[\s\S]*?activeIndex=\{nearestNodeIndex \?\? activeIndex\}/);
+  assert.match(minimap, /<Rail[\s\S]*?activeIndex=\{activeIndex\}/);
   assert.match(panel, /<ChatMinimapTurnsList[\s\S]*?activeIndex=\{activeIndex\}/);
-  assert.match(minimap, /data-minimap-preview-index=/);
-  assert.match(minimap, /data-minimap-preview-earlier=/);
-  assert.match(minimap, /data-minimap-preview-user=/);
-  assert.match(minimap, /data-minimap-preview-assistant=/);
+  assert.doesNotMatch(minimap, /data-minimap-preview-|data-located/);
   assert.match(minimap, /data-turn-active=/);
-  assert.match(minimap, /aria-current=\{touch && isActive \? "location"/);
+  assert.match(minimap, /aria-current=\{isActive \? "location"/);
   assert.match(minimap, /data-turn-assistant=/);
   assert.match(minimap, /chatMinimap\.locateAssistant/);
   assert.match(minimap, /<AssistantOutline/);
-  assert.match(minimapCss, /\.turn\[data-located="true"\]/);
-  assert.match(minimapCss, /\.list\[data-touch="true"\] \.turn/);
-  assert.match(minimapCss, /\.list\[data-touch="true"\] \.heading/);
+  assert.match(minimapCss, /\.list \.turn/);
+  assert.match(minimapCss, /\.list \.heading/);
 });

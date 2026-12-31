@@ -1,35 +1,27 @@
+.branchPalette {
+  --git-branch-0: #2563eb;
+  --git-branch-1: #059669;
+  --git-branch-2: #d97706;
+  --git-branch-3: #7c3aed;
+  --git-branch-4: #db2777;
+  --git-branch-5: #0891b2;
+  --git-branch-6: #ea580c;
+  --git-branch-7: #4f46e5;
+}
+
+:global(html.dark) .branchPalette {
+  --git-branch-0: #60a5fa;
+  --git-branch-1: #34d399;
+  --git-branch-2: #fbbf24;
+  --git-branch-3: #a78bfa;
+  --git-branch-4: #f472b6;
+  --git-branch-5: #22d3ee;
+  --git-branch-6: #fb923c;
+  --git-branch-7: #818cf8;
+}
+
 .section {
-  border-top: 1px solid var(--border);
-  margin-top: 8px;
-  padding: 10px 8px 14px;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 6px 8px;
-}
-
-.heading {
-  color: var(--text-muted);
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.branch {
-  max-width: 140px;
-  overflow: hidden;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bg-selected);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 4px 6px 14px;
 }
 
 .list {
@@ -42,12 +34,26 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: stretch;
   gap: 6px;
+  width: 100%;
   min-height: 44px;
   padding: 0 6px;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
-.row:hover {
+.row:hover,
+.row[data-active="true"] {
+  background: var(--bg-hover);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
   background: var(--bg-hover);
 }
 
@@ -83,40 +89,210 @@
 .meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   line-height: 1.3;
 }
 
 .hash {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
 }
 
 .refBadge {
-  max-width: 110px;
+  max-width: 112px;
   overflow: hidden;
   padding: 0 5px;
+  border: 1px solid transparent;
   border-radius: 4px;
   background: var(--bg-selected);
-  color: var(--text-muted);
+  background: color-mix(in srgb, var(--ref-color, var(--text-muted)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ref-color, var(--border)) 30%, transparent);
+  color: var(--ref-color, var(--text-muted));
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  font-weight: 500;
+  line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.refBadge[data-kind="head"] {
+  background: color-mix(in srgb, var(--ref-color, var(--accent)) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ref-color, var(--accent)) 48%, transparent);
+  font-weight: 600;
+}
+
+.refBadge[data-kind="remote"] {
+  border-style: dashed;
+  opacity: 0.88;
+}
+
+.refBadge[data-kind="tag"] {
+  border-radius: 999px;
+}
+
+.refMore {
+  flex: none;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+}
+
 .time {
   flex: none;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.empty {
-  padding: 6px;
+.copied {
+  flex: none;
+  color: var(--success);
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  font-weight: 500;
+}
+
+.state {
+  padding: 16px 12px;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  text-align: center;
+}
+
+.stateError {
+  color: var(--danger);
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 60;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--tooltip-branch-color, var(--border));
+  border-radius: 8px;
+  background: var(--elevated);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%);
+  color: var(--text);
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+:global(html.dark) .tooltip {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 48%), 0 2px 8px rgb(0 0 0 / 32%);
+}
+
+.tooltipHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.tooltipDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--tooltip-branch-color, var(--text-muted));
+}
+
+.tooltipHash {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tooltipSubject {
+  color: var(--text);
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.tooltipBody {
+  display: -webkit-box;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+
+.tooltipRefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.tooltipDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+}
+
+.tooltipDetailRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tooltipAuthor {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tooltipEmail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tooltipTime {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipParents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+}
+
+.tooltipParentsLabel {
+  font-family: inherit;
 }

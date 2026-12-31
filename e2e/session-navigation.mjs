@@ -182,21 +182,19 @@ export async function checkSessionNavigation({ browser, base, artifacts, a, b, a
     assert.equal(await groupToggle.getAttribute("aria-expanded"), wasExpanded, "a right-click must not fold the project");
 
     // Each tab keeps its own session through a reload, and an explicit
-    // ?session= wins over the other tab's memory. The original tab reloads
-    // last, so the shared workspace memory names A; the new tab's own memory
-    // still brings B back on a bare URL.
+    // ?session= wins over the other tab's memory. Home owns the bare URL when enabled.
     await tab.reload({ waitUntil: "domcontentloaded" });
     await expectShows(tab, b.id);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expectShows(page, a.id);
     await tab.goto(`${base}/`, { waitUntil: "domcontentloaded" });
-    // The optional landing view must never replace the restored session.
-    const heading = tab.getByRole("heading", { name: "Home", exact: true });
     if (await isHomeEnabled(base)) {
-      await heading.waitFor();
-      await tab.getByRole("button", { name: "Back to workspace", exact: true }).click();
+      await tab.locator("#home-heading").waitFor();
+      await tab.locator(".chat-input-textarea:visible").waitFor();
+      assert.equal(new URL(tab.url()).search, "");
+      assert.equal(await tab.getByRole("button", { name: "Back to workspace", exact: true }).count(), 0);
+      await tab.goto(`${base}/?session=${encodeURIComponent(b.id)}`, { waitUntil: "domcontentloaded" });
     }
-    assert.equal(await heading.count(), 0);
     await expectShows(tab, b.id);
     await expectShows(page, a.id);
     await tab.close();

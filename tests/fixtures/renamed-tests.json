@@ -24,5 +24,34 @@
   },
   "apps/server/components.test.mjs": {
     "Next checks origin and JSON before touching a component": "the component route checks origin and JSON before touching a component"
+  },
+  "apps/web/src/chat/MobileMinimap.test.mjs": {
+    "the desktop preview and phone panel share ChatMinimapTurnsList and its styles": "the optional desktop rail and the phone turn list share the active turn"
+  },
+  "apps/web/src/app/AppShell.top-bar-title.test.mjs": {
+    "it sits right of the chat's actions, in the space the Debug button's auto margin took": "it sits in the desktop top bar, leaving the chat actions to the bottom bar"
+  },
+  "apps/web/src/chat/ChatInput.test.mjs": {
+    "renders the read-only tool preset as the active selection": "the composer omits the tool preset selector for read-only",
+    "renders the empty tool preset as Chat only": "the composer omits the tool preset selector for none"
+  },
+  "apps/web/src/workspace/SessionSidebar.test.mjs": {
+    "the desktop Git button stays available with no changes and shows the count when present": "the desktop right rail shows Files, Changes, and Graph tabs with count when present"
+  },
+  "apps/web/src/workspace/chat-workspace.test.mjs": {
+    "the terminal toggle follows sound, reflects its state and stays out of panel chats": "the terminal toggle reflects its state, skips sound inside the desktop composer, and stays out of panel chats"
+  },
+  "components/git-graph/web/git-graph.test.mjs": {
+    "merge commits open a second lane and reconnect to the shared base": "merge commits open a second lane with a distinct color and reconnect to the shared base"
+  },
+  "components/home/web/home-projects.test.mjs": {
+    "Home uses the latest session in each project and limits the groups and rows": "Home uses the latest session in each project and limits recent projects to four",
+    "Home shows all stored pins, replenishes the five recent slots and regroups on unpin": "Home keeps stored pins stable independent of activity and fills four slots in order"
+  },
+  "packaging/windows/windows.test.mjs": {
+    "per-user setup shares the single-instance mutex and limits recursive cleanup to owned payloads": "setup shares the single-instance mutex and limits recursive cleanup to owned payloads"
+  },
+  "apps/web/src/chat/ChatMinimap.test.mjs": {
+    "a turn's entry labels show under its prompt, on the desktop preview and the phone list": "the phone turn list shows each entry label under its prompt"
   }
 }

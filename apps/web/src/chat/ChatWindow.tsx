@@ -48,6 +48,7 @@ import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-im
 import { DirectoryPicker } from "../workspace/DirectoryPicker";
 import { GetStarted } from "../workspace/GetStarted";
 import { lastSeenNoModels, recordModelAvailability, showsModelOnboarding } from "@/lib/model-onboarding";
+import { ComponentBoundary, useTurnRail } from "../component-host/ComponentHost";
 import { ChatMinimap, minimapHasRows, useMessageRefs } from "./ChatMinimap";
 import { EntryLabelMark } from "./EntryLabel";
 import { MobileMinimap } from "./MobileMinimap";
@@ -143,6 +144,12 @@ interface Props {
    */
   onLongLivedUiFeed?: (feed: LongLivedUiFeed | null) => void;
   onSessionStatsPanelOpen?: () => void;
+  /** Compact session stats trigger placed inside the desktop composer toolbar. */
+  sessionStatsSlot?: React.ReactNode;
+  /** Desktop toolbar controls rendered on the left side of the bottom status shelf. */
+  bottomBarLeading?: React.ReactNode;
+  /** Ref for the bottom status shelf so upward-opening panels anchor to it. */
+  bottomBarRef?: React.Ref<HTMLDivElement>;
   /** Opens Settings on a section: a bare `/mcp` that pi's built-in MCP extension owns opens Settings › MCP. */
   onOpenSettings?: (section: SettingsSection, modelsTarget?: ModelsSettingsTarget) => void;
   onOpenFile?: (filePath: string, target?: FileLinkTarget) => void;
@@ -344,7 +351,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
 let composerFocusedOnPageLoad = false;
 const noop = () => {};
 
-export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, activeFileName, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
+export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, sessionStatsSlot, bottomBarLeading, bottomBarRef, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, activeFileName, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
@@ -977,7 +984,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   // content box is the gutter, fractional where zoom makes it so.
   const chatRootRef = useRef<HTMLDivElement | null>(null);
   const transcriptShown = !loading && !error && !isEmptyNew;
-  const showsMinimapRail = !isMobile && !isEmptyNew && !fileActive;
+  const turnRail = useTurnRail();
+  const rail = !isMobile && !isEmptyNew && !fileActive ? turnRail : undefined;
+  const railWidth = rail ? CHAT_MINIMAP_WIDTH : 0;
   useLayoutEffect(() => {
     const root = chatRootRef.current;
     const container = scrollContainerRef.current;
@@ -1173,6 +1182,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onSoundToggle={onSoundToggle}
       onToggleTerminal={panel ? undefined : onToggleTerminal}
       terminalOpen={terminalOpen}
+      sessionStatsSlot={panel ? undefined : sessionStatsSlot}
       onAudioUnlock={unlockAudio}
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       sessionId={session?.id ?? sessionIdRef.current ?? undefined}
@@ -1203,7 +1213,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     <div
       ref={chatRootRef}
       className="chat-content relative flex h-full min-w-0 flex-col overflow-hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "env(safe-area-inset-bottom)", "--chat-rail-width": `${railWidth}px` } as CSSProperties}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1255,7 +1265,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             top: 12,
             bottom: 12,
             left: 0,
-            right: isMobile ? 0 : CHAT_MINIMAP_WIDTH,
+            right: railWidth,
             zIndex: 40,
             display: "flex",
             // Toasts live in the top-right corner
@@ -1618,11 +1628,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             </div>
           </div>
         </div>
-        {/* The minimap's room is kept while it hides (a transcript that does
-            not scroll yet, a scroll restore): the column stays put when it
-            shows, and the composer's 52px keeps matching it (#1991). The
-            minimap itself is the chat's full-height rail below. */}
-        {isMobile ? null : <div aria-hidden="true" style={{ width: CHAT_MINIMAP_WIDTH, flexShrink: 0 }} />}
+        {/* Keep an enabled rail's space through scroll restores and short transcripts (#1991). */}
+        {rail && <div aria-hidden="true" style={{ width: railWidth, flexShrink: 0 }} />}
         </>}
       </div>
 
@@ -1642,7 +1649,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               bottom: "100%",
               left: 0,
               // Centred over the transcript's column: the minimap and the scrollbar's gutter stay out.
-              right: `calc(${isMobile ? 0 : CHAT_MINIMAP_WIDTH}px + var(--chat-scrollbar, 0px))`,
+              right: `calc(${railWidth}px + var(--chat-scrollbar, 0px))`,
               display: "flex",
               justifyContent: "center",
               paddingBottom: 10,
@@ -1669,7 +1676,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             .new-session-context in apps/web/src/styles/globals.css; the side padding and
             width are inline here). */}
         {isEmptyNew && !fileActive && (
-          <div className="new-session-hero" style={{ paddingLeft: 16, paddingRight: isMobile ? 16 : 52 }}>
+          <div className="new-session-hero" style={{ paddingInline: CHAT_COLUMN_PADDING }}>
             <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 740px)" }}>
               {offerProviders ? (
                 // "Get started" goes on here: the folder is picked, a model is the step left.
@@ -1698,25 +1705,31 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           </div>
         )}
         {chatInputElement}
-        {/* The status shelf ends at the minimap's rail, as the composer does. */}
-        <div style={{ flexShrink: 0, minWidth: 0, marginRight: showsMinimapRail ? CHAT_MINIMAP_WIDTH : 0 }}>
-          <ExtensionStatusBar
-            statuses={extensionStatuses}
-            widgets={extensionWidgets}
-            footer={extensionFooter}
-            onFooterResize={resizeExtensionFooter}
-            onCommand={handleSend}
-            commandsDisabled={sessionBusy}
-          />
-        </div>
+      </div>
+      {isEmptyNew && !fileActive && <div className="min-h-0 flex-1" />}
+      {/* The status shelf stays anchored to the bottom edge (even on a new
+          session, below the centering spacer) and ends at the minimap's rail,
+          as the composer does. */}
+      <div style={{ flexShrink: 0, minWidth: 0, marginRight: railWidth }}>
+        <ExtensionStatusBar
+          barRef={panel ? undefined : bottomBarRef}
+          leadingActions={panel ? undefined : bottomBarLeading}
+          statuses={extensionStatuses}
+          widgets={extensionWidgets}
+          footer={extensionFooter}
+          onFooterResize={resizeExtensionFooter}
+          onCommand={handleSend}
+          commandsDisabled={sessionBusy}
+        />
       </div>
       {/* The minimap's rail runs the chat's full height, beside the composer
           as well as the transcript (#2088): the composer's right padding and
           the transcript's spacer above keep its room. */}
-      {showsMinimapRail && (
-        <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, display: "flex", width: CHAT_MINIMAP_WIDTH }}>
-          {pendingScrollRestore ? null : (
+      {rail && !pendingScrollRestore && (
+        <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, display: "flex", width: railWidth }}>
+          <ComponentBoundary key={rail.id} id={rail.id}>
             <ChatMinimap
+              Rail={rail.Rail}
               messages={displayMessages}
               getStreamingMessage={getStreamingMessage}
               scrollContainer={scrollContainerRef}
@@ -1726,10 +1739,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               turnAnchors={turnAnchors}
               messageLabels={displayMessageLabels}
             />
-          )}
+          </ComponentBoundary>
         </div>
       )}
-      {isEmptyNew && !fileActive && <div className="min-h-0 flex-1" />}
       {isMobile && !panel && (
         <MobileMinimap
           open={mobileMinimapOpen}

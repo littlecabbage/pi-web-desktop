@@ -7,8 +7,7 @@ import { APP_NAME } from "@/lib/brand";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
 
-export function HomeToolbar({ onReturn, onSearch, onSettings }: {
-  onReturn: () => void;
+export function HomeToolbar({ onSearch, onSettings }: {
   onSearch: () => void;
   onSettings?: () => void;
 }) {
@@ -29,9 +28,6 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
       </button>
       <ThemeSwitch className={styles.toolbarTheme} />
       {onSettings && <button type="button" className={styles.settings} onClick={onSettings}>{t("common.settings")}</button>}
-      <button type="button" className={styles.returnAction} title={copy.back} onClick={onReturn}>
-        <span>{copy.back}</span>
-      </button>
     </div>
   );
 }

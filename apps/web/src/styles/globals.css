@@ -1290,6 +1290,76 @@ button.extension-widget-trigger:focus-visible {
   scrollbar-width: none;
 }
 
+.extension-status-shelf.has-leading-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding-inline: 8px 12px;
+}
+
+.extension-status-shelf.has-leading-actions.has-footer {
+  padding-inline: 0;
+  align-items: stretch;
+}
+
+.extension-status-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 36px;
+  padding-inline: 8px 12px;
+}
+
+.extension-status-leading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0;
+  min-height: 35px;
+}
+
+.extension-bottom-bar-divider {
+  display: block;
+  flex: 0 0 auto;
+  width: 1px;
+  height: 14px;
+  margin-inline: 2px;
+  background: color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-line {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-text {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-item {
+  border-right: 0;
+  border-left: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  padding: 6px 10px;
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-item:first-child {
+  border-left: 0;
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-item:last-child {
+  padding-right: 4px;
+}
+
+.extension-status-shelf.has-leading-actions .extension-status-row {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
 .extension-status-shelf.has-footer {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -1408,7 +1478,7 @@ button.extension-widget-trigger:focus-visible {
    by the same query (useTouchRows, apps/web/src/hooks/useIsMobile.ts). */
 :root {
   --top-bar-height: 36px;
-  --row-height: 28px;
+  --row-height: 32px;
   --row-button: 24px;
   --row-height-compact: 24px;
   --row-button-compact: 20px;
@@ -1424,10 +1494,10 @@ button.extension-widget-trigger:focus-visible {
 }
 
 :root {
-  --font-ui-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  /* The drawing faces come before the web font: its generated fallback is
-     Arial, which would otherwise take the box drawing it lacks. */
-  --font-mono-default: "Terminal Drawing", "Terminal Drawing Windows", var(--font-noto-mono), 'JetBrains Mono', 'Fira Code', 'Consolas', ui-monospace, 'PingFang SC', 'Microsoft YaHei', monospace;
+  --font-ui-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Ubuntu', 'Droid Sans', Roboto, sans-serif;
+  /* VS Code's default monospace stack across macOS, Windows and Linux; the
+     drawing faces stay first so box drawing and arrows align to 0.6em cells. */
+  --font-mono-default: "Terminal Drawing", "Terminal Drawing Windows", Menlo, Monaco, Consolas, 'Droid Sans Mono', 'Courier New', ui-monospace, 'PingFang SC', 'Microsoft YaHei', monospace;
   --font-ui: var(--font-ui-default);
   --font-mono: var(--font-mono-default);
   --font-ui-weight: 400;
@@ -2299,7 +2369,7 @@ pre, code {
 .file-viewer-actions {
   display: flex;
   align-items: center;
-  height: 24px;
+  height: 28px;
   gap: 4px;
   flex-shrink: 0;
   order: -1;
@@ -2307,31 +2377,45 @@ pre, code {
 
 .file-viewer-mode-switch {
   display: flex;
-  height: 24px;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 3px;
+  box-sizing: border-box;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--bg-selected);
 }
 
 .file-viewer-mode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 22px;
-  padding: 0 8px;
+  padding: 0 10px;
   border: 0;
-  border-left: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
   font: inherit;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-weight: 400;
+  line-height: 16px;
   letter-spacing: 0;
   cursor: pointer;
   white-space: nowrap;
 }
 
-.file-viewer-mode-button:first-child {
-  border-left: 0;
+.file-viewer-mode-button[aria-pressed="true"] {
+  background: var(--elevated);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
-.file-viewer-mode-button:hover {
-  filter: brightness(1.08);
+.file-viewer-mode-button:hover:not([aria-pressed="true"]) {
+  color: var(--text);
 }
 
 /* The lines a file link pointed at (`app.ts:42`, `:10-20`). The gutter's own
@@ -2342,6 +2426,18 @@ pre, code {
 
 .file-source-line.is-link-target > :first-child {
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Shared code typography tokens inside the file viewer so Source, Diff and
+   Editor match and follow the configured chat font size. */
+.file-viewer-content {
+  --chat-font-size-offset: calc(var(--chat-content-font-size, 15px) - 14px);
+  --file-code-font-size: calc(12px + var(--chat-font-size-offset, 1px));
+  --file-code-line-height: 1.5385;
+}
+
+.file-viewer-content ::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 /* The file viewer's editor (ADR 0009): a plain textarea in the source view's type. */
@@ -2361,8 +2457,8 @@ pre, code {
   color: var(--text);
   font-family: var(--font-mono);
   font-weight: var(--font-mono-weight);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--file-code-font-size, 13px);
+  line-height: var(--file-code-line-height, 1.5385);
   tab-size: 4;
   white-space: pre;
   overflow-wrap: normal;
@@ -2964,7 +3060,7 @@ pre, code {
   gap: 6px;
   min-width: 0;
   box-sizing: border-box;
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   font-weight: 400;
   line-height: 1;
 }
@@ -2999,7 +3095,7 @@ pre, code {
    still lost a fraction of a pixel, enough for its ellipsis. */
 .project-picker.is-inline {
   gap: 2px;
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
 }
 
 .project-picker.is-inline .project-picker-button {
@@ -3227,14 +3323,14 @@ pre, code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   box-sizing: border-box;
-  flex: 0 0 24px;
+  flex: 0 0 28px;
   border: 1px solid var(--border);
-  border-radius: 5px;
-  background: transparent;
+  border-radius: 7px;
+  background: var(--tool-bg);
   color: var(--text-muted);
   cursor: pointer;
   text-decoration: none;
@@ -3299,7 +3395,7 @@ pre, code {
   padding: 12px 16px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(12px + var(--chat-font-size-offset, 1px));
   margin: 12px 0;
 }
 .markdown-file-preview code {
@@ -3851,6 +3947,75 @@ span.token.table {
 }
 
 .chat-input-card .chat-composer-row { min-height: 30px; }
+
+/* Desktop composer controls: single row when wide, deliberate 2-row layout
+   (primary + Send on row 1, secondary tools + Terminal on row 2) when narrow,
+   such as in split view. Driven by ResizeObserver rather than container-type
+   so fixed-position ModelSelector menus still anchor to the viewport. */
+.chat-input-controls:not([data-stacked="true"]) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-input-controls:not([data-stacked="true"]) .composer-controls-secondary {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.chat-input-controls:not([data-stacked="true"]) .composer-controls-send {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.chat-input-controls[data-stacked="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "primary send"
+    "secondary secondary";
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-primary {
+  grid-area: primary;
+  min-width: 0;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-send {
+  grid-area: send;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary {
+  grid-area: secondary;
+  width: 100%;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  justify-content: flex-start;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary-inner {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary-inner > div > button,
+.chat-input-controls[data-stacked="true"] .composer-terminal-button {
+  padding-inline: 7px !important;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-terminal-button {
+  margin-left: auto;
+}
 
 html[data-user-tint="off"] {
   --user-bg: var(--tool-bg);

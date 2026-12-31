@@ -9,7 +9,6 @@
     "dev": "npm --prefix ../.. run dev --"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-mono": "6.0.2",
     "@pi-web-desktop/component-sdk": "0.0.0",
     "@pi-web-desktop/contracts": "0.0.0",
     "@pi-web-desktop/ui": "0.0.0"

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { isHomeEnabled } from "./landing-view.mjs";
 
-// Both sessions share a cwd. Only a session binding should separate their tabs.
+// Both sessions share a project and its tabs. Only split mode pins the viewer on a session switch.
 export async function checkDesktopFileWorkspace(page, { project, baseURL, sessionA, sessionB }) {
   const bar = page.locator("[data-workspace-bar]");
-  const scope = page.locator("select[data-file-scope]");
+  const split = page.locator('[data-session-split="true"]');
   const files = page.locator("[data-desktop-files]");
   const viewer = page.locator("[data-workspace-viewer]:visible");
   const composer = page.locator(".chat-input-textarea:visible");
@@ -45,8 +45,13 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   if (await isHomeEnabled(baseURL)) {
     await button("Home").click();
     await page.locator("#home-heading").waitFor();
-    assert.equal(await composer.count(), 0, "Home hides an existing chat draft");
-    await button("Back to workspace").click();
+    await page.waitForURL(current => current.pathname === "/" && !current.searchParams.has("session"));
+    assert.equal(await button("Back to workspace").count(), 0);
+    assert.equal(await composer.evaluateAll(inputs => inputs.some(input => input.value === "Keep this draft while reading")), false);
+    await page.goto(url.href, { waitUntil: "domcontentloaded" });
+    await selected(sessionA);
+    await composer.waitFor();
+    await file("preview.html").waitFor();
   }
   assert.equal(await composer.inputValue(), "Keep this draft while reading");
   await file("preview.html").click();
@@ -56,7 +61,8 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   const [left, center, right] = await Promise.all([sessions.boundingBox(), viewer.boundingBox(), files.boundingBox()]);
   assert.ok(left && center && right && left.x + left.width <= center.x + 1 && center.x + center.width <= right.x + 1,
     "the file opens between the session list and the right-hand file tree");
-  assert.equal(await scope.inputValue(), "project");
+  assert.equal(await page.locator("[data-file-scope]").count(), 0);
+  assert.equal(await button("Single pane").getAttribute("aria-pressed"), "true");
   await tab("Session").click();
   await viewer.waitFor({ state: "hidden" });
   assert.equal(await composer.inputValue(), "Keep this draft while reading");
@@ -64,8 +70,14 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   await tab("preview.html").click();
   await viewer.waitFor();
 
-  // First binding keeps the open file. A second tab belongs to A alone.
-  await scope.selectOption("session");
+  await button("Split view").click();
+  await split.waitFor();
+  await viewer.waitFor();
+  const [chat, side] = await Promise.all([composer.boundingBox(), viewer.boundingBox()]);
+  assert.ok(chat && side && chat.x + chat.width <= side.x + 1, "the open file sits beside the chat");
+  await tab("Session").click();
+  await viewer.waitFor();
+  assert.equal(await composer.evaluate(input => document.activeElement === input), true);
   await tab("preview.html").waitFor();
   await button("Hide sidebar").click();
   await button("Show sidebar").waitFor();
@@ -76,26 +88,27 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   await selected(sessionA);
 
   await switchSession(sessionB);
-  assert.equal(await scope.inputValue(), "session");
-  assert.equal(await tab("preview.css").count(), 0, "B does not inherit A's tabs");
+  await split.waitFor();
+  await viewer.locator(".file-viewer-content").filter({ hasText: "background-color" }).waitFor();
+  await tab("preview.html").waitFor();
   await file("pick-other.html").click();
   await viewer.locator(".file-viewer-content").filter({ hasText: "other" }).waitFor();
+  await button("Single pane").click();
+  await split.waitFor({ state: "detached" });
+  await viewer.waitFor();
   await switchSession(sessionA);
+  await viewer.waitFor({ state: "hidden" });
   await tab("preview.css").waitFor();
   await tab("preview.html").waitFor();
-  assert.equal(await tab("pick-other.html").count(), 0, "A does not inherit B's tabs");
-
-  await scope.selectOption("project");
-  await tab("preview.css").waitFor({ state: "detached" });
-  await tab("preview.html").waitFor();
-  await switchSession(sessionB);
-  await viewer.waitFor({ state: "hidden" });
-  await tab("preview.html").waitFor();
-  assert.equal(await tab("pick-other.html").count(), 0, "project tabs are shared across sessions");
-  await scope.selectOption("session");
   await tab("pick-other.html").waitFor();
-  assert.equal(await tab("preview.html").count(), 0, "returning to B restores its own files");
-  await scope.selectOption("project");
-  await tab("Session").click();
-  console.log("PASS: desktop file layout, persistent session tab, collapsed sidebar and independent file scopes");
+  await button("Split view").click();
+  await split.waitFor();
+  await viewer.waitFor();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await selected(sessionA);
+  await split.waitFor();
+  assert.equal(await button("Split view").getAttribute("aria-pressed"), "true");
+  await button("Single pane").click();
+  await split.waitFor({ state: "detached" });
+  console.log("PASS: desktop file layout, chat draft, shared tabs, pinned split viewer and persistent layout");
 }
