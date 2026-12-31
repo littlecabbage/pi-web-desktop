@@ -143,6 +143,12 @@ interface Props {
    */
   onLongLivedUiFeed?: (feed: LongLivedUiFeed | null) => void;
   onSessionStatsPanelOpen?: () => void;
+  /** Compact session stats trigger placed inside the desktop composer toolbar. */
+  sessionStatsSlot?: React.ReactNode;
+  /** Desktop toolbar controls rendered on the left side of the bottom status shelf. */
+  bottomBarLeading?: React.ReactNode;
+  /** Ref for the bottom status shelf so upward-opening panels anchor to it. */
+  bottomBarRef?: React.Ref<HTMLDivElement>;
   /** Opens Settings on a section: a bare `/mcp` that pi's built-in MCP extension owns opens Settings › MCP. */
   onOpenSettings?: (section: SettingsSection, modelsTarget?: ModelsSettingsTarget) => void;
   onOpenFile?: (filePath: string, target?: FileLinkTarget) => void;
@@ -344,7 +350,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
 let composerFocusedOnPageLoad = false;
 const noop = () => {};
 
-export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, activeFileName, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
+export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, sessionStatsSlot, bottomBarLeading, bottomBarRef, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, activeFileName, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
@@ -1173,6 +1179,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onSoundToggle={onSoundToggle}
       onToggleTerminal={panel ? undefined : onToggleTerminal}
       terminalOpen={terminalOpen}
+      sessionStatsSlot={panel ? undefined : sessionStatsSlot}
       onAudioUnlock={unlockAudio}
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       sessionId={session?.id ?? sessionIdRef.current ?? undefined}
@@ -1701,6 +1708,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
         {/* The status shelf ends at the minimap's rail, as the composer does. */}
         <div style={{ flexShrink: 0, minWidth: 0, marginRight: showsMinimapRail ? CHAT_MINIMAP_WIDTH : 0 }}>
           <ExtensionStatusBar
+            barRef={panel ? undefined : bottomBarRef}
+            leadingActions={panel ? undefined : bottomBarLeading}
             statuses={extensionStatuses}
             widgets={extensionWidgets}
             footer={extensionFooter}

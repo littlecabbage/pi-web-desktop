@@ -733,10 +733,9 @@ test("the Debug button only toggles its panel, left of the session stats", () =>
   assert.match(button, /if \(!showChat\) return null;/);
   assert.notEqual(enLocale.messages["debug.title"], enLocale.messages["session.title"], "e2e finds the stats button by its own name");
 
-  // Desktop: after the chat's actions, right before the stats, taking the free space.
-  // The session's title grows into that space while the sidebar is hidden; the Debug
-  // button keeps its auto margin for when it is not there.
-  assert.match(shellSource, /\{renderChatToolbarActions\(false\)\}\s*\{renderTopBarSessionTitle\(\)\}\s*\{renderDebugButton\(false\)\}\s*\{renderSessionStatsButton\(false\)\}/);
+  // Desktop: actions and Debug live on the bottom bar left; session stats live in the composer.
+  assert.match(shellSource, /bottomBarLeading=\{!isMobile && !home\.open && !fileActive && showChat \? renderBottomBarActions\(\) : undefined\}/);
+  assert.match(shellSource, /sessionStatsSlot=\{!isMobile && !home\.open && !fileActive && showChat \? renderComposerSessionStats\(\) : undefined\}/);
   assert.match(button, /marginLeft: mobile \? 0 : "auto"/);
   const stats = between(shellSource, "const renderSessionStatsButton = (mobile: boolean) => {", "const renderDebugButton");
   assert.match(stats, /\n\s*marginLeft: 0,/);

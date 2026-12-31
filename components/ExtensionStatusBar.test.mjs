@@ -287,3 +287,29 @@ test("a custom header shows its lines, and nothing without any", () => {
   assert.equal(render([""]), "");
   assert.equal(render(["  pi", "v1"]), '<pre class="extension-header"><span>  pi\nv1</span></pre>');
 });
+
+test("leadingActions keeps the bottom bar visible when empty and aligns statuses to the right", () => {
+  const empty = renderStatusBar({
+    statuses: [],
+    leadingActions: React.createElement("button", { type: "button" }, "history"),
+  });
+  assert.match(empty, /extension-status-shelf has-leading-actions/);
+  assert.match(empty, /<div class="extension-status-leading"><button type="button">history<\/button><\/div>/);
+  assert.doesNotMatch(empty, /extension-status-line/);
+
+  const withStatus = renderStatusBar({
+    statuses: [{ key: "sync", text: "需要同步" }],
+    leadingActions: React.createElement("button", { type: "button" }, "history"),
+  });
+  assert.match(withStatus, /extension-status-shelf has-leading-actions has-status/);
+  assert.ok(withStatus.indexOf("extension-status-leading") < withStatus.indexOf("extension-status-line"));
+  assert.match(withStatus, /需要同步/);
+
+  const withFooter = renderStatusBar({
+    statuses: [{ key: "sync", text: "ok" }],
+    footer: ["custom footer"],
+    leadingActions: React.createElement("button", { type: "button" }, "history"),
+  });
+  assert.match(withFooter, /extension-status-top-row/);
+  assert.ok(withFooter.indexOf("extension-status-top-row") < withFooter.indexOf("extension-footer"));
+});

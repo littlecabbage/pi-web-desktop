@@ -39,10 +39,10 @@ test("the title takes the free space and cuts itself, never pushing the cells af
   assert.doesNotMatch(title, /<button|onClick|role=|tabIndex/);
 });
 
-test("it sits right of the chat's actions, in the space the Debug button's auto margin took", () => {
+test("it sits in the desktop top bar, leaving the chat actions to the bottom bar", () => {
   assert.match(
     source,
-    /\{renderChatToolbarActions\(false\)\}\s*\{renderTopBarSessionTitle\(\)\}\s*\{renderDebugButton\(false\)\}/,
+    /\{renderProjectTrustWarning\(false\)\}\s*\{renderTopBarSessionTitle\(\)\}/,
   );
   // Desktop only: the phone's bar keeps every pixel for its cells.
   const mobileBar = source.slice(source.indexOf("data-mobile-toolbar=\"true\""), source.indexOf("{!isMobile && ("));
@@ -73,7 +73,7 @@ test("the desktop bar's labels give way to their icons when the bar itself is to
   assert.match(css, /@container \(max-width: 879px\) \{\s*\.top-bar-label \{\s*display: none;\s*\}\s*\}/);
   assert.match(
     source,
-    /<div className="top-bar-actions" style=\{\{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" \}\}>\s*\{renderProjectTrustWarning\(false\)\}\s*\{renderChatToolbarActions\(false\)\}\s*\{renderTopBarSessionTitle\(\)\}\s*\{renderDebugButton\(false\)\}\s*\{renderSessionStatsButton\(false\)\}\s*<\/div>/,
+    /<div className="top-bar-actions" style=\{\{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" \}\}>\s*\{renderProjectTrustWarning\(false\)\}\s*\{renderTopBarSessionTitle\(\)\}\s*<\/div>/,
   );
   // Every text label of a desktop button goes; the name stays in aria-label and title.
   const actions = body("renderChatToolbarActions", "const renderSessionStatsButton");
@@ -95,7 +95,7 @@ test("the size container holds none of the bar's fixed panels, so they open wher
   assert.doesNotMatch(actions, /position: "fixed"/);
   const group = source.slice(source.indexOf('<div className="top-bar-actions"'), source.indexOf("</div>", source.indexOf('<div className="top-bar-actions"')));
   assert.doesNotMatch(group, /BranchNavigator|position: "fixed"/);
-  assert.match(source, /<\/div>\s*\)\}\s*\{workspaceBar && <ThemeSwitch \/>\}\s*\{!isMobile && renderMainFileToggle\(false\)\}\s*\{sessionHasBranches && \(\s*<BranchNavigator[^>]*containerRef=\{topBarRef\}/);
+  assert.match(source, /<\/div>\s*\)\}\s*\{workspaceBar && <ThemeSwitch \/>\}\s*\{!isMobile && renderMainFileToggle\(false\)\}\s*\{sessionHasBranches && \(\s*<BranchNavigator[^>]*placement=\{[^}]+\}[^>]*containerRef=\{[^}]+\}/);
 });
 
 test("the desktop's usage figures give way whole, the context use last", () => {

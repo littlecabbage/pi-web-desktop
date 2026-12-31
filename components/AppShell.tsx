@@ -454,6 +454,7 @@ export function AppShell() {
   // `/side <prompt>`: the text that seeds the side chat's composer, until its panel consumes it.
   const [sideChatPrompts, setSideChatPrompts] = useState<Record<string, string>>({});
   const topBarRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
   const agentStripRef = useRef<HTMLDivElement>(null);
   const mobileToolbarRef = useRef<HTMLDivElement>(null);
   // The main chat's side of the toolbar (lib/chat-toolbar-feed.ts): branches, system prompt and
@@ -521,7 +522,7 @@ export function AppShell() {
 
   // Single active panel — only one dropdown open at a time
   const [activeTopPanel, setActiveTopPanel] = useState<TopPanel | null>(null);
-  const [topPanelPos, setTopPanelPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [topPanelPos, setTopPanelPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
 
   useEffect(() => {
     if (!sessionHasBranches) {
@@ -568,11 +569,16 @@ export function AppShell() {
       if (!restoreFocus) return;
       requestAnimationFrame(() => focusIfLost(
         document,
-        topBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`) ?? null,
+        bottomBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? document.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? topBarRef.current?.querySelector<HTMLElement>(`[data-top-panel-button="${activeTopPanel}"]`)
+          ?? null,
       ));
     });
     const handlePointerDown = (event: PointerEvent) => {
-      if (isPressOutside(event, topBarRef.current)) close();
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-top-panel-button="session"]')) return;
+      if (isPressOutside(event, topBarRef.current) && isPressOutside(event, bottomBarRef.current)) close();
     };
     const outsidePress = closesOnOutsidePress(activeTopPanel);
     document.addEventListener("keydown", handleKeyDown);
@@ -701,24 +707,45 @@ export function AppShell() {
 
   useEffect(() => {
     if (!activeTopPanel || !topBarRef.current) return;
+    const anchorEl = !isMobile && bottomBarRef.current ? bottomBarRef.current : topBarRef.current;
+    const openUp = !isMobile && Boolean(bottomBarRef.current);
     const update = () => {
-      const topBarRect = topBarRef.current!.getBoundingClientRect();
-      if (activeTopPanel === "agents") {
+      const rect = anchorEl.getBoundingClientRect();
+      if (openUp) {
         setTopPanelPos({
-          // The switcher takes the place of the strip, which keeps its room under it.
-          top: agentStripRef.current?.getBoundingClientRect().top ?? topBarRect.bottom,
-          left: topBarRect.left,
-          width: Math.min(AGENT_PANEL_WIDTH, topBarRect.width),
+          bottom: window.innerHeight - rect.top,
+          left: rect.left,
+          width: activeTopPanel === "agents" ? Math.min(AGENT_PANEL_WIDTH, rect.width) : rect.width,
+          maxHeight: Math.max(120, rect.top - 16),
         });
         return;
       }
-      setTopPanelPos({ top: topBarRect.bottom, left: topBarRect.left, width: topBarRect.width });
+      if (activeTopPanel === "agents") {
+        setTopPanelPos({
+          // The switcher takes the place of the strip, which keeps its room under it.
+          top: agentStripRef.current?.getBoundingClientRect().top ?? rect.bottom,
+          left: rect.left,
+          width: Math.min(AGENT_PANEL_WIDTH, rect.width),
+          maxHeight: Math.max(120, window.innerHeight - (agentStripRef.current?.getBoundingClientRect().top ?? rect.bottom)),
+        });
+        return;
+      }
+      setTopPanelPos({
+        top: rect.bottom,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.max(120, window.innerHeight - rect.bottom),
+      });
     };
     update();
     const ro = new ResizeObserver(update);
-    ro.observe(topBarRef.current);
-    return () => ro.disconnect();
-  }, [activeTopPanel, isMobile]);
+    ro.observe(anchorEl);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [activeTopPanel, isMobile, home.open]);
 
   // Keep up to MAX_KEPT_FILE_TABS file viewers mounted (hidden when inactive)
   // for instant switching; an evicted tab remounts from its viewerState.
@@ -2868,6 +2895,263 @@ export function AppShell() {
     );
   };
 
+  const renderComposerSessionStats = () => {
+    if (!showChat || (!sessionStats && !contextUsage)) return null;
+    const tokens = sessionStats?.tokens;
+    const cost = sessionStats?.cost ?? 0;
+    const costText = formatCostShort(cost);
+
+    let contextColor = "var(--text-muted)";
+    let contextText: string | null = null;
+    if (contextUsage?.contextWindow) {
+      const percent = contextUsage.percent;
+      if (percent !== null && percent > 90) contextColor = "var(--danger)";
+      else if (percent !== null && percent > 70) contextColor = "var(--warning)";
+      contextText = percent !== null
+        ? `${percent.toFixed(0)}% / ${formatCompactCount(contextUsage.contextWindow)}`
+        : `? / ${formatCompactCount(contextUsage.contextWindow)}`;
+    }
+    if (!costText && !contextText) return null;
+
+    const tooltipParts: string[] = [];
+    if (tokens) {
+      tooltipParts.push(`${translate("session.input")}: ${tokens.input.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.output")}: ${tokens.output.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.cacheRead")}: ${tokens.cacheRead.toLocaleString(locale)}`);
+      tooltipParts.push(`${translate("session.cacheWrite")}: ${tokens.cacheWrite.toLocaleString(locale)}`);
+      if (cost > 0) tooltipParts.push(`${translate("session.cost")}: $${cost.toFixed(4)}`);
+    }
+    if (contextUsage?.contextWindow) {
+      const percent = contextUsage.percent;
+      tooltipParts.push(`${translate("session.context")}: ${percent !== null ? `${percent.toFixed(1)}%` : "?"} / ${contextUsage.contextWindow.toLocaleString(locale)}`);
+    }
+    const active = activeTopPanel === "session";
+    return (
+      <button
+        type="button"
+        data-top-panel-button="session"
+        onClick={() => toggleTopPanel("session")}
+        title={tooltipParts.join("  |  ") || translate("session.title")}
+        aria-label={translate("session.title")}
+        aria-pressed={active}
+        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 font-mono whitespace-nowrap transition-colors hover:bg-bg-hover"
+        style={{
+          height: 28,
+          border: "none",
+          background: active ? "var(--bg-selected)" : "transparent",
+          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
+          lineHeight: "14px",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {costText && (
+          <span style={{ color: "var(--text)", fontWeight: 500 }}>{costText}</span>
+        )}
+        {contextText && (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: contextColor }}>
+            <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M1 9 L1 5 Q1 1 5 1 Q9 1 9 5 L9 9" /><line x1="1" y1="9" x2="9" y2="9" />
+            </svg>
+            {contextText}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderBottomBarActions = () => {
+    const hasMessages = Boolean(
+      selectedSession
+      && ((sessionStats?.userMessages ?? 0) > 0 || selectedSession.messageCount > 0),
+    );
+    const autoNameDisabled = !selectedSession || selectedSession.transient || !hasMessages || autoNameStatus.kind === "naming";
+    const autoNameSuccess = autoNameStatus.kind === "success";
+    const autoNameError = autoNameStatus.kind === "error";
+    const autoNameLabel = autoNameStatus.kind === "naming"
+      ? translate("title.generating")
+      : autoNameSuccess
+        ? translate("title.updated")
+        : autoNameError
+          ? translate("title.failed")
+          : translate("title.generate");
+    const autoNameTitle = !selectedSession || selectedSession.transient
+      ? translate("title.unsaved")
+      : !hasMessages
+        ? translate("title.noMessages")
+        : autoNameError
+          ? autoNameStatus.message
+          : translate("title.generateSession");
+
+    const iconBtn = (
+      key: string,
+      props: {
+        onClick: () => void;
+        disabled?: boolean;
+        title: string;
+        ariaLabel: string;
+        pressed?: boolean;
+        panelKey?: TopPanel;
+        activeColor?: string;
+        ref?: React.Ref<HTMLButtonElement>;
+        children: React.ReactNode;
+      },
+    ) => (
+      <button
+        key={key}
+        ref={props.ref}
+        type="button"
+        data-top-panel-button={props.panelKey}
+        onClick={props.onClick}
+        disabled={props.disabled}
+        title={props.title}
+        aria-label={props.ariaLabel}
+        aria-pressed={props.pressed}
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 28,
+          padding: 0,
+          border: "none",
+          borderRadius: 6,
+          background: props.pressed ? "var(--bg-selected)" : "transparent",
+          color: props.pressed
+            ? "var(--text)"
+            : props.disabled
+              ? "var(--text-dim)"
+              : (props.activeColor ?? "var(--text-muted)"),
+          opacity: props.disabled ? 0.45 : 1,
+          cursor: props.disabled ? "not-allowed" : "pointer",
+          flexShrink: 0,
+        }}
+        onMouseEnter={(event) => {
+          if (props.disabled) return;
+          event.currentTarget.style.background = props.pressed ? "var(--bg-selected)" : "var(--bg-hover)";
+          event.currentTarget.style.color = props.activeColor ?? "var(--text)";
+        }}
+        onMouseLeave={(event) => {
+          event.currentTarget.style.background = props.pressed ? "var(--bg-selected)" : "transparent";
+          event.currentTarget.style.color = props.pressed
+            ? "var(--text)"
+            : props.disabled
+              ? "var(--text-dim)"
+              : (props.activeColor ?? "var(--text-muted)");
+        }}
+      >
+        {props.children}
+      </button>
+    );
+
+    const items: React.ReactNode[] = [
+      iconBtn("history", {
+        onClick: handleViewFullHistory,
+        disabled: !selectedSession,
+        title: selectedSession ? translate("history.full") : translate("history.unsaved"),
+        ariaLabel: translate("history.full"),
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" />
+          </svg>
+        ),
+      }),
+      iconBtn("name", {
+        onClick: () => { void handleAutoName(); },
+        disabled: autoNameDisabled,
+        title: autoNameTitle,
+        ariaLabel: autoNameLabel,
+        activeColor: autoNameError ? "var(--danger)" : autoNameSuccess ? "var(--accent)" : undefined,
+        children: autoNameStatus.kind === "naming" ? (
+          <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" opacity="0.25" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        ) : autoNameSuccess ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 4 5 5L7 22l-5-5Z" /><path d="m14 5 5 5" /><path d="M6 4V2M5 3H3M19 19v3M17.5 20.5h3" />
+          </svg>
+        ),
+      }),
+      iconBtn("agents", {
+        ref: agentsButtonRef,
+        panelKey: "agents",
+        onClick: () => toggleTopPanel("agents"),
+        disabled: !activeSessionFamily,
+        title: agentsButtonLabel,
+        ariaLabel: agentsButtonLabel,
+        pressed: activeTopPanel === "agents",
+        children: (
+          <>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="5" y="7" width="14" height="11" rx="2" /><path d="M9 11h.01M15 11h.01M9 15h6M12 7V4M10 4h4" />
+            </svg>
+            {agentsBadge && agentsBadge.count > 0 && renderAgentsBadge(agentsBadge, true)}
+          </>
+        ),
+      }),
+      ...(sessionHasBranches ? [iconBtn("branches", {
+        panelKey: "branches",
+        onClick: () => toggleTopPanel("branches"),
+        title: translate("i18n.branches"),
+        ariaLabel: translate("i18n.branches"),
+        pressed: activeTopPanel === "branches",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: branchTree.length > 0 ? "var(--accent)" : undefined }} aria-hidden="true">
+            <line x1="6" y1="3" x2="6" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />
+          </svg>
+        ),
+      })] : []),
+      iconBtn("system", {
+        ref: systemBtnRef,
+        panelKey: "system",
+        onClick: () => handleSystemInfoToggle("system"),
+        title: translate("system.prompt"),
+        ariaLabel: translate("system.prompt"),
+        pressed: activeTopPanel === "system",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: systemPrompt ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+        ),
+      }),
+      iconBtn("tools", {
+        panelKey: "tools",
+        onClick: () => handleSystemInfoToggle("tools"),
+        title: translate("tools.title"),
+        ariaLabel: translate("tools.title"),
+        pressed: activeTopPanel === "tools",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: systemTools?.some((tool) => tool.active) ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
+          </svg>
+        ),
+      }),
+      iconBtn("debug", {
+        panelKey: "debug",
+        onClick: () => toggleTopPanel("debug"),
+        title: translate("debug.title"),
+        ariaLabel: translate("debug.title"),
+        pressed: activeTopPanel === "debug",
+        children: (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: activeTopPanel === "debug" ? "var(--accent)" : undefined }} aria-hidden="true">
+            <path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1v-1a3 3 0 0 1 6 0v1" /><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9" /><path d="M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M21 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4" />
+          </svg>
+        ),
+      }),
+    ];
+
+    return items.flatMap((item, index) => (
+      index < items.length - 1
+        ? [item, <span key={`div-${index}`} className="extension-bottom-bar-divider" aria-hidden="true" />]
+        : [item]
+    ));
+  };
+
   // On a phone the minimap opens a full-screen list, next to the file panel toggle.
   const renderMinimapToggle = (mobile: boolean) => {
     if (!mobile) return null;
@@ -3210,10 +3494,7 @@ export function AppShell() {
           {!isMobile && (
             !home.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
-              {renderChatToolbarActions(false)}
               {renderTopBarSessionTitle()}
-              {renderDebugButton(false)}
-              {renderSessionStatsButton(false)}
             </div>
           )}
           {workspaceBar && <ThemeSwitch />}
@@ -3226,21 +3507,25 @@ export function AppShell() {
               onLeafChange={handleBranchLeafChange}
               locked={branchSwitchLocked}
               inline
-              containerRef={topBarRef}
+              placement={!isMobile && !home.open && !fileActive && showChat ? "bottom" : "top"}
+              containerRef={!isMobile && !home.open && !fileActive && showChat ? bottomBarRef : topBarRef}
               open={!home.open && activeTopPanel === "branches"}
               hasSession={showChat}
             />
           )}
           {/* Top panel dropdown — shared, only one active at a time */}
           {activeTopPanel && topPanelPos && (
-            <div key={activeTopPanel} className="motion-open-down" style={{
+            <div key={activeTopPanel} className={topPanelPos.bottom !== undefined ? "motion-open-up" : "motion-open-down"} style={{
               position: "fixed",
               top: topPanelPos.top,
+              bottom: topPanelPos.bottom,
               left: topPanelPos.left,
               width: topPanelPos.width,
-              maxHeight: `calc(100dvh - ${topPanelPos.top}px)`,
+              maxHeight: topPanelPos.maxHeight,
               overflowY: "auto",
               zIndex: 500,
+              borderTop: topPanelPos.bottom !== undefined ? "1px solid var(--border)" : undefined,
+              boxShadow: topPanelPos.bottom !== undefined ? "0 -10px 28px rgba(0,0,0,0.10)" : undefined,
             }}>
               {activeTopPanel === "agents" && activeSessionFamily && selectedSession && (
                 <AgentSessionPanel
@@ -3561,6 +3846,9 @@ export function AppShell() {
               onToolbarFeed={handleToolbarFeed}
               onLongLivedUiFeed={setLongLivedUiFeed}
               onSessionStatsPanelOpen={openSessionStatsPanel}
+              sessionStatsSlot={!isMobile && !home.open && !fileActive && showChat ? renderComposerSessionStats() : undefined}
+              bottomBarLeading={!isMobile && !home.open && !fileActive && showChat ? renderBottomBarActions() : undefined}
+              bottomBarRef={bottomBarRef}
               onOpenSettings={openSettingsSection}
               onOpenFile={handleOpenLinkedFile}
               onFilesUploaded={handleExplorerRefresh}

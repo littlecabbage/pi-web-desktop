@@ -181,6 +181,8 @@ interface Props {
   onSoundToggle?: () => void;
   onToggleTerminal?: () => void;
   terminalOpen?: boolean;
+  /** Compact session stats trigger shown inside the desktop composer toolbar. */
+  sessionStatsSlot?: React.ReactNode;
   activeFileName?: string;
   onAudioUnlock?: () => void;
   draftKey?: string;
@@ -479,7 +481,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   slashCommands, slashCommandsLoading, onLoadSlashCommands, onGetArgumentCompletions,
   extensionUiOpen = false, extensionUiWaiting = false, awaitsAnswer = false,
   onBuiltinCommand,
-  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, activeFileName,
+  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, sessionStatsSlot, activeFileName,
   onPromptWithStreamingBehavior,
   draftKey, sessionId, onOptimizationSettings,
   cwd,
@@ -3190,6 +3192,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 )}
               </button>
             )}
+            {!isMobile && sessionStatsSlot}
             {showTerminal && (
               <button
                 type="button"
