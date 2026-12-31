@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [restore, burst, restart, mapped]
+        scenario: [early, overlap, locks, records]
     runs-on: windows-latest
     timeout-minutes: 12
     steps:

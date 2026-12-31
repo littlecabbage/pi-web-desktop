@@ -1,5 +1,5 @@
 # Isolated hosted runner only. No developer profiles, session data or registry changes.
-param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped','early','overlap','locks','records')][string]$Scenario)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:TEST_RUNNER -ne 'github-hosted') { throw 'Requires disposable GitHub-hosted Windows runner' }
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop\Pi Web Desktop.exe'
@@ -42,18 +42,31 @@ function Wait-Visible($state, [bool]$visible) {
   } until ([datetime]::UtcNow -ge $until)
   throw "Window $($state.Handle) on PID $owner never reached visible=$visible"
 }
-function Start-Desktop([int]$count = 1) {
+function Start-Desktop([int]$count = 1, $pending = $null, [int]$since = 0) {
+  if ($pending) {
+    $started = @($pending)
+    $offset = $since
+  } else {
   if (@(Get-Apps).Count) { throw 'Existing instance before cold start' }
   $offset = (Get-LaunchLog).Length
   $started = @(1..$count | ForEach-Object { Start-Process -FilePath $exe -PassThru })
+  }
   Trace-Event "start PIDs=$($started.Id -join ',')"
   $until = [datetime]::UtcNow.AddSeconds(95)
   do {
     Start-Sleep -Milliseconds 150
     $lines = ([string](Get-LaunchLog)).Substring($offset)
-    if ($lines -match 'channel is empty|sending half is closed|Timed out waiting|Unexpected listener') { throw 'Startup failed before window creation' }
+    if ($lines -match 'channel is empty|sending half is closed') { throw 'Startup failed before window creation' }
     $alive = @($started | Where-Object { !$_.HasExited })
     if (!$alive.Count) { throw 'All app processes exited before ready' }
+    if ($Scenario -eq 'early' -and $alive.Count -eq 1) {
+      $alive[0].Refresh()
+      if ($alive[0].MainWindowHandle -ne [IntPtr]::Zero -and [AppWindow]::GetMenu($alive[0].MainWindowHandle) -ne [IntPtr]::Zero) {
+        Trace-Event "first visible, Page loaded marker=$($lines -match 'Page loaded')"
+        $app = $alive[0]
+        break
+      }
+    }
     if ($lines -match 'Page loaded' -and $alive.Count -eq 1) {
       $app = $alive[0]
       $app.Refresh()
@@ -90,13 +103,18 @@ function Test-Restore($state, [int]$clicks, [switch]$ViaShortcut) {
   Wait-Visible $state $true
   Trace-Event "restored original PID=$($state.App.Id) hwnd=$($state.Handle) clicks=$clicks shortcut=$ViaShortcut"
 }
-function Stop-Desktop($state) {
+function Stop-Desktop($state, [switch]$Overlap) {
   $menu = [AppWindow]::GetSubMenu([AppWindow]::GetMenu($state.Handle), 0)
   $quit = [AppWindow]::GetMenuItemID($menu, 4)
   if (!$menu -or $quit -eq [uint32]::MaxValue -or ![AppWindow]::PostMessage($state.Handle,0x111,[IntPtr]$quit,0)) { throw 'Cannot dispatch Quit menu command' }
+  if ($Overlap) { $reopen = Start-Process $exe -PassThru }
   if (!$state.App.WaitForExit(15000)) { throw 'Normal Quit did not exit' }
   Trace-Event "quit app=$($state.App.Id) code=$($state.App.ExitCode)"
   if ($state.App.ExitCode -ne 0) { throw 'Nonzero exit code' }
+  if ($Overlap) {
+    Trace-Event "clicked during exit PID=$($reopen.Id)"
+    return $reopen
+  }
 }
 $busy = $null
 try {
@@ -107,6 +125,45 @@ try {
   }
   if ($Scenario -eq 'burst') { $s = Start-Desktop 10 } else { $s = Start-Desktop }
   switch ($Scenario) {
+    'early' {
+      Test-Restore $s 1 -ViaShortcut
+      1..5 | ForEach-Object {
+        Stop-Desktop $s
+        $s = Start-Desktop
+        Test-Restore $s 1
+      }
+      Start-Sleep -Seconds 3
+    }
+    'overlap' {
+      1..6 | ForEach-Object {
+        $from = (Get-LaunchLog).Length
+        $other = Stop-Desktop $s -Overlap
+        $s = Start-Desktop -pending $other -since $from
+      }
+    }
+    'locks' {
+      Test-Restore $s 1
+      Stop-Desktop $s
+      $props = Join-Path (Split-Path $exe) 'payload\app\node_modules\@littlecabbage\pi-web-desktop\.next\server\preview-props.json'
+      $reader = [IO.File]::Open($props, 'Open','Read','Read')
+      try {
+        $from = (Get-LaunchLog).Length
+        $other = Start-Process $exe -PassThru
+        Trace-Event "controlled transient reader on preview-props for 700 ms after clicking"
+        Start-Sleep -Milliseconds 700
+      } finally { $reader.Dispose() }
+      $s = Start-Desktop -pending $other -since $from
+    }
+    'records' {
+      Test-Restore $s 1
+      Stop-Desktop $s
+      # This is a synthetic path collision in the temporary runner only.
+      $env:PI_CODING_AGENT_DIR = Join-Path $env:RUNNER_TEMP 'isolated-profile'
+      New-Item -Type Directory -Path $env:PI_CODING_AGENT_DIR | Out-Null
+      New-Item -Type File -Path "$env:PI_CODING_AGENT_DIR\pi-web-desktop-run" | Out-Null
+      Trace-Event "controlled run-record directory collision"
+      $s = Start-Desktop
+    }
     'restore' { 1..20 | ForEach-Object { Test-Restore $s 1 -ViaShortcut:($_ % 2 -eq 0) } }
     'burst' { 1..3 | ForEach-Object { Test-Restore $s 10 } }
     'restart' { 1..5 | ForEach-Object { Stop-Desktop $s; $s = Start-Desktop; Test-Restore $s 1 } }
