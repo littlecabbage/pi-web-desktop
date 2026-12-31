@@ -1,5 +1,5 @@
 # Isolated hosted runner only. No developer profiles, session data or registry changes.
-param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped','early','overlap','locks','records')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped','early','overlap','locks','records','held','stalled')][string]$Scenario)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:TEST_RUNNER -ne 'github-hosted') { throw 'Requires disposable GitHub-hosted Windows runner' }
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop\Pi Web Desktop.exe'
@@ -78,6 +78,20 @@ function Start-Desktop([int]$count = 1, $pending = $null, [int]$since = 0) {
   if ($matchesLog.Count -ne 1) { throw "Launched $($matchesLog.Count) services for $count clicks" }
   $state = @{App=$app; Handle=$app.MainWindowHandle; Port=[int]$matchesLog[0].Groups[2].Value; Launcher=[int]$matchesLog[0].Groups[1].Value; Offset=$offset}
   Wait-Visible $state $true
+  if ($Scenario -ne 'stalled') {
+    $next = Join-Path $env:LOCALAPPDATA 'io.github.littlecabbage.pi-web-desktop\next'
+    $project = @(Get-ChildItem -Directory -Path $next -Filter "run-$($state.Launcher)-*")
+    if ($project.Count -ne 1) { throw 'Expected exactly one runtime for this launcher' }
+    $dist = Join-Path $project[0].FullName 'app\.next'
+    $secrets = Get-Content -Raw -LiteralPath "$dist\server\preview-props.json" | ConvertFrom-Json
+    $manifest = (Get-Content -Raw -LiteralPath "$dist\prerender-manifest.json" | ConvertFrom-Json).preview
+    $original = Get-Content -Raw -LiteralPath "$package\.next\server\preview-props.json" | ConvertFrom-Json
+    foreach ($field in 'previewModeId','previewModeSigningKey','previewModeEncryptionKey') {
+      if (!$secrets.$field -or $secrets.$field -ne $manifest.$field -or $secrets.$field -eq $original.$field -or $secrets.$field -eq $script:lastSecrets.$field) { throw "Invalid rotation of $field" }
+    }
+    $script:lastSecrets = $secrets
+    Trace-Event "verified fresh, matching runtime preview secrets without logging their values"
+  }
   Trace-Event "ready app=$($app.Id) hwnd=$($state.Handle) launcher=$($state.Launcher) port=$($state.Port)"
   return $state
 }
@@ -116,6 +130,10 @@ function Stop-Desktop($state, [switch]$Overlap) {
     return $reopen
   }
 }
+$package = Join-Path (Split-Path $exe) 'payload\app\node_modules\@littlecabbage\pi-web-desktop'
+$propsPath = "$package\.next\server\preview-props.json"
+$manifestPath = "$package\.next\prerender-manifest.json"
+$baseline = (Get-FileHash $propsPath,$manifestPath).Hash -join ','
 $busy = $null
 try {
   if ($Scenario -eq 'mapped') {
@@ -125,6 +143,38 @@ try {
   }
   if ($Scenario -eq 'burst') { $s = Start-Desktop 10 } else { $s = Start-Desktop }
   switch ($Scenario) {
+    'held' {
+      Stop-Desktop $s
+      $held = @([IO.File]::Open($propsPath, 'Open','Read','Read'), [IO.File]::Open($manifestPath,'Open','Read','Read'))
+      try {
+        1..3 | ForEach-Object {
+          $s = Start-Desktop
+          Test-Restore $s 2 -ViaShortcut
+          if ($_ -lt 3) { Stop-Desktop $s }
+        }
+      } finally { $held | ForEach-Object { $_.Dispose() } }
+    }
+    'stalled' {
+      Stop-Desktop $s
+      $reader = [IO.File]::Open($propsPath, 'Open','Read','Read')
+      try {
+        $offset = (Get-LaunchLog).Length
+        $failed = Start-Process $exe -PassThru
+        foreach ($pause in @(2,35)) {
+          Start-Sleep -Seconds $pause
+          $clicks = @(1..5 | ForEach-Object { Start-Process $exe -PassThru })
+          foreach ($proc in $clicks) { if (!$proc.WaitForExit(15000)) { throw "Duplicate PID persisted $($proc.Id)" } }
+          $appList = @(Get-Apps)
+          $output = (Get-LaunchLog).Substring($offset)
+          $launches = [regex]::Matches($output,'\[desktop\] Launcher ').Count
+          Trace-Event "while failing: main PIDs=$($appList.Id -join ',') launches=$launches timeout=$($output -match 'sending half is closed')"
+          if ($appList.Count -ne 1 -or $appList[0].Id -ne $failed.Id -or $launches -ne 1) { throw 'Duplicate app or service in failure state' }
+        }
+        if ($output -notmatch 'sending half is closed') { throw 'Could not reach original fault' }
+        Trace-Event 'PASS no persistent duplicate during the 0.4.0 start failure or after dialog'
+        return
+      } finally { $reader.Dispose() }
+    }
     'early' {
       Test-Restore $s 1 -ViaShortcut
       1..5 | ForEach-Object {
@@ -172,6 +222,7 @@ try {
   Assert-One $s
   Stop-Desktop $s
   if (@(Get-Services).Count) { throw 'Bundled processes remained after quit' }
+  if (((Get-FileHash $propsPath,$manifestPath).Hash -join ',') -ne $baseline) { throw 'Modified installed preview files' }
   Trace-Event "PASS $Scenario"
 } finally {
   Get-Apps | Select-Object Id,MainWindowHandle,Responding | Format-Table | Out-Host
