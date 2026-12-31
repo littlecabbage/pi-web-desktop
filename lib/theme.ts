@@ -10,10 +10,6 @@ export const THEME_OPTIONS = [
   { id: "dusk", label: "settings.themeDusk", scheme: "dark" },
   { id: "ember", label: "settings.themeEmber", scheme: "dark" },
   { id: "slate", label: "settings.themeSlate", scheme: "dark" },
-  { id: "rose", label: "settings.themeRose", scheme: "light" },
-  { id: "contrast-light", label: "settings.themeContrastLight", scheme: "light" },
-  { id: "contrast-dark", label: "settings.themeContrastDark", scheme: "dark" },
-  { id: "zenburn", label: "settings.themeZenburn", scheme: "dark" },
 ] as const;
 
 export type ThemePreference = (typeof THEME_OPTIONS)[number]["id"];
@@ -30,15 +26,12 @@ export const FOCUS_THEME_FAMILIES = [
   { id: "fjord", subtitle: "Fjord Petrol", label: "settings.themeFamilyFjord", light: "fjord", dark: "slate" },
 ] as const;
 
-export const EXTRA_THEME_IDS = ["rose", "contrast-light", "contrast-dark", "zenburn"] as const;
-
 export const THEME_PAIRS = [
   ["light", "dark"],
   ["mist", "pine"],
   ["lilac", "dusk"],
   ["sand", "ember"],
   ["fjord", "slate"],
-  ["contrast-light", "contrast-dark"],
 ] as const;
 
 export function resolveThemeForMode(current: ResolvedTheme, mode: "light" | "dark"): ResolvedTheme {

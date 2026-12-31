@@ -10,7 +10,7 @@ import { machineCopy, type MachineCopy } from "./copy";
 import { healthLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
 import { Dialog } from "./Dialog";
-import { MachineIcon, Glyph, StatusMark } from "./MachineIcon";
+import { Glyph, StatusMark } from "./MachineIcon";
 import { desktopTunnel, type Machine } from "./machines";
 import styles from "./machines.module.css";
 
@@ -31,8 +31,9 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: Rai
   const active = details.active;
   const target = items.find((item) => item.address === active?.address);
   const result = target && results[target.address];
+  const single = items.length === 1;
   return (
-    <nav className={styles.rail} aria-label={copy.title}>
+    <nav className={styles.rail} data-single={single ? "true" : undefined} aria-label={copy.title}>
       <div className={styles.shortcuts}>
         {items.map((machine) => {
           const { address, name, mode } = machine;
@@ -45,7 +46,7 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: Rai
             "aria-describedby": target === machine ? tipId : undefined,
           };
           const label = <>
-            <MachineIcon icon={machine.icon} state={reading?.state ?? "checking"} />
+            <StatusMark state={reading?.state ?? "checking"} />
             <span className={styles.shortName} dir="auto">{machine === local ? name : machineLabel(machine)}</span>
           </>;
           return mode === "tab"
@@ -107,8 +108,9 @@ export function MachineSidebar({ children, onHome }: {
     },
   };
 
+  const single = machines.length === 0;
   return (
-    <div className={styles.split}>
+    <div className={styles.split} data-single={single ? "true" : undefined}>
       <MachineRail {...railProps} onLocal={onHome} />
       <div className={styles.original}>{children}</div>
       {selected && (

@@ -29,6 +29,9 @@
   border-radius: 10px;
   overflow: hidden;
 }
+.split[data-single="true"] > .original {
+  border-radius: 0 0 10px 10px;
+}
 .remote .remoteView {
   margin: 0 8px 8px;
   background: var(--machine-sheet);
@@ -43,7 +46,7 @@
 }
 .rail button, .rail a {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
 }
 .rail {
@@ -52,7 +55,7 @@
   border-bottom: 0;
   background: var(--bg-panel);
   color: var(--text-muted);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   line-height: 1.25;
   justify-content: flex-start;
   padding: 8px 2px 0 8px;
@@ -65,41 +68,47 @@
   min-height: 0;
   min-width: 0;
   gap: 2px;
-  padding: 0 12px 0 20px;
+  padding: 0 12px 0 18px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
+.rail[data-single="true"] .shortcuts {
+  padding: 0;
+  gap: 0;
+}
 .shortcuts::-webkit-scrollbar, .machines::-webkit-scrollbar { display: none; }
 .rail button, .rail a {
-  flex: none;
+  flex: 1 1 0;
   position: relative;
   justify-content: center;
   cursor: pointer;
-  min-width: 42px;
-  max-width: 58px;
-  height: 44px;
-  min-height: 44px;
-  gap: 2px;
-  padding: 4px 4px;
+  min-width: 50px;
+  height: 34px;
+  min-height: 34px;
+  gap: 5px;
+  padding: 0 8px;
   -webkit-touch-callout: none;
   user-select: none;
   border-radius: 10px 10px 0 0;
   text-decoration: none;
 }
-.rail a > svg {
-  position: absolute;
-  top: 2px;
-  inset-inline-end: 2px;
-  background: var(--bg-panel);
-  border-radius: 3px;
-  opacity: 0.75;
+.rail[data-single="true"] button {
+  flex: 1 1 100%;
+  max-width: none;
+  border-radius: 10px 10px 0 0;
+}
+.rail a > svg:last-child {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
 }
 .shortName {
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
-  line-height: 13px;
+  line-height: 16px;
 }
 .shortName, .preview small,
 .machines b, .machines small, .remoteView .header :is(strong, span) {
@@ -145,19 +154,13 @@
   right: -10px;
   background: radial-gradient(circle at 100% 0, transparent 10px, var(--machine-sheet) 10.5px);
 }
-.rail .device, .rail .device > svg:first-child { width: 16px; height: 16px; }
-.rail .device .mark {
-  top: -2px;
-  bottom: auto;
-  inset-inline-end: -4px;
+.rail[data-single="true"] button[aria-current]::before,
+.rail[data-single="true"] button[aria-current]::after {
+  display: none;
+}
+.rail .mark {
   width: 8px;
   height: 8px;
-  background: var(--bg-panel);
-  box-shadow: 0 0 0 1px var(--bg-panel);
-}
-.rail button[aria-current] .device .mark {
-  background: var(--machine-sheet);
-  box-shadow: 0 0 0 1px var(--machine-sheet);
 }
 .device {
   display: grid;
@@ -581,7 +584,8 @@
 @media (max-width: 640px) {
   .rail { padding: 6px 8px 0; }
   .split > .original { margin: 0 8px 8px; }
-  .shortcuts { gap: 4px; padding: 0 12px 0 20px; }
+  .shortcuts { gap: 4px; padding: 0 12px 0 18px; }
+  .rail[data-single="true"] .shortcuts { padding: 0; gap: 0; }
   .remoteView .header :is(b, span) { display: none; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .settings[data-detail="false"] .index { display: flex; }

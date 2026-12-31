@@ -15,7 +15,7 @@ import {
   UI_FONT_SIZE_MIN,
   useChatAppearance,
 } from "@/hooks/useChatAppearance";
-import { EXTRA_THEME_IDS, FOCUS_THEME_FAMILIES, resolveThemeForMode, THEME_OPTIONS } from "@/lib/theme";
+import { FOCUS_THEME_FAMILIES, resolveThemeForMode } from "@/lib/theme";
 import { FontSettings } from "./FontSettings";
 import { ConfigButton, ConfigSwitch } from "./SettingsUi";
 
@@ -50,10 +50,6 @@ export function AppearanceSettings() {
     }
     setThemePreference(resolveThemeForMode(theme, mode));
   };
-
-  const extraOptions = THEME_OPTIONS.filter((option) =>
-    (EXTRA_THEME_IDS as readonly string[]).includes(option.id),
-  );
 
   return (
     <div className="settings-general settings-appearance">
@@ -131,29 +127,6 @@ export function AppearanceSettings() {
                   <span className="settings-focus-name">{t(family.label)}</span>
                   <span className="settings-focus-sub">{family.subtitle}</span>
                 </span>
-              </label>
-            );
-          })}
-        </div>
-        <div role="radiogroup" aria-label={t("settings.moreThemes")} className="settings-extra-themes">
-          {extraOptions.map((option) => {
-            const selected = preference === option.id;
-            return (
-              <label key={option.id} className="settings-theme-option">
-                <input
-                  type="radio"
-                  name="theme"
-                  value={option.id}
-                  checked={selected}
-                  onChange={() => setThemePreference(option.id)}
-                  className="sr-only"
-                />
-                <span className="settings-theme-swatch" aria-hidden="true">
-                  <span data-theme={option.id} className="settings-theme-fill">
-                    <span className="settings-theme-name">{t(option.label)}</span>
-                  </span>
-                </span>
-                <span className="sr-only">{t(option.label)}</span>
               </label>
             );
           })}
