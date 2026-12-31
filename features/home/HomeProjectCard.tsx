@@ -40,7 +40,7 @@ export function HomeProjectCard({ project, pinned, pinPending, opening, now, onP
           type="button"
           className={styles.pin}
           data-home-pin={project.key}
-          aria-label={`${t("sidebar.pinProject")} · ${project.name}`}
+          aria-label={`${t(pinned ? "sidebar.unpinProject" : "sidebar.pinProject")} · ${project.name}`}
           aria-pressed={pinned}
           aria-disabled={pinPending || undefined}
           title={pinned ? t("sidebar.unpinProject") : t("sidebar.pinProject")}

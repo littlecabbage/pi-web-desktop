@@ -1014,11 +1014,18 @@ export function AppShell() {
     if (sideTabOwner) rememberSideTabs(sideTabOwner);
     sideTabsSavedOnWorkspaceSwitchRef.current = false;
   }, [activeFileTabId, catalogLoaded, fileTabs, initialSessionRestored, rememberSideTabs, rightPanelOpen, selectedSession?.id, sessionCatalog, sideTabOwner, terminalTabs, isMobile]);
-  // sessionStorage is empty during SSR. Applying the tab's remembered session
+  // sessionStorage is empty during SSR. Applying the tab's remembered state
   // in the useState initializer made the first client tree differ from the
   // server HTML (sidebar "select project" vs ""). Restore after mount instead.
+  // Root visits land on Home with a fresh composer, so skip auto-restoring a
+  // prior session while keeping explicit ?session= / ?cwd= links unchanged.
   useLayoutEffect(() => {
-    const next = withTabOpen(initialNavigation, getTabOpen());
+    const tabOpen = getTabOpen();
+    if (!initialNavigation.sessionId && !initialNavigation.requestedCwd) {
+      skipWorkspaceRestoreRef.current = true;
+      if (tabOpen?.kind !== "new") return;
+    }
+    const next = withTabOpen(initialNavigation, tabOpen);
     if (next === initialNavigation) return;
     setInitialNavigation(next);
     if (next.sessionId) setInitialSessionRestored(false);

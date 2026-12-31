@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
+import "../../components/__fixtures__/css-modules.mjs";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { homeCatalog, homeProjects, projectPinChange } = await jiti.import("./home-projects.ts");
+const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
+const React = await jiti.import("react");
+const { renderToStaticMarkup } = await jiti.import("react-dom/server");
+const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { HomeSurface } = await jiti.import("./HomeView.tsx");
+const {
+  HOME_PINNED_SLOTS_KEY,
+  HOME_PROJECT_LIMIT,
+  arrangeHomeProjects,
+  homeCatalog,
+  homeProjects,
+  projectPinChange,
+  readHomePinnedSlots,
+  reconcileHomePinnedSlots,
+  rollbackPinnedSlot,
+  updatePinnedSlot,
+  writeHomePinnedSlots,
+} = await jiti.import("./home-projects.ts");
 const { listSessionFamilies } = await jiti.import("../../lib/session-family.ts");
 const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../lib/session-ui-state-shared.ts");
 
@@ -21,21 +38,22 @@ function projects(rows, state = emptySessionUiState(), running = []) {
   return homeProjects(listSessionFamilies(rows), state, new Set(running));
 }
 
-test("Home uses the latest session in each project and limits the groups and rows", () => {
+test("Home uses the latest session in each project and limits recent projects to four", () => {
   const paths = ["/alpha", "/beta", "/gamma", "/delta", "/epsilon", "/zeta"];
   const rows = paths.flatMap((path, index) => Array.from({ length: 28 }, (_, step) =>
     row(`${index}-${step}`, 30 * index + step, path),
   ));
   const { recent, pinned } = projects(rows);
+  assert.equal(HOME_PROJECT_LIMIT, 4);
   assert.deepEqual(pinned, []);
-  assert.deepEqual(recent.map((project) => project.key), paths.slice(1).reverse());
+  assert.deepEqual(recent.map((project) => project.key), paths.slice(2).reverse());
   assert.equal(recent[0].sessionCount, 28);
   assert.equal(recent[0].modified, time(177));
   assert.deepEqual(recent[0].sessions.map((session) => session.id), ["5-27", "5-26", "5-25", "5-24", "5-23"]);
 
   rows[0].modified = time(200);
   const updated = projects(rows).recent;
-  assert.deepEqual(updated.map((project) => project.key), ["/alpha", "/zeta", "/epsilon", "/delta", "/gamma"]);
+  assert.deepEqual(updated.map((project) => project.key), ["/alpha", "/zeta", "/epsilon", "/delta"]);
   assert.deepEqual(updated[0].sessions.map((session) => session.id), ["0-0", "0-27", "0-26", "0-25", "0-24"]);
 });
 
@@ -86,31 +104,148 @@ test("Home stays empty if the first archive-state read fails and filters archive
 });
 
 
-test("Home shows all stored pins, replenishes the five recent slots and regroups on unpin", () => {
+test("Home keeps stored pins stable independent of activity and fills four slots in order", () => {
   const paths = ["/one", "/two", "/three", "/four", "/five", "/six", "/seven", "/eight", "/nine"];
   const rows = paths.map((path, index) => row(`row-${index}`, index + 1, path));
   let state = emptySessionUiState();
+  let tick = 1;
   for (const key of ["/two", "/five", "/seven", "/empty"]) {
     const request = projectPinChange({ key, root: key }, true);
-    state = applySessionUiStateRequest(state, request, 1).state;
+    state = applySessionUiStateRequest(state, request, tick++).state;
   }
-  state.projectOrder = ["/two", "/seven", "/five", "/empty", "/nine", "/eight"];
 
   const initial = projects(rows, state);
-  assert.deepEqual(initial.pinned.map((project) => project.key), ["/seven", "/five", "/two", "/empty"]);
+  assert.deepEqual(initial.pinned.map((project) => project.key), ["/two", "/five", "/seven", "/empty"]);
   assert.deepEqual(initial.pinned.at(-1), {
     key: "/empty", root: "/empty", name: "empty", sessions: [], sessionCount: 0, modified: null,
   });
-  assert.deepEqual(initial.recent.map((project) => project.key), ["/nine", "/eight", "/six", "/four", "/three"]);
+  assert.deepEqual(initial.recent.map((project) => project.key), ["/nine", "/eight", "/six", "/four"]);
+
+  // Activity on a pinned project does not move it in the pinned order.
+  rows[1].modified = time(99);
+  assert.deepEqual(projects(rows, state).pinned.map((project) => project.key), ["/two", "/five", "/seven", "/empty"]);
 
   const pin = projectPinChange(initial.recent[0], true);
   assert.deepEqual(pin, { action: "pin-project", projectKey: "/nine", root: "/nine", pinned: true });
-  const pinned = applySessionUiStateRequest(state, pin, 2).state;
+  const pinned = applySessionUiStateRequest(state, pin, tick++).state;
   const after = projects(rows, pinned);
-  assert.deepEqual(after.pinned.map((project) => project.key), ["/nine", "/seven", "/five", "/two", "/empty"]);
-  assert.deepEqual(after.recent.map((project) => project.key), ["/eight", "/six", "/four", "/three", "/one"]);
-  const unpinned = applySessionUiStateRequest(pinned, projectPinChange(after.pinned[0], false), 3).state;
-  assert.deepEqual(projects(rows, unpinned), initial);
+  assert.deepEqual(after.pinned.map((project) => project.key), ["/two", "/five", "/seven", "/empty", "/nine"]);
+  assert.deepEqual(after.recent.map((project) => project.key), ["/eight", "/six", "/four", "/three"]);
+  const unpinned = applySessionUiStateRequest(pinned, projectPinChange(after.pinned[4], false), tick++).state;
+  assert.deepEqual(projects(rows, unpinned).recent.map((project) => project.key), ["/nine", "/eight", "/six", "/four"]);
+});
+
+test("pinning a Home card fixes its exact slot index while unpinned cards keep sorting by activity", () => {
+  const rows = [
+    row("a", 40, "/a"),
+    row("b", 30, "/b"),
+    row("c", 20, "/c"),
+    row("d", 10, "/d"),
+    row("e", 5, "/e"),
+  ];
+  let state = emptySessionUiState();
+  const base = projects(rows, state);
+  let slots = [null, null, null, null];
+  let displayed = arrangeHomeProjects(base.pinned, base.recent, slots);
+  assert.deepEqual(displayed.map((p) => [p.key, p.pinned]), [
+    ["/a", false], ["/b", false], ["/c", false], ["/d", false],
+  ]);
+
+  // Pin /c at slot 2.
+  slots = updatePinnedSlot(displayed, slots, "/c", 2, true);
+  assert.deepEqual(slots, [null, null, "/c", null]);
+  state = applySessionUiStateRequest(state, projectPinChange({ key: "/c", root: "/c" }, true), 1).state;
+
+  // /e becomes the newest project; /c stays pinned at index 2.
+  rows[4].modified = time(50);
+  const updated = projects(rows, state);
+  displayed = arrangeHomeProjects(updated.pinned, updated.recent, slots);
+  assert.deepEqual(displayed.map((p) => [p.key, p.pinned]), [
+    ["/e", false], ["/a", false], ["/c", true], ["/b", false],
+  ]);
+
+  // Pin /a at slot 1 and verify /c remains at slot 2 while /a stays at slot 1.
+  slots = updatePinnedSlot(displayed, slots, "/a", 1, true);
+  state = applySessionUiStateRequest(state, projectPinChange({ key: "/a", root: "/a" }, true), 2).state;
+  rows[3].modified = time(60); // /d jumps ahead
+  const afterSecondPin = projects(rows, state);
+  displayed = arrangeHomeProjects(afterSecondPin.pinned, afterSecondPin.recent, slots);
+  assert.deepEqual(displayed.map((p) => [p.key, p.pinned]), [
+    ["/d", false], ["/a", true], ["/c", true], ["/e", false],
+  ]);
+
+  // Unpin /c and verify it rejoins activity sorting.
+  slots = updatePinnedSlot(displayed, slots, "/c", 2, false);
+  state = applySessionUiStateRequest(state, projectPinChange({ key: "/c", root: "/c" }, false), 3).state;
+  const afterUnpin = projects(rows, state);
+  displayed = arrangeHomeProjects(afterUnpin.pinned, afterUnpin.recent, slots);
+  assert.deepEqual(displayed.map((p) => [p.key, p.pinned]), [
+    ["/d", false], ["/a", true], ["/e", false], ["/b", false],
+  ]);
+});
+
+test("reconcile prunes sidebar unpins, locks sidebar pins and rollback restores only the failed slot", () => {
+  const rows = [row("a", 4, "/a"), row("b", 3, "/b"), row("c", 2, "/c"), row("d", 1, "/d")];
+  let state = emptySessionUiState();
+  state = applySessionUiStateRequest(state, projectPinChange({ key: "/b", root: "/b" }, true), 1).state;
+  state = applySessionUiStateRequest(state, projectPinChange({ key: "/d", root: "/d" }, true), 2).state;
+  const { pinned, recent } = projects(rows, state);
+
+  // /c was unpinned in the sidebar; /d has no saved slot yet.
+  const reconciled = reconcileHomePinnedSlots([null, "/b", "/c", null], pinned, recent);
+  assert.deepEqual(reconciled, ["/d", "/b", null, null]);
+
+  // Rollback only clears/restores the target slot without clobbering concurrent pins.
+  assert.deepEqual(rollbackPinnedSlot(["/d", "/b", "/c", null], "/c", 2, true), ["/d", "/b", null, null]);
+  assert.deepEqual(rollbackPinnedSlot(["/d", null, "/c", null], "/b", 1, false), ["/d", "/b", "/c", null]);
+  assert.deepEqual(rollbackPinnedSlot(["/d", "/a", "/c", null], "/b", 1, false), ["/d", "/a", "/c", null]);
+});
+
+test("Home pinned slots round-trip through storage and tolerate corrupted or blocked storage", () => {
+  const store = new Map();
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, value),
+  };
+  writeHomePinnedSlots(["/a", null, "/a", "/c", "/ignored"], storage);
+  assert.equal(store.has(HOME_PINNED_SLOTS_KEY), true);
+  assert.deepEqual(readHomePinnedSlots(storage), ["/a", null, null, "/c"]);
+
+  store.set(HOME_PINNED_SLOTS_KEY, "{not json");
+  assert.deepEqual(readHomePinnedSlots(storage), [null, null, null, null]);
+
+  const blocked = {
+    getItem: () => { throw new Error("blocked"); },
+    setItem: () => { throw new Error("blocked"); },
+  };
+  assert.deepEqual(readHomePinnedSlots(blocked), [null, null, null, null]);
+  assert.doesNotThrow(() => writeHomePinnedSlots(["/a", null, null, null], blocked));
+});
+
+test("Home renders only the recent projects section with no separate pinned section", () => {
+  const sample = row("chat", 1, "/p1");
+  const catalog = {
+    pinned: [{ key: "p1", root: "/p1", name: "p1", sessions: [sample], sessionCount: 1, modified: sample.modified }],
+    recent: [{ key: "p2", root: "/p2", name: "p2", sessions: [sample], sessionCount: 1, modified: sample.modified }],
+    error: false,
+  };
+  const html = renderToStaticMarkup(React.createElement(I18nProvider, null,
+    React.createElement(HomeSurface, {
+      open: true,
+      catalog,
+      freshCwd: "/p1",
+      onOpenSession: () => true,
+      onNewSession: () => {},
+      onPickFolder: () => {},
+      searchRef: { current: null },
+      onSearch: () => {},
+      onPinProject: async () => true,
+      onReturn: () => {},
+    }, null)));
+  assert.doesNotMatch(html, /home-pinned-title|home-pinned-projects|Pinned projects/);
+  assert.match(html, /id="home-recent-title"/);
+  assert.match(html, /data-home-pin="p1"[^>]*aria-pressed="true"/);
+  assert.match(html, /data-home-pin="p2"[^>]*aria-pressed="false"/);
 });
 
 test("same display names stay separate and hidden, archived and incomplete rows do not raise counts", () => {

@@ -18,6 +18,7 @@ test("Home gives the sidebar no selected session while the workspace stays mount
   assert.match(surface, /const showComposer = open && !!props\.freshCwd;/);
   assert.match(surface, /hidden=\{open && !showComposer\}>\s*\{children\}/);
   assert.match(app, /freshCwd=\{selectedSession \? null : effectiveNewSessionCwd\}/);
+  assert.match(app, /if \(!initialNavigation\.sessionId && !initialNavigation\.requestedCwd\) \{\s*skipWorkspaceRestoreRef\.current = true;/);
 });
 
 test("the mounted chat and background poll share one completion claim in either delivery order", () => {

@@ -8,7 +8,7 @@ const shim = fileURLToPath(new URL("../../hooks/__fixtures__/react-hook-shim.mjs
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
 const { useSessionUiState } = await jiti.import("../../hooks/useSessionUiState.ts");
 const { listSessionFamilies } = await jiti.import("../../lib/session-family.ts");
-const { homeCatalog, projectPinChange } = await jiti.import("./home-projects.ts");
+const { arrangeHomeProjects, homeCatalog, projectPinChange, rollbackPinnedSlot, updatePinnedSlot } = await jiti.import("./home-projects.ts");
 
 const row = {
   id: "chat", path: "/sessions/chat.jsonl", cwd: "/project", projectRoot: "/project", projectKey: "project",
@@ -36,18 +36,23 @@ test("a refused Home pin rolls both Home and the sidebar back through the shared
 
   const families = listSessionFamilies([row]);
   const readHome = () => homeCatalog({ families, uiState: state.result.state, runningIds: new Set(), detailsReady: true, failed: false });
-  const [project] = readHome().recent;
+  const initialCatalog = readHome();
+  const displayed = arrangeHomeProjects(initialCatalog.pinned, initialCatalog.recent, [null, null, null, null]);
+  const [project] = displayed;
+  const optimisticSlots = updatePinnedSlot(displayed, [null, null, null, null], project.key, 0, true);
   const writing = state.result.apply(projectPinChange(project, true));
   state.flush();
   assert.deepEqual(Object.keys(state.result.state.projects), ["project"], "the sidebar sees the optimistic pin");
-  assert.deepEqual(readHome().pinned, [project]);
+  assert.deepEqual(readHome().pinned, initialCatalog.recent);
   assert.deepEqual(readHome().recent, []);
+  assert.deepEqual(optimisticSlots, ["project", null, null, null]);
 
   refused.resolve(Response.json({ error: "locked" }, { status: 409 }));
   assert.equal(await writing, false, "Home receives the failed save for its notice");
   state.flush();
   assert.deepEqual(state.result.state.projects, {});
   assert.deepEqual(readHome().pinned, []);
-  assert.deepEqual(readHome().recent, [project]);
+  assert.equal(readHome().recent.length, 1);
+  assert.deepEqual(rollbackPinnedSlot(optimisticSlots, project.key, 0, true), [null, null, null, null]);
   assert.deepEqual(requests, ["GET", "POST", "GET"]);
 });
