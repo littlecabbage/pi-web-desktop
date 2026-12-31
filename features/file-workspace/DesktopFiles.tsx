@@ -18,12 +18,13 @@ export function FilesDestination({ host, ...props }: ComponentPropsWithRef<"div"
 interface HeaderProps {
   git: boolean;
   count: number;
+  branch?: string | null;
   onChange: (git: boolean) => void;
   onClose?: () => void;
   refresh?: ReactNode;
 }
 
-export function DesktopFilesHeader({ git, count, onChange, onClose, refresh }: HeaderProps) {
+export function DesktopFilesHeader({ git, count, branch, onChange, onClose, refresh }: HeaderProps) {
   const { t } = useI18n();
   return (
     <div className={`sidebar-header ${styles.header}`}>
@@ -39,6 +40,12 @@ export function DesktopFilesHeader({ git, count, onChange, onClose, refresh }: H
         {count > 0 && <span className="sidebar-tab-count" aria-hidden="true">{count}</span>}
       </button>
       <span className="sidebar-header-spacer" />
+      {branch && (
+        <span className={styles.branch} dir="ltr" title={branch}>
+          <BranchIcon size={12} />
+          <span>{branch}</span>
+        </span>
+      )}
       {git && refresh}
       <button type="button" className="sidebar-search-toggle" aria-label={t("files.hidePanel")}
         title={t("files.hidePanel")} onClick={onClose}>

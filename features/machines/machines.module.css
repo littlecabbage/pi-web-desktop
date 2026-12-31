@@ -3,6 +3,7 @@
   --soft: color-mix(in srgb, var(--accent) 9%, var(--bg));
   --line: color-mix(in srgb, var(--accent) 7%, var(--border));
   --surface: color-mix(in srgb, var(--text) 2.5%, var(--bg));
+  --machine-sheet: var(--bg);
   --rail: 60px;
 }
 
@@ -22,11 +23,23 @@
   min-height: 0;
   flex: 1;
 }
+.split > .original {
+  margin: 0 2px 8px 8px;
+  background: var(--machine-sheet);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.remote .remoteView {
+  margin: 0 8px 8px;
+  background: var(--machine-sheet);
+  border-radius: 10px;
+  overflow: hidden;
+}
 
 .rail, .shortcuts {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-end;
 }
 .rail button, .rail a {
   display: flex;
@@ -36,20 +49,23 @@
 .rail {
   flex: none;
   width: 100%;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0;
   background: var(--bg-panel);
   color: var(--text-muted);
   font-size: calc(10px + var(--ui-font-size-offset, 0px));
   line-height: 1.25;
   justify-content: flex-start;
-  padding: 8px 8px 7px;
+  padding: 8px 2px 0 8px;
+}
+.remote .rail {
+  padding: 8px 8px 0;
 }
 .shortcuts {
   flex: 1;
   min-height: 0;
   min-width: 0;
-  gap: 4px;
-  padding: 1px 0;
+  gap: 2px;
+  padding: 0 12px 0 20px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
@@ -61,15 +77,15 @@
   position: relative;
   justify-content: center;
   cursor: pointer;
-  min-width: 45px;
-  max-width: 60px;
+  min-width: 42px;
+  max-width: 58px;
   height: 44px;
   min-height: 44px;
   gap: 2px;
-  padding: 4px 5px;
+  padding: 4px 4px;
   -webkit-touch-callout: none;
   user-select: none;
-  border-radius: 8px;
+  border-radius: 10px 10px 0 0;
   text-decoration: none;
 }
 .rail a > svg {
@@ -102,14 +118,47 @@
   color: var(--accent);
   font-weight: 600;
 }
-.rail button[aria-current] {
-  background: var(--elevated);
+.rail button[aria-current],
+.rail button[aria-current]:hover {
+  position: relative;
+  z-index: 1;
+  background: var(--machine-sheet);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 6%);
+  border-radius: 10px 10px 0 0;
+  box-shadow: none;
+}
+.rail button[aria-current]::before,
+.rail button[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+.rail button[aria-current]::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 10px, var(--machine-sheet) 10.5px);
+}
+.rail button[aria-current]::after {
+  right: -10px;
+  background: radial-gradient(circle at 100% 0, transparent 10px, var(--machine-sheet) 10.5px);
 }
 .rail .device, .rail .device > svg:first-child { width: 16px; height: 16px; }
-.rail .device .mark { top: -2px; bottom: auto; inset-inline-end: -4px; width: 8px; height: 8px; }
+.rail .device .mark {
+  top: -2px;
+  bottom: auto;
+  inset-inline-end: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--bg-panel);
+}
+.rail button[aria-current] .device .mark {
+  background: var(--machine-sheet);
+  box-shadow: 0 0 0 1px var(--machine-sheet);
+}
 .device {
   display: grid;
   place-items: center;
@@ -530,8 +579,9 @@
   .machines button { padding-inline: 6px; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .rail { padding: 6px 8px; }
-  .shortcuts { gap: 5px; }
+  .rail { padding: 6px 8px 0; }
+  .split > .original { margin: 0 8px 8px; }
+  .shortcuts { gap: 4px; padding: 0 12px 0 20px; }
   .remoteView .header :is(b, span) { display: none; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .settings[data-detail="false"] .index { display: flex; }
