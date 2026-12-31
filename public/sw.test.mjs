@@ -321,7 +321,7 @@ test("a stalled static asset request is bounded as well", async () => {
 
   mock.timers.enable({ apis: ["setTimeout"] });
   try {
-    const { pending } = dispatchFetch("https://pi.test/_next/static/chunks/app.js");
+    const { pending } = dispatchFetch("https://pi.test/assets/index-abcd.js");
     // cacheFirst awaits the cache lookup before it reaches the network.
     await flushMicrotasks();
     mock.timers.tick(8000);

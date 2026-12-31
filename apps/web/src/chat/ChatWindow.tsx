@@ -3,7 +3,6 @@ import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { Translate } from "@/lib/i18n/types";
 import { registerAbortHandler } from "@/hooks/useKeyboardShortcuts";
 import { getSideChatHistoryState, isHiddenRelation, SIDE_BOUNDARY_MESSAGE_TYPE } from "@/lib/session-family";
-import Image from "next/image";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type {
   AgentMessage,
@@ -1681,7 +1680,8 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               ) : (
                 <>
                   <div className="new-session-brand">
-                    <Image src="/icons/icon-192.png" width={40} height={40} alt="" priority className="new-session-logo" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/icons/icon-192.png" width={40} height={40} alt="" fetchPriority="high" className="new-session-logo" />
                     <div className="new-session-brand-text">
                       <span className="new-session-brand-name">{APP_NAME}</span>
                       <span className="new-session-meta">

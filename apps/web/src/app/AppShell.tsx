@@ -5,8 +5,8 @@ import { APP_NAME } from "@/lib/brand";
 import type { MessageKey } from "@/lib/i18n/types";
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import { lazyPanel } from "./lazy-panel";
+import { browserAddress, useAddressQuery } from "./browser-address";
 import { useGlobalKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { OpenSessionContext } from "../workspace/open-session-context";
 import { SessionSidebar, type SelectSessionOptions, type SessionSidebarControl } from "../workspace/SessionSidebar";
@@ -110,19 +110,18 @@ import { focusIfLost } from "@/lib/stacked-dialog";
 import { closesOnOutsidePress, createTopPanelEscapeListener, isPressOutside, type TopPanel } from "@/lib/top-panel-dismiss";
 import { loadAgentStripLocked, saveAgentStripLocked } from "@/lib/agent-strip-lock";
 import { claimDoneChime } from "@/lib/done-chime";
-import { loadPagePart } from "@/lib/page-part";
 import { errorMessage } from "@/lib/errors";
 import { missingCwdFromBody } from "@/lib/missing-cwd";
 
 // Lazy-load default-closed heavy panels (xterm, FileViewer, Settings, Debug, etc.)
 // so the initial `/` route avoids parsing and shipping their bundles until opened.
-const FileViewer = dynamic(() => loadPagePart(() => import("../workspace/FileViewer").then((mod) => mod.FileViewer)), { ssr: false });
-const SettingsPanel = dynamic(() => loadPagePart(() => import("../settings/SettingsPanel").then((mod) => mod.SettingsPanel)), { ssr: false });
-const ProjectTrustDialog = dynamic(() => loadPagePart(() => import("../settings/ProjectTrustDialog").then((mod) => mod.ProjectTrustDialog)), { ssr: false });
-const SystemPromptPanel = dynamic(() => loadPagePart(() => import("../chat/SystemPromptPanel").then((mod) => mod.SystemPromptPanel)), { ssr: false });
-const ToolDefinitionsPanel = dynamic(() => loadPagePart(() => import("../chat/ToolDefinitionsPanel").then((mod) => mod.ToolDefinitionsPanel)), { ssr: false });
-const DebugPanel = dynamic(() => loadPagePart(() => import("../workspace/DebugPanel").then((mod) => mod.DebugPanel)), { ssr: false });
-const TerminalPanel = dynamic(() => loadPagePart(() => import("../workspace/TerminalPanel").then((mod) => mod.TerminalPanel)), { ssr: false });
+const FileViewer = lazyPanel(() => import("../workspace/FileViewer").then((mod) => mod.FileViewer));
+const SettingsPanel = lazyPanel(() => import("../settings/SettingsPanel").then((mod) => mod.SettingsPanel));
+const ProjectTrustDialog = lazyPanel(() => import("../settings/ProjectTrustDialog").then((mod) => mod.ProjectTrustDialog));
+const SystemPromptPanel = lazyPanel(() => import("../chat/SystemPromptPanel").then((mod) => mod.SystemPromptPanel));
+const ToolDefinitionsPanel = lazyPanel(() => import("../chat/ToolDefinitionsPanel").then((mod) => mod.ToolDefinitionsPanel));
+const DebugPanel = lazyPanel(() => import("../workspace/DebugPanel").then((mod) => mod.DebugPanel));
+const TerminalPanel = lazyPanel(() => import("../workspace/TerminalPanel").then((mod) => mod.TerminalPanel));
 
 type SessionCopyField = "file" | "id" | "projectDir" | "gitBranch" | "gitWorktree";
 // apps/web/src/styles/globals.css: 36px, 44px on a phone or touch screen.
@@ -141,8 +140,8 @@ const subscribeNowhere = () => () => {};
 const subscribeToNothing = () => () => {};
 
 export function AppShell() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const router = browserAddress;
+  const searchParams = useAddressQuery();
   const [initialNavigation, setInitialNavigation] = useState(() => getInitialNavigation(searchParams));
   const viewSlot = useComponentSettings().slots.find(slot => slot.contributions?.WorkspaceView);
   const view = viewSlot?.contributions?.WorkspaceView;
@@ -1256,8 +1255,7 @@ export function AppShell() {
       // onCwdChange effect firing after setSelectedCwd in the sidebar
       suppressCwdBumpRef.current = true;
     }
-    // Skip router.replace when the URL already has this session — calling
-    // replace in production Next.js triggers a Suspense remount loop.
+    // Preserve the other query parameters when restoring the current session.
     // Tab-memory restore lands on `/` and must write `?session=` so reload
     // and copy-link keep this session.
     if (!isRestore || new URLSearchParams(window.location.search).get("session") !== session.id) {

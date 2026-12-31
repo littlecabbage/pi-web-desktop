@@ -18,3 +18,10 @@ test("mermaid and its parser are transpiled for old Safari", () => {
   const list = nextConfig.match(/transpilePackages:\s*\[([^\]]*)\]/)?.[1] ?? "";
   for (const name of ["mermaid", "@mermaid-js/parser"]) assert.ok(list.includes(`"${name}"`), `${name} in transpilePackages`);
 });
+
+test("the static React build keeps the same browser versions and embeds both version labels", async () => {
+  const { default: config } = await import("../apps/web/vite.config.ts");
+  assert.deepEqual(config.build.target, ["chrome111", "edge111", "firefox111", "safari16.2", "ios16.2"]);
+  assert.equal(JSON.parse(config.define["process.env.NEXT_PUBLIC_APP_VERSION"]), packageJson.version);
+  assert.equal(JSON.parse(config.define["process.env.NEXT_PUBLIC_PI_VERSION"]), packageJson.dependencies["@earendil-works/pi-coding-agent"]);
+});

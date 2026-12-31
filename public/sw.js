@@ -63,6 +63,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isStaticAsset =
+    url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/_next/static/") ||
     PRECACHE_URLS.includes(url.pathname);
 

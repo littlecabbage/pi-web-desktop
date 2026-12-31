@@ -70,7 +70,7 @@ test("web code and lazy panels remain browser-safe and only the web app owns App
         assert.ok(samePackage || file === web + "component-host/manifest.generated.ts", edge);
       }
       assert.ok(!dest.startsWith("tests/fixtures/"), edge);
-      assert.notEqual(dest, web + "app/AppShell.tsx", edge);
+      if (file !== web + "main.tsx") assert.notEqual(dest, web + "app/AppShell.tsx", edge);
       files.add(dest);
     }
   }

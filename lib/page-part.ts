@@ -50,7 +50,10 @@ export async function loadPagePart<T>(load: () => Promise<T>): Promise<T> {
     try {
       return await load();
     } catch (error) {
-      if (!(error instanceof Error) || error.name !== "ChunkLoadError") throw error;
+      if (!(error instanceof Error)) throw error;
+      const missing = error.name === "ChunkLoadError"
+        || /^(Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS for)/i.test(error.message);
+      if (!missing) throw error;
       if (answered) {
         if (!mayReload()) throw error;
         window.location.reload();

@@ -1,0 +1,20 @@
+{
+  "name": "@pi-web-desktop/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-mono": "6.0.2",
+    "@pi-web-desktop/component-sdk": "0.0.0",
+    "@pi-web-desktop/contracts": "0.0.0",
+    "@pi-web-desktop/ui": "0.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.1",
+    "vite": "8.4.0"
+  }
+}

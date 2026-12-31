@@ -15,13 +15,15 @@ const LAZY_PANELS = [
 test("AppShell dynamically loads default-closed heavy panels without static value imports", async () => {
   const shellSource = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
 
-  assert.match(shellSource, /import dynamic from "next\/dynamic";/);
+  const panel = await readFile(new URL("./lazy-panel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /await loadPagePart\(load\)/);
+  assert.match(panel, /<Suspense fallback=\{null\}>/);
 
   for (const name of LAZY_PANELS) {
     const dynamicDecl = new RegExp(
-      `const ${name} = dynamic\\(\\(\\) => loadPagePart\\(\\(\\) => import\\("\\.\\./(?:workspace|settings|chat)/${name}"\\)\\.then\\(\\(mod\\) => mod\\.${name}\\)\\), \\{ ssr: false \\}\\);`,
+      `const ${name} = lazyPanel\\(\\(\\) => import\\("\\.\\./(?:workspace|settings|chat)/${name}"\\)\\.then\\(\\(mod\\) => mod\\.${name}\\)\\);`,
     );
-    assert.match(shellSource, dynamicDecl, `${name} should be loaded via next/dynamic with ssr: false, through loadPagePart`);
+    assert.match(shellSource, dynamicDecl, `${name} should be loaded through a local Suspense boundary`);
 
     const staticValueImport = new RegExp(
       `^import\\s+(?!type\\b)[^;]*?from\\s+["']\\.\\./(?:workspace|settings|chat)/${name}["'];`,
