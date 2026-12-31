@@ -64,6 +64,7 @@ const paths = {
   retry: "M20 10a8 8 0 1 0-.6 6M20 4v6h-6",
   alert: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v6m0 3.5v.1",
   external: "M14 4h6v6m0-6L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4",
+  desktopWindow: "M9 3h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 7h13M5 8H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1",
   embed: "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM3 9h18M8 9v11",
   shield: "M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-5",
   trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 5v5m4-5v5",
