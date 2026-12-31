@@ -55,7 +55,7 @@ For installation, use the [latest stable release](https://github.com/littlecabba
 <details>
 <summary>Stable desktop downloads and CLI installation</summary>
 
-If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install 0.4.0 manually. The update check skips lower version numbers.
+If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install the latest stable release.
 
 ### Desktop App
 

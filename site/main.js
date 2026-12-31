@@ -41,7 +41,7 @@ const STRINGS = {
     "f.devices.t": "手机上也能用",
     "f.devices.d": "让 CLI 服务只监听本机，通过 Tailscale Serve 和访问规则允许你的手机连接。",
     "install.title": "安装",
-    "install.notice": '请到 GitHub 查看<a href="https://github.com/littlecabbage/pi-web-desktop/releases/latest">最新正式版</a>的下载文件。试用近期改动可选择 <a href="https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly">nightly 预览版</a>。',
+    "install.notice": '请到 GitHub 查看<a href="https://github.com/littlecabbage/pi-web-desktop/releases/latest">最新正式版</a>的 macOS 磁盘映像、Windows 安装包和免安装包，以及 CLI 包。试用近期改动可选择 <a href="https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly">nightly 预览版</a>。',
     "mac.req": "Tauri 独立窗口 · 仅限 Apple 芯片 · macOS 13.5 或更高版本",
     "mac.arm": "Apple 芯片 · DMG",
     "mac.which": "在<b>苹果菜单 → 关于本机</b>中查看芯片。",
