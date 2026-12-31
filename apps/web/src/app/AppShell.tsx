@@ -17,9 +17,7 @@ import { NewSessionContextBar, type NewSessionContextControl } from "../workspac
 import { GetStarted } from "../workspace/GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
 import { homeCopy } from "@/features/home/copy";
-import { ComponentHost } from "../component-host/ComponentHost";
-import { MachineProvider } from "@/features/machines/MachineProvider";
-import { MachineSidebar } from "@/features/machines/MachineSidebar";
+import { activeSettingsPages, ComponentHost, ComponentSidebar } from "../component-host/ComponentHost";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
 import styles from "@/features/file-workspace/shell.module.css";
@@ -2182,7 +2180,7 @@ export function AppShell() {
             onClick={() => {
               setSettingsOpenAtHome(true);
               setSettingsModelsTarget(null);
-              setSettingsSection(getLastSettingsSection(projectTrustCwd));
+              setSettingsSection(getLastSettingsSection(projectTrustCwd, undefined, activeSettingsPages().map(page => page.id)));
             }}
             title={translate("common.settings")}
             aria-label={translate("common.settings")}
@@ -2944,7 +2942,6 @@ export function AppShell() {
   const fileActive = workspaceBar && Boolean(activeFileTab);
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
-    <MachineProvider>
     <div style={{
       display: "flex",
       width: "100%",
@@ -2986,9 +2983,12 @@ export function AppShell() {
           zIndex: 200,
         } as React.CSSProperties}
       >
-        <MachineSidebar width={sidebarResizer.width} onHome={openHome} onManage={() => openSettingsSection("machines")}>
-          {sidebarContent}
-        </MachineSidebar>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+          <ComponentSidebar onLocal={openHome} />
+          <div data-local-sidebar="" style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
+            {sidebarContent}
+          </div>
+        </div>
         <ComponentHost />
       </div>
       {showSessions && (
@@ -3805,7 +3805,6 @@ export function AppShell() {
         onStatus={setProjectTrust}
       />
     )}
-    </MachineProvider>
     </OpenSessionContext.Provider>
   );
 }

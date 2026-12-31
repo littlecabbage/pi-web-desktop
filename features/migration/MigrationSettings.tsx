@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { ConfigButton, ConfigDetailActions } from "@pi-web-desktop/ui/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
+import { canImportComponentData } from "@web/component-host/ComponentHost";
+import { MACHINE_KEY } from "@web/storage/stored-machines";
 import { flushStoredDrafts } from "@/lib/draft-store";
 import { importStatus, migrationLabels } from "./labels";
 import { exportMigration, importMigration, MAX_TRANSFER_BYTES, type BrowserData } from "./transfer";
@@ -42,7 +44,7 @@ export function MigrationSettings() {
       const text = await file.text();
       if (!window.confirm(labels.confirm)) return;
       flushStoredDrafts();
-      setStatus(importStatus(labels, importMigration(text, browserData())));
+      setStatus(importStatus(labels, importMigration(text, browserData(), canImportComponentData(MACHINE_KEY))));
     } catch {
       setStatus(labels.importError);
     } finally {

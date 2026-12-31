@@ -34,7 +34,6 @@ export const koLocale: LocalePlugin = {
     "settings.widthCompact": "좁게",
     "settings.widthStandard": "표준",
     "settings.widthWide": "넓게",
-    "settings.quietMachineLatency": "이상 시에만 사이드바 기기 지연 강조",
     "settings.chatContentWidth": "채팅 영역 너비",
     "settings.uiFontSize": "인터페이스 글꼴 크기",
     "settings.resetUiFontSize": "인터페이스 글꼴 크기 초기화",

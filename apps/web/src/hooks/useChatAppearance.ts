@@ -21,7 +21,6 @@ export const UI_FONT_SIZE_MAX = 18;
 export const UI_FONT_SIZE_STORAGE_KEY = "pi-ui-font-size";
 export const USER_BUBBLE_TINT_STORAGE_KEY = "pi-user-bubble-tint";
 export const COMPOSER_FOCUS_GLOW_STORAGE_KEY = "pi-composer-focus-glow";
-export const QUIET_MACHINE_LATENCY_STORAGE_KEY = "pi-quiet-machine-latency";
 export const TERMINAL_FONT_SIZE_DEFAULT = CHAT_CONTENT_FONT_SIZE_DEFAULT - 1;
 
 interface ChatAppearance {
@@ -30,7 +29,6 @@ interface ChatAppearance {
   uiFontSize: number;
   userBubbleTint: boolean;
   composerFocusGlow: boolean;
-  quietMachineLatency: boolean;
 }
 
 const DEFAULT_APPEARANCE: ChatAppearance = {
@@ -39,7 +37,6 @@ const DEFAULT_APPEARANCE: ChatAppearance = {
   uiFontSize: UI_FONT_SIZE_DEFAULT,
   userBubbleTint: true,
   composerFocusGlow: true,
-  quietMachineLatency: true,
 };
 let appearance: ChatAppearance | null = null;
 const listeners = new Set<() => void>();
@@ -85,7 +82,7 @@ function readStoredBoolean(key: string, fallback: boolean): boolean {
   return fallback;
 }
 
-function applyAppearance({ width, fontSize, uiFontSize, userBubbleTint, composerFocusGlow, quietMachineLatency }: ChatAppearance): void {
+function applyAppearance({ width, fontSize, uiFontSize, userBubbleTint, composerFocusGlow }: ChatAppearance): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.style.setProperty("--chat-content-max-width", `${width}px`);
@@ -96,8 +93,6 @@ function applyAppearance({ width, fontSize, uiFontSize, userBubbleTint, composer
   else root.dataset.userTint = "off";
   if (composerFocusGlow) delete root.dataset.composerGlow;
   else root.dataset.composerGlow = "off";
-  if (quietMachineLatency) root.dataset.quietMachineStatus = "true";
-  else delete root.dataset.quietMachineStatus;
 }
 
 function getSnapshot(): ChatAppearance {
@@ -109,7 +104,6 @@ function getSnapshot(): ChatAppearance {
       uiFontSize: clampUiFontSize(readStoredPreference(UI_FONT_SIZE_STORAGE_KEY)),
       userBubbleTint: readStoredBoolean(USER_BUBBLE_TINT_STORAGE_KEY, true),
       composerFocusGlow: readStoredBoolean(COMPOSER_FOCUS_GLOW_STORAGE_KEY, true),
-      quietMachineLatency: readStoredBoolean(QUIET_MACHINE_LATENCY_STORAGE_KEY, true),
     };
     applyAppearance(appearance);
   }
@@ -128,7 +122,6 @@ const STORAGE_KEYS: Record<keyof ChatAppearance, string> = {
   uiFontSize: UI_FONT_SIZE_STORAGE_KEY,
   userBubbleTint: USER_BUBBLE_TINT_STORAGE_KEY,
   composerFocusGlow: COMPOSER_FOCUS_GLOW_STORAGE_KEY,
-  quietMachineLatency: QUIET_MACHINE_LATENCY_STORAGE_KEY,
 };
 
 function setNumericPreference(key: "width" | "fontSize" | "uiFontSize", value: number): void {
@@ -147,7 +140,7 @@ function setNumericPreference(key: "width" | "fontSize" | "uiFontSize", value: n
   listeners.forEach((listener) => listener());
 }
 
-function setBooleanPreference(key: "userBubbleTint" | "composerFocusGlow" | "quietMachineLatency", value: boolean): void {
+function setBooleanPreference(key: "userBubbleTint" | "composerFocusGlow", value: boolean): void {
   appearance = { ...getSnapshot(), [key]: value };
   applyAppearance(appearance);
   try {
@@ -163,7 +156,6 @@ const setFontSize = (value: number) => setNumericPreference("fontSize", value);
 const setUiFontSize = (value: number) => setNumericPreference("uiFontSize", value);
 const setUserBubbleTint = (value: boolean) => setBooleanPreference("userBubbleTint", value);
 const setComposerFocusGlow = (value: boolean) => setBooleanPreference("composerFocusGlow", value);
-const setQuietMachineLatency = (value: boolean) => setBooleanPreference("quietMachineLatency", value);
 
 export function useChatAppearance() {
   const snapshot = useSyncExternalStore(subscribeChatAppearance, getSnapshot, () => DEFAULT_APPEARANCE);
@@ -174,6 +166,5 @@ export function useChatAppearance() {
     setUiFontSize,
     setUserBubbleTint,
     setComposerFocusGlow,
-    setQuietMachineLatency,
   };
 }

@@ -16,13 +16,15 @@ interface Labels {
   unchanged: string;
   draftsFull: string;
   machinesFull: string;
+  machinesDeferred: string;
   retry: string;
   reload: string;
 }
 
-export function importStatus(labels: Labels, { added, skippedDrafts, skippedMachines }: ImportResult): string {
-  if (!added && !skippedDrafts && !skippedMachines) return labels.unchanged;
-  const parts = [interpolateMessage(labels.success, { count: added })];
+export function importStatus(labels: Labels, { added, skippedDrafts, skippedMachines, deferredMachines }: ImportResult): string {
+  if (!added && !skippedDrafts && !skippedMachines && !deferredMachines) return labels.unchanged;
+  const parts = added || !deferredMachines ? [interpolateMessage(labels.success, { count: added })] : [];
+  if (deferredMachines) parts.push(interpolateMessage(labels.machinesDeferred, { count: deferredMachines }));
   if (skippedDrafts) parts.push(interpolateMessage(labels.draftsFull, { count: skippedDrafts, limit: MAX_STORED_DRAFTS }));
   if (skippedMachines) parts.push(interpolateMessage(labels.machinesFull, { count: skippedMachines, limit: MAX_MACHINES }));
   if (added) parts.push(labels.reload);
@@ -40,6 +42,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "Import incomplete. Check JSON format, size (4 MiB max) and storage space, then select the file again.",
     success: "Items imported: {count}.", unchanged: "Nothing new to import.",
     draftsFull: "Draft limit reached ({limit}). Drafts skipped: {count}.",
+    machinesDeferred: "Pending machines: {count}. Import resumes when Remote machines is enabled.",
     machinesFull: "Machine list full (up to {limit}). Machines skipped: {count}.",
     retry: "Free up space, then import the same JSON file again to retry only the skipped items.",
     reload: "Reload the page to apply.",
@@ -53,6 +56,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "导入未完成。请检查 JSON 格式、大小（最多 4 MiB）和存储空间，再重新选择文件。",
     success: "已导入 {count} 项。", unchanged: "没有可新增的数据。",
     draftsFull: "草稿已达 {limit} 条上限，跳过 {count} 条。",
+    machinesDeferred: "有 {count} 台机器待导入。启用远程机器后将继续导入。",
     machinesFull: "机器列表已满（最多 {limit} 台），跳过 {count} 台。",
     retry: "腾出空间后重新导入同一个 JSON 文件，只会重试跳过的项目。",
     reload: "请重新加载页面使更改生效。",
@@ -66,6 +70,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "匯入未完成。請檢查 JSON 格式、大小（最多 4 MiB）和儲存空間，再重新選取檔案。",
     success: "已匯入 {count} 項。", unchanged: "沒有可新增的資料。",
     draftsFull: "草稿已達 {limit} 則上限，略過 {count} 則。",
+    machinesDeferred: "有 {count} 台機器待匯入。啟用遠端機器後將繼續匯入。",
     machinesFull: "機器清單已滿（最多 {limit} 台），略過 {count} 台。",
     retry: "騰出空間後重新匯入同一個 JSON 檔案，只會重試略過的項目。",
     reload: "請重新載入頁面以套用變更。",
@@ -79,6 +84,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "가져오기를 완료하지 못했습니다. JSON 형식, 크기(최대 4 MiB), 저장 공간을 확인하고 파일을 다시 선택하세요.",
     success: "{count}개 항목을 가져왔습니다.", unchanged: "새로 가져올 데이터가 없습니다.",
     draftsFull: "초안이 {limit}개 한도에 도달해 {count}개를 건너뛰었습니다.",
+    machinesDeferred: "기기 {count}대가 대기 중입니다. 원격 기기를 켜면 가져오기를 계속합니다.",
     machinesFull: "머신 목록이 가득 차서(최대 {limit}대) {count}대를 건너뛰었습니다.",
     retry: "공간을 확보한 후 같은 JSON 파일을 다시 가져오면 건너뛴 항목만 다시 시도합니다.",
     reload: "변경 사항을 적용하려면 페이지를 새로고침하세요.",
@@ -92,6 +98,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "Импорт не завершён. Проверьте формат JSON, размер (до 4 МиБ) и свободное место, затем выберите файл снова.",
     success: "Импортировано: {count}.", unchanged: "Нет новых данных для импорта.",
     draftsFull: "Достигнут лимит черновиков ({limit}). Пропущено черновиков: {count}.",
+    machinesDeferred: "Ожидают импорта: {count}. Импорт продолжится после включения удалённых машин.",
     machinesFull: "Список машин заполнен (до {limit}). Пропущено машин: {count}.",
     retry: "Освободите место и снова импортируйте тот же файл JSON. Будут обработаны только пропущенные элементы.",
     reload: "Обновите страницу, чтобы применить изменения.",
@@ -105,6 +112,7 @@ export const migrationLabels: Record<Locale, Labels> = {
     importError: "لم يكتمل الاستيراد. تحقّق من تنسيق JSON والحجم (بحد أقصى 4 MiB) والمساحة المتاحة، ثم اختر الملف مجددًا.",
     success: "عدد العناصر المستوردة: {count}.", unchanged: "لا توجد بيانات جديدة لاستيرادها.",
     draftsFull: "بلغت المسودات الحد الأقصى ({limit}). عدد المسودات التي تم تخطيها: {count}.",
+    machinesDeferred: "أجهزة في انتظار الاستيراد: {count}. يُستأنف الاستيراد عند تفعيل الأجهزة البعيدة.",
     machinesFull: "قائمة الأجهزة ممتلئة (الحد الأقصى {limit}). عدد الأجهزة التي تم تخطيها: {count}.",
     retry: "أفرغ بعض المساحة ثم استورد ملف JSON نفسه مجددًا لإعادة محاولة استيراد العناصر التي تم تخطيها فقط.",
     reload: "أعد تحميل الصفحة لتطبيق التغييرات.",

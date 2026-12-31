@@ -34,7 +34,6 @@ export const enMessages = {
   "settings.widthCompact": "Compact",
   "settings.widthStandard": "Standard",
   "settings.widthWide": "Wide",
-  "settings.quietMachineLatency": "Only highlight machine latency on issues",
   "settings.chatContentWidth": "Chat content width",
   "settings.uiFontSize": "Interface font size",
   "settings.resetUiFontSize": "Reset interface font size",

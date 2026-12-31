@@ -34,7 +34,6 @@ export const zhTWLocale: LocalePlugin = {
     "settings.widthCompact": "緊湊",
     "settings.widthStandard": "標準",
     "settings.widthWide": "寬幅",
-    "settings.quietMachineLatency": "側欄僅在異常時高亮機器延遲",
     "settings.chatContentWidth": "聊天內容寬度",
     "settings.uiFontSize": "系統介面字體大小",
     "settings.resetUiFontSize": "重設系統介面字體大小",

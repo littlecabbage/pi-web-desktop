@@ -28,9 +28,9 @@ function browser(t) {
 }
 
 test("the heartbeat checks a bundled image outside the service worker precache", () => {
-  const file = readFileSync(new URL("../../public" + PROBE_PATH, import.meta.url), "utf8");
+  const file = readFileSync(new URL("../../../public" + PROBE_PATH, import.meta.url), "utf8");
   assert.match(file, /<svg [^>]*width="16" height="16"/);
-  assert.ok(!readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8").includes(PROBE_PATH));
+  assert.ok(!readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8").includes(PROBE_PATH));
 });
 
 test("measure response time, bypass cached URLs, and mark the slow boundary", async (t) => {
@@ -124,4 +124,42 @@ test("manual rechecks supersede in-flight work without leaking stale results or 
   await Promise.resolve();
   assert.deepEqual(results, ["online"]);
   watcher.stop();
+});
+
+test("the session restores saved machines once and revokes every listener and probe for five cycles", async t => {
+  const { createJiti } = await import("jiti");
+  const { createMachineSession } = await createJiti(import.meta.url, { tsconfigPaths: true }).import("./session.ts");
+  const requests = browser(t);
+  const machine = { name: "Remote", address, icon: "server", mode: "embed" };
+  const values = new Map([["pi-web:machines:v1", JSON.stringify([machine])]]);
+  window.localStorage = {
+    get length() { return values.size; },
+    key(i) { return [...values.keys()][i]; },
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  for (let i = 0; i < 5; i++) {
+    const control = new AbortController();
+    const before = requests.length;
+    const session = createMachineSession(control.signal);
+    assert.deepEqual(session.snapshot().machines, [machine]);
+    assert.equal(session.snapshot().quiet, i === 0);
+    session.setQuiet(false);
+    assert.equal(requests.length, before + 2);
+    requests.at(-1).onload();
+    await Promise.resolve();
+    assert.equal(session.snapshot().results[address].state, "online");
+    control.abort();
+    const snapshot = session.snapshot();
+    window.dispatchEvent(new Event("storage"));
+    window.dispatchEvent(new Event("online"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    session.recheck(address);
+    t.mock.timers.tick(HEARTBEAT_MS * 2);
+    assert.equal(requests.length, before + 2);
+    assert.equal(session.snapshot(), snapshot);
+    assert.equal(session.commit([machine], []), "failed");
+    assert.equal(requests.at(-2).removed, true);
+  }
+  assert.deepEqual(JSON.parse(values.get("pi-web-desktop:machines:v1")), [machine]);
 });

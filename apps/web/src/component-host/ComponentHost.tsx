@@ -11,7 +11,17 @@ export function useComponentSettings() {
   return { slots, setEnabled: host.setEnabled };
 }
 
-class PanelBoundary extends Component<{ id: string; children: ReactNode }> {
+export function activeSettingsPages(slots = host.snapshot()) {
+  return slots.flatMap(({ id, contributions }) => contributions?.settings
+    ? [{ componentId: id, ...contributions.settings }]
+    : []);
+}
+
+export function canImportComponentData(key: string) {
+  return host.snapshot().some(slot => slot.contributions?.importKeys?.includes(key));
+}
+
+export class ComponentBoundary extends Component<{ id: string; children: ReactNode }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -23,16 +33,31 @@ class PanelBoundary extends Component<{ id: string; children: ReactNode }> {
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? null : <Suspense fallback={null}>{this.props.children}</Suspense>;
   }
+}
+
+export function ComponentSidebar({ onLocal }: { onLocal(): void }) {
+  const { slots } = useComponentSettings();
+  return slots.map(({ id, contributions }) => {
+    const Sidebar = contributions?.Sidebar;
+    return Sidebar ? <ComponentBoundary key={id} id={id}><Sidebar onLocal={onLocal} /></ComponentBoundary> : null;
+  });
+}
+
+export function ComponentGeneralSettings() {
+  const { slots } = useComponentSettings();
+  return slots.map(({ id, contributions }) => {
+    const Setting = contributions?.GeneralSetting;
+    return Setting ? <ComponentBoundary key={id} id={id}><Setting /></ComponentBoundary> : null;
+  });
 }
 
 export function ComponentHost() {
   const { slots } = useComponentSettings();
   useEffect(() => host.start(), []);
-  return slots.map(({ id, Panel }) => Panel ? (
-    <PanelBoundary key={id} id={id}>
-      <Suspense fallback={null}><Panel /></Suspense>
-    </PanelBoundary>
-  ) : null);
+  return slots.map(({ id, contributions }) => {
+    const Panel = contributions?.Panel;
+    return Panel ? <ComponentBoundary key={id} id={id}><Panel /></ComponentBoundary> : null;
+  });
 }

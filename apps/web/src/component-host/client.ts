@@ -1,17 +1,30 @@
-import type { ComponentType } from "react";
 import type {
-  ComponentCall, ComponentList, ComponentSwitch, WebComponentEntry,
+  ComponentCall, ComponentContributions, ComponentList, ComponentSwitch, WebComponentEntry,
 } from "@pi-web-desktop/component-sdk/web";
 
 interface Slot {
   id: string;
   state: "disabled" | "loading" | "failed" | "ready" | "unavailable";
-  Panel?: ComponentType;
+  contributions?: ComponentContributions;
   saving?: boolean;
   saveError?: boolean;
 }
 
 const empty: readonly Slot[] = [];
+
+interface DesktopWindow extends Window {
+  piDesktopTunnel?: (id: string, address?: string) => void;
+}
+
+function tunnelCapability(entry: WebComponentEntry, signal: AbortSignal) {
+  if (!entry.capabilities.includes("tunnel") || typeof window === "undefined" || window !== window.top) return;
+  const tunnel = (window as DesktopWindow).piDesktopTunnel;
+  if (!tunnel) return;
+  signal.addEventListener("abort", () => tunnel(entry.id), { once: true });
+  return (address: string) => {
+    if (!signal.aborted) tunnel(entry.id, address);
+  };
+}
 
 async function request(signal: AbortSignal, change?: ComponentCall | ComponentSwitch) {
   const response = await fetch("/api/components", {
@@ -53,7 +66,7 @@ export function createComponentHost(entries: readonly WebComponentEntry[], timeo
 
   function fail(id: string) {
     stop(id);
-    update(id, { state: "failed", Panel: undefined });
+    update(id, { state: "failed", contributions: undefined });
   }
 
   async function activate(entry: WebComponentEntry) {
@@ -66,7 +79,8 @@ export function createComponentHost(entries: readonly WebComponentEntry[], timeo
     try {
       const component = await entry.load();
       if (signal.aborted) return;
-      const Panel = await component.activate({
+      const result = await component.activate({
+        openTunnel: tunnelCapability(entry, signal),
         signal,
         async call(input) {
           if (signal.aborted || !entry.capabilities.includes("call")) throw new Error("Component call denied");
@@ -74,7 +88,9 @@ export function createComponentHost(entries: readonly WebComponentEntry[], timeo
           return reply.result;
         },
       });
-      if (!signal.aborted) update(id, { state: "ready", Panel });
+      if (signal.aborted) return;
+      const contributions = typeof result === "function" ? { Panel: result } : result;
+      update(id, { state: "ready", contributions });
     } catch {
       if (!signal.aborted) fail(id);
     } finally {
@@ -127,7 +143,7 @@ export function createComponentHost(entries: readonly WebComponentEntry[], timeo
         if (signal.aborted) return;
         if (status(list, entry) !== enabled) throw new Error("Unexpected component status");
         stop(id);
-        update(id, { saving: false, state: enabled ? "loading" : "disabled", Panel: undefined });
+        update(id, { saving: false, state: enabled ? "loading" : "disabled", contributions: undefined });
         if (enabled) void activate(entry);
       } catch {
         if (!signal.aborted) update(id, { saving: false, saveError: true });

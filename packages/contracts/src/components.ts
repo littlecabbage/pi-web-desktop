@@ -1,7 +1,7 @@
 import { isRecord } from "./is-record.ts";
 
 export const COMPONENT_PROTOCOL = 1;
-export type ComponentCapability = "panel" | "call";
+export type ComponentCapability = "panel" | "call" | "tunnel";
 
 export interface ComponentDescriptor {
   readonly id: string;
@@ -49,7 +49,7 @@ export function parseComponentManifest(value: unknown): ComponentManifest {
   if (value.protocol !== COMPONENT_PROTOCOL) throw new Error("Unsupported component protocol");
   const { id, protocol, capabilities, web, server } = value;
   if (!Array.isArray(capabilities) || !capabilities.includes("panel") ||
-      capabilities.some(cap => cap !== "panel" && cap !== "call") ||
+      capabilities.some(cap => cap !== "panel" && cap !== "call" && cap !== "tunnel") ||
       new Set(capabilities).size !== capabilities.length) {
     throw new Error("Invalid component capabilities");
   }

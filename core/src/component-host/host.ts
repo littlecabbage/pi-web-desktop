@@ -69,12 +69,18 @@ export function createComponentHost(entries: readonly ServerEntry[], options: Ho
     return list();
   }
 
-  async function call(request: unknown, requestSignal: AbortSignal): Promise<unknown> {
+  function authorize(request: unknown, capability: "call" | "tunnel") {
     const { entry, body } = target(request);
-    const load = entry.load;
-    if (disabled.has(entry.id) || body.capability !== "call" || !entry.capabilities.includes("call") || !load) {
+    if (disabled.has(entry.id) || body.capability !== capability || !entry.capabilities.includes(capability)) {
       throw new ComponentError(403, "Component call is not allowed");
     }
+    return { entry, body };
+  }
+
+  async function call(request: unknown, requestSignal: AbortSignal): Promise<unknown> {
+    const { entry, body } = authorize(request, "call");
+    const load = entry.load;
+    if (!load) throw new ComponentError(403, "Component call is not allowed");
 
     // A re-enabled component gets a fresh grant. Its predecessor cannot finish a pending import
     // and invoke the new component, even when the importer ignores cancellation.
@@ -105,5 +111,5 @@ export function createComponentHost(entries: readonly ServerEntry[], options: Ho
     }
   }
 
-  return { list, update, call };
+  return { list, update, call, authorize };
 }

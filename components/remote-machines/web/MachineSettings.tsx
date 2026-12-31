@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useConfigDetailNavigation } from "@pi-web-desktop/ui/SettingsUi";
 import { useI18n } from "@/hooks/useI18n";
 import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settings-navigation";
@@ -11,7 +11,7 @@ import { blankMachine, desktopTunnel, icons, machineDirty, machineError, machine
 import { aliasIssue, machineLabel } from "./machine-label";
 import { Glyph, MachineIcon } from "./MachineIcon";
 import { MachineOrder } from "./MachineOrder";
-import { useMachines } from "./MachineProvider";
+import type { MachineSession } from "./session";
 import { machineCopy } from "./copy";
 import styles from "./machines.module.css";
 
@@ -20,17 +20,20 @@ function selectedMachine(items: Machine[], address: string | null): Machine | nu
 }
 
 interface Props {
+  session: MachineSession;
+  openTunnel?: (address: string) => void;
   active: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }
 
-export function MachineSettings({ active, onDirtyChange }: Props) {
-  const { machines, results, recheck, commit } = useMachines();
+export function MachineSettings({ active, onDirtyChange, session, openTunnel }: Props) {
+  const { machines, results } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const { recheck, commit } = session;
   const { locale } = useI18n();
   const copy = machineCopy[locale];
   const { detailOpen, openDetail, closeDetail, reportDetailTitle } = useConfigDetailNavigation();
   const [base, setBase] = useState(machines);
-  const [editing, setEditing] = useState(() => selectedMachine(machines, getLastSettingsSelection("machines")));
+  const [editing, setEditing] = useState(() => selectedMachine(machines, getLastSettingsSelection("component:machines")));
   const [draft, setDraft] = useState(editing ?? blankMachine);
   const [order, setOrder] = useState<Machine[] | null>(null);
   const [error, setError] = useState<ReturnType<typeof machineError> | "failed" | "changed">(null);
@@ -43,7 +46,7 @@ export function MachineSettings({ active, onDirtyChange }: Props) {
   const addressField = useRef<HTMLInputElement>(null);
   const addressHintId = useId();
   const address = machineOrigin(draft.address);
-  const tunnel = desktopTunnel(address);
+  const tunnel = desktopTunnel(address, { location, openPiTunnel: openTunnel });
   const isSaved = address === location.origin || machines.some((item) => item.address === address);
   const dirty = order ? !sameMachines(order, base) : machineDirty(draft, editing ?? blankMachine);
   const others = base.filter((item) => item !== editing);
@@ -93,7 +96,7 @@ export function MachineSettings({ active, onDirtyChange }: Props) {
     }
     leave(() => {
       reset(machines, item);
-      if (item) setLastSettingsSelection("machines", item.address);
+      if (item) setLastSettingsSelection("component:machines", item.address);
       openDetail();
     });
   }
@@ -126,7 +129,7 @@ export function MachineSettings({ active, onDirtyChange }: Props) {
     }
     const item = selectedMachine(saved, selected);
     reset(saved, item);
-    setLastSettingsSelection("machines", item?.address ?? null);
+    setLastSettingsSelection("component:machines", item?.address ?? null);
     closeDetail();
   }
 

@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AboutSettings } from "@/features/about/AboutSettings";
 import { MigrationSettings } from "@/features/migration/MigrationSettings";
-import { machineCopy } from "@/features/machines/copy";
-import { machineRailWidth } from "@/features/machines/MachineProvider";
-import { MachineSettings } from "@/features/machines/MachineSettings";
+import { activeSettingsPages, ComponentBoundary, ComponentGeneralSettings, useComponentSettings } from "../component-host/ComponentHost";
+import { ComponentSettings } from "../component-host/ComponentSettings";
 import { useBackToClose } from "@/hooks/useBackToClose";
 import { dropPageEntries } from "@/lib/back-entries";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useChatAppearance } from "@/hooks/useChatAppearance";
 import { useEnterSendMode, setEnterSendMode } from "@/hooks/useEnterSendMode";
 import { sendAgentCommand } from "@/lib/agent-client";
 import type { ProjectTrustStatus, ToolSettingsResponse } from "@/lib/api-types";
@@ -38,7 +36,6 @@ import { ConfigDetailNavigationContext, ConfigSwitch, type ConfigDetailNavigatio
 import { AppearanceSettings } from "./AppearanceSettings";
 import { HttpProxyForm } from "./HttpProxyForm";
 import { SettingsSectionIcon } from "./SettingsSectionIcon";
-import { ComponentSettings } from "../component-host/ComponentSettings";
 import { PersonalizationSettings } from "./PersonalizationSettings";
 import { personalizationLabels } from "./personalization-labels";
 import { readJsonOrThrow } from "@/lib/fetch-json";
@@ -81,7 +78,6 @@ const NOTIFICATION_KIND_SWITCHES = [
 
 function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, onQuoteSelectionChange }: Pick<Props, "sessionId" | "onSessionReloaded" | "quoteSelectionEnabled" | "onQuoteSelectionChange">) {
   const { locale, setLocale, supportedLocales, t } = useI18n();
-  const { quietMachineLatency, setQuietMachineLatency } = useChatAppearance();
   const enterSendMode = useEnterSendMode();
   const [shellSettings, setShellSettings] = useState<ToolSettingsResponse | null>(null);
   const [shellSaving, setShellSaving] = useState(false);
@@ -414,14 +410,7 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
               />
             </div>
           ))}
-          <div className="settings-chat-option settings-chat-switch-option">
-            <span>{t("settings.quietMachineLatency")}</span>
-            <ConfigSwitch
-              checked={quietMachineLatency}
-              label={t("settings.quietMachineLatency")}
-              onChange={setQuietMachineLatency}
-            />
-          </div>
+          <ComponentGeneralSettings />
         </div>
         <div className="settings-shell-option">
           <span>{t("settings.pushPermissionDescription")}</span>
@@ -575,8 +564,8 @@ export function SettingsPanel({
   onProjectTrustChanged,
 }: Props) {
   const { t, locale } = useI18n();
-  const showMachines = machineRailWidth() > 0;
-  if (!showMachines && initialSection === "machines") initialSection = "general";
+  const pages = activeSettingsPages(useComponentSettings().slots);
+  if (initialSection.startsWith("component:") && !pages.some(page => page.id === initialSection)) initialSection = "general";
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [mountedSections, setMountedSections] = useState<ReadonlySet<SettingsSection>>(
     () => new Set([section]),
@@ -591,9 +580,15 @@ export function SettingsPanel({
     { id: "agents", label: t("common.agents") },
     { id: "plugins", label: t("common.plugins") },
     { id: "mcp", label: t("settings.mcp") },
-    ...(showMachines ? [{ id: "machines" as const, label: machineCopy[locale].manage }] : []),
+    ...pages.map(({ id, labels }) => ({ id, label: labels[locale] ?? labels.en })),
   ] as const).map((item) => ({ ...item, requiresProject: settingsSectionRequiresProject(item.id) }));
-  const sectionRequiresProject = settingsSectionRequiresProject(section);
+  const available = sections.some(item => item.id === section && (!item.requiresProject || cwd));
+  function sectionIcon(id: SettingsSection, size = 16) {
+    const page = pages.find(page => page.id === id);
+    return page
+      ? <ComponentBoundary id={page.componentId}><page.Icon size={size} /></ComponentBoundary>
+      : <SettingsSectionIcon section={id} size={size} />;
+  }
   const isPhone = useIsMobile();
   const phone = usePhoneSettingsLevel(isPhone, openAtHome);
   const { dropHistory, enter: enterPhoneLevel, goUp: goUpPhoneLevel, levelRef: phoneLevelRef } = phone;
@@ -606,7 +601,6 @@ export function SettingsPanel({
     if (dirty) dirtySectionsRef.current.add(section);
     else dirtySectionsRef.current.delete(section);
   }, []);
-  const reportMachinesDirty = useCallback((dirty: boolean) => reportDirty("machines", dirty), [reportDirty]);
   const reportModelsDirty = useCallback((dirty: boolean) => reportDirty("models", dirty), [reportDirty]);
   const reportAgentsDirty = useCallback((dirty: boolean) => reportDirty("agents", dirty), [reportDirty]);
   const shownPhoneLevelRef = useRef(phone.level);
@@ -660,11 +654,11 @@ export function SettingsPanel({
   }), []);
 
   useEffect(() => {
-    if (cwd || !sectionRequiresProject) return;
+    if (available) return;
     setSection("general");
     setMountedSections((current) => new Set(current).add("general"));
     setLastSettingsSection("general");
-  }, [cwd, sectionRequiresProject]);
+  }, [available]);
 
   const activateSection = (nextSection: SettingsSection) => {
     setMountedSections((current) => new Set(current).add(nextSection));
@@ -744,7 +738,7 @@ export function SettingsPanel({
                   aria-current={selected ? "page" : undefined}
                   onClick={() => activateSection(item.id)}
                 >
-                  <SettingsSectionIcon section={item.id} />
+                  {sectionIcon(item.id)}
                   <span>{item.label}</span>
                 </button>
               );
@@ -768,7 +762,7 @@ export function SettingsPanel({
                     aria-describedby={disabled ? `settings-phone-home-${item.id}-note` : undefined}
                     onClick={() => openSectionFromHome(item.id)}
                   >
-                    <SettingsSectionIcon section={item.id} size={20} />
+                    {sectionIcon(item.id, 20)}
                     <span className="settings-phone-home-label">
                       <span>{item.label}</span>
                       {disabled && (
@@ -797,7 +791,11 @@ export function SettingsPanel({
           {cwd && sectionHost("plugins", <PluginsConfig embedded key={cwd} cwd={cwd} sessionId={sessionId} trust={projectTrust} onClose={onClose} onReloaded={onSessionReloaded} />)}
           {/* No project needed: the global mcp.json is listed alone, and a project adds its group. */}
           {sectionHost("mcp", <McpConfig embedded key={cwd ?? ""} cwd={cwd} trust={projectTrust} onTrustProject={onOpenTrustDialog} onProjectTrustChanged={onProjectTrustChanged} onClose={onClose} />)}
-          {sectionHost("machines", <MachineSettings active={section === "machines"} onDirtyChange={reportMachinesDirty} />)}
+          {pages.map(({ id, componentId, Section }) => sectionHost(id,
+            <ComponentBoundary id={componentId}>
+              <Section active={section === id} onDirtyChange={dirty => reportDirty(id, dirty)} />
+            </ComponentBoundary>,
+          ))}
           </ConfigDetailNavigationContext.Provider>
         </main>
       </div>

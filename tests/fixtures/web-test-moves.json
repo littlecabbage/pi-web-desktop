@@ -139,5 +139,10 @@
   "hooks/useSkipOffscreenRows.test.mjs": "apps/web/src/hooks/useSkipOffscreenRows.test.mjs",
   "hooks/useTurnNavigation.test.mjs": "apps/web/src/hooks/useTurnNavigation.test.mjs",
   "hooks/useViewportHeight.behavior.test.mjs": "apps/web/src/hooks/useViewportHeight.behavior.test.mjs",
-  "hooks/useViewportHeight.test.mjs": "apps/web/src/hooks/useViewportHeight.test.mjs"
+  "hooks/useViewportHeight.test.mjs": "apps/web/src/hooks/useViewportHeight.test.mjs",
+  "features/machines/health.test.mjs": "components/remote-machines/web/health.test.mjs",
+  "features/machines/machine-label.test.mjs": "components/remote-machines/web/machine-label.test.mjs",
+  "features/machines/machines.test.mjs": "components/remote-machines/web/machines.test.mjs",
+  "features/machines/useMachineDetails.test.mjs": "components/remote-machines/web/useMachineDetails.test.mjs",
+  "features/machines/useMachineOrder.test.mjs": "components/remote-machines/web/useMachineOrder.test.mjs"
 }

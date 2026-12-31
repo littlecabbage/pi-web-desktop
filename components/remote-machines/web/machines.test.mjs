@@ -164,15 +164,16 @@ test("sort previews are reversible, preserve all fields, and persist only the re
 });
 
 test("remote machine settings and selection follow the browser across projects", async () => {
-  const nav = await jiti.import("../../lib/settings-navigation.ts");
+  const nav = await jiti.import("../../../lib/settings-navigation.ts");
   const { storage } = storageOf();
-  assert.equal(nav.settingsSectionRequiresProject("machines"), false);
-  nav.setLastSettingsSection("machines", storage);
-  assert.equal(nav.getLastSettingsSection(null, storage), "machines");
-  nav.setLastSettingsSelection("machines", dev.address, "/one", storage);
-  assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), dev.address);
-  nav.setLastSettingsSelection("machines", null, null, storage);
-  assert.equal(nav.getLastSettingsSelection("machines", "/two", storage), null);
+  assert.equal(nav.settingsSectionRequiresProject("component:machines"), false);
+  nav.setLastSettingsSection("component:machines", storage);
+  assert.equal(nav.getLastSettingsSection(null, storage), "general");
+  assert.equal(nav.getLastSettingsSection(null, storage, ["component:machines"]), "component:machines");
+  nav.setLastSettingsSelection("component:machines", dev.address, "/one", storage);
+  assert.equal(nav.getLastSettingsSelection("component:machines", "/two", storage), dev.address);
+  nav.setLastSettingsSelection("component:machines", null, null, storage);
+  assert.equal(nav.getLastSettingsSelection("component:machines", "/two", storage), null);
 });
 
 test("only forwarded machine origins in the desktop shell get a separate window", () => {

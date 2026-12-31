@@ -34,7 +34,6 @@ export const arLocale: LocalePlugin = {
     "settings.widthCompact": "مضغوط",
     "settings.widthStandard": "قياسي",
     "settings.widthWide": "واسع",
-    "settings.quietMachineLatency": "تمييز تأخر الأجهزة في الشريط الجانبي عند الأعطال فقط",
     "settings.chatContentWidth": "عرض محتوى المحادثة",
     "settings.uiFontSize": "حجم خط الواجهة",
     "settings.resetUiFontSize": "إعادة تعيين حجم خط الواجهة",

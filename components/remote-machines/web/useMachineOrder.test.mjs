@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createJiti } from "jiti";
-import { renderHook } from "../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
+import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs";
 
-const shim = fileURLToPath(new URL("../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
+const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
 const { useMachineOrder } = await jiti.import("./useMachineOrder.ts");
 

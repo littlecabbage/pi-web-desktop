@@ -2,4 +2,10 @@
 import type { WebComponentEntry } from "@pi-web-desktop/component-sdk/web";
 
 export const webComponents: readonly WebComponentEntry[] = [
+  {
+    id: "remote-machines",
+    protocol: 1,
+    capabilities: ["panel","tunnel"],
+    load: async () => (await import("../../../../components/remote-machines/web/index.tsx")).default,
+  },
 ];

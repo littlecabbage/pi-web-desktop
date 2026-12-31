@@ -34,7 +34,6 @@ export const zhCNLocale: LocalePlugin = {
     "settings.widthCompact": "紧凑",
     "settings.widthStandard": "标准",
     "settings.widthWide": "宽幅",
-    "settings.quietMachineLatency": "侧栏仅在异常时高亮机器延迟",
     "settings.chatContentWidth": "聊天内容宽度",
     "settings.uiFontSize": "系统界面字体大小",
     "settings.resetUiFontSize": "重置系统界面字体大小",

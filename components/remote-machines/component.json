@@ -1,0 +1,6 @@
+{
+  "id": "remote-machines",
+  "protocol": 1,
+  "web": "web/index.tsx",
+  "capabilities": ["panel", "tunnel"]
+}

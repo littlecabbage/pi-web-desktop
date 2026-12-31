@@ -2,7 +2,7 @@ import { isRecord } from "../../lib/is-record";
 import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
 import { cleanMachines, MAX_MACHINES, migrateMachines } from "@web/storage/stored-machines";
 import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
-import { addMachines } from "./choices";
+import { addMachines } from "@web/storage/pending-machines";
 import { NIGHTLY_BROWSER_FORMAT, NIGHTLY_STORAGE_PREFIX } from "./legacy";
 import {
   addDrafts, collectDrafts, HOME_KEY, MAX_STORED_DRAFTS, migrateDrafts,
@@ -84,9 +84,10 @@ export interface ImportResult {
   added: number;
   skippedDrafts: number;
   skippedMachines: number;
+  deferredMachines?: number;
 }
 
-// File positions keep partial receipts small and free of draft text, paths and machine addresses.
+// Track the positions still eligible for retry. Never retain draft text or paths.
 function pendingItems(raw: string | null, data: ReturnType<typeof parseFile>) {
   if (raw === null) return {
     drafts: new Set(data.drafts.keys()), machines: new Set(data.machines.keys()), title: !!data.title, home: data.home,
@@ -104,7 +105,7 @@ function pendingItems(raw: string | null, data: ReturnType<typeof parseFile>) {
 }
 
 /** Only capacity skips and unfinished writes remain eligible on the next import of this file. */
-export function importMigration(text: string, { local, tab, pathname, origin }: BrowserData): ImportResult {
+export function importMigration(text: string, { local, tab, pathname, origin }: BrowserData, machinesEnabled = true): ImportResult {
   const data = parseFile(text);
   const suffix = `imported:${data.id}`;
   const receipt = STORAGE_PREFIX + suffix;
@@ -113,9 +114,11 @@ export function importMigration(text: string, { local, tab, pathname, origin }: 
   if (previous === "1") return { added: 0, skippedDrafts: 0, skippedMachines: 0 };
   const pending = pendingItems(previous, data);
   const { drafts, machines } = pending;
+  const defer = !machinesEnabled && machines.size > 0;
   function checkpoint() {
     const { title, home } = pending;
     const next = drafts.size || machines.size || title || home ? JSON.stringify({
+      deferred: defer ? [...machines].map(index => data.machines[index]) : undefined,
       drafts: [...drafts], machines: [...machines], title: title || undefined, home: home || undefined,
     }) : "1";
     if (next !== raw) local.setItem(receipt, next);
@@ -126,7 +129,7 @@ export function importMigration(text: string, { local, tab, pathname, origin }: 
   let added = 0;
   try {
     added += addDrafts(local, data.drafts, drafts, checkpoint);
-    added += addMachines(local, origin, data.machines, machines);
+    if (machinesEnabled) added += addMachines(local, origin, data.machines, machines);
     if (pending.title && data.title && readTitleChoice(local) === null) {
       local.setItem(TITLE_KEY, JSON.stringify(data.title));
       added++;
@@ -140,5 +143,6 @@ export function importMigration(text: string, { local, tab, pathname, origin }: 
   } finally {
     checkpoint();
   }
+  if (defer) return { added, skippedDrafts: drafts.size, skippedMachines: 0, deferredMachines: machines.size };
   return { added, skippedDrafts: drafts.size, skippedMachines: machines.size };
 }

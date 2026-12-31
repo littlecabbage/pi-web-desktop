@@ -7,7 +7,7 @@ export const blankMachine: Machine = { name: "", address: "", icon: "server", mo
 // Only the native app's local main frame can open a tunnel window.
 // Browser sessions and non-loopback machines retain their iframe behavior.
 type DesktopShell = Pick<Window, "location"> & { openPiTunnel?: (address: string) => void };
-export function desktopTunnel(address: string | null, shell: DesktopShell = window) {
+export function desktopTunnel(address: string | null, shell: DesktopShell) {
   if (!shell.openPiTunnel || !address || address === shell.location.origin || machineOrigin(address) !== address) return;
   const { hostname } = new URL(address);
   if (hostname === "localhost" || hostname === "[::1]" || /^127(?:\.\d+){3}$/.test(hostname)) return shell.openPiTunnel;

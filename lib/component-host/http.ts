@@ -8,6 +8,13 @@ function json(body: unknown, status = 200): Response {
 export async function componentRequest(request: Request, getHost: () => ReturnType<typeof createComponentHost>) {
   if (!isApiRequestAllowed(request)) return json({ error: "Untrusted API request" }, 403);
   try {
+    if (request.method === "HEAD") {
+      const params = new URL(request.url).searchParams;
+      getHost().authorize({
+        id: params.get("id"), protocol: Number(params.get("protocol")), capability: params.get("capability"),
+      }, "tunnel");
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (request.method === "GET") return json(getHost().list());
     if (!hasJsonContentType(request)) return json({ error: "Content-Type must be application/json" }, 415);
     let body: unknown;

@@ -2,4 +2,9 @@
 import type { ServerComponentEntry } from "@pi-web-desktop/component-sdk/server";
 
 export const serverComponents: readonly ServerComponentEntry[] = [
+  {
+    id: "remote-machines",
+    protocol: 1,
+    capabilities: ["panel","tunnel"],
+  },
 ];

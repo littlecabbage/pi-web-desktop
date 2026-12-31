@@ -9,7 +9,14 @@ use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use server::{log, Server};
 #[cfg(target_os = "macos")]
 use std::process::Command;
-use std::{fs, sync::atomic::Ordering, thread};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Read, Write},
+    net::{Ipv4Addr, SocketAddr, TcpStream},
+    sync::{atomic::Ordering, mpsc, OnceLock},
+    thread,
+    time::Duration,
+};
 #[cfg(windows)]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{
@@ -139,7 +146,7 @@ fn open_external(url: Url) {
 
 // Only the local main frame gets this per-launch fragment prefix. A link in
 // embedded content must not be able to create an application window.
-fn tunnel_target(request: &Url, home: &Url, prefix: &str) -> Option<Url> {
+fn tunnel_target(request: &Url, home: &Url, prefix: &str) -> Option<(String, Option<Url>)> {
     if request.origin() != home.origin()
         || request.path() != "/"
         || request.query().is_some()
@@ -147,7 +154,17 @@ fn tunnel_target(request: &Url, home: &Url, prefix: &str) -> Option<Url> {
     {
         return None;
     }
-    let address = request.fragment()?.strip_prefix(prefix)?;
+    let (id, address) = request.fragment()?.strip_prefix(prefix)?.split_once('/')?;
+    if id.is_empty()
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return None;
+    }
+    if address.is_empty() {
+        return Some((id.to_owned(), None));
+    }
     let target = Url::parse(address).ok()?;
     let host = target.host_str()?;
     if !web_link(&target)
@@ -161,13 +178,27 @@ fn tunnel_target(request: &Url, home: &Url, prefix: &str) -> Option<Url> {
     {
         return None;
     }
-    Some(target)
+    Some((id.to_owned(), Some(target)))
 }
 
-fn show_tunnel(app: &AppHandle, target: Url) -> Result<()> {
+// Only the supervised server can confirm that this bundled component is still enabled.
+// HEAD requires no JSON parsing and a redirect must never grant permission.
+fn tunnel_allowed(port: u16, id: &str) -> Result<bool> {
+    let timeout = Duration::from_secs(2);
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+    let mut stream = TcpStream::connect_timeout(&addr, timeout)?;
+    stream.set_read_timeout(Some(timeout))?;
+    stream.set_write_timeout(Some(timeout))?;
+    write!(stream, "HEAD /api/components?id={id}&protocol=1&capability=tunnel HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n")?;
+    let mut status = String::new();
+    BufReader::new(stream.take(128)).read_line(&mut status)?;
+    Ok(status.starts_with("HTTP/1.1 204 ") && status.ends_with("\r\n"))
+}
+
+fn show_tunnel(app: &AppHandle, id: &str, target: Url) -> Result<()> {
     let origin = target.origin();
     let label = format!(
-        "tunnel-{}",
+        "tunnel-{id}_{}",
         origin
             .ascii_serialization()
             .replace(['.', '[', ']', ':', '/'], "_")
@@ -206,6 +237,7 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
     let page_origin = origin.clone();
     let prefix = format!("tunnel-{}/", uuid::Uuid::new_v4());
     let handle = app.clone();
+    let tunnels = OnceLock::new();
     let [width, height] = saved_size(app).unwrap_or([1300, 840]);
     WebviewWindowBuilder::new(app, "main", WebviewUrl::External(home.clone()))
         .title(TITLE)
@@ -219,7 +251,7 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
         // Only this main-frame script handles external links, without native IPC.
         .initialization_script(format!(
             "if (window === window.top && location.origin === '{}') {{
-                window.openPiTunnel = address => window.open(location.origin + '/#{prefix}' + address, '_blank', 'noopener,noreferrer');
+                window.piDesktopTunnel = (id, address = '') => window.open(location.origin + '/#{prefix}' + id + '/' + address, '_blank', 'noopener,noreferrer');
                 {}
             }}",
             origin.ascii_serialization(),
@@ -242,14 +274,32 @@ fn open_window(app: &AppHandle, port: u16) -> Result<()> {
             true
         })
         .on_new_window(move |url, _| {
-            if let Some(target) = tunnel_target(&url, &home, &prefix) {
-                // WebView2 must not create a window synchronously inside a WebView callback.
-                let app = handle.clone();
-                thread::spawn(move || {
-                    if let Err(error) = show_tunnel(&app, target) {
-                        log(&app, &format!("Remote window: {error:#}"));
-                    }
+            if let Some(request) = tunnel_target(&url, &home, &prefix) {
+                // Keep opens and revocations ordered, off the WebView2 callback thread.
+                let sender = tunnels.get_or_init(|| {
+                    let app = handle.clone();
+                    let (sender, commands) = mpsc::channel::<(String, Option<Url>)>();
+                    thread::spawn(move || {
+                        for (id, target) in commands {
+                            if let Some(target) = target {
+                                if tunnel_allowed(port, &id).unwrap_or(false) {
+                                    if let Err(error) = show_tunnel(&app, &id, target) {
+                                        log(&app, &format!("Remote window: {error:#}"));
+                                    }
+                                }
+                            } else {
+                                let prefix = format!("tunnel-{id}_");
+                                for (label, window) in app.webview_windows() {
+                                    if label.starts_with(&prefix) {
+                                        let _ = window.destroy();
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    sender
                 });
+                let _ = sender.send(request);
             } else if web_link(&url) && url.origin() != origin {
                 open_external(url);
             }
@@ -438,8 +488,8 @@ mod tests {
     fn tunnel_requests_require_the_main_origin_launch_prefix_and_a_bare_loopback_origin() {
         let home: Url = "http://127.0.0.1:30143".parse().unwrap();
         let request = |prefix: &str, target: &str| {
-            let link = home.join(&format!("#{prefix}/{target}")).unwrap();
-            tunnel_target(&link, &home, "test/")
+            let link = home.join(&format!("#{prefix}/sample/{target}")).unwrap();
+            tunnel_target(&link, &home, "test/").and_then(|(_, target)| target)
         };
         for address in [
             "http://localhost:30142",
@@ -466,6 +516,54 @@ mod tests {
             .parse()
             .unwrap();
         assert!(tunnel_target(&foreign, &home, "test/").is_none());
+    }
+
+    #[test]
+    fn tunnel_revocation_requires_an_unambiguous_component_id_and_main_origin() {
+        let home: Url = "http://127.0.0.1:30143".parse().unwrap();
+        let check = |suffix: &str| {
+            tunnel_target(
+                &home.join(&format!("#test/{suffix}")).unwrap(),
+                &home,
+                "test/",
+            )
+        };
+        assert_eq!(check("sample/"), Some(("sample".to_owned(), None)));
+        for request in ["/", "sample&other/", "sample%0d/", "sample_/"] {
+            assert!(check(request).is_none());
+        }
+    }
+
+    #[test]
+    fn tunnel_open_requires_a_fresh_local_capability_check() {
+        let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = thread::spawn(move || {
+            for status in [
+                "204 No Content",
+                "403 Forbidden",
+                "404 Not Found",
+                "302 Redirect",
+            ] {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                assert_eq!(
+                    line,
+                    "HEAD /api/components?id=sample&protocol=1&capability=tunnel HTTP/1.1\r\n"
+                );
+                while !line.ends_with("\r\n\r\n") {
+                    assert!(reader.read_line(&mut line).unwrap() > 0);
+                }
+                write!(stream, "HTTP/1.1 {status}\r\nConnection: close\r\n\r\n").unwrap();
+            }
+        });
+        assert!(tunnel_allowed(port, "sample").unwrap());
+        for _ in 0..3 {
+            assert!(!tunnel_allowed(port, "sample").unwrap());
+        }
+        server.join().unwrap();
     }
 
     #[test]

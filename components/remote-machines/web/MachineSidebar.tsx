@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { machineLabel } from "./machine-label";
 import { useMachineDetails } from "./useMachineDetails";
 import { useI18n } from "@/hooks/useI18n";
-import { machineRailWidth, useMachines } from "./MachineProvider";
+import type { MachineSession } from "./session";
 import { machineCopy, type MachineCopy } from "./copy";
 import { healthLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
@@ -19,11 +19,12 @@ interface RailProps {
   results: Health;
   selected?: Machine;
   copy: MachineCopy;
+  quiet: boolean;
   onLocal: () => void;
   onOpen: (machine: Machine) => void;
 }
 
-function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: RailProps) {
+function MachineRail({ machines, selected, results, copy, quiet, onLocal, onOpen }: RailProps) {
   const local: Machine = { address: location.origin, name: copy.local, icon: "laptop", mode: "embed" };
   const items = [local, ...machines];
   const details = useMachineDetails();
@@ -33,7 +34,7 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: Rai
   const result = target && results[target.address];
   const single = items.length === 1;
   return (
-    <nav className={styles.rail} data-single={single ? "true" : undefined} aria-label={copy.title}>
+    <nav className={styles.rail} data-quiet={quiet} data-single={single ? "true" : undefined} aria-label={copy.title}>
       <div className={styles.shortcuts}>
         {items.map((machine) => {
           const { address, name, mode } = machine;
@@ -78,16 +79,14 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: Rai
 }
 
 // Probes share no session state. Only an explicit selection creates a frame.
-export function MachineSidebar({ children, onHome }: {
-  children: ReactNode;
-  width?: number;
-  onHome: () => void;
-  onManage?: () => void;
+export function MachineSidebar({ session, onLocal, openTunnel }: {
+  session: MachineSession;
+  onLocal: () => void;
+  openTunnel?: (address: string) => void;
 }) {
   const { locale } = useI18n();
   const copy = machineCopy[locale];
-  const railWidth = machineRailWidth();
-  const { machines, results, recheck } = useMachines();
+  const { machines, results, quiet } = useSyncExternalStore(session.subscribe, session.snapshot);
   const [active, setActive] = useState<string | null>(null);
   const selected = machines.find((machine) => machine.address === active && machine.mode === "embed");
   const activeResult = selected && results[selected.address];
@@ -97,22 +96,18 @@ export function MachineSidebar({ children, onHome }: {
     if (!selected) setActive(null);
   }, [selected]);
 
-  if (!railWidth) return children;
-
   const railProps = {
-    machines, copy, results,
+    machines, copy, results, quiet,
     onOpen: ({ address }: Machine) => {
-      const open = desktopTunnel(address);
+      const open = desktopTunnel(address, { location, openPiTunnel: openTunnel });
       if (open) open(address);
       else setActive(address);
     },
   };
 
-  const single = machines.length === 0;
   return (
-    <div className={styles.split} data-single={single ? "true" : undefined}>
-      <MachineRail {...railProps} onLocal={onHome} />
-      <div className={styles.original}>{children}</div>
+    <>
+      <MachineRail {...railProps} onLocal={onLocal} />
       {selected && (
         <Dialog className={styles.remote} label={selected.name} onCancel={goLocal}>
           <MachineRail {...railProps} selected={selected} onLocal={goLocal} />
@@ -123,7 +118,7 @@ export function MachineSidebar({ children, onHome }: {
               <span dir="ltr">{selected.address}</span>
               <button type="button" className={styles.status} title={copy.test}
                 data-state={activeResult?.state ?? "checking"}
-                disabled={!activeResult} onClick={() => recheck(selected.address)}>
+                disabled={!activeResult} onClick={() => session.recheck(selected.address)}>
                 <StatusMark state={activeResult?.state ?? "checking"} />
                 {healthLabel(copy, activeResult)}
               </button>
@@ -138,6 +133,6 @@ export function MachineSidebar({ children, onHome }: {
           </div>
         </Dialog>
       )}
-    </div>
+    </>
   );
 }

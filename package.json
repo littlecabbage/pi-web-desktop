@@ -53,6 +53,7 @@
     "predev": "npm run components:assemble",
     "predev:lan": "npm run components:assemble",
     "prebuild": "npm run components:assemble",
+    "pretest": "npm run components:assemble",
     "pretypecheck": "npm run components:assemble",
     "dev": "next dev -H 127.0.0.1 -p 30141",
     "dev:lan": "next dev -H 0.0.0.0 -p 30141",
@@ -64,7 +65,7 @@
     "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
     "test:terminal": "node e2e/terminal.mjs",
     "test:e2e": "node e2e/run.mjs",
-    "test": "node --experimental-strip-types --test \"app/**/*.test.mjs\" \"apps/**/*.test.mjs\" \"features/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
+    "test": "node --experimental-strip-types --test \"app/**/*.test.mjs\" \"apps/**/*.test.mjs\" \"components/**/*.test.mjs\" \"features/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
     "release": "npm version patch -m \"Release v%s\""
   },
   "dependencies": {

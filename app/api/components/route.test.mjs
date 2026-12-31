@@ -75,3 +75,18 @@ test("bad preferences fail closed without leaking details and never block an emp
   assert.deepEqual(await (await get([])).json(), { components: [] });
   assert.equal(readFileSync(path, "utf8"), "invalid preferences");
 });
+
+test("native HEAD authorizes an enabled tunnel capability and no server method", async t => {
+  const host = createServerHost([{ ...target, capabilities: ["panel", "tunnel"] }, { ...entry, id: "other" }], workspace(t));
+  const check = async (id = target.id, protocol = 1) => {
+    const url = "http://127.0.0.1:30142/api/components?id=" + id + "&protocol=" + protocol + "&capability=tunnel";
+    return (await componentRequest(new Request(url, { method: "HEAD", headers: { host: "127.0.0.1:30142" } }), () => host)).status;
+  };
+  assert.equal(await check(), 204);
+  assert.equal(await check("other"), 403);
+  assert.equal(await check("absent"), 404);
+  assert.equal(await check(target.id, 2), 409);
+  assert.equal((await componentRequest(request("POST", { ...target, capability: "tunnel" }), () => host)).status, 403);
+  host.update({ ...target, enabled: false });
+  assert.equal(await check(), 403);
+});

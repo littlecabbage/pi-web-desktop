@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { inventory, testInventory } from "./inventory.mjs";
@@ -12,15 +12,22 @@ test("npm test selects every root test file, including new directories", () => {
   const files = testInventory(root);
   assert.deepEqual(files.selected, files.root);
   const origin = new Map();
+  const omitted = [];
   for (const [before, after] of Object.entries(testMoves)) {
     assert.ok(!files.root.includes(before), before);
+    // A component may be physically absent from a core-only source distribution.
+    // If its directory exists, its entire original test set remains mandatory.
+    if (after.startsWith("components/") && !existsSync(new URL("../" + after.split("/").slice(0, 2).join("/"), import.meta.url))) {
+      omitted.push(before.split("/")[0]);
+      continue;
+    }
     assert.ok(files.selected.includes(after), after);
     assert.ok(!origin.has(after), after);
     origin.set(after, before);
   }
   const originalDirs = files.selected.map(file => (origin.get(file) ?? file).split("/")[0]);
   for (const [directory, count] of Object.entries(baseline.tests.byDirectory)) {
-    assert.ok(originalDirs.filter(dir => dir === directory).length >= count, `${directory}/ had ${count} test files in P0`);
+    assert.ok(originalDirs.concat(omitted).filter(dir => dir === directory).length >= count, `${directory}/ had ${count} test files in P0`);
   }
   for (const file of baseline.tests.independent) assert.ok(files.independent.includes(file), file);
 });

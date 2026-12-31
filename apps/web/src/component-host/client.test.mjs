@@ -65,7 +65,7 @@ test("import, activation and rendering failures release only their own resources
   assert.deepEqual(states(), ["failed", "failed", "failed", "ready"]);
   assert.ok(signals.activate.aborted && signals.render.aborted);
   assert.equal(signals.ready.aborted, false);
-  assert.equal(host.snapshot()[3].Panel, Panel);
+  assert.equal(host.snapshot()[3].contributions?.Panel, Panel);
 });
 
 test("timeout aborts activation while another panel mounts, then drops a late result", async t => {
@@ -83,7 +83,7 @@ test("timeout aborts activation while another panel mounts, then drops a late re
   late.resolve(Panel);
   await settle();
   assert.deepEqual(states(), ["failed", "ready"]);
-  assert.equal(host.snapshot()[0].Panel, undefined);
+  assert.equal(host.snapshot()[0].contributions?.Panel, undefined);
 });
 
 test("disabling during import prevents a late activation after re-enabling", async t => {
@@ -131,7 +131,7 @@ test("a failed settings write keeps the live panel and shows a save error", asyn
   await settle();
   await host.setEnabled("live", false);
   assert.deepEqual(states(), ["ready"]);
-  assert.equal(host.snapshot()[0].Panel, Panel);
+  assert.equal(host.snapshot()[0].contributions?.Panel, Panel);
   assert.equal(host.snapshot()[0].saveError, true);
 });
 
@@ -151,4 +151,36 @@ test("a remount ignores the previous request and unmount cleans the active panel
   stopSecond();
   assert.equal(signals[0].aborted, true);
   assert.deepEqual(host.snapshot(), []);
+});
+
+test("contributions and native tunnel grants belong to one active component lifetime", async t => {
+  const commands = [];
+  const contexts = [];
+  const shell = { piDesktopTunnel: (...args) => commands.push(args) };
+  shell.top = shell;
+  globalThis.window = shell;
+  t.after(() => { delete globalThis.window; });
+  const Sidebar = () => null;
+  const install = context => { contexts.push(context); return { Sidebar }; };
+  const { host } = mount(t, [
+    entry("panel", install), { ...entry("allowed", install), capabilities: ["panel", "tunnel"] },
+  ]);
+  await settle();
+  assert.equal(contexts[0].openTunnel, undefined);
+  assert.equal(host.snapshot()[1].contributions.Sidebar, Sidebar);
+  const address = "http://localhost:1234";
+  contexts[1].openTunnel(address);
+  await host.setEnabled("allowed", false);
+  assert.equal(host.snapshot()[1].contributions, undefined);
+  contexts[1].openTunnel(address);
+  assert.deepEqual(commands, [["allowed", address], ["allowed"]]);
+});
+
+test("embedded views never receive a native tunnel grant", async t => {
+  globalThis.window = { top: {}, piDesktopTunnel() { assert.fail(); } };
+  t.after(() => { delete globalThis.window; });
+  const activate = t.mock.fn(() => Panel);
+  mount(t, [{ ...entry("embedded", activate), capabilities: ["panel", "tunnel"] }]);
+  await settle();
+  assert.equal(activate.mock.calls[0].arguments[0].openTunnel, undefined);
 });

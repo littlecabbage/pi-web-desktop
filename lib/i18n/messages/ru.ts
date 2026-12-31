@@ -34,7 +34,6 @@ export const ruLocale: LocalePlugin = {
     "settings.widthCompact": "Узко",
     "settings.widthStandard": "Стандарт",
     "settings.widthWide": "Широко",
-    "settings.quietMachineLatency": "Подсвечивать задержку машин только при сбоях",
     "settings.chatContentWidth": "Ширина области чата",
     "settings.uiFontSize": "Размер шрифта интерфейса",
     "settings.resetUiFontSize": "Сбросить размер шрифта интерфейса",

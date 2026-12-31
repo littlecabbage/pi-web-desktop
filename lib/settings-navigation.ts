@@ -9,10 +9,10 @@ export const SETTINGS_SECTION_VALUES = [
   "agents",
   "plugins",
   "mcp",
-  "machines",
 ] as const;
 
-export type SettingsSection = (typeof SETTINGS_SECTION_VALUES)[number];
+export type ComponentSection = `component:${string}`;
+export type SettingsSection = (typeof SETTINGS_SECTION_VALUES)[number] | ComponentSection;
 export type SettingsDetailSection = Exclude<SettingsSection, "general" | "appearance" | "personalization">;
 
 /** Where Settings › Models opens: a provider's sign-in or API-key pane, or the Add provider picker. */
@@ -42,7 +42,7 @@ interface SettingsNavigationState {
 
 function isSettingsSection(value: unknown): value is SettingsSection {
   return typeof value === "string"
-    && SETTINGS_SECTION_VALUES.includes(value as SettingsSection);
+    && SETTINGS_SECTION_VALUES.some(id => id === value);
 }
 
 function readState(storage: StorageLike): SettingsNavigationState {
@@ -66,7 +66,8 @@ function readState(storage: StorageLike): SettingsNavigationState {
 }
 
 function selectionKey(section: SettingsDetailSection, cwd?: string | null): string | null {
-  if (section === "models" || section === "machines") return section;
+  if (section === "models") return section;
+  if (section.startsWith("component:")) return section.slice("component:".length);
   if (cwd) return JSON.stringify([section, cwd]);
   // MCP works without a project; its selection then lives under the bare name,
   // which no project key (always an array) can collide with.
@@ -76,11 +77,14 @@ function selectionKey(section: SettingsDetailSection, cwd?: string | null): stri
 export function getLastSettingsSection(
   cwd: string | null,
   storage: StorageLike | null = getBrowserStorage(),
+  components: readonly ComponentSection[] = [],
 ): SettingsSection {
   if (!storage) return "general";
   try {
     const section = readState(storage).section;
-    if (!isSettingsSection(section)) return "general";
+    if (!isSettingsSection(section)) {
+      return components.find(id => id.slice("component:".length) === section) ?? "general";
+    }
     return settingsSectionRequiresProject(section) && !cwd ? "general" : section;
   } catch {
     return "general";
@@ -94,7 +98,7 @@ export function setLastSettingsSection(
   if (!storage) return;
   try {
     const state = readState(storage);
-    state.section = section;
+    state.section = section.startsWith("component:") ? section.slice("component:".length) : section;
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Browser storage is best-effort.

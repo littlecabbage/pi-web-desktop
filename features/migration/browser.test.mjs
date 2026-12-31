@@ -525,3 +525,46 @@ test("settings section server-renders without reading browser storage", async ()
   assert.match(html, /type="file"/);
   assert.match(html, /Export JSON|导出 JSON/);
 });
+
+test("disabled machines stay pending until activation without replaying a sent draft", async () => {
+  const { resumePendingMachines } = await jiti.import("@web/storage/pending-machines");
+  const target = browser();
+  const text = file({ machines: [machine], drafts: [{ key: "s1", text: "immediate", at: 1 }] });
+  const receipt = STORAGE_PREFIX + "imported:" + JSON.parse(text).id;
+  const deferred = { ...result(1), deferredMachines: 1 };
+  assert.deepEqual(importMigration(text, target, false), deferred);
+  assert.equal(target.local.get(session), draft("immediate"));
+  assert.equal(target.local.has(MACHINE_KEY), false);
+  assert.notEqual(target.local.get(receipt), "1");
+  target.local.delete(session);
+  assert.deepEqual(importMigration(text, target, false), { ...deferred, added: 0 });
+  assert.equal(resumePendingMachines(target.local, target.origin), 1);
+  assert.deepEqual(JSON.parse(target.local.get(MACHINE_KEY)), [machine]);
+  assert.equal(target.local.get(receipt), "1");
+  assert.equal(resumePendingMachines(target.local, target.origin), 0);
+  assert.deepEqual(importMigration(text, target), result(0));
+  assert.equal(target.local.has(session), false);
+});
+
+test("only remaining machine records resume after capacity becomes available", async () => {
+  const { resumePendingMachines } = await jiti.import("@web/storage/pending-machines");
+  const target = browser();
+  const existing = Array.from({ length: MAX_MACHINES - 1 }, (_, index) => remote(index));
+  target.local.set(MACHINE_KEY, JSON.stringify(existing));
+  const text = file({ machines: [remote(0), machine, remote(111)] });
+  importMigration(text, target, false);
+  assert.equal(resumePendingMachines(target.local, target.origin), 1);
+  assert.deepEqual(JSON.parse(target.local.get(MACHINE_KEY)), [...existing, machine]);
+  target.local.set(MACHINE_KEY, JSON.stringify(existing));
+  assert.equal(resumePendingMachines(target.local, target.origin), 1);
+  assert.deepEqual(JSON.parse(target.local.get(MACHINE_KEY)), [...existing, remote(111)]);
+  assert.deepEqual(importMigration(text, target), result(0));
+});
+
+test("pending imports still reject credentials before writing a draft", () => {
+  const target = browser();
+  const text = file({ machines: [{ ...machine, address: "https://user:secret@example.test" }],
+    drafts: [{ key: "s1", text: "untrusted", at: 1 }] });
+  assert.throws(() => importMigration(text, target, false));
+  assert.equal(target.local.size, 0);
+});
