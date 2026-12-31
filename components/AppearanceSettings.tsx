@@ -139,7 +139,7 @@ export function AppearanceSettings() {
           {extraOptions.map((option) => {
             const selected = preference === option.id;
             return (
-              <label key={option.id} className="settings-theme-option" data-wide="true">
+              <label key={option.id} className="settings-theme-option">
                 <input
                   type="radio"
                   name="theme"
