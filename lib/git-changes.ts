@@ -6,6 +6,8 @@ import { TEXT_PREVIEW_MAX_BYTES } from "./file-types";
 import type {
   GitFileDiffResponse,
   GitFileStatus,
+  GitLogCommit,
+  GitLogResponse,
   GitStatusResponse,
 } from "./git-types";
 import {
@@ -435,4 +437,67 @@ export async function getGitFileDiff(cwd: string, filePath: string): Promise<Git
 
   if (!patch.includes("\n@@ ")) return { supported: false };
   return { supported: true, status, patch };
+}
+
+function parseLogRefs(raw: string): string[] {
+  if (!raw.trim()) return [];
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => part.replace(/^HEAD -> /, ""))
+    .filter((part) => part !== "HEAD" && !part.endsWith("/HEAD"));
+}
+
+export async function getGitLog(
+  cwd: string,
+  limit = 25,
+  signal?: AbortSignal,
+): Promise<GitLogResponse> {
+  const repositoryRoot = await findRepositoryRoot(cwd, signal);
+  if (!repositoryRoot) {
+    return { isGitRepository: false, branch: null, commits: [] };
+  }
+
+  let branch: string | null = null;
+  try {
+    const rawBranch = (await git(repositoryRoot, ["rev-parse", "--abbrev-ref", "HEAD"], { signal })).trim();
+    if (rawBranch && rawBranch !== "HEAD") branch = rawBranch;
+  } catch {
+    // Unborn or detached HEAD.
+  }
+
+  let stdout = "";
+  try {
+    stdout = await git(repositoryRoot, [
+      "log",
+      "--all",
+      "--topo-order",
+      `-n`,
+      String(Math.max(1, Math.min(60, Math.round(limit)))),
+      "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ct%x1e",
+    ], { signal });
+  } catch {
+    return { isGitRepository: true, branch, commits: [] };
+  }
+
+  const commits: GitLogCommit[] = [];
+  for (const record of stdout.split("\x1e")) {
+    const trimmed = record.trim();
+    if (!trimmed) continue;
+    const [hash = "", shortHash = "", parentsRaw = "", refsRaw = "", subject = "", author = "", tsRaw = "0"] = trimmed.split("\x1f");
+    if (!hash) continue;
+    const timestamp = Number(tsRaw);
+    commits.push({
+      hash,
+      shortHash: shortHash || hash.slice(0, 7),
+      parents: parentsRaw.trim() ? parentsRaw.trim().split(/\s+/) : [],
+      refs: parseLogRefs(refsRaw),
+      subject,
+      author,
+      timestamp: Number.isFinite(timestamp) ? timestamp : 0,
+    });
+  }
+
+  return { isGitRepository: true, branch, commits };
 }

@@ -20,6 +20,7 @@ interface Props {
   searchRef: Ref<() => void>;
   onSearch: () => void;
   onPinProject: (request: HomeProjectPinRequest) => Promise<boolean>;
+  onAllProjects?: () => void;
   onReturn: () => void;
 }
 
@@ -37,7 +38,7 @@ export function HomeSurface({ open, children, ...props }: Props & { open: boolea
   );
 }
 
-function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder, searchRef, onSearch, onPinProject, onReturn }: Props) {
+function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder, searchRef, onSearch, onPinProject, onAllProjects, onReturn }: Props) {
   const { t, locale } = useI18n();
   const copy = homeCopy[locale];
   const view = useRef<HTMLElement>(null);
@@ -107,9 +108,16 @@ function HomeView({ catalog, freshCwd, onOpenSession, onNewSession, onPickFolder
   const pinned = catalog?.pinned ?? [];
   const recent = catalog?.recent ?? [];
   const openFolder = (
-    <button type="button" className={styles.openAction} onClick={(event) => projects.openFolder(event.currentTarget)}>
-      {copy.openProject}
-    </button>
+    <div className={styles.sectionActions}>
+      <button type="button" className={styles.openAction} onClick={(event) => projects.openFolder(event.currentTarget)}>
+        {copy.openProject}
+      </button>
+      {onAllProjects && (
+        <button type="button" className={styles.allProjectsAction} onClick={onAllProjects}>
+          <span>{copy.allProjects}</span>
+        </button>
+      )}
+    </div>
   );
   const latest = recent[0] ?? pinned[0];
   return (

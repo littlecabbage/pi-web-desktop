@@ -125,10 +125,11 @@ const NOT_EDITABLE_KEYS: Record<TextEditBlockReason, MessageKey> = {
   access: "files.notEditableAccess",
 };
 
-const DISPLAY_MODE_LABELS: Record<DisplayMode, string> = {
-  source: "Source",
-  preview: "Preview",
-  diff: "Diff",
+const DISPLAY_MODE_KEYS: Record<DisplayMode, MessageKey> = {
+  source: "files.viewSource",
+  preview: "files.viewPreview",
+  split: "files.viewSplit",
+  diff: "files.viewDiff",
 };
 
 // Prism's light theme colors <pre> with backgroundColor, its dark theme with
@@ -1895,6 +1896,7 @@ function TextFileViewer({
     : [
         "source",
         ...(hasPreview ? ["preview" as const] : []),
+        ...(isMarkdown && hasPreview ? ["split" as const] : []),
         ...(hasGitDiff ? ["diff" as const] : []),
       ];
   const metadata = isDeletedDiff
@@ -1985,7 +1987,7 @@ function TextFileViewer({
                       color: active ? "var(--text)" : "var(--text-muted)",
                     }}
                   >
-                    {DISPLAY_MODE_LABELS[mode]}
+                    {t(DISPLAY_MODE_KEYS[mode])}
                   </button>
                 );
               })}
@@ -2055,7 +2057,7 @@ function TextFileViewer({
               </button>
             )}
             {/* A split diff always wraps (see SplitDiffView): no wrap choice to offer there. */}
-            {(editing || effectiveDisplayMode === "source" || (effectiveDisplayMode === "diff" && diffLayout === "stacked")) && !isBinary && (
+            {(editing || effectiveDisplayMode === "source" || effectiveDisplayMode === "split" || (effectiveDisplayMode === "diff" && diffLayout === "stacked")) && !isBinary && (
               <>
                 <button
                   type="button"
@@ -2122,7 +2124,7 @@ function TextFileViewer({
           viewerStateRef.current.scrollTop = event.currentTarget.scrollTop;
           viewerStateRef.current.scrollLeft = event.currentTarget.scrollLeft;
         }}
-        style={editing
+        style={editing || (isMarkdown && effectiveDisplayMode === "split")
           ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden", background: "var(--bg)" }
           : { flex: 1, overflow: "auto", background: "var(--bg)", paddingBottom: showLoadMore ? 48 : undefined }}
       >
@@ -2186,6 +2188,47 @@ function TextFileViewer({
             style={{ width: "100%", height: "100%", border: "none", background: "var(--bg)" }}
              title={t("i18n.htmlPreview")}
           />
+        ) : isMarkdown && effectiveDisplayMode === "split" ? (
+          <div className="file-viewer-split">
+            <div className="file-viewer-split-pane is-source">
+              {useLightweightSource ? (
+                <div
+                  className="file-source-view is-lightweight"
+                  style={{
+                    width: wrapLines ? "100%" : "max-content",
+                    minWidth: "100%",
+                    minHeight: "100%",
+                    background: "var(--bg)",
+                    ...FILE_CODE_STYLE,
+                  }}
+                >
+                  {lightweightSourceLines}
+                </div>
+              ) : (
+                highlightedSource
+              )}
+            </div>
+            <div className="file-viewer-split-pane is-preview">
+              <div
+                ref={markdownPreviewRef}
+                className="markdown-body markdown-file-preview"
+                style={{ padding: "24px 28px" }}
+              >
+                {frontmatter?.data && <FrontmatterCard data={frontmatter.data} />}
+                <ReactMarkdown
+                  remarkPlugins={markdownPreviewRemarkPlugins}
+                  rehypePlugins={markdownPreviewPlugins}
+                  urlTransform={onOpenFile ? markdownUrlTransform : markdownAppUrlTransform}
+                  components={markdownComponents}
+                >
+                  {markdownPreview}
+                </ReactMarkdown>
+              </div>
+              {quoteActions && (
+                <QuoteSelectionPopover {...quoteActions} rootRef={markdownPreviewRef} filePath={getRelativeFilePath(filePath, cwd)} />
+              )}
+            </div>
+          </div>
         ) : isMarkdown && effectiveDisplayMode === "preview" ? (
           <>
           <div

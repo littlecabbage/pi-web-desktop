@@ -7,6 +7,7 @@ interface HomeCopy {
   pinnedProjects: string;
   search: string;
   openProject: string;
+  allProjects: string;
   pinFailed: string;
   back: string;
   newSession: string;
@@ -22,6 +23,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "Pinned projects",
     search: "Search all sessions",
     openProject: "Open project",
+    allProjects: "All projects",
     pinFailed: "Unable to save the project pin",
     back: "Back to workspace",
     newSession: "New session",
@@ -35,8 +37,9 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "置顶项目",
     search: "搜索所有会话",
     openProject: "打开项目",
+    allProjects: "全部项目",
     pinFailed: "无法保存项目置顶状态",
-    back: "返回工作区",
+    back: "继续上次会话",
     newSession: "新会话",
     loadError: "无法加载最近的会话",
     folderError: "无法打开项目文件夹",
@@ -48,6 +51,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "置頂專案",
     search: "搜尋所有對話",
     openProject: "開啟專案",
+    allProjects: "全部專案",
     pinFailed: "無法儲存專案置頂狀態",
     back: "返回工作區",
     newSession: "新對話",
@@ -61,6 +65,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "고정된 프로젝트",
     search: "모든 세션 검색",
     openProject: "프로젝트 열기",
+    allProjects: "전체 프로젝트",
     pinFailed: "프로젝트 고정 상태를 저장할 수 없습니다",
     back: "작업 공간으로 돌아가기",
     newSession: "새 세션",
@@ -74,6 +79,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "Закреплённые проекты",
     search: "Поиск по всем сеансам",
     openProject: "Открыть проект",
+    allProjects: "Все проекты",
     pinFailed: "Не удалось сохранить закрепление проекта",
     back: "Вернуться в рабочую область",
     newSession: "Новый сеанс",
@@ -87,6 +93,7 @@ export const homeCopy: Record<Locale, HomeCopy> = {
     pinnedProjects: "المشاريع المثبّتة",
     search: "البحث في كل الجلسات",
     openProject: "فتح مشروع",
+    allProjects: "كل المشاريع",
     pinFailed: "تعذّر حفظ تثبيت المشروع",
     back: "العودة إلى مساحة العمل",
     newSession: "جلسة جديدة",

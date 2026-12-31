@@ -308,7 +308,7 @@ a.session-tree-main {
   min-width: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -620,7 +620,7 @@ a.session-tree-main {
   min-width: 0;
   overflow: hidden;
   color: var(--text);
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -767,7 +767,7 @@ a.session-tree-main {
   height: 100%;
   padding: 0 0 0 5px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -1119,7 +1119,7 @@ a.session-tree-main {
 }
 
 .sidebar-container .sidebar-header {
-  margin-top: 12px;
+  margin-top: 4px;
   border: 0;
 }
 
@@ -1542,7 +1542,7 @@ a.session-tree-main {
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
 }
 
 .sidebar-search-input:focus {

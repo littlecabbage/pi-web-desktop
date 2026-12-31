@@ -15,7 +15,7 @@ import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolb
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
-import { machineRailWidth, MachineProvider } from "@/features/machines/MachineProvider";
+import { MachineProvider } from "@/features/machines/MachineProvider";
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
@@ -42,6 +42,7 @@ import { SessionChatPanel } from "./SessionChatPanel";
 import { newTerminalTab, nextTerminalNumber, restoreTerminalTabs, terminalTabLabel, TERMINAL_TABS_KEY, type TerminalTab } from "./terminal-tab-state";
 import { appendSideTab, restoreSideTabs, sideTabsKey } from "./side-tab-state";
 import { useTheme } from "@/hooks/useTheme";
+import { useChatAppearance } from "@/hooks/useChatAppearance";
 import { useFontPreferences } from "@/hooks/useFontPreferences";
 import { useI18n } from "@/hooks/useI18n";
 import { useBackToClose } from "@/hooks/useBackToClose";
@@ -155,7 +156,8 @@ export function AppShell() {
   const closeHome = home.close;
   // Keep the system-theme subscription mounted for the lifetime of the app.
   useTheme();
-  // Restore fonts even when Settings and the chat composer have not been opened.
+  // Restore UI/chat sizes and fonts even when Settings and the chat composer have not been opened.
+  useChatAppearance();
   useFontPreferences();
   const { locale, t: translate } = useI18n();
   const isMobile = useIsMobile();
@@ -328,9 +330,9 @@ export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(() => sidebarOpenAtBreakpoint(isMobile, !initialNavigation.sidebarCollapsed));
   const [homeSidebarOpen, setHomeSidebarOpen] = useState(false);
   const homeSearchRef = useRef<(() => void) | null>(null);
-  const homeRail = home.open && !isMobile && machineRailWidth() > 0;
-  const railOnly = homeRail && !homeSidebarOpen;
-  const showSessions = sidebarOpen && !railOnly;
+  const homeCollapsedSidebar = home.open && !isMobile && !homeSidebarOpen;
+  const showSessions = sidebarOpen && !homeCollapsedSidebar;
+  const sidebarPanelOpen = sidebarOpen && !homeCollapsedSidebar;
   const desktopSidebarOpenRef = useRef(!initialNavigation.sidebarCollapsed);
   // True once a closing sidebar has finished its slide: CSS stops rendering the
   // panel's contents from then on (`sidebar-settled`), which takes the tree, the
@@ -359,7 +361,7 @@ export function AppShell() {
   const [mobileToolbarMoreOpen, setMobileToolbarMoreOpen] = useState(false);
   const [mobileMinimapOpen, setMobileMinimapOpen] = useState(false);
   const moreControlsLabel = mobileToolbarMoreOpen ? translate("chat.close") : translate("chat.moreControls");
-  const defaultSidebarWidth = machineRailWidth() ? 248 + machineRailWidth() : SIDEBAR_DEFAULT_WIDTH;
+  const defaultSidebarWidth = SIDEBAR_DEFAULT_WIDTH;
   const sidebarWidthRef = useRef(defaultSidebarWidth);
   // The sidebar reads its saved width before the explorer reads its own.
   // Only reserve the minimum here so a fresh tab never shrinks a saved layout.
@@ -2958,9 +2960,8 @@ export function AppShell() {
       <div
         ref={sidebarResizer.panelRef}
         id="session-sidebar"
-        data-rail-only={railOnly || undefined}
         inert={rightPanelFullWidth}
-        className={`sidebar-container${sidebarOpen ? " sidebar-open" : " sidebar-closed"}${sidebarSettled && !sidebarOpen ? " sidebar-settled" : ""}${sidebarResizer.isResizing ? " sidebar-resizing" : ""}`}
+        className={`sidebar-container${sidebarPanelOpen ? " sidebar-open" : " sidebar-closed"}${sidebarSettled && !sidebarPanelOpen ? " sidebar-settled" : ""}${sidebarResizer.isResizing ? " sidebar-resizing" : ""}`}
         style={{
           "--sidebar-width": `${sidebarResizer.width}px`,
           background: "var(--bg-panel)",
@@ -2998,8 +2999,8 @@ export function AppShell() {
           style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: home.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
           <button
             onClick={() => {
-              if (homeRail) setHomeSidebarOpen(!showSessions);
-              if (!homeRail || !sidebarOpen) handleSidebarToggle();
+              if (home.open && !isMobile) setHomeSidebarOpen(!showSessions);
+              if (!home.open || isMobile || !sidebarOpen) handleSidebarToggle();
             }}
             title={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
             aria-label={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
@@ -3012,7 +3013,7 @@ export function AppShell() {
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
           >
-            {sidebarOpen || railOnly ? (
+            {showSessions ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
               </svg>
@@ -3026,9 +3027,15 @@ export function AppShell() {
             <>
               <button className={styles.session} type="button" aria-pressed={!fileActive}
                 onClick={() => setWorkspaceFileId(null)}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 4h16v12H9l-5 4z" />
-                </svg>
+                {fileActive ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 4h16v12H9l-5 4z" />
+                  </svg>
+                )}
                 {translate("files.sessionTab")}
               </button>
               <div className={styles.tabs}>
@@ -3052,7 +3059,7 @@ export function AppShell() {
             </>
           )}
           {home.open && <HomeToolbar onReturn={closeHome} onSearch={() => homeSearchRef.current?.()}
-            onSettings={railOnly ? () => openSettingsSection("general") : undefined} />}
+            onSettings={homeCollapsedSidebar ? () => openSettingsSection("general") : undefined} />}
           {isMobile && !home.open && (
             <div
               ref={mobileToolbarRef}
@@ -3444,12 +3451,17 @@ export function AppShell() {
             onPickFolder={(opener, onPicked) => sidebarControlRef.current?.openFolderForNewSession(onPicked, opener)}
             searchRef={homeSearchRef} onSearch={openHomeSearch}
             onPinProject={(request) => sidebarControlRef.current?.pinHomeProject(request) ?? Promise.resolve(false)}
+            onAllProjects={() => {
+              setHomeSidebarOpen(true);
+              if (!sidebarOpen) handleSidebarToggle();
+            }}
             onReturn={closeHome}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
               workspaceFile={isMobile ? undefined : fileViewers}
               fileActive={fileActive}
+              activeFileName={fileActive ? activeFileTab?.label : undefined}
               terminalOpen={terminalVisible}
               onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
                 closeHome();

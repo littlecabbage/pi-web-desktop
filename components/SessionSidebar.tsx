@@ -129,6 +129,7 @@ import { useSessionUiState } from "@/hooks/useSessionUiState";
 import { archiveViewState, filesFoldState, useSidebarMotion } from "@/hooks/useSidebarMotion";
 import { DirectoryPicker } from "./DirectoryPicker";
 import { DesktopFileActions, DesktopFilesHeader, FilesDestination } from "@/features/file-workspace/DesktopFiles";
+import { GitGraph } from "@/features/file-workspace/GitGraph";
 import { FileExplorer, type FileExplorerHandle, type FileExplorerToast } from "./FileExplorer";
 import { PiWebTitle } from "./PiWebTitle";
 import { ProjectWorktreePicker, type ProjectWorktreePickerHandle, type WorktreeRemoval } from "./ProjectWorktreePicker";
@@ -3166,6 +3167,9 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
                 onFileSearchOpenChange={setFileSearchOpen}
                 showHidden={showIgnoredFiles}
               />
+            )}
+            {explorerCwd && desktopFiles && !changesCollapsed && (
+              <GitGraph cwd={explorerCwd} refreshKey={explorerKey} />
             )}
           </div>
         </div>

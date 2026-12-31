@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <title>Pi Web Desktop</title>
   <defs>
-    <linearGradient id="ink" x1="0" x2=".7" y1="0" y2="1">
-      <stop stop-color="#1d5862"/>
-      <stop offset="1" stop-color="#0a2735"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#222228"/>
+      <stop offset="100%" stop-color="#111114"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#ink)"/>
-  <path fill="#f4faf8" d="M88 165a42 42 0 0 1 42-42h294v58h-54v81h-61v-81H211v145a54 54 0 0 1-54 54H92v-58h55V181H88z"/>
-  <path fill="#58e2bb" d="M245 254l77 72-77 72-32-34 41-38-41-38zM326 343h97v43h-97z"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+  <g transform="translate(80 80) scale(14.6667)">
+    <path d="M5 7H19M9 7V17M15 7V14.5C15 15.163 15.2634 15.7989 15.7322 16.2678C16.2011 16.7366 16.837 17 17.5 17H19" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

@@ -1861,7 +1861,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       className={`file-tree${mobile ? " is-mobile" : ""}`}
       // A column at least the panel's height, so the drop hint's auto margin
       // can push it to the panel's bottom while the tree is shorter.
-      style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}
+      style={{ display: "flex", flexDirection: "column", minHeight: gitTab ? undefined : "100%" }}
       onDragEnter={handleExplorerDragEnter}
       onDragOver={handleExplorerDragOver}
       onDragLeave={handleExplorerDragLeave}

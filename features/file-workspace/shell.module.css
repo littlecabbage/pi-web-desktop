@@ -17,7 +17,7 @@
   }
 
   .workspace[data-home] {
-    margin-left: 4px;
+    margin-left: 8px;
     --top-bar-height: 52px;
   }
 }
@@ -90,13 +90,17 @@
   overflow: hidden;
 }
 
+.tabs:empty {
+  display: none;
+}
+
 .title {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-inline: 8px;
-  font-size: 13px;
+  font-size: calc(13px + var(--ui-font-size-offset, 0px));
   font-weight: 600;
 }
 
