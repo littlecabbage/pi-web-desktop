@@ -1897,9 +1897,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
         margin: 0,
         border: 0,
         background: "transparent",
-        padding: compact ? 0 : touchRows ? "0 16px 8px" : "8px 16px 22px",
-        // The transcript's right side: its 16px padding, the ChatMinimap's 36px
-        // on a desktop, and its scrollbar's gutter, measured by ChatWindow (#1991).
+        // A padding shorthand would reset paddingRight when touchRows changes on resize.
+        paddingTop: compact || touchRows ? 0 : 8,
+        paddingBottom: compact ? 0 : touchRows ? 8 : 22,
+        paddingLeft: compact ? 0 : 16,
+        // Match the transcript's padding, optional rail and measured scrollbar gutter (#1991).
         paddingRight: compact ? 0 : `calc(16px + var(--chat-rail-width, 0px) + var(--chat-scrollbar, 0px))`,
         opacity: builtinCommandPending ? 0.5 : 1,
         transition: "opacity 0.15s",

@@ -65,6 +65,16 @@ async function checkRail(page, visible) {
   const width = await page.locator(".transcript-rows").evaluate(node =>
     getComputedStyle(node).getPropertyValue("--chat-rail-width").trim());
   assert.equal(width, visible ? "36px" : "0px");
+  const padding = await page.locator(".chat-input-shell").evaluate(node => {
+    const style = getComputedStyle(node);
+    return {
+      left: parseFloat(style.paddingLeft),
+      right: parseFloat(style.paddingRight),
+      gutter: parseFloat(style.getPropertyValue("--chat-scrollbar")) || 0,
+    };
+  });
+  assert.equal(padding.left, 16);
+  assert.equal(padding.right, 16 + (visible ? 36 : 0) + padding.gutter);
 }
 
 async function checkChat(page, base) {
@@ -135,6 +145,7 @@ async function checkChat(page, base) {
 
   await page.setViewportSize(viewport);
   await showSidebarSessions(page);
+  await checkRail(page, present);
   await page.keyboard.press("Control+k");
   await page.locator("#session-search-input:focus").waitFor();
   await page.keyboard.press("Escape");

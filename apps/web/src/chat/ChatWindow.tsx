@@ -985,8 +985,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
   const chatRootRef = useRef<HTMLDivElement | null>(null);
   const transcriptShown = !loading && !error && !isEmptyNew;
   const turnRail = useTurnRail();
-  const rail = !isMobile && !isEmptyNew && !fileActive ? turnRail : undefined;
-  const railWidth = rail ? CHAT_MINIMAP_WIDTH : 0;
+  // Opening a file or starting a session hides the rail but keeps the composer in its column.
+  const desktopRail = isMobile ? undefined : turnRail;
+  const railWidth = desktopRail ? CHAT_MINIMAP_WIDTH : 0;
+  const rail = isEmptyNew || fileActive ? undefined : desktopRail;
   useLayoutEffect(() => {
     const root = chatRootRef.current;
     const container = scrollContainerRef.current;
@@ -1629,7 +1631,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
           </div>
         </div>
         {/* Keep an enabled rail's space through scroll restores and short transcripts (#1991). */}
-        {rail && <div aria-hidden="true" style={{ width: railWidth, flexShrink: 0 }} />}
+        {desktopRail && <div aria-hidden="true" style={{ width: railWidth, flexShrink: 0 }} />}
         </>}
       </div>
 
@@ -1676,7 +1678,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
             .new-session-context in apps/web/src/styles/globals.css; the side padding and
             width are inline here). */}
         {isEmptyNew && !fileActive && (
-          <div className="new-session-hero" style={{ paddingInline: CHAT_COLUMN_PADDING }}>
+          <div className="new-session-hero" style={{ paddingLeft: CHAT_COLUMN_PADDING, paddingRight: CHAT_COLUMN_PADDING + railWidth }}>
             <div className="new-session-hero-inner" style={{ maxWidth: "var(--chat-content-max-width, 740px)" }}>
               {offerProviders ? (
                 // "Get started" goes on here: the folder is picked, a model is the step left.
@@ -1710,7 +1712,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       {/* The status shelf stays anchored to the bottom edge (even on a new
           session, below the centering spacer) and ends at the minimap's rail,
           as the composer does. */}
-      <div style={{ flexShrink: 0, minWidth: 0, marginRight: railWidth }}>
+      <div style={{ flexShrink: 0, minWidth: 0, marginRight: rail ? railWidth : 0 }}>
         <ExtensionStatusBar
           barRef={panel ? undefined : bottomBarRef}
           leadingActions={panel ? undefined : bottomBarLeading}

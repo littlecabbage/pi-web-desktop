@@ -19,8 +19,8 @@ test("the composer's column centres in the transcript's box, its scrollbar gutte
   // The minimap's room stays while it hides, so the box does not depend on
   // whether the transcript scrolls yet: a short session's column sat 18px
   // right of the composer's.
-  assert.match(chatWindow, /\{rail && <div aria-hidden="true" style=\{\{ width: railWidth, flexShrink: 0 \}\} \/>\}/);
-  assert.match(chatWindow, /const railWidth = rail \? CHAT_MINIMAP_WIDTH : 0;/);
+  assert.match(chatWindow, /\{desktopRail && <div aria-hidden="true" style=\{\{ width: railWidth, flexShrink: 0 \}\} \/>\}/);
+  assert.match(chatWindow, /const railWidth = desktopRail \? CHAT_MINIMAP_WIDTH : 0;/);
   assert.ok(chatWindow.includes('"--chat-rail-width": `${railWidth}px`'));
 
   // ChatWindow measures that gutter onto its root, an ancestor of the composer.
@@ -37,17 +37,29 @@ test("the composer's column centres in the transcript's box, its scrollbar gutte
   const padding = chatInput.match(/paddingRight: compact \? 0 : `calc\((\d+)px \+ var\(--chat-rail-width, 0px\) \+ var\(--chat-scrollbar, 0px\)\)`/);
   assert.ok(padding, "the composer accounts for both the optional rail and the scrollbar");
   assert.equal(Number(padding[1]), constant("CHAT_COLUMN_PADDING"));
-  assert.match(chatInput, /padding: compact \? 0 : touchRows \? "0 16px 8px" : "8px 16px 22px",/);
 
   // The scroll-to-bottom button centres over the same column.
   assert.match(chatWindow, /right: `calc\(\$\{railWidth\}px \+ var\(--chat-scrollbar, 0px\)\)`,\s*display: "flex",\s*justifyContent: "center",/);
 });
 
+test("changing row size leaves the composer's rail and scrollbar padding intact", () => {
+  const shell = chatInput.match(/className=\{compact \? undefined : "chat-input-shell"\}\s*style=\{\{([\s\S]*?)\n      \}\}/)[1];
+  assert.doesNotMatch(shell, /\bpadding\s*:/, "React reapplying a shorthand resets paddingRight on resize");
+  assert.match(shell, /paddingTop: compact \|\| touchRows \? 0 : 8,/);
+  assert.match(shell, /paddingBottom: compact \? 0 : touchRows \? 8 : 22,/);
+  assert.match(shell, /paddingLeft: compact \? 0 : 16,/);
+});
+
+test("files and new sessions keep the desktop column even when the rail is hidden", () => {
+  assert.match(chatWindow, /const desktopRail = isMobile \? undefined : turnRail;/);
+  assert.match(chatWindow, /const rail = isEmptyNew \|\| fileActive \? undefined : desktopRail;/);
+  assert.match(chatWindow, /className="new-session-hero"\s+style=\{\{ paddingLeft: CHAT_COLUMN_PADDING, paddingRight: CHAT_COLUMN_PADDING \+ railWidth \}\}/);
+});
+
 test("the minimap's rail runs the chat's full height, beside the composer too (#2088)", () => {
   // On the chat's root, not in the transcript's row: it reached only down to
   // the composer, and the room the composer keeps beside it was empty.
-  assert.match(chatWindow, /const rail = !isMobile && !isEmptyNew && !fileActive \? turnRail : undefined;/);
   assert.match(chatWindow, /\{rail && !pendingScrollRestore && \(\s*<div style=\{\{ position: "absolute", top: 0, right: 0, bottom: 0, display: "flex", width: railWidth \}\}>\s*<ComponentBoundary[^>]*>\s*<ChatMinimap\s+Rail=\{rail.Rail\}/);
   // An extension's status shelf spans the chat's width up to the active rail.
-  assert.match(chatWindow, /marginRight: railWidth \}\}>\s*<ExtensionStatusBar/);
+  assert.match(chatWindow, /marginRight: rail \? railWidth : 0 \}\}>\s*<ExtensionStatusBar/);
 });
