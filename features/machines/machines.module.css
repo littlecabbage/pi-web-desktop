@@ -23,9 +23,14 @@
   flex: 1;
 }
 
-.rail, .shortcuts, .rail button, .rail a {
+.rail, .shortcuts {
   display: flex;
   flex-direction: row;
+  align-items: center;
+}
+.rail button, .rail a {
+  display: flex;
+  flex-direction: column;
   align-items: center;
 }
 .rail {
@@ -34,11 +39,10 @@
   border-bottom: 1px solid var(--border);
   background: var(--bg-panel);
   color: var(--text-muted);
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
   line-height: 1.25;
   justify-content: flex-start;
-  gap: 4px;
-  padding: 7px 8px 6px;
+  padding: 8px 8px 7px;
 }
 .shortcuts {
   flex: 1;
@@ -57,25 +61,29 @@
   position: relative;
   justify-content: center;
   cursor: pointer;
-  width: auto;
-  max-width: 118px;
-  height: 28px;
-  min-height: 28px;
-  gap: 5px;
-  padding: 0 8px;
+  min-width: 45px;
+  max-width: 60px;
+  height: 44px;
+  min-height: 44px;
+  gap: 2px;
+  padding: 4px 5px;
   -webkit-touch-callout: none;
   user-select: none;
   border-radius: 8px;
   text-decoration: none;
 }
 .rail a > svg {
-  flex: none;
-  opacity: 0.7;
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  background: var(--bg-panel);
+  border-radius: 3px;
+  opacity: 0.75;
 }
 .shortName {
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  font-size: calc(10px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
-  line-height: 14px;
+  line-height: 13px;
 }
 .shortName, .preview small,
 .machines b, .machines small, .remoteView .header :is(strong, span) {
@@ -100,17 +108,8 @@
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 6%);
 }
-.rail .device, .rail .device > svg:first-child { width: 14px; height: 14px; }
-.rail .device .mark { top: -3px; bottom: auto; inset-inline-end: -4px; width: 8px; height: 8px; }
-.rail .manage, .rail .add { width: 28px; height: 28px; min-height: 28px; padding: 0; }
-.rail .manage::before, .rail .add::before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  background: currentColor;
-  mask: url("/icons/workspace/machine-settings.svg") center no-repeat;
-}
-.rail .add::before { mask-image: url("/icons/workspace/machine-add.svg"); }
+.rail .device, .rail .device > svg:first-child { width: 16px; height: 16px; }
+.rail .device .mark { top: -2px; bottom: auto; inset-inline-end: -4px; width: 8px; height: 8px; }
 .device {
   display: grid;
   place-items: center;
