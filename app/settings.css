@@ -1410,8 +1410,8 @@
 }
 
 .config-switch[aria-checked="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--brand);
+  background: var(--brand);
 }
 
 .config-switch:not(:disabled):hover {
@@ -1419,8 +1419,9 @@
 }
 
 .config-switch[aria-checked="true"]:not(:disabled):hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+  border-color: var(--brand);
+  background: var(--brand);
+  filter: brightness(1.08);
 }
 
 .config-switch::before {
@@ -1451,7 +1452,11 @@
 
 .config-switch[aria-checked="true"] .config-switch-knob {
   transform: translateX(14px);
-  background: var(--bg);
+  background: #ffffff;
+}
+
+:is([data-theme="dark"], [data-theme="contrast-dark"], [data-theme="zenburn"]) .config-switch[aria-checked="true"] .config-switch-knob {
+  background: var(--accent-contrast);
 }
 
 .config-switch.is-small {

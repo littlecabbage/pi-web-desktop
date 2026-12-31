@@ -3451,6 +3451,10 @@ export function AppShell() {
             onPickFolder={(opener, onPicked) => sidebarControlRef.current?.openFolderForNewSession(onPicked, opener)}
             searchRef={homeSearchRef} onSearch={openHomeSearch}
             onPinProject={(request) => sidebarControlRef.current?.pinHomeProject(request) ?? Promise.resolve(false)}
+            onAllProjects={() => {
+              setHomeSidebarOpen(true);
+              if (!sidebarOpen) handleSidebarToggle();
+            }}
             onReturn={closeHome}>
           {showChat ? (
             <ChatWindow

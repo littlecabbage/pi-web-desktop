@@ -39,6 +39,7 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
       </h1>
       <button type="button" className={styles.searchAction} title={copy.search} aria-label={copy.search} onClick={onSearch}>
         <span>{copy.search}</span>
+        <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
       </button>
       <ThemeSwitch />
       {onSettings && <button type="button" className={styles.settings} onClick={onSettings}>{t("common.settings")}</button>}

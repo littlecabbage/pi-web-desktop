@@ -3879,13 +3879,17 @@ html[data-composer-glow="off"] .chat-input-card:focus-within {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--brand);
+  color: #ffffff;
   cursor: pointer;
 }
 
+:is([data-theme="dark"], [data-theme="contrast-dark"], [data-theme="zenburn"]) .composer-send {
+  color: var(--accent-contrast);
+}
+
 .composer-send.compact { display: flex; width: auto; padding: 0 12px; align-items: center; gap: 6px; }
-.composer-send:hover:enabled { background: var(--accent-hover); }
+.composer-send:hover:enabled { filter: brightness(1.08); }
 .composer-send:disabled { cursor: not-allowed; opacity: .78; }
 .composer-send::before, .composer-add {
   content: "";

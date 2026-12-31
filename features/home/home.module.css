@@ -145,8 +145,21 @@
 }
 
 .searchAction::before { --icon: url("/icons/workspace/search.svg"); width: 14px; height: 14px; }
-.returnAction::after { --icon: url("/icons/workspace/arrow-right.svg"); width: 13px; height: 13px; }
-.returnAction:dir(rtl)::after, .sectionChevron:dir(rtl) { transform: scaleX(-1); }
+.searchAction span { overflow: hidden; text-overflow: ellipsis; }
+.kbd {
+  margin-inline-start: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--text-dim);
+  font: 10px/14px var(--font-mono);
+}
+.returnAction::after, .allProjectsAction::after { --icon: url("/icons/workspace/arrow-right.svg"); width: 13px; height: 13px; }
+.allProjectsAction { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; color: var(--text) !important; font-weight: 500; }
+.allProjectsAction::after { display: block; flex: none; background: currentColor; content: ""; mask: var(--icon) center no-repeat; }
+.returnAction:dir(rtl)::after, .allProjectsAction:dir(rtl)::after, .sectionChevron:dir(rtl) { transform: scaleX(-1); }
+.sectionActions { display: flex; align-items: center; gap: 6px; }
 .toolbar .settings { padding: 6px 8px; }
 
 .switcher {
@@ -331,7 +344,7 @@
 
 @container (max-width: 980px) {
   .toolbar .searchAction { position: static; transform: none; width: auto; }
-  .searchAction span, .toolbar h1 span, .toolbar .switcher { display: none; }
+  .searchAction span, .searchAction .kbd, .toolbar h1 span, .toolbar .switcher { display: none; }
   .toolbar h1, .toolbar .searchAction { flex: none; }
   .toolbar .returnAction { min-width: 0; }
   .returnAction span { overflow: hidden; text-overflow: ellipsis; }
