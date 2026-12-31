@@ -7,6 +7,7 @@ const { clampChatContentWidth, clampChatContentFontSize, clampUiFontSize, termin
 
 test("chat width validation preserves the default and supported range", () => {
   assert.equal(clampChatContentWidth(undefined), 740);
+  assert.equal(clampChatContentWidth(null), 740);
   assert.equal(clampChatContentWidth("invalid"), 740);
   assert.equal(clampChatContentWidth(500), 640);
   assert.equal(clampChatContentWidth(640), 640);
