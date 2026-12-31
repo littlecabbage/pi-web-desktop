@@ -1,4 +1,5 @@
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { SessionOptions } from "@pi-web-desktop/core/ports/agent";
 import type { PiWebAgentEvent, ServerAgentEvent } from "./agent-events";
 import { getAgentDir, SessionManager, type AgentSessionEvent, type ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -53,10 +54,8 @@ import { ExtensionUiHost } from "./extension-ui-host";
 import { recordSessionClosed } from "./rpc-session-lifecycle";
 import { isRecord } from "./is-record";
 
-// AgentSessionWrapper: one pi AgentSession as pi-web runs it (commands, events,
-// extension UI, idle shutdown). lib/rpc-manager.ts keeps the registry of live
-// wrappers and starts them (`startRpcSession()`); its public names are re-exported
-// there, so importers keep using rpc-manager.
+// One pi AgentSession as Pi Web Desktop runs it (commands, events, extension UI,
+// idle shutdown). The runtime registry owns its lifetime across route bundles.
 
 // ============================================================================
 // Types
@@ -315,11 +314,8 @@ export function isReadOnlyCommand(type: string): boolean {
   return commandRule(type).readOnly === true;
 }
 
-export interface RpcSessionStartOptions {
-  toolNames?: string[];
-  initialModel?: { provider: string; modelId: string };
+export interface RpcSessionStartOptions extends SessionOptions<ThinkingLevel> {
   allowInitialModelFallback?: boolean;
-  thinkingLevel?: ThinkingLevel;
   /**
    * A subagent child's parent's model runtime, which the child runs on as at spawn. Without it,
    * a child whose parent is open takes the parent's from the registry.

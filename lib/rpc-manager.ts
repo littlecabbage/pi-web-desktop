@@ -1,3 +1,4 @@
+import { createSessionRegistry } from "@pi-web-desktop/pi-runtime/sessions/registry";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { createAgentSessionFromServices, createAgentSessionServices, createEventBus, getAgentDir, initTheme, SessionManager, SettingsManager, type ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { randomUUID } from "crypto";
@@ -89,62 +90,26 @@ import { refusal } from "./errors";
 export { AgentSessionWrapper, MCP_WAIT_STOPPED_MESSAGE, SESSION_IDLE_TIMEOUT_MS, resolveActiveToolNames, resolveSessionIdleTimeoutMs, resolveSessionShutdownDeadlineMs } from "./agent-session-wrapper";
 export type { AgentEvent, RpcSessionStartOptions } from "./agent-session-wrapper";
 
-// ============================================================================
-// Session registry
-// ============================================================================
-
+// Also read by rpc-session-lifecycle when trimming history.
 declare global {
   var __piSessions: Map<string, AgentSessionWrapper> | undefined;
-  var __piStartLocks: Map<string, Promise<{ session: AgentSessionWrapper; realSessionId: string }>> | undefined;
-  /** Debug panel: the id a `__new__…`/`__recreate__…` start registered its wrapper under, while its lock is held. */
-  var __piStartRegisteredIds: Map<string, string> | undefined;
-  var __piStartingSessionCwds: Map<string, number> | undefined;
 }
 
-function getRegistry(): Map<string, AgentSessionWrapper> {
-  if (!globalThis.__piSessions) {
-    globalThis.__piSessions = new Map();
-    const destroy = () => globalThis.__piSessions?.forEach((session) => session.destroy());
-    const shutdown = () => {
-      const sessions = Array.from(globalThis.__piSessions?.values() ?? []);
-      void Promise.allSettled(sessions.map((session) => session.shutdown()));
-    };
-    // Node cannot await work from an exit handler; direct destruction starts
-    // extension cleanup synchronously as a final best effort.
-    process.once("exit", destroy);
-    process.once("SIGINT", shutdown);
-    process.once("SIGTERM", shutdown);
-  }
-  return globalThis.__piSessions;
-}
+const sessionRegistry = createSessionRegistry<AgentSessionWrapper>(globalThis, SESSION_SHUTDOWN_DEADLINE_MS);
 
-function registerRpcWrapper(wrapper: AgentSessionWrapper): void {
-  const registry = getRegistry();
+function registerRpcWrapper(wrapper: AgentSessionWrapper, startKey?: string): void {
   const sessionId = wrapper.sessionId;
   if (wrapper.sessionFile) {
     cacheSessionPath(sessionId, wrapper.sessionFile);
     // A history read can refill the preview while async startup is in progress.
     invalidateSessionManagerCache(wrapper.sessionFile);
   }
-  // A closing wrapper reports itself dead while extensions shut down, so the
-  // next request registers a replacement under the same id. Finishing later,
-  // the closing wrapper must not unregister that replacement.
-  wrapper.onDestroy(() => {
-    if (registry.get(sessionId) === wrapper) registry.delete(sessionId);
-  });
-  // A wrapper registered before a hot reload still unregisters by id alone.
-  const previous = registry.get(sessionId);
-  if (previous && previous !== wrapper && typeof previous.onDestroy === "function") {
-    previous.onDestroy(() => {});
-  }
   recordSessionStart(sessionId);
-  registry.set(sessionId, wrapper);
-  wrapper.start();
-  if (!wrapper.isChatOnly()) wrapper.beginExtensionBinding();
+  sessionRegistry.register(wrapper, startKey);
 }
 
 const SUBAGENT_CONTROLLER = createSubagentController({
-  getSession: (sessionId) => getRegistry().get(sessionId),
+  getSession: (sessionId) => sessionRegistry.all().get(sessionId),
   registerSession: (inner, options) => {
     const wrapper = new AgentSessionWrapper(inner, {
       ...(options?.exactSystemPrompt !== undefined
@@ -179,82 +144,8 @@ export function abortSubagent(sessionId: string) {
   return SUBAGENT_CONTROLLER.abort(sessionId);
 }
 
-function getLocks(): Map<string, Promise<{ session: AgentSessionWrapper; realSessionId: string }>> {
-  if (!globalThis.__piStartLocks) globalThis.__piStartLocks = new Map();
-  return globalThis.__piStartLocks;
-}
-
-// Bookkeeping for getRpcStartingSessionIds() only: a failure here must never fail a start.
-function recordStartRegisteredId(startKey: string, realSessionId: string): void {
-  try {
-    if (startKey === realSessionId) return;
-    if (!(globalThis.__piStartRegisteredIds instanceof Map)) globalThis.__piStartRegisteredIds = new Map();
-    globalThis.__piStartRegisteredIds.set(startKey, realSessionId);
-  } catch {
-    // The panel counts this start as starting until its lock goes.
-  }
-}
-
-function forgetStartRegisteredId(startKey: string): void {
-  try {
-    const registered = globalThis.__piStartRegisteredIds;
-    if (registered instanceof Map) registered.delete(startKey);
-  } catch {
-    // Nothing reads a key whose lock is gone.
-  }
-}
-
-const CLOSING_SESSION_WAIT_MARGIN_MS = 1_000;
-const closingSessionWaits = new WeakMap<AgentSessionWrapper, { done: boolean; promise: Promise<void> }>();
-
-/**
- * The wait for a wrapper of `sessionId` that is shutting down, or null when there is none
- * left to wait for. Until it is disposed the closing wrapper still owns the session: an
- * extension's session_shutdown may append to the file, which a replacement opened earlier
- * would branch away from, and dispose() releases provider resources (a Codex websocket) by
- * session id, which the replacement shares. The wait covers shutdown()'s two deadlines (the
- * binding, then session_shutdown) and is bounded itself, so a dispose that never returns
- * cannot keep the session from starting again. One wait per closing wrapper: its bound runs
- * from the first caller and later callers share it, so a shutdown that began before the
- * first caller asked can be overtaken.
- */
-function closingRpcSessionWait(sessionId: string): Promise<void> | null {
-  const closing = getRegistry().get(sessionId);
-  // A wrapper from before a hot reload may lack waitUntilDisposed.
-  if (!closing || closing.isAlive() || typeof closing.waitUntilDisposed !== "function") return null;
-  let wait = closingSessionWaits.get(closing);
-  if (!wait) {
-    const entry = { done: false, promise: Promise.resolve() };
-    // shutdown() bounds the binding wait and then the session_shutdown hooks, each by the deadline.
-    entry.promise = closing.waitUntilDisposed(2 * SESSION_SHUTDOWN_DEADLINE_MS + CLOSING_SESSION_WAIT_MARGIN_MS)
-      .then((disposed) => {
-        if (!disposed) console.warn(`[pi-web] session ${sessionId} is still shutting down; starting it again anyway`);
-      })
-      .finally(() => { entry.done = true; });
-    closingSessionWaits.set(closing, entry);
-    wait = entry;
-  }
-  return wait.done ? null : wait.promise;
-}
-
-function getStartingSessionCwds(): Map<string, number> {
-  if (!globalThis.__piStartingSessionCwds) globalThis.__piStartingSessionCwds = new Map();
-  return globalThis.__piStartingSessionCwds;
-}
-
-function trackStartingSession(cwd: string): () => void {
-  const startingCwds = getStartingSessionCwds();
-  const key = realPathOrResolved(cwd);
-  startingCwds.set(key, (startingCwds.get(key) ?? 0) + 1);
-  return () => {
-    const remaining = (startingCwds.get(key) ?? 1) - 1;
-    if (remaining > 0) startingCwds.set(key, remaining);
-    else startingCwds.delete(key);
-  };
-}
-
 export function getRpcSession(sessionId: string): AgentSessionWrapper | undefined {
-  return getRegistry().get(sessionId);
+  return sessionRegistry.all().get(sessionId);
 }
 
 /**
@@ -288,7 +179,7 @@ export function evictStaleRpcSession(sessionId: string, commandType: string): bo
  * Queued messages stay queued; they go out by the new mode.
  */
 export async function applyQueueModesToLiveSessions(): Promise<void> {
-  await Promise.all(Array.from(getRegistry().values(), async (wrapper) => {
+  await Promise.all(Array.from(sessionRegistry.all().values(), async (wrapper) => {
     if (!wrapper.isAlive()) return;
     const { settingsManager, agent } = wrapper.inner;
     try {
@@ -314,13 +205,13 @@ export async function applyQueueModesToLiveSessions(): Promise<void> {
  */
 export async function renameRpcSession(sessionId: string, name: string, writeToDisk: () => boolean): Promise<boolean> {
   for (;;) {
-    const wrapper = getRegistry().get(sessionId);
+    const wrapper = sessionRegistry.all().get(sessionId);
     if (wrapper?.isAlive()) {
       wrapper.inner.setSessionName(name);
       invalidateSessionListCache();
       return true;
     }
-    const pending = getLocks().get(sessionId) ?? closingRpcSessionWait(sessionId);
+    const pending = sessionRegistry.pendingStart(sessionId) ?? sessionRegistry.closingWait(sessionId);
     if (!pending) return writeToDisk();
     await pending.catch(() => undefined);
   }
@@ -353,7 +244,7 @@ export async function setRpcSessionTools(
     // A wrapper still closing, or a start already under way, owns the file: wait for it and
     // apply the selection to whatever it left, or a start that opened the file first would
     // come up without the selection while this call reported success.
-    const pending = closingRpcSessionWait(sessionId) ?? getLocks().get(sessionId);
+    const pending = sessionRegistry.closingWait(sessionId) ?? sessionRegistry.pendingStart(sessionId);
     if (pending) {
       await pending.catch(() => undefined);
       return setRpcSessionTools(sessionId, sessionFile, requestedToolNames);
@@ -466,7 +357,7 @@ function runtimeMessageActivityMs(entry: SessionMessageEntry): number | undefine
  * `get_subagent_result` reports it. Applied per response, never to the cached scan.
  */
 export function subagentDisplayStatus(sessionId: string, persisted: SubagentSessionStatus): SubagentSessionStatus {
-  if (getRegistry().get(sessionId)?.isRunning()) return "running";
+  if (sessionRegistry.all().get(sessionId)?.isRunning()) return "running";
   return getLiveSubagentStatus(sessionId) ?? settleOrphanedSubagentStatus(persisted);
 }
 
@@ -486,7 +377,7 @@ export function withSubagentDisplayStatus(sessions: SessionInfo[]): SessionInfo[
  */
 export function getRpcSessionInfos(options: { includeTransient?: boolean } = {}): SessionInfo[] {
   const sessions: SessionInfo[] = [];
-  for (const session of getRegistry().values()) {
+  for (const session of sessionRegistry.all().values()) {
     if (typeof session.isAlive !== "function" || !session.isAlive()) continue;
 
     const manager = session.inner?.sessionManager;
@@ -544,15 +435,15 @@ export function getRpcSessionInfos(options: { includeTransient?: boolean } = {})
 
 export function hasBusyRpcSessionForCwd(cwd: string): boolean {
   const targetCwd = realPathOrResolved(cwd);
-  if (getStartingSessionCwds().has(targetCwd)) return true;
-  return Array.from(getRegistry().values()).some(
+  if (sessionRegistry.isStartingIn(targetCwd)) return true;
+  return Array.from(sessionRegistry.all().values()).some(
     (session) => realPathOrResolved(session.cwd) === targetCwd && session.isRunning(),
   );
 }
 
 export async function destroyRpcSessionsForCwd(cwd: string): Promise<number> {
   const targetCwd = realPathOrResolved(cwd);
-  const sessions = Array.from(getRegistry().values()).filter(
+  const sessions = Array.from(sessionRegistry.all().values()).filter(
     (session) => realPathOrResolved(session.cwd) === targetCwd,
   );
   await Promise.all(sessions.map((session) => session.shutdown()));
@@ -561,7 +452,7 @@ export async function destroyRpcSessionsForCwd(cwd: string): Promise<number> {
 
 export function getRunningRpcSessionIds(): string[] {
   const ids = new Set<string>();
-  for (const [sessionId, session] of getRegistry()) {
+  for (const [sessionId, session] of sessionRegistry.all()) {
     if (session.isRunning()) ids.add(session.sessionId || sessionId);
   }
   return [...ids];
@@ -574,7 +465,7 @@ export function getRunningRpcSessionIds(): string[] {
  */
 export function getAwaitingInputRpcSessionIds(): string[] {
   const ids = new Set<string>();
-  for (const [sessionId, session] of getRegistry()) {
+  for (const [sessionId, session] of sessionRegistry.all()) {
     if (session.isAwaitingInput()) ids.add(session.sessionId || sessionId);
   }
   return [...ids];
@@ -633,11 +524,11 @@ function staleWrapperSnapshot(sessionId: string, wrapper: MaybeStaleWrapper): De
 
 /**
  * Every registered wrapper, closing ones included, for the debug panel. Reads the registry
- * global itself (getRegistry() installs process handlers) and only reads each wrapper: one
+ * without installing process handlers and only reads each wrapper: one
  * that fails to describe itself is listed as stale rather than failing the rest.
  */
 export function getRpcSessionDebugSnapshots(): RpcSessionDebugEntry[] {
-  const registry = globalThis.__piSessions;
+  const registry = sessionRegistry.peek();
   if (!(registry instanceof Map)) return [];
   const entries: RpcSessionDebugEntry[] = [];
   for (const [key, session] of registry) {
@@ -683,25 +574,12 @@ export function getRpcSessionLifecycle(sessionId: string): DebugSessionLifecycle
  * registered, the key is looked up under that id.
  */
 export function getRpcStartingSessionIds(): string[] {
-  const locks = globalThis.__piStartLocks;
-  if (!(locks instanceof Map)) return [];
-  const sessions = globalThis.__piSessions;
-  const registered = globalThis.__piStartRegisteredIds;
-  const ids: string[] = [];
-  for (const key of locks.keys()) {
-    const registeredId = registered instanceof Map ? registered.get(key) : undefined;
-    const id = typeof registeredId === "string" && registeredId ? registeredId : key;
-    const wrapper = sessions instanceof Map ? sessions.get(id) as MaybeStaleWrapper | undefined : undefined;
-    let alive = false;
-    try { alive = typeof wrapper?.isAlive === "function" && wrapper.isAlive() === true; } catch { /* starting */ }
-    if (!alive) ids.push(key);
-  }
-  return ids;
+  return sessionRegistry.startingIds();
 }
 
 export function getCompletionNotificationSuppressedRpcSessionIds(): string[] {
   const ids = new Set<string>();
-  for (const [sessionId, session] of getRegistry()) {
+  for (const [sessionId, session] of sessionRegistry.all()) {
     if (session.isRunning() && session.hasSuppressedCompletionNotifications()) {
       ids.add(session.sessionId || sessionId);
     }
@@ -712,7 +590,7 @@ export function getCompletionNotificationSuppressedRpcSessionIds(): string[] {
 /** The model runtime of a subagent child's parent, while the parent's session is open here. */
 function openParentModelRuntime(entries: readonly SessionEntry[]): ModelRuntime | undefined {
   const parentId = readSubagentParentSessionId(entries);
-  const parent = parentId ? getRegistry().get(parentId) : undefined;
+  const parent = parentId ? sessionRegistry.all().get(parentId) : undefined;
   return parent?.isAlive() ? parent.inner.modelRuntime as ModelRuntime : undefined;
 }
 
@@ -734,83 +612,64 @@ export async function startRpcSession(
   const requestedToolNames = options.toolNames === undefined
     ? undefined
     : validateSessionToolSelection(options.toolNames);
-  const registry = getRegistry();
-  const locks = getLocks();
-
-  const existing = registry.get(sessionId);
-  if (existing?.isAlive()) return { session: existing, realSessionId: sessionId };
-
-  const inflight = locks.get(sessionId);
-  if (inflight) return inflight;
-
-  const closingWait = closingRpcSessionWait(sessionId);
-  if (closingWait) {
-    // Concurrent starts share this lock, then the one start that follows it.
-    const waiting: Promise<{ session: AgentSessionWrapper; realSessionId: string }> = closingWait.then(() => {
-      if (locks.get(sessionId) === waiting) locks.delete(sessionId);
-      return startRpcSession(sessionId, sessionFile, cwd, options);
-    });
-    locks.set(sessionId, waiting);
-    return waiting;
-  }
-
-  let sessionManager: SessionManager;
-  if (sessionFile) {
-    // A shutdown hook can delete the file while this start waits for disposal.
-    // SDK open() creates a fresh session for a missing path, so check after that wait.
-    if (!existsSync(sessionFile)) {
-      invalidateSessionPathCache(sessionId);
-      invalidateSessionListCache();
-      throw refusal("Session not found", 404);
+  return sessionRegistry.start(sessionId, async (trackCwd) => {
+    let sessionManager: SessionManager;
+    if (sessionFile) {
+      // A shutdown hook can delete the file while this start waits for disposal.
+      // SDK open() creates a fresh session for a missing path, so check after that wait.
+      if (!existsSync(sessionFile)) {
+        invalidateSessionPathCache(sessionId);
+        invalidateSessionListCache();
+        throw refusal("Session not found", 404);
+      }
+      // Release the read-only preview before parsing a separate writable copy.
+      // Existing readers keep their snapshot until they finish.
+      invalidateSessionManagerCache(sessionFile);
+      sessionManager = SessionManager.open(sessionFile, undefined);
+    } else {
+      if (!cwd) throw new Error("cwd is required for a new session");
+      sessionManager = SessionManager.create(cwd, undefined);
     }
-    // Release the read-only preview before parsing a separate writable copy.
-    // Existing readers keep their snapshot until they finish.
-    invalidateSessionManagerCache(sessionFile);
-    sessionManager = SessionManager.open(sessionFile, undefined);
-  } else {
-    if (!cwd) throw new Error("cwd is required for a new session");
-    sessionManager = SessionManager.create(cwd, undefined);
-  }
-  const sessionCwd = sessionManager.getCwd();
-  const sessionEntries = sessionManager.getEntries();
-  const hasPersistedSubagentSnapshot = sessionFile && hasSubagentResourceSnapshot(sessionEntries);
-  const subagentResources = sessionFile
-    ? readSubagentSessionResources(sessionEntries)
-    : null;
-  if (hasPersistedSubagentSnapshot && !subagentResources) {
-    throw new Error("Invalid subagent resource snapshot");
-  }
-  // A child runs on its parent's model runtime, as at spawn (lib/subagent-runtime.ts): the
-  // parent's model may come from a provider only the parent's extensions registered. A child
-  // whose parent is not open (after a restart) builds its own, as any session does.
-  const parentModelRuntime = subagentResources
-    ? options.parentModelRuntime ?? openParentModelRuntime(sessionEntries)
-    : undefined;
-  const persistedToolNames = subagentResources
-    ? undefined
-    : readSessionToolSelection(sessionEntries);
-  const pinnedToolNames = subagentResources?.tools ?? persistedToolNames ?? requestedToolNames;
-  if (!subagentResources && persistedToolNames === undefined && requestedToolNames !== undefined) {
-    appendSessionToolSelection(sessionManager, requestedToolNames);
-  }
-  const subagentLoadsResources = Boolean(
-    subagentResources?.loadExtensions || subagentResources?.loadSkills || subagentResources?.codemode || subagentResources?.mcp,
-  );
-  const chatOnly = pinnedToolNames?.length === 0 && !subagentLoadsResources;
-  // A side chat (ADR 0007) starts as a normal session, or as Chat only, with fewer tools.
-  const isSideChat = hasSideMetadata(sessionEntries);
-  if (isSideChat && !readSideRelation(sessionEntries)) throw new Error("Invalid side chat metadata");
-  const sideChatTools = isSideChat && !chatOnly;
-  const sideSystemMessages = sideChatTools
-    ? sessionManager.getBranch().flatMap((entry) => (
-        entry.type === "message" && entry.message.role === "system" ? [entry.message] : []
-      ))
-    : [];
-  const selectedToolNames = sideChatTools
-    ? sideRequestToolNames(pinnedToolNames, sideSystemMessages)
-    : pinnedToolNames;
-  const finishStartingSession = trackStartingSession(sessionCwd);
-  const starting = (async () => {
+    const sessionCwd = sessionManager.getCwd();
+    const sessionEntries = sessionManager.getEntries();
+    const hasPersistedSubagentSnapshot = sessionFile && hasSubagentResourceSnapshot(sessionEntries);
+    const subagentResources = sessionFile
+      ? readSubagentSessionResources(sessionEntries)
+      : null;
+    if (hasPersistedSubagentSnapshot && !subagentResources) {
+      throw new Error("Invalid subagent resource snapshot");
+    }
+    // A child runs on its parent's model runtime, as at spawn (lib/subagent-runtime.ts): the
+    // parent's model may come from a provider only the parent's extensions registered. A child
+    // whose parent is not open (after a restart) builds its own, as any session does.
+    const parentModelRuntime = subagentResources
+      ? options.parentModelRuntime ?? openParentModelRuntime(sessionEntries)
+      : undefined;
+    const persistedToolNames = subagentResources
+      ? undefined
+      : readSessionToolSelection(sessionEntries);
+    const pinnedToolNames = subagentResources?.tools ?? persistedToolNames ?? requestedToolNames;
+    if (!subagentResources && persistedToolNames === undefined && requestedToolNames !== undefined) {
+      appendSessionToolSelection(sessionManager, requestedToolNames);
+    }
+    const subagentLoadsResources = Boolean(
+      subagentResources?.loadExtensions || subagentResources?.loadSkills || subagentResources?.codemode || subagentResources?.mcp,
+    );
+    const chatOnly = pinnedToolNames?.length === 0 && !subagentLoadsResources;
+    // A side chat (ADR 0007) starts as a normal session, or as Chat only, with fewer tools.
+    const isSideChat = hasSideMetadata(sessionEntries);
+    if (isSideChat && !readSideRelation(sessionEntries)) throw new Error("Invalid side chat metadata");
+    const sideChatTools = isSideChat && !chatOnly;
+    const sideSystemMessages = sideChatTools
+      ? sessionManager.getBranch().flatMap((entry) => (
+          entry.type === "message" && entry.message.role === "system" ? [entry.message] : []
+        ))
+      : [];
+    const selectedToolNames = sideChatTools
+      ? sideRequestToolNames(pinnedToolNames, sideSystemMessages)
+      : pinnedToolNames;
+    trackCwd(realPathOrResolved(sessionCwd));
+
     // Some extensions access the SDK's global theme even outside the terminal UI.
     if (!chatOnly) initTheme();
     const agentDir = getAgentDir();
@@ -1162,9 +1021,7 @@ export async function startRpcSession(
         }
         : {}),
     });
-    const realSessionId = inner.sessionId as string;
-    registerRpcWrapper(wrapper);
-    recordStartRegisteredId(sessionId, realSessionId);
+    registerRpcWrapper(wrapper, sessionId);
 
     if (!switchToDeferredModel) reportRestoreFallback();
     if (!chatOnly) {
@@ -1177,13 +1034,6 @@ export async function startRpcSession(
         .catch(() => reportRestoreFallback());
     }
 
-    return { session: wrapper, realSessionId };
-  })().finally(() => {
-    locks.delete(sessionId);
-    forgetStartRegisteredId(sessionId);
-    finishStartingSession();
+    return wrapper;
   });
-
-  locks.set(sessionId, starting);
-  return starting;
 }

@@ -157,3 +157,23 @@ Model prompts, live model streaming, and agent execution are outside this suite.
 Failures save a screenshot, Playwright trace, and server log under
 `test-results/e2e/`; CI uploads that directory. Open a trace with
 `npx playwright show-trace test-results/e2e/trace.zip`.
+
+## Active session lifecycle
+
+Run this separate check with Google Chrome and Bash installed. Point it at a
+production build or an installed package containing `bin/pi-web.js` and
+`.next/BUILD_ID`. It launches that CLI on a free loopback port with a temporary
+home, two synthetic sessions and a local pi extension. No model is needed.
+
+```sh
+E2E_SERVER_DIR=/tmp/install/node_modules/@littlecabbage/pi-web-desktop \
+  node e2e/session-lifecycle.mjs
+```
+
+The script answers and cancels a `session_start` choice, reloads the page
+while a shell command is blocked, then releases it and reopens the transcript.
+It checks the execution count, saved output and rendered result, then stops
+a second command. A native Chrome tab stays hidden for two real renewal ticks
+so that the 45-second idle deadline passes. The extension records how often
+each session starts. Allow about 70 seconds and inspect the screenshots and
+server log under `test-results/p1-2/demo/run-*/`.

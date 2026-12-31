@@ -1,0 +1,13 @@
+{
+  "name": "@pi-web-desktop/pi-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sessions/registry": "./src/sessions/registry.ts",
+    "./sessions/active": "./src/sessions/active.ts"
+  },
+  "dependencies": {
+    "@pi-web-desktop/core": "0.0.0"
+  }
+}

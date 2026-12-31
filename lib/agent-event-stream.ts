@@ -1,3 +1,4 @@
+import type { SessionEvents } from "@pi-web-desktop/core/ports/agent";
 import {
   AGENT_EVENT_HEARTBEAT_MS,
   isEventIncludedInSnapshot,
@@ -10,20 +11,10 @@ import { withoutImageData } from "./live-images";
 import { ToolOutputEncoder } from "./tool-output-delta";
 import { desktopEnv } from "../bin/desktop-env.js";
 
-export interface AgentEventStreamSession {
-  readonly isStreaming: boolean;
-  /** The reply being streamed, which a stream opening mid-reply starts from. */
-  readonly streamingMessage: Extract<ServerAgentEvent, { type: "message_start" }>["message"] | null | undefined;
-  isAlive?(): boolean;
-  isExtensionShutdownRequested?(): boolean;
-  /**
-   * An extension's custom footer and header as they are now, `null` lines for none. Only their
-   * changes are events, so every opening stream is told them: its page may show ones from before
-   * it lost the stream, or from the wrapper this one replaced.
-   */
-  extensionFrameEvents?(): ServerAgentEvent[];
-  onEvent(listener: (event: ServerAgentEvent) => void): () => void;
-}
+export type AgentEventStreamSession = SessionEvents<
+  ServerAgentEvent,
+  Extract<ServerAgentEvent, { type: "message_start" }>["message"]
+>;
 
 /**
  * Backpressure for one SSE connection. The client is often a phone: when it

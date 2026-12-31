@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionListVersion } from "@/lib/session-reader";
-import {
-  getAwaitingInputRpcSessionIds,
-  getCompletionNotificationSuppressedRpcSessionIds,
-  getRunningRpcSessionIds,
-} from "@/lib/rpc-manager";
+import { sessionActivity } from "@/lib/agent-sessions";
 import { getSessionUiStateRevision } from "@/lib/session-ui-state";
-import { getSessionIdsWithUnsettledSubagentRuns } from "@/lib/subagent-runtime";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +16,7 @@ export async function GET() {
   return NextResponse.json(
     {
       sessionListVersion: getSessionListVersion(),
-      runningSessionIds: getRunningRpcSessionIds(),
-      awaitingInputSessionIds: getAwaitingInputRpcSessionIds(),
-      completionNotificationSuppressedSessionIds: getCompletionNotificationSuppressedRpcSessionIds(),
-      subagentsActiveSessionIds: getSessionIdsWithUnsettledSubagentRuns(),
+      ...sessionActivity(),
       sessionUiStateRevision: getSessionUiStateRevision(),
       serverNow: Date.now(),
     },
