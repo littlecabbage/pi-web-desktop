@@ -12,6 +12,7 @@ type Handler<P> = (request: Request, context: { params: Promise<P> }) => Respons
 
 export interface Route {
   path: string;
+  readonly methods: readonly string[];
   match(request: Request, segments: string[]): Response | Promise<Response> | undefined;
 }
 
@@ -26,6 +27,7 @@ export function route<Path extends string>(
   const allow = Array.from(new Set([...handlers.keys(), "OPTIONS"])).sort().join(", ");
   return {
     path,
+    methods: Object.keys(methods).sort(),
     match(request, segments) {
       const params: Record<string, string | string[]> = {};
       let index = 0;

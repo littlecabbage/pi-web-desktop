@@ -59,6 +59,7 @@
     "pretypecheck": "npm run components:assemble",
     "dev": "next dev -H 127.0.0.1 -p 30141",
     "dev:lan": "next dev -H 0.0.0.0 -p 30141",
+    "build:server": "node apps/server/build.mjs",
     "build:web": "npm run components:assemble && npm run build -w @pi-web-desktop/web",
     "build": "next build --webpack",
     "start": "node bin/rotate-preview-secrets.js && next start -H 127.0.0.1 -p 30141",
