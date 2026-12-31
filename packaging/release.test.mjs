@@ -26,7 +26,7 @@ const bash = { skip: process.platform === "win32" };
 
 test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI independently", () => {
   const ci = workflow("ci");
-  assert.deepEqual(ci.on, { workflow_call: null, pull_request: { branches: ["main"] } });
+  assert.deepEqual(ci.on, { workflow_call: null, pull_request: { branches: ["dev-refactor"] } });
   assert.deepEqual(ci.permissions, { contents: "read" });
   assert.deepEqual(desktop.jobs.ci, { needs: "verify", uses: "./.github/workflows/ci.yml" });
   assert.equal(build.needs, "verify");
@@ -51,9 +51,9 @@ test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI 
   assert.deepEqual(release.needs, ["verify", "ci", "package", "macos", "windows"]);
 });
 
-test("only main pushes and explicit main dispatches can publish after CI and both platforms succeed", () => {
+test("only dev-refactor pushes and explicit dev-refactor dispatches can publish after CI and both platforms succeed", () => {
   assert.deepEqual(Object.keys(desktop.on), ["push", "workflow_dispatch"]);
-  assert.deepEqual(desktop.on.push, { branches: ["main"] });
+  assert.deepEqual(desktop.on.push, { branches: ["dev-refactor"] });
   const { inputs } = desktop.on.workflow_dispatch;
   for (const key of ["tag", "confirm_sha"]) {
     assert.equal(inputs[key].required, true);
@@ -67,14 +67,14 @@ test("only main pushes and explicit main dispatches can publish after CI and bot
   }
   assert.deepEqual(desktop.permissions, { contents: "read" });
   assert.deepEqual(Object.keys(desktop.jobs).filter((key) => desktop.jobs[key].permissions), ["release"]);
-  assert.match(verify.if, /github.ref == 'refs\/heads\/main' &&/);
+  assert.match(verify.if, /github.ref == 'refs\/heads\/dev-refactor' &&/);
   assert.match(verify.if, /github.event_name == 'push' && !github.event.deleted/);
   assert.equal(pack.env.VERSION, "${{ needs.verify.outputs.version }}");
   assert.equal(release.steps.at(-1).env.VERSION, pack.env.VERSION);
   assert.equal(release.steps.at(-1).env.COMMIT, "${{ needs.verify.outputs.commit }}");
   assert.deepEqual(release.permissions, { contents: "write" });
   assert.equal(release.if.replace(/\s+/g, " "),
-    `github.repository == '${repo}' && github.ref == 'refs/heads/main' && needs.ci.result == 'success' && ` +
+    `github.repository == '${repo}' && github.ref == 'refs/heads/dev-refactor' && needs.ci.result == 'success' && ` +
     "((github.event_name == 'push' && !github.event.deleted) || github.event_name == 'workflow_dispatch')");
   assert.deepEqual(release.concurrency, { group: "desktop-releases", queue: "max" });
   assert.doesNotMatch(JSON.stringify(desktop), /npm (version|publish)|--clobber|"packages":"write"/);
@@ -147,7 +147,7 @@ function run(cwd, script, env = {}, fail = false) {
   const result = spawnSync("bash", ["--norc", "-ec", script], {
     cwd, encoding: "utf8",
     env: { PATH: process.env.PATH, TMPDIR: cwd, GITHUB_REPOSITORY: repo, GH_REPO: repo, COMMIT: commit,
-      GITHUB_SHA: commit, GITHUB_REF: "refs/heads/main", GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_SHA: commit, GITHUB_REF: "refs/heads/dev-refactor", GITHUB_EVENT_NAME: "workflow_dispatch",
       VERSION: version, TAG: tag, CONFIRM_SHA: commit, TAG_SHA: commit, HEAD_SHA: commit, ERROR: "",
       GITHUB_OUTPUT: output, GITHUB_ENV: output, ...env },
   });
@@ -170,7 +170,7 @@ const stableApi = `
   gh() {
     case "$*" in
       "api repos/$GH_REPO/commits/tags/$TAG --jq .sha") echo "$TAG_SHA"; [[ "$ERROR" != tag ]] ;;
-      "api repos/$GH_REPO/git/ref/heads/main --jq .object.sha") echo "$HEAD_SHA"; [[ "$ERROR" != head ]] ;;
+      "api repos/$GH_REPO/git/ref/heads/dev-refactor --jq .object.sha") echo "$HEAD_SHA"; [[ "$ERROR" != head ]] ;;
       "api --paginate repos/$GH_REPO/releases?per_page=100 --jq .[].tag_name") echo "$RELEASES"; [[ "$ERROR" != list ]] ;;
       "release create "*) echo "$*" >> "$GITHUB_OUTPUT"; [[ "$ERROR" != upload ]] ;;
       *) echo "unexpected gh $*" >&2; return 1 ;;
@@ -178,7 +178,7 @@ const stableApi = `
   }
 `;
 
-test("preflight requires the reviewed main SHA, an existing tag and matching npm and native versions", bash, (t) => {
+test("preflight requires the reviewed dev-refactor SHA, an existing tag and matching npm and native versions", bash, (t) => {
   const cwd = fixture(t);
   const script = 'git() { [[ "$*" == "rev-parse HEAD" ]] && echo "$COMMIT"; }\n' + stableApi + preflight.run;
   const lock = { name: manifest.name, version, packages: { "": manifest } };
@@ -268,7 +268,7 @@ function nightly(t, { first = false, missing, env, fail } = {}) {
   const stub = `
     gh() {
       case "$1 $2" in
-        "api repos/$GH_REPO/git/ref/heads/main")
+        "api repos/$GH_REPO/git/ref/heads/dev-refactor")
           [[ "$ERROR" != head ]] || return 1
           if [[ -e uploaded ]]; then echo "$LAST_HEAD"; else echo "$HEAD_SHA"; fi ;;
         "api --paginate")
@@ -360,20 +360,20 @@ test("manual publishing rejects unpublished, older or retargeted releases and un
       esac
     }
   ` + check.steps[0].run;
-  const env = { LATEST: JSON.stringify(latest) };
+  const env = { LATEST: JSON.stringify(latest), GITHUB_REF: "refs/heads/main" };
   const expected = `commit=${commit}\nversion=${version}\ndigest=${digest}\n`;
   assert.equal(run(cwd, script, env), expected);
   const previousStable = { ...latest, tag_name: "v0.4.0", assets: latest.assets.slice(0, 4) };
-  assert.equal(run(cwd, script, { LATEST: JSON.stringify(previousStable), TAG: "v0.4.0" }),
+  assert.equal(run(cwd, script, { ...env, LATEST: JSON.stringify(previousStable), TAG: "v0.4.0" }),
     expected.replace(version, "0.4.0"));
-  run(cwd, script, { LATEST: JSON.stringify({ ...previousStable, tag_name: tag }) }, true);
+  run(cwd, script, { ...env, LATEST: JSON.stringify({ ...previousStable, tag_name: tag }) }, true);
   const advanced = { ...env, GITHUB_SHA: "c".repeat(40), BASE: commit };
   assert.equal(run(cwd, script, advanced), expected);
   run(cwd, script, { ...advanced, BASE: previous }, true);
   run(cwd, script, { ...env, GITHUB_REF: "refs/heads/other" }, true);
   for (const change of [{ draft: true }, { prerelease: true }, { tag_name: "v0.26.1" }, { target_commitish: "main" },
     { assets: uploaded }, { assets: latest.assets.slice(0, -1) }, { assets: [...latest.assets, uploaded[1]] }]) {
-    run(cwd, script, { LATEST: JSON.stringify({ ...latest, ...change }) }, true);
+    run(cwd, script, { ...env, LATEST: JSON.stringify({ ...latest, ...change }) }, true);
   }
   run(cwd, script, { ...env, TAG: "main" }, true);
   const checkPackage = 'git() { echo "$COMMIT"; }\n' + check.steps.at(-1).run;

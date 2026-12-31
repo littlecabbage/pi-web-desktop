@@ -47,7 +47,7 @@
   "scripts": {
     "postinstall": "node bin/prepare-terminal.js",
     "components:assemble": "node packaging/components.mjs",
-    "pretest": "npm run components:assemble",
+    "pretest": "npm run components:assemble && npm run build:cli",
     "pretypecheck": "npm run components:assemble",
     "dev": "npm run build:server && node bin/dev.mjs",
     "dev:lan": "npm run dev -- --lan",

@@ -35,7 +35,7 @@ test("both native workflows use the package and desktop sources from the same bu
     assert.equal(job.with["use-package"], true);
     const app = workflow(os + "-app");
     assert.deepEqual(app.permissions, { contents: "read" });
-    assert.deepEqual(app.on.pull_request.branches, ["main"]);
+    assert.deepEqual(app.on.pull_request.branches, ["dev-refactor"]);
     assert.ok(app.on.pull_request.paths.includes("apps/desktop/**"));
     assert.equal(app.on.workflow_call.inputs["use-package"].type, "boolean");
     const { steps, env } = app.jobs.build;
