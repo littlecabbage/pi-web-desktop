@@ -14,4 +14,10 @@ export const webComponents: readonly WebComponentEntry[] = [
     capabilities: ["panel","tunnel"],
     load: async () => (await import("../../../../components/remote-machines/web/index.tsx")).default,
   },
+  {
+    id: "session-title-model",
+    protocol: 1,
+    capabilities: ["panel","endpoint"],
+    load: async () => (await import("../../../../components/session-title-model/web/index.tsx")).default,
+  },
 ];

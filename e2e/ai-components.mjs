@@ -1,15 +1,16 @@
-// node e2e/ai-components.mjs <installed package> <report directory> --prompt
+// node e2e/ai-components.mjs <installed package> <report directory> --prompt|--title
 import assert from "node:assert/strict";
 import { chooseModel, connectModel, model, modelFixture } from "./ai-model-fixture.mjs";
 import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { withProductionCli } from "../tests/production-cli.mjs";
 import { monitorWorkspace, openFixtureChat, seedWorkspace, session, viewport } from "./web-workspace.mjs";
 
 const [, , target, dir, mode] = process.argv;
-assert.ok(target && dir && mode === "--prompt");
+assert.ok(target && dir && ["--prompt", "--title"].includes(mode));
 mkdirSync(dir, { recursive: true });
 const home = realpathSync(mkdtempSync(join(tmpdir(), "pi-ai-")));
 const log = createWriteStream(join(dir, "server.log"));
@@ -117,8 +118,88 @@ async function verifyPrompt(page, editor) {
   await capture(page, "draft");
 }
 
+async function verifyTitle(page) {
+  const id = "session-title-model";
+  const generated = "Build review";
+  const manual = "My manual name";
+  const endpoint = "/api/sessions/" + session;
+  const selected = page.locator('.session-tree-main[aria-current="true"] .session-tree-title');
+  const generate = button(page, "Generate title");
+  const waitCall = async count => {
+    for (const deadline = Date.now() + 15000; report.calls.length < count; await delay(20)) {
+      assert.ok(Date.now() < deadline, "Title generation never reached controlled model");
+    }
+  };
+  const verifyName = async title => {
+    await selected.filter({ hasText: title }).waitFor();
+    assert.equal(await selected.innerText(), title);
+  };
+  await generate.waitFor();
+  const nav = await settings(page, "Personalization");
+  await button(page, "Session title model").waitFor();
+  const installed = await page.evaluate(async () => (await (await fetch("/api/components")).json()).components);
+  if (!installed.some(c => c.id === prompt && c.enabled)) assert.equal(await button(page, "Quick rewrite").count(), 0);
+  await dismiss(page, nav);
+  reply(generated);
+  await generate.click();
+  await verifyName(generated);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await verifyName(generated);
+  await capture(page, "generated");
+  report.checks.push("title persisted across reload");
+
+  const switchRelease = reply("Old session reply", true);
+  await generate.click();
+  await waitCall(2);
+  await page.locator(".session-tree-main").filter({ hasText: "Other fixture" }).click();
+  await verifyName("Other fixture");
+  switchRelease();
+  await page.locator(".session-tree-main").filter({ hasText: generated }).click();
+  await verifyName(generated);
+  report.checks.push("session switch during generation");
+
+  const manualRelease = reply("Conflicting title", true);
+  await generate.click();
+  await waitCall(3);
+  await selected.click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  const editor = page.getByRole("textbox", { name: "Rename", exact: true });
+  await editor.fill(manual);
+  const [patch] = await Promise.all([
+    page.waitForResponse(res => res.url().endsWith(endpoint) && res.request().method() === "PATCH"),
+    editor.press("Enter"),
+  ]);
+  assert.ok(patch.ok());
+  await verifyName(manual);
+  manualRelease();
+  await button(page, "Generating...").waitFor({ state: "hidden" });
+  await verifyName(manual);
+  await capture(page, "manual");
+  report.checks.push("concurrent manual title retained");
+
+  const disableRelease = reply("Late title", true);
+  await page.getByRole("button", { name: /^(Generate title|Generation failed|Title updated)$/ }).click();
+  await waitCall(4);
+  await disable(page, id);
+  disableRelease();
+  await denied(page, endpoint + "/auto-name", { model });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await verifyName(manual);
+  await page.getByText("Local session ready", { exact: true }).first().waitFor();
+  assert.equal(await generate.count(), 0);
+  assert.equal(await page.locator(".session-tree-title").filter({ hasText: "Other fixture" }).count(), 1);
+  assert.equal(report.calls.length, 4);
+  await capture(page, "retained");
+  report.checks.push("disabled action absent and manual name retained");
+}
+
 try {
   seedWorkspace(home);
+  if (mode === "--title") {
+    const prefix = join(home, "agent/sessions/demo/2026-08-23T00-00-00-000Z_");
+    const other = readFileSync(prefix + session + ".jsonl", "utf8").replace('"id":"platform"', '"id":"other"').replace("Platform", "Other fixture");
+    writeFileSync(prefix + "other.jsonl", other);
+  }
   await connectModel(provider, home);
   await withProductionCli(realpathSync(target), home, async base => {
     const browser = await chromium.launch({ channel: "chrome" });
@@ -129,7 +210,8 @@ try {
       await chooseModel(page);
       try {
         const editor = await openFixtureChat(page, base);
-        await verifyPrompt(page, editor);
+        if (mode === "--prompt") await verifyPrompt(page, editor);
+        else await verifyTitle(page);
         assert.deepEqual(report.errors, []);
         assert.deepEqual(queue, []);
       } catch (error) {

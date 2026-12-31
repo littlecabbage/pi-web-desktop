@@ -1,0 +1,8 @@
+{
+  "id": "session-title-model",
+  "protocol": 1,
+  "capabilities": ["panel", "endpoint"],
+  "endpoint": "session-name",
+  "web": "web/index.tsx",
+  "server": "server/index.ts"
+}

@@ -4,7 +4,7 @@ import { createStoredChoice } from "@/hooks/useStoredChoice";
 import { readJsonBody } from "@/lib/fetch-json";
 import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
-import { titleRequestOptions } from "./model";
+import { titleRequestOptions } from "../model";
 
 const choice = createStoredChoice(TITLE_KEY, (raw) => raw ?? readTitleChoice(window.localStorage) ?? "", "");
 
@@ -20,8 +20,8 @@ export function useTitleModel() {
 export function useRequestTitle() {
   const model = useTitleModel();
   const { t } = useI18n();
-  return useCallback(async (sessionId: string) => {
-    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/auto-name`, titleRequestOptions(model));
+  return useCallback(async (sessionId: string, signal: AbortSignal) => {
+    const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/auto-name`, { ...titleRequestOptions(model), signal });
     const body = await readJsonBody<{ title?: string; error?: string; code?: string }>(response);
     if (body.code === "TITLE_MODEL_UNAVAILABLE" && model) {
       throw new Error(t("agents.modelUnavailable", { model: model.id }));

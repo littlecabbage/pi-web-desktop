@@ -146,5 +146,8 @@
   "features/machines/useMachineDetails.test.mjs": "components/remote-machines/web/useMachineDetails.test.mjs",
   "features/machines/useMachineOrder.test.mjs": "components/remote-machines/web/useMachineOrder.test.mjs",
   "features/prompt-optimization/client.test.mjs": "components/prompt-optimization/web/client.test.mjs",
-  "features/prompt-optimization/server.test.mjs": "components/prompt-optimization/server/server.test.mjs"
+  "features/prompt-optimization/server.test.mjs": "components/prompt-optimization/server/server.test.mjs",
+  "features/session-title-model/model.test.mjs": "components/session-title-model/model.test.mjs",
+  "features/session-title-model/server.test.mjs": "components/session-title-model/server/server.test.mjs",
+  "lib/session-title.test.mjs": "components/session-title-model/server/generation.test.mjs"
 }

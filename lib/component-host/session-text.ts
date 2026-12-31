@@ -9,14 +9,16 @@ import {
   type SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
-import { isHiddenCustomMessage } from "./message-display";
-import { oneShotCacheRetention, oneShotThinkingLevel } from "./one-shot-request";
-
-const TITLE_TIMEOUT_MS = 90_000;
-// The title's own text. Only a request without thinking is capped: see
-// buildTitleRequest.
-const TITLE_MAX_TOKENS = 256;
-const MAX_TITLE_LENGTH = 80;
+import { isHiddenCustomMessage } from "../message-display";
+import { oneShotCacheRetention, oneShotThinkingLevel } from "../one-shot-request";
+import type { SessionText, SummaryPrompt, SummaryResult } from "@pi-web-desktop/component-sdk/server";
+import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
+import { getRpcSession, startRpcSession } from "../rpc-manager";
+import { invalidateSessionListCache, resolveSessionPath } from "../session-reader";
+import { withDeferredProviderModels } from "../deferred-provider-models";
+import { createSettingsManagerForCwd } from "../model-runtime";
+import { resolveVisibleModels } from "../model-scope";
+import { bindRename } from "@pi-web-desktop/core/sessions/conditional-rename";
 
 // Per-message caps. A title needs what the user asked for (every user turn,
 // including mid-session pivots) and what came out of it (the last reply); the
@@ -35,66 +37,29 @@ const TRANSCRIPT_CHARS = 6000;
 // budget on the newest turns can title a session after its last chore.
 const TRANSCRIPT_HEAD_CHARS = Math.round(TRANSCRIPT_CHARS * 0.4);
 
-const TITLE_SYSTEM_PROMPT =
-  "You name chat sessions from a transcript. Reply with the title only.";
-
 const ELISION = "[…]";
 const IMAGE_PLACEHOLDER = "[image]";
 
-const TITLE_PROMPT = `Create a concise title for this session based on the conversation above.
-
-Requirements:
-- Match the primary language used by the user.
-- Describe the user's concrete goal or the outcome, not the act of chatting.
-- Use 4-12 words for space-separated languages, or 8-24 characters for CJK text when practical.
-- Do not call any tools.
-- Return only the title as plain text, with no quotes, label, markdown, or explanation.`;
-
-export interface GeneratedSessionTitle {
-  title: string;
-  usage?: {
-    input: number;
-    output: number;
-    cacheRead: number;
-    cacheWrite: number;
-    total: number;
-  };
-}
-
-export interface TitleRequest {
+export interface SummaryRequest {
   model: Model<Api>;
   context: Context;
   options: SimpleStreamOptions;
 }
 
-export { oneShotThinkingLevel as resolveTitleThinkingLevel } from "./one-shot-request";
-
-/**
- * One-shot stream options for a title request. Same idea as compact's
- * summarization path: a short system prompt, one user turn, no tools, a fresh
- * session id, and no prompt caching (see oneShotCacheRetention). The request is
- * too small and too unique to reuse the live session's prefix or write a cache
- * nobody will read.
- *
- * A request with thinking leaves maxTokens to the model, as pi's summarization
- * does: most providers (OpenAI-compatible, OpenAI Responses, Google) send it as
- * one ceiling for thinking and text together, so a small cap is spent on
- * thinking and no title comes back (#2145).
- */
-export function buildTitleRequest(source: Agent, transcript: string, model = source.state.model): TitleRequest {
+export function buildSummaryRequest(source: Agent, transcript: string, prompt: SummaryPrompt, model = source.state.model): SummaryRequest {
   const thinkingLevel = oneShotThinkingLevel(model);
   return {
     model,
     context: {
-      systemPrompt: TITLE_SYSTEM_PROMPT,
+      systemPrompt: prompt.system,
       messages: [{
         role: "user",
-        content: [{ type: "text", text: `${transcript}\n\n${TITLE_PROMPT}` }],
+        content: [{ type: "text", text: `${transcript}\n\n${prompt.instruction}` }],
         timestamp: Date.now(),
       }],
     },
     options: {
-      ...(thinkingLevel === "off" ? { maxTokens: TITLE_MAX_TOKENS } : {}),
+      ...(thinkingLevel === "off" ? { maxTokens: prompt.limit } : {}),
       cacheRetention: oneShotCacheRetention(model),
       sessionId: randomUUID(),
       transport: source.transport,
@@ -193,7 +158,7 @@ function lineForMessage(message: AgentMessage, lastAssistant?: AgentMessage): st
  * has nothing from the user, such as one an extension command started; a hidden
  * one never does.
  */
-export function buildTitleTranscript(messages: AgentMessage[]): string {
+export function buildSessionSummary(messages: AgentMessage[]): string {
   let lastAssistant: AgentMessage | undefined;
   for (const message of messages) {
     if (message.role === "assistant" && textOf(message.content).trim()) lastAssistant = message;
@@ -210,56 +175,7 @@ export function buildTitleTranscript(messages: AgentMessage[]): string {
   return boundTranscript(lines);
 }
 
-function stripWrappingQuotes(value: string): string {
-  const pairs: Array<[string, string]> = [
-    ['"', '"'],
-    ["'", "'"],
-    ["`", "`"],
-    ["\u201c", "\u201d"],
-    ["\u300c", "\u300d"],
-    ["\u300e", "\u300f"],
-  ];
-  for (const [start, end] of pairs) {
-    if (value.startsWith(start) && value.endsWith(end) && value.length > start.length + end.length) {
-      return value.slice(start.length, -end.length).trim();
-    }
-  }
-  return value;
-}
-
-export function parseGeneratedSessionTitle(raw: string): string {
-  let value = raw.trim();
-  // The word after an opening fence on its own line is the info string
-  // (```markdown, ```plaintext), never the title; a one-line fence has none.
-  const fenced = value.match(/^```(?:[^\s`]*[ \t]*\r?\n|json|text)?\s*([\s\S]*?)\s*```$/i);
-  if (fenced) value = fenced[1].trim();
-
-  if (value.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(value) as { title?: unknown };
-      if (typeof parsed.title === "string") value = parsed.title.trim();
-    } catch {
-      // Fall back to plain-text cleanup below.
-    }
-  }
-
-  value = value.split(/\r?\n/, 1)[0] ?? "";
-  value = value.replace(/^(?:session\s+title|title|标题)\s*[:：-]\s*/i, "");
-  value = stripWrappingQuotes(value).replace(/\s+/g, " ").trim();
-  value = value.replace(/[。.!]+$/u, "").trim();
-
-  if (!/[\p{L}\p{N}]/u.test(value)) {
-    throw new Error("The model did not return a usable session title");
-  }
-
-  const characters = Array.from(value);
-  if (characters.length > MAX_TITLE_LENGTH) {
-    value = characters.slice(0, MAX_TITLE_LENGTH).join("").trim();
-  }
-  return value;
-}
-
-function titleFromAssistant(message: AssistantMessage): GeneratedSessionTitle {
+function summaryFromAssistant(message: AssistantMessage): SummaryResult {
   if (message.stopReason === "error") {
     throw new Error(message.errorMessage || "The title model request failed");
   }
@@ -273,7 +189,7 @@ function titleFromAssistant(message: AssistantMessage): GeneratedSessionTitle {
     .trim();
   if (!text) throw new Error("The model did not return a session title");
   return {
-    title: parseGeneratedSessionTitle(text),
+    text,
     ...(message.usage ? {
       usage: {
         input: message.usage.input,
@@ -286,37 +202,81 @@ function titleFromAssistant(message: AssistantMessage): GeneratedSessionTitle {
   };
 }
 
-export async function generateSessionTitle(source: AgentSession, titleModel?: Model<Api>): Promise<GeneratedSessionTitle> {
+export async function completeSummary(
+  source: AgentSession, prompt: SummaryPrompt, caller: AbortSignal, titleModel?: Model<Api>,
+): Promise<SummaryResult> {
   const sourceAgent = source.agent;
   // Snapshot whatever the session holds right now. The transcript is plain
   // text the model reads once, so a turn still in flight only means the
   // newest reply is missing from it; there is nothing to wait for.
-  const transcript = buildTitleTranscript([...sourceAgent.state.messages]);
+  const transcript = buildSessionSummary([...sourceAgent.state.messages]);
   if (!transcript.trim()) {
     throw new Error("The session has no usable text to name");
   }
 
-  const { model, context, options } = buildTitleRequest(sourceAgent, transcript, titleModel);
+  const { model, context, options } = buildSummaryRequest(sourceAgent, transcript, prompt, titleModel);
   const apiKey = await sourceAgent.getApiKey?.(model.provider);
-  const controller = new AbortController();
+  const deadline = AbortSignal.timeout(90_000);
+  const signal = AbortSignal.any([caller, deadline]);
+  signal.throwIfAborted();
   const requestOptions: SimpleStreamOptions = {
-    ...options,
-    signal: controller.signal,
-    ...(apiKey ? { apiKey } : {}),
+    ...options, signal, ...(apiKey ? { apiKey } : {}),
   };
-
-  const timeout = setTimeout(() => controller.abort(), TITLE_TIMEOUT_MS);
-
-  try {
-    // Providers read the prompt from the transcript's leading system message.
+  const reply = async () => {
     const stream = await sourceAgent.streamFunction(model, normalizeContext(context), requestOptions);
-    return titleFromAssistant(await stream.result());
-  } catch (error) {
-    if (controller.signal.aborted) {
-      throw new Error("Session title generation timed out");
-    }
-    throw error;
+    const result = await stream.result();
+    signal.throwIfAborted();
+    return summaryFromAssistant(result);
+  };
+  const aborted = () => { throw new Error("Session title generation timed out"); };
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const stop = () => resolve();
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    return await Promise.race([reply(), promise.then(aborted)]);
   } finally {
-    if (timeout) clearTimeout(timeout);
+    signal.removeEventListener("abort", stop);
   }
+}
+
+export async function openSessionText(id: string, signal: AbortSignal, choice?: ModelRef): Promise<SessionText | Response> {
+  signal.throwIfAborted();
+  const filePath = await resolveSessionPath(id);
+  if (!filePath) return Response.json({ error: "Session not found" }, { status: 404 });
+  signal.throwIfAborted();
+  const existing = getRpcSession(id);
+  const wrapper = existing?.isAlive() ? existing : (await startRpcSession(id, filePath, undefined)).session;
+  await wrapper.waitUntilReady?.();
+  signal.throwIfAborted();
+  const session = wrapper.inner as unknown as AgentSession;
+  const rename = bindRename({
+    current: () => getRpcSession(id) === wrapper && wrapper.isAlive(),
+    name: () => session.sessionManager.getSessionName(),
+    apply(title) {
+      session.setSessionName(title);
+      invalidateSessionListCache();
+    },
+  }, signal);
+  let selected: Model<Api> | undefined;
+  if (choice) {
+    const { provider, id } = choice;
+    const runtime = session.modelRuntime;
+    await runtime.refresh({ allowNetwork: false, providers: [provider], signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
+    const settings = createSettingsManagerForCwd(session.sessionManager.getCwd());
+    // Match the picker's scope, but only a provider registered in this session may receive text.
+    const { visible } = await resolveVisibleModels(withDeferredProviderModels(runtime), settings.getEnabledModels());
+    const model = visible.some((m) => m.provider === provider && m.id === id) && runtime.getModel(provider, id);
+    if (!model || runtime.getError?.()) {
+      return Response.json({ error: "The selected title model is unavailable.", code: "TITLE_MODEL_UNAVAILABLE" }, { status: 400 });
+    }
+    selected = model;
+  }
+  signal.throwIfAborted();
+  return {
+    complete(prompt) {
+      signal.throwIfAborted();
+      return completeSummary(session, prompt, signal, selected);
+    },
+    rename,
+  };
 }

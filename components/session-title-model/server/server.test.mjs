@@ -6,8 +6,17 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
-const { POST } = await jiti.import("../../app/api/sessions/[id]/auto-name/route.ts");
-const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../lib/session-reader.ts");
+const { createServerHost } = await jiti.import("../../../lib/component-host/server.ts");
+const { serverComponents } = await jiti.import("../../../lib/component-host/manifest.generated.ts");
+const hostKey = Symbol.for("pi-web-desktop:component-host");
+const hostDir = await mkdtemp(join(tmpdir(), "pi-title-host-"));
+globalThis[hostKey] = createServerHost(serverComponents, hostDir);
+test.after(async () => {
+  delete globalThis[hostKey];
+  await rm(hostDir, { recursive: true, force: true });
+});
+const { POST } = await jiti.import("../../../app/api/sessions/[id]/auto-name/route.ts");
+const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
 
 const id = "title-model-test";
 const post = (body) => POST(
@@ -51,7 +60,7 @@ test("auto-name uses only the selected runtime model and keeps the live chat unc
   const requests = [];
   const refreshes = [];
   const inner = {
-    sessionManager: { getCwd: () => dir },
+    sessionManager: { getCwd: () => dir, getSessionName: () => names.at(-1) },
     modelRuntime: {
       refresh: async (options) => { refreshes.push(options); },
       getModels: () => models,

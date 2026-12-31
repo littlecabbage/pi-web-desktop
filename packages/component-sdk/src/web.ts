@@ -48,7 +48,17 @@ export interface PersonalizationProps {
   failed: boolean;
 }
 
+export interface SessionTitleActionProps {
+  readonly sessionId?: string;
+  readonly saved: boolean;
+  readonly hasMessages: boolean;
+  readonly mobile: boolean;
+  onStart(): void;
+  onTitle(title: string): void;
+}
+
 export interface ComponentContributions {
+  SessionTitleAction?: ComponentType<SessionTitleActionProps>;
   ComposerAction?: ComponentType<ComposerActionProps>;
   Personalization?: { order: number; Section: ComponentType<PersonalizationProps> };
   Panel?: ComponentType;

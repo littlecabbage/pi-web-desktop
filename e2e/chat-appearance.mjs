@@ -100,8 +100,14 @@ export async function checkChatAppearance(page) {
   await page.getByRole("button", { name: "General", exact: true }).click();
   for (const viewport of [{ width: 1280, height: 600 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    await page.locator(".settings-general:visible").evaluate((el) => { el.scrollTop = el.scrollHeight; });
-    assert.equal(await page.locator(".settings-language-options button:last-child").evaluate((el) => {
+    const general = page.locator(".settings-general:visible");
+    await general.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await general.locator("button:visible").last().click({ trial: true });
+    // Component switches follow Language. In a short panel the last language
+    // may already be above the viewport when the last switch is in view.
+    const lastLanguage = general.locator(".settings-language-options button:last-child");
+    await lastLanguage.scrollIntoViewIfNeeded();
+    assert.equal(await lastLanguage.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
     }), true, "Every language option must remain reachable in a short settings panel");

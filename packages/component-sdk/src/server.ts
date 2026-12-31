@@ -22,7 +22,24 @@ export type TextEvent =
 
 export type RunText = (instruction: string, input: string) => AsyncIterable<TextEvent>;
 
+export interface SummaryPrompt {
+  system: string;
+  instruction: string;
+  limit: number;
+}
+
+export interface SummaryResult {
+  text: string;
+  usage?: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
+}
+
+export interface SessionText {
+  complete(prompt: SummaryPrompt): Promise<SummaryResult>;
+  rename(title: string): void;
+}
+
 export interface EndpointContext {
+  openSessionText?: (model?: TextRequest["model"]) => Promise<SessionText | Response>;
   signal: AbortSignal;
   prepareText?: (input: TextRequest, signal: AbortSignal) => Promise<number | RunText>;
 }

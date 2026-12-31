@@ -564,7 +564,9 @@ export function SettingsPanel({
   onProjectTrustChanged,
 }: Props) {
   const { t, locale } = useI18n();
-  const pages = activeSettingsPages(useComponentSettings().slots);
+  const { slots } = useComponentSettings();
+  const pages = activeSettingsPages(slots);
+  const personalized = slots.some(slot => slot.contributions?.Personalization);
   if (initialSection.startsWith("component:") && !pages.some(page => page.id === initialSection)) initialSection = "general";
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [mountedSections, setMountedSections] = useState<ReadonlySet<SettingsSection>>(
@@ -574,7 +576,7 @@ export function SettingsPanel({
   const sections: { id: SettingsSection; label: string; requiresProject: boolean }[] = ([
     { id: "general", label: t("settings.general") },
     { id: "appearance", label: t("settings.appearanceAndTheme") },
-    { id: "personalization", label: personalizationLabels[locale].tab },
+    ...(personalized ? [{ id: "personalization" as const, label: personalizationLabels[locale].tab }] : []),
     { id: "models", label: t("common.models") },
     { id: "skills", label: t("common.skills") },
     { id: "agents", label: t("common.agents") },
@@ -782,7 +784,7 @@ export function SettingsPanel({
           <ConfigDetailNavigationContext.Provider value={detailNavigation}>
           {sectionHost("general", <GeneralSettings sessionId={sessionId} onSessionReloaded={onSessionReloaded} quoteSelectionEnabled={quoteSelectionEnabled} onQuoteSelectionChange={onQuoteSelectionChange} />)}
           {sectionHost("appearance", <AppearanceSettings />)}
-          {section === "personalization" && phone.level !== "home" && sectionHost(section, <PersonalizationSettings cwd={cwd} />)}
+          {personalized && section === "personalization" && phone.level !== "home" && sectionHost(section, <PersonalizationSettings cwd={cwd} />)}
           {sectionHost("models", <ModelsConfig embedded cwd={cwd} onClose={onClose} onDirtyChange={reportModelsDirty} initialTarget={initialSection === "models" ? modelsTarget : null} />)}
           {/* Visited sections stay mounted, so the ones whose answer depends on trust take the page's
               status and load again in place when trusting from Settings › MCP changes it. */}

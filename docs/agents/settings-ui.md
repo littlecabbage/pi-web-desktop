@@ -19,7 +19,7 @@
 - Exercise the two-profile flow in `e2e/migration.mjs` when changing transfer feedback or retry behavior. Unit tests in `features/migration/browser.test.mjs` cover old files, storage errors and replay.
 
 ## Personalization
-- `features/session-title-model/` uses `createStoredChoice` for the browser's title model. An empty `auto-name` POST follows the session. An explicit choice must be available in the current session and project scope before sending the transcript. Only the one-shot title request uses it.
+- The optional title component uses `createStoredChoice` for the browser's title model. An empty `auto-name` POST follows the session. An explicit choice must be available in the current session and project scope before sending the transcript. Only the one-shot title request uses it.
 - Prompt optimization and title generation consume the same host model list and field in `apps/web/src/settings/ModelChoiceField.tsx`. Their preferences use `packages/contracts/src/model-choice.ts`, separate from any machine data. Each mode stores its own provider and model ID in this browser. Clearing a choice follows the current chat. An unreadable preference or a runtime configuration error blocks the request so the draft cannot silently go to a different endpoint. Quick and deep rewrites are available. Clarify only saves a preference for future use.
 
 ## Plugins and skills

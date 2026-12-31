@@ -9,7 +9,7 @@ function unavailable(status: number) {
 // Only existing host routes can bind an endpoint. They choose which services
 // the handler receives. Neither URL nor service selection comes from the body.
 export async function componentEndpoint(
-  name: string, request: Request, services: Omit<EndpointContext, "signal">,
+  name: string, request: Request, services: (signal: AbortSignal) => Omit<EndpointContext, "signal">,
 ) {
   const entry = serverComponents.find(item => item.endpoint === name);
   if (!entry?.loadEndpoint) return unavailable(404);
@@ -23,7 +23,7 @@ export async function componentEndpoint(
     signal.throwIfAborted();
     const handler = await entry.loadEndpoint();
     signal.throwIfAborted();
-    const response = await handler(request, { ...services, signal });
+    const response = await handler(request, { ...services(signal), signal });
     if (!signal.aborted) return response;
     await response.body?.cancel().catch(() => {});
     return unavailable(409);

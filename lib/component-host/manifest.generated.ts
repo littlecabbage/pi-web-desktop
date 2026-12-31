@@ -14,4 +14,11 @@ export const serverComponents: readonly ServerComponentEntry[] = [
     protocol: 1,
     capabilities: ["panel","tunnel"],
   },
+  {
+    id: "session-title-model",
+    protocol: 1,
+    capabilities: ["panel","endpoint"],
+    endpoint: "session-name",
+    loadEndpoint: async () => (await import("../../components/session-title-model/server/index.ts")).default,
+  },
 ];
