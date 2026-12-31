@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { checkFontPreferences } from "./font-preferences.mjs";
 
+const appearance = (page) => page.getByRole("button", { name: "Appearance & theme", exact: true });
+
 export async function checkChatAppearanceReset(page) {
+  await appearance(page).click();
   const width = page.getByRole("slider", { name: "Chat content width", exact: true });
   const fontSize = page.getByRole("slider", { name: "Chat & terminal font size", exact: true });
   const resetWidth = page.getByRole("button", { name: "Reset chat content width", exact: true });
@@ -10,6 +13,7 @@ export async function checkChatAppearanceReset(page) {
   await fontSize.press("End");
   await resetWidth.click();
   assert.equal(await width.inputValue(), "740");
+  assert.equal(await page.getByRole("radio", { name: "Standard 740", exact: true }).isChecked(), true);
   assert.equal(await fontSize.inputValue(), "24", "Resetting width must preserve font size");
   await width.press("End");
   await resetFontSize.click();
@@ -49,9 +53,18 @@ export async function checkChatAppearance(page) {
   };
 
   await openSettings();
+  await appearance(page).click();
   assert.equal(await width.inputValue(), "740");
+  const presets = page.getByRole("radiogroup", { name: "Chat content width", exact: true });
+  for (const [label, value] of [["Compact", "640"], ["Standard", "740"], ["Wide", "860"]]) {
+    const name = `${label} ${value}`;
+    await presets.getByText(name, { exact: true }).click();
+    assert.equal(await presets.getByRole("radio", { name, exact: true }).isChecked(), true);
+    assert.equal(await width.inputValue(), value);
+  }
   assert.equal(await fontSize.inputValue(), "15");
   await width.press("End");
+  assert.equal(await presets.getByRole("radio", { checked: true }).count(), 0);
   await closeSettings();
   const draft = "Existing drafts resize when the available width or the reading font changes. ".repeat(6);
   await textarea.fill(draft);
@@ -84,14 +97,17 @@ export async function checkChatAppearance(page) {
   assert.equal(await fontSize.inputValue(), "18");
   await checkChatAppearanceReset(page);
   await checkFontPreferences(page);
+  await page.getByRole("button", { name: "General", exact: true }).click();
   for (const viewport of [{ width: 1280, height: 600 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    await page.locator(".settings-general").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.locator(".settings-general:visible").evaluate((el) => { el.scrollTop = el.scrollHeight; });
     assert.equal(await page.locator(".settings-language-options button:last-child").evaluate((el) => {
       const rect = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
     }), true, "Every language option must remain reachable in a short settings panel");
   }
+  await page.getByRole("button", { name: "Back to Settings", exact: true }).click();
+  await appearance(page).click();
   await fontSize.press("Home");
   await closeSettings();
   assert.equal(await font(textarea), "16px", "Mobile inputs retain the focus-zoom minimum");
