@@ -1,10 +1,10 @@
 // node tests/performance/git-files.mjs <installed baseline> <installed candidate> > git-files.json
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
-import { testEnvironment, withProductionCli } from "../production-cli.mjs";
+import { productionBuild, testEnvironment, withProductionCli } from "../production-cli.mjs";
 
 const [baseline, candidate] = process.argv.slice(2).map(dir => realpathSync(dir));
 assert.ok(baseline && candidate && baseline !== candidate, "Expected two different production package directories");
@@ -121,7 +121,7 @@ try {
   const report = {
     trackedFiles, node: process.version, os: platform() + " " + release(), cpus: cpus().length,
     git: git(repo, "--version").trim(), load: loadavg(),
-    builds: [baseline, candidate].map(dir => readFileSync(join(dir, ".next/BUILD_ID"), "utf8").trim()),
+    builds: [baseline, candidate].map(dir => productionBuild(dir)),
   };
   await withProductionCli(baseline, homes[0], a => withProductionCli(candidate, homes[1], async b => {
     await authorize(a);

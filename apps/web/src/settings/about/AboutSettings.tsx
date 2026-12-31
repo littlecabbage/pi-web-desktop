@@ -6,7 +6,7 @@ import { APP_NAME, ISSUES_URL, RELEASES_URL } from "@/lib/brand";
 
 export function AboutSettings() {
   const { t } = useI18n();
-  const version = process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0";
+  const version = process.env.PI_WEB_DESKTOP_VERSION ?? "0.0.0";
 
   return (
     <section className="settings-general-section" aria-labelledby="settings-about">

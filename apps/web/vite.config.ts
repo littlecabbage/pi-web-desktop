@@ -30,7 +30,7 @@ function browserAssets(): Plugin {
       for (const file of Object.values(bundle)) {
         if (file.type !== "chunk") continue;
         for (const id of file.moduleIds) {
-          if (/\/(?:runtime\/pi|apps\/server|core\/src|app\/api|node_modules\/(?:next|@earendil-works\/pi-coding-agent))\//.test(id)) {
+          if (/\/(?:runtime\/pi|apps\/server|core\/src|node_modules\/@earendil-works\/pi-coding-agent)\//.test(id)) {
             this.error("Server dependency in browser chunk: " + id);
           }
         }
@@ -39,7 +39,6 @@ function browserAssets(): Plugin {
     writeBundle({ dir }) {
       if (!dir) throw new Error("Missing web output directory");
       cpSync(publicDir, dir, { recursive: true, filter: file => !file.endsWith(".test.mjs") });
-      copyFileSync(join(root, "app/favicon.ico"), join(dir, "favicon.ico"));
       copyFileSync(join(font, "LICENSE"), join(dir, "Noto-Sans-Mono-LICENSE.txt"));
 
       // Nightlies and component selections can share a package version. Include
@@ -62,8 +61,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [react(), browserAssets()],
   define: {
-    "process.env.NEXT_PUBLIC_APP_VERSION": JSON.stringify(version),
-    "process.env.NEXT_PUBLIC_PI_VERSION": JSON.stringify(dependencies["@earendil-works/pi-coding-agent"]),
+    "process.env.PI_WEB_DESKTOP_VERSION": JSON.stringify(version),
+    "process.env.PI_WEB_DESKTOP_PI_VERSION": JSON.stringify(dependencies["@earendil-works/pi-coding-agent"]),
   },
   optimizeDeps: { exclude: ["mdast-util-gfm-autolink-literal"] },
   build: {

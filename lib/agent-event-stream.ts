@@ -170,7 +170,7 @@ export function createAgentEventStream(
 
       // "error": hard-terminate the response (SSE client sees a broken
       // stream and reconnects). Used on process shutdown: a plain close() is
-      // swallowed by the Next/Node response pipeline without emitting a
+      // swallowed by the Node response pipeline without emitting a
       // chunked termination, so the socket stays ESTABLISHED and Next's
       // server.close() drain never completes (the original zombie bug).
       // Also used when a client stops consuming: a graceful close() there

@@ -23,8 +23,8 @@ export function HomeEntry({ active, onOpen, onWidthChange }: Props) {
       aria-current={active ? "page" : undefined}
       aria-label={title}
       title={`${title} · ${t("sidebar.brandLabel", {
-        app: process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0",
-        pi: process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0",
+        app: process.env.PI_WEB_DESKTOP_VERSION ?? "0.0.0",
+        pi: process.env.PI_WEB_DESKTOP_PI_VERSION ?? "0.0.0",
       })}`}
       onClick={onOpen}
     >

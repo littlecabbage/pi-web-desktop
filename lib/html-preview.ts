@@ -32,7 +32,7 @@ export interface HtmlPreviewGrant {
 }
 
 declare global {
-  // Survives Next.js hot reload, like the other per-process registries.
+  // Survives module reloads, like the other per-process registries.
   var __piHtmlPreviewGrants: Map<string, HtmlPreviewGrant> | undefined;
 }
 

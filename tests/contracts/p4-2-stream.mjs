@@ -6,7 +6,7 @@ const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { createApp } = await jiti.import("../../apps/server/src/create-app.ts");
 const { createHttpServer } = await jiti.import("../../apps/server/src/http/server.ts");
 const { route } = await jiti.import("../../apps/server/src/http/routes.ts");
-const { GET } = await jiti.import("../../app/api/terminal/events/route.ts");
+const { GET } = await jiti.import("../../apps/server/src/routes/terminal/events.ts");
 const { listPageStreams } = await jiti.import("../../lib/page-stream-registry.ts");
 
 const server = createHttpServer(createApp([

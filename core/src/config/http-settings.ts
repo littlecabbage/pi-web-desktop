@@ -40,8 +40,7 @@ export function parseHttpProxy(value: unknown): string | undefined {
 /**
  * The agent directory pi keeps its global `settings.json` in, resolved as pi's
  * `getAgentDir()` resolves it. It is resolved here instead of through the SDK
- * because this module runs in Next.js instrumentation: importing the SDK there
- * costs about a second of startup time, while `undici` costs a tenth of one.
+ * to keep the SDK off the startup path while configuring HTTP.
  */
 export function defaultAgentDir(): string {
   let configured = process.env.PI_CODING_AGENT_DIR;

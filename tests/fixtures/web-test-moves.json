@@ -164,8 +164,6 @@
   "features/migration/browser.test.mjs": "apps/web/src/storage/migration/browser.test.mjs",
   "features/migration/isolation.test.mjs": "apps/web/src/storage/migration/isolation.test.mjs",
   "features/about/AboutSettings.test.mjs": "apps/web/src/settings/about/AboutSettings.test.mjs",
-  "lib/agent-client.test.mjs": "apps/web/src/client/agent-client.test.mjs",
-  "lib/fetch-json.test.mjs": "packages/component-sdk/src/fetch-json.test.mjs",
   "app/api/cwd/browse/route.test.mjs": "apps/server/src/routes/projects/browse.test.mjs",
   "app/api/cwd/validate/route.test.mjs": "apps/server/src/routes/projects/validate.test.mjs",
   "app/api/file-index/browse/route.test.mjs": "apps/server/src/routes/files/browse.test.mjs",
@@ -225,5 +223,16 @@
   "app/api/subagents/runtime-route.test.mjs": "apps/server/src/routes/subagents/runtime-route.test.mjs",
   "app/api/subagents/settings/route.test.mjs": "apps/server/src/routes/subagents/settings.test.mjs",
   "app/api/tools/settings/route.test.mjs": "apps/server/src/routes/settings/tools.test.mjs",
-  "app/api/web-plugins/route.test.mjs": "apps/server/src/routes/extensions/web-plugins.test.mjs"
+  "app/api/web-plugins/route.test.mjs": "apps/server/src/routes/extensions/web-plugins.test.mjs",
+  "lib/agent-client.test.mjs": "apps/web/src/client/agent-client.test.mjs",
+  "lib/fetch-json.test.mjs": "packages/component-sdk/src/fetch-json.test.mjs",
+  "app/build-targets.test.mjs": "apps/web/build-targets.test.mjs",
+  "app/manifest.test.mjs": "apps/web/manifest.test.mjs",
+  "app/status-color-contrast.test.mjs": "apps/web/status-color-contrast.test.mjs",
+  "lib/next-config-esm.test.mjs": "apps/server/config.test.mjs",
+  "lib/next-config.test.mjs": "tests/contracts/upload-limits.test.mjs",
+  "lib/file-tracing.test.mjs": "apps/server/inputs.test.mjs",
+  "lib/rotate-preview-secrets.test.mjs": "lib/preview-isolation.test.mjs",
+  "packaging/slim-next.test.mjs": "packaging/assemble-cli.test.mjs",
+  "app/api/components/route.test.mjs": "apps/server/components.test.mjs"
 }

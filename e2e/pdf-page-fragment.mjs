@@ -14,18 +14,14 @@ import { once } from "node:events";
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const mode = process.env.E2E_SERVER_MODE || "dev";
-assert.ok(mode === "dev" || mode === "start", "E2E_SERVER_MODE must be dev or start");
-assert.ok(
-  mode !== "dev" || !existsSync(join(root, ".next/dev/lock")),
-  "Use a checkout without an active dev server",
-);
+const target = resolve(process.env.E2E_SERVER_DIR || root);
+assert.ok(target !== root || existsSync(join(root, "apps/web/dist/index.html")), "Run npm run build before browser tests");
 
 const PAGE = 183;
 const PAGE_COUNT = 200;
@@ -149,10 +145,10 @@ try {
 
   server = spawn(
     process.execPath,
-    [join(root, "node_modules/next/dist/bin/next"), mode, "-H", "127.0.0.1", "-p", String(port)],
+    [join(target, "bin/pi-web.js"), "--no-open", "-H", "127.0.0.1", "-p", String(port)],
     {
-      cwd: root,
-      env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, NEXT_TELEMETRY_DISABLED: "1" },
+      cwd: target,
+      env: { ...process.env, HOME: agentDir, USERPROFILE: agentDir, PI_CODING_AGENT_DIR: agentDir, PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1" },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );

@@ -11,7 +11,7 @@ export {
 
 /**
  * A new terminal's environment: the server's own, without the host runtime
- * variables agent bash drops (ADR 0001: the PORT Next.js writes, NODE_ENV,
+ * variables agent bash drops (ADR 0001: the service PORT, NODE_ENV,
  * NEXT_*, legacy credentials), as a UTF-8 color terminal.
  */
 export function shellEnvironment(

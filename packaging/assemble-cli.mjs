@@ -48,11 +48,11 @@ export function assemble(source, destination) {
   copy("apps/server/dist/server.mjs");
   copy("apps/cli/dist/main.mjs");
   for (const file of [
-    "browser-opener", "desktop-env", "legacy-identifiers", "network-addresses", "node-version",
+    "browser-opener", "desktop-env", "network-addresses", "node-version",
     "pi-web", "pi-web-commands", "pi-web-node-args", "pi-web-options", "pi-web-update",
     "prepare-terminal", "process-lifecycle", "run-records",
   ]) copy("bin/" + file + ".js");
-  for (const file of ["LICENSE", "README.md"]) copy(file);
+  for (const file of ["bin/legacy-identifiers.mjs", "LICENSE", "README.md"]) copy(file);
   const piWebDesktopBuild = hash.digest("hex");
   const { name, version, description, homepage, repository, bugs, license, publishConfig, engines, bin } = pkg;
   writeFileSync(join(destination, "package.json"), JSON.stringify({

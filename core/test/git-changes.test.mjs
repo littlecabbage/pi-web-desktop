@@ -100,7 +100,8 @@ esac
   const controller = new AbortController();
   t.after(() => controller.abort());
   const result = readGitFileDiff({ cwd, path }, scope, controller.signal);
-  await t.waitFor(() => assert.ok(Number(readFileSync(marker, "utf8")) > 0));
+  // Process startup can queue behind the full suite. The abort check below retains its own deadline.
+  await t.waitFor(() => assert.ok(Number(readFileSync(marker, "utf8")) > 0), { timeout: 5000 });
   const pid = Number(readFileSync(marker, "utf8"));
   process.kill(pid, 0);
   controller.abort();

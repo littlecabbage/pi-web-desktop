@@ -16,7 +16,7 @@ test.after(async () => {
   delete globalThis[hostKey];
   await rm(hostDir, { recursive: true, force: true });
 });
-const { POST } = await jiti.import("../../../app/api/prompt-optimization/route.ts");
+const { POST } = await jiti.import("../../../apps/server/src/routes/components/optimize.ts");
 const { timeoutMs } = await jiti.import("../contract.ts");
 const selection = { provider: "test", id: "small" };
 const request = { mode: "quick", draft: "请分析，不要改代码", sessionId: "session", model: selection, cwd: "/project" };

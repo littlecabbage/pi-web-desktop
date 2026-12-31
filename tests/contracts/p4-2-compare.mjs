@@ -1,4 +1,4 @@
-// node tests/contracts/p4-2-compare.mjs <installed Next CLI> <built and installed apps/server/dist>
+// node tests/contracts/p4-2-compare.mjs <installed CLI> <built and installed apps/server/dist>
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -10,7 +10,7 @@ import { withService } from "./standalone-server.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { createHistory, git } from "../../core/test/git-repository.mjs";
-import { testEnvironment, withProductionCli } from "../production-cli.mjs";
+import { productionBuild, testEnvironment, withProductionCli } from "../production-cli.mjs";
 
 const [baseline, candidate] = process.argv.slice(2).map(dir => realpathSync(dir));
 const directory = resolve(import.meta.dirname, "../../test-results/p4-2");
@@ -26,7 +26,7 @@ const empty = join(fixture, "empty");
 const live = join(candidate, "server.mjs");
 const report = {
   node: process.version, os: platform() + " " + release(), arch: process.arch, cpus: cpus().length, load: loadavg(),
-  baseline: readFileSync(join(baseline, ".next/BUILD_ID"), "utf8").trim(),
+  baseline: productionBuild(baseline),
   candidate: JSON.parse(readFileSync(join(candidate, "package.json"), "utf8")),
   warmups: 1, rounds: 30, errors: [],
 };
@@ -229,7 +229,7 @@ async function compareGraph(urls) {
   let target = urls[0];
   try {
     // Only the history read changes destination. All page assets and other
-    // requests continue to use the installed Next application.
+    // requests continue to use the installed application.
     await page.route("**/api/git/log?*", async intercept => {
       const url = new URL(intercept.request().url());
       const response = await page.request.get(target + url.pathname + url.search);

@@ -7,10 +7,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { testEnvironment, withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, testEnvironment, withProductionCli } from "../tests/production-cli.mjs";
 
 const target = resolve(process.env.E2E_SERVER_DIR || resolve(import.meta.dirname, ".."));
-const build = readFileSync(join(target, ".next/BUILD_ID"), "utf8").trim();
+const build = productionBuild(target);
 const directory = resolve(import.meta.dirname, "../test-results/p1-4/demo");
 mkdirSync(directory, { recursive: true });
 const artifacts = mkdtempSync(join(directory, "run-"));

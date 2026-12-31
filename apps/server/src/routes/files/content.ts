@@ -1,9 +1,9 @@
 import path from "node:path";
 import { FileError } from "@pi-web-desktop/core/files/error";
 import { MAX_TEXT_EDIT_REQUEST_BYTES } from "@pi-web-desktop/core/files/text-edit";
-import { MAX_UPLOAD_TOTAL_BYTES, parseUploadConflictStrategy } from "@pi-web-desktop/core/files/upload";
+import { parseUploadConflictStrategy } from "@pi-web-desktop/core/files/upload";
 import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { parseFormDataWithinLimit, readBodyWithinLimit, RequestBodyTooLargeError } from "@/lib/bounded-form-data";
+import { MAX_UPLOAD_REQUEST_BYTES, parseFormDataWithinLimit, readBodyWithinLimit, RequestBodyTooLargeError } from "@/lib/bounded-form-data";
 import { workspaceFiles } from "@/lib/files";
 import { filePathFromApiSegments } from "@/lib/paths";
 import { streamFile } from "@/lib/file-stream-response";
@@ -14,8 +14,6 @@ import { errorMessage } from "@/lib/errors";
 
 type Params = { params: Promise<{ path: string[] }> };
 
-// Multipart headers and per-file paths also need a bound.
-const MAX_UPLOAD_REQUEST_BYTES = MAX_UPLOAD_TOTAL_BYTES + 16 * 1024 * 1024;
 
 function failure(status: number, error: string) {
   return Response.json({ error }, { status });

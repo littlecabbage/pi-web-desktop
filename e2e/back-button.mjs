@@ -35,7 +35,6 @@ export async function checkBackButton({ browser, base, artifacts, a, b }) {
 
     await page.goto("about:blank");
     await page.goto(`${base}/?session=${a.id}`, { waitUntil: "domcontentloaded" });
-    await page.addStyleTag({ content: "nextjs-portal { display: none }" });
     await shown(a.entry).waitFor();
 
     await page.getByRole("button", { name: "Show file panel", exact: true }).tap();

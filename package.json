@@ -1,7 +1,7 @@
 {
   "name": "@littlecabbage/pi-web-desktop",
   "version": "1.0.0",
-  "description": "Pi Web Desktop — a local-first workspace for the pi coding agent",
+  "description": "Pi Web Desktop \u2014 a local-first workspace for the pi coding agent",
   "homepage": "https://github.com/littlecabbage/pi-web-desktop",
   "repository": {
     "type": "git",
@@ -39,6 +39,7 @@
   },
   "files": [
     "bin/*.js",
+    "bin/legacy-identifiers.mjs",
     "apps/server/dist/server.mjs",
     "apps/cli/dist/main.mjs",
     "apps/web/dist"
@@ -48,21 +49,21 @@
     "components:assemble": "node packaging/components.mjs",
     "pretest": "npm run components:assemble",
     "pretypecheck": "npm run components:assemble",
-    "dev": "npm run components:assemble && npm run build:server && node bin/dev.mjs",
+    "dev": "npm run build:server && node bin/dev.mjs",
     "dev:lan": "npm run dev -- --lan",
-    "build:server": "node apps/server/build.mjs",
-    "build:web": "npm run components:assemble && npm run build -w @pi-web-desktop/web",
+    "build:server": "npm run build -w @pi-web-desktop/server",
+    "build:web": "npm run build -w @pi-web-desktop/web",
     "build:cli": "node apps/cli/build.mjs",
     "package:cli": "node packaging/assemble-cli.mjs",
     "build": "npm run build:web && npm run build:server && npm run build:cli",
-    "start": "node bin/pi-web.js --no-open -p 30141",
-    "start:lan": "node bin/pi-web.js --no-open -H 0.0.0.0 -p 30141",
+    "start": "node bin/pi-web.js --no-open",
+    "start:lan": "node bin/pi-web.js --no-open -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit && tsc -p apps/server --noEmit && tsc -p apps/cli --noEmit",
     "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
     "test:terminal": "node e2e/terminal.mjs",
     "test:e2e": "node e2e/run.mjs",
-    "test": "node --experimental-strip-types --test \"app/**/*.test.mjs\" \"apps/**/*.test.mjs\" \"components/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
+    "test": "node --experimental-strip-types --test \"apps/**/*.test.mjs\" \"components/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
     "release": "npm version patch -m \"Release v%s\""
   },
   "dependencies": {
@@ -77,7 +78,6 @@
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
     "js-yaml": "^5.2.3",
-    "next": "16.5.1",
     "node-pty": "1.2.0-beta.15",
     "parse5": "^8.1.1",
     "proper-lockfile": "4.1.2",
@@ -100,8 +100,11 @@
     "@types/semver": "7.8.0",
     "@types/web-push": "^3.6.4",
     "ansi_up": "^6.0.6",
+    "esbuild": "0.28.2",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
     "get-east-asian-width": "^1.6.0",
     "jiti": "^2.7.0",
     "katex": "^0.19.1",
@@ -118,7 +121,8 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5"
+    "typescript": "^5",
+    "typescript-eslint": "8.57.1"
   },
   "overrides": {
     "katex": "$katex"

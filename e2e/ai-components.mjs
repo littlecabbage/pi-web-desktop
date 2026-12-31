@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, withProductionCli } from "../tests/production-cli.mjs";
 import { monitorWorkspace, openFixtureChat, seedWorkspace, session, viewport } from "./web-workspace.mjs";
 
 const [, , target, dir, mode] = process.argv;
@@ -14,7 +14,7 @@ assert.ok(target && dir && ["--prompt", "--title"].includes(mode));
 mkdirSync(dir, { recursive: true });
 const home = realpathSync(mkdtempSync(join(tmpdir(), "pi-ai-")));
 const log = createWriteStream(join(dir, "server.log"));
-const report = { mode, build: readFileSync(join(target, ".next/BUILD_ID"), "utf8"), calls: [], checks: [], errors: [] };
+const report = { mode, build: productionBuild(target), calls: [], checks: [], errors: [] };
 const button = (node, name) => node.getByRole("button", { name, exact: true });
 const capture = (page, name) => page.screenshot({ path: join(dir, name + ".png") });
 const prompt = "prompt-optimization";

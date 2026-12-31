@@ -1,7 +1,4 @@
-/**
- * Process-level guards for the Next.js server, registered first thing from
- * instrumentation-node.ts (#1856).
- */
+/** Process-level guards installed when the Node service starts (#1856). */
 
 /** Set by bin/pi-web.js on the server it starts, together with an IPC channel. */
 export const LAUNCHER_IPC_ENV = "PI_WEB_DESKTOP_LAUNCHER_IPC";
@@ -25,13 +22,12 @@ interface ServerProcess {
  * crashes does neither, and the server ran on for days with nobody to stop it.
  * The OS closes the launcher's IPC channel however it ends, SIGKILL included,
  * so on 'disconnect' the server sends itself the SIGTERM the launcher would
- * have forwarded. Next's cleanup waits for every open connection without a
- * timeout, so the launcher's force-kill delay still bounds it. This matters on
+ * have forwarded. The deadline bounds cleanup even if a connection hangs.
  * POSIX: on Windows a child that is not detached already ends with its parent
  * (libuv's kill-on-close job object), and a SIGTERM there ends it at once, as
  * the launcher's own `child.kill()` does.
  *
- * `next dev`, and a plain `next start`, carry no marker and are left alone.
+ * Development and direct service launches carry no marker and are left alone.
  */
 export function exitWithLauncher(proc: ServerProcess = process, deadlineMs = LAUNCHER_GONE_EXIT_MS): void {
   const marker = proc.env[LAUNCHER_IPC_ENV] ?? proc.env.PI_WEB_LAUNCHER_IPC;
@@ -54,8 +50,8 @@ export function exitWithLauncher(proc: ServerProcess = process, deadlineMs = LAU
  * the server's stdout or stderr is gone (a closed terminal, a launcher or GUI
  * app that quit), every write fails with EPIPE or EIO. Node's stdio streams
  * never stay destroyed, so after the first failure each failed write, from
- * `console.*` too, ends as an 'error' event nobody handles. Next logs that
- * uncaughtException with console.error, to the same dead stderr, which raises
+ * `console.*` too, ends as an 'error' event nobody handles. Logging that
+ * uncaughtException with console.error to the same dead stderr raises
  * the next one: a loop that held a core at 100%.
  */
 export function ignoreClosedOutput(streams: NodeJS.EventEmitter[] = [process.stdout, process.stderr]): void {

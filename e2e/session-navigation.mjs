@@ -96,7 +96,6 @@ export async function checkSessionNavigation({ browser, base, artifacts, a, b, a
     await browserSession.send("Target.closeTarget", { targetId: target.targetId });
     const tab = await context.newPage();
     watch(tab);
-    // A cold tab under `next dev` may wait on a compile.
     tab.setDefaultTimeout(60_000);
     await tab.goto(target.url, { waitUntil: "domcontentloaded" });
     return tab;

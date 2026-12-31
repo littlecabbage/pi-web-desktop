@@ -11,7 +11,7 @@ export function PwaRegistration() {
 
     const register = () => {
       const appVersion = document.querySelector<HTMLMetaElement>('meta[name="pi-web-build"]')?.content
-        ?? process.env.NEXT_PUBLIC_APP_VERSION ?? "dev";
+        ?? process.env.PI_WEB_DESKTOP_VERSION ?? "dev";
       const scriptUrl = `/sw.js?v=${encodeURIComponent(appVersion)}`;
 
       void navigator.serviceWorker.register(scriptUrl, {

@@ -41,11 +41,11 @@ async function stopServer(record, {
   log = console.log,
   error = console.error,
 } = {}) {
-  // The launcher, or the Next.js server a killed launcher left serving.
+  // The launcher, or the Node server a killed launcher left serving.
   const pid = record.stopPid ?? record.pid;
   try {
-    // The launcher forwards SIGTERM to Next.js and exits after it. Windows has
-    // no SIGTERM: process.kill() would end the launcher alone and leave Next.js
+    // The launcher forwards SIGTERM to the service and exits after it. Windows has
+    // no SIGTERM: process.kill() would end the launcher alone and leave the service
     // serving the port, so end the whole process tree there.
     if (platform === "win32") killTree(pid);
     else kill(pid, "SIGTERM");
@@ -120,8 +120,8 @@ async function runCommand(options, {
   }
 }
 
-// Binds the port as Next.js will (same port, same host) and lets it go again.
-// Only EADDRINUSE counts: any other failure is left for Next.js to report.
+// Binds the port as the service will (same port, same host) and lets it go again.
+// Only EADDRINUSE counts: any other failure is left for the service to report.
 function isPortInUse(port, hostname) {
   return new Promise((resolve) => {
     const server = net.createServer();

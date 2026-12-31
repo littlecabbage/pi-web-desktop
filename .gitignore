@@ -14,9 +14,8 @@
 /coverage
 /test-results/
 
-# next.js
-/.next/
 /out/
+**/node_modules/
 
 # production
 /build
@@ -45,7 +44,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 .factory
 e2e_*.mjs
 

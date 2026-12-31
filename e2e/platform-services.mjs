@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, withProductionCli } from "../tests/production-cli.mjs";
 
 const [baseline, candidate] = process.argv.slice(2, 4).map(dir => realpathSync(dir));
 assert.ok(baseline && candidate && baseline !== candidate, "Expected two different production package directories");
@@ -20,7 +20,7 @@ const artifacts = mkdtempSync(join(directory, "run-"));
 console.error("Platform services evidence", artifacts);
 const report = {
   node: process.version, os: platform() + " " + release(), arch: process.arch, cpus: cpus().length, load: loadavg(),
-  builds: [baseline, candidate].map(dir => readFileSync(join(dir, ".next/BUILD_ID"), "utf8").trim()),
+  builds: [baseline, candidate].map(dir => productionBuild(dir)),
   smoke, rounds, warmups: 1, failures: [],
 };
 const temp = realpathSync(mkdtempSync(join(tmpdir(), "pi-platform-")));

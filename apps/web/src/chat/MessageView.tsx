@@ -499,7 +499,6 @@ function UserMessageView({ message, cwd, onOpenFile, entryId, onFork, forkEntryI
         if (!src) return null;
         return (
           <ImagePreview key={i} src={src}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
               loading="lazy"
@@ -1887,7 +1886,6 @@ function ResultImages({ images, isError }: { images: ImageContent[]; isError: bo
             src={src}
             style={{ maxWidth: "100%" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
               alt=""
@@ -2184,7 +2182,6 @@ function CustomMessageView({ message, cwd, onOpenFile }: { message: CustomMessag
                     if (!src) return null;
                     return (
                       <ImagePreview key={i} src={src}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={src}
                           alt=""

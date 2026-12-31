@@ -17,9 +17,9 @@ test("General shows About without a project", async () => {
 });
 
 test("About shows the build version, fork links and the original MIT credit", () => {
-  const previous = process.env.NEXT_PUBLIC_APP_VERSION;
+  const previous = process.env.PI_WEB_DESKTOP_VERSION;
   try {
-    process.env.NEXT_PUBLIC_APP_VERSION = "0.26.0";
+    process.env.PI_WEB_DESKTOP_VERSION = "0.26.0";
     const html = renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(AboutSettings)));
     assert.match(html, /<h3[^>]*>About<\/h3>/);
     assert.ok(html.includes("Pi Web Desktop v0.26.0"));
@@ -35,7 +35,7 @@ test("About shows the build version, fork links and the original MIT credit", ()
       assert.match(attributes, /rel="noopener noreferrer"/);
     }
   } finally {
-    if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_VERSION;
-    else process.env.NEXT_PUBLIC_APP_VERSION = previous;
+    if (previous === undefined) delete process.env.PI_WEB_DESKTOP_VERSION;
+    else process.env.PI_WEB_DESKTOP_VERSION = previous;
   }
 });

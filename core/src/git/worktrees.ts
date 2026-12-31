@@ -157,11 +157,7 @@ export function createWorktrees(context: ProjectContext & { allowFileRoot(root: 
     }
   }
 
-  /**
-   * The base folder for a repository's linked checkouts. Joined with `concat()`: `next build`
-   * traces the files a path may name, and reads `resolve()` of an all-variable template string
-   * as every file of the project, agent worktrees included (`lib/file-tracing.test.mjs`).
-   */
+  /** The base folder for a repository's linked checkouts. */
   function resolveWorktreeBaseDir(repoRoot: string): string {
     return resolve(resolve(repoRoot).concat(worktreeBaseSuffix()));
   }

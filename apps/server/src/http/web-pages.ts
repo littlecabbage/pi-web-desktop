@@ -44,8 +44,8 @@ function acceptsGzip(header: string | null) {
   });
 }
 
-export function webPages(root: string): Handler {
-  const files = webFiles(root);
+export function webPages(root?: string): Handler {
+  const files = root ? webFiles(root) : new Map<string, string>();
   return async request => {
     const { pathname } = new URL(request.url);
     if (request.method !== "GET" && request.method !== "HEAD") {

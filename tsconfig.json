@@ -17,29 +17,31 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "paths": {
-      "@web/*": ["./apps/web/src/*"],
-      "@/hooks/*": ["./apps/web/src/hooks/*"],
-      "@/lib/*": ["./lib/*"],
-      "@/bin/*": ["./bin/*"]
+      "@web/*": [
+        "./apps/web/src/*"
+      ],
+      "@/hooks/*": [
+        "./apps/web/src/hooks/*"
+      ],
+      "@/lib/*": [
+        "./lib/*"
+      ],
+      "@/bin/*": [
+        "./bin/*"
+      ]
     },
     "target": "ES2017"
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    "**/*.tsx"
   ],
   "exclude": [
     "node_modules",
     "demo",
-    "apps/*/dist"
+    "apps/*/dist",
+    "apps/desktop/src-tauri/target",
+    "test-results"
   ]
 }

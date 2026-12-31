@@ -1,7 +1,7 @@
 import { withoutCwdParameter } from "./initial-navigation";
 import { clearTabOpenNewSession } from "./tab-session";
 
-/** The part of Next's router this needs. */
+/** Minimal history adapter used to clear a requested directory. */
 interface AddressRouter {
   replace(href: string, options?: { scroll?: boolean }): void;
 }

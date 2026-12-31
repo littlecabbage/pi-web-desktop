@@ -1,8 +1,8 @@
 /**
  * Who opened an event stream, for the Debug panel's badge titles: the request's reported address
  * and a short browser and system label. A label, never an identity: `x-forwarded-for` is what
- * the client or a proxy says (Next fills it with the socket's address only when the request has
- * none), and a user agent can claim anything. Nothing here decides access. The raw user agent is
+ * the client or a proxy reports. User agents can claim anything. Nothing here
+ * decides access. The raw user agent is
  * never kept, only the label read from it.
  */
 

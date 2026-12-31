@@ -7,11 +7,8 @@ const { getOpenUrl } = require("./run-records");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { childEnv } = require("./desktop-env");
 
-// Next.js prints "Ready" before it has loaded its request handlers, and the
-// first request then also waits out the pi SDK import that instrumentation
-// starts (#964): half a second on macOS, seconds on a slow disk, and a first
-// navigation that outlasts the service worker's 8 s timeout shows
-// offline.html (#1358). Past this limit the browser opens anyway.
+// A listener alone cannot guarantee navigation works. Wait for the first page
+// to avoid falling back to offline.html on slow disks (#1358).
 const FIRST_PAGE_TIMEOUT_MS = 30_000;
 const FIRST_PAGE_RETRY_MS = 250;
 
@@ -63,7 +60,7 @@ async function waitForFirstPage(url, {
 // Opens the browser once the server has served its first page, so the
 // browser's own first navigation finds the page route loaded. A wildcard bind
 // is asked on loopback. Port 0 leaves the real port unknown, so that browser
-// opens at once. The launcher exits with Next.js, which ends the wait too.
+// opens at once. The launcher exits with the service, which ends the wait too.
 function openWhenServing({ hostname, port, url, open = openInBrowser, wait = waitForFirstPage }) {
   const served = port === "0" ? Promise.resolve() : wait(`${getOpenUrl(hostname, port)}/`);
   return served.then(() => open(url));

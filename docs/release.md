@@ -54,3 +54,11 @@ Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop
 
 - **npm and GHCR:** run [Publish](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/publish.yml) manually from `main` with the latest stable tag, once per registry. Never use `nightly`. Verify the version and dist-tag of `@littlecabbage/pi-web-desktop` before advertising registry installation. The upstream web-card examples are separate packages. Verify the image tag under `ghcr.io/littlecabbage/pi-web-desktop`; [Compose](./docker.md) also builds locally.
 - **Pages:** run [Site](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/site-pages.yml) manually on `main`. Publish only `site/` with the compiled `site/scene/` bundle, not the archived demo. Check both languages, links and the fallback when no complete stable release is available. Use the Pages URL in the repository's About section only after verifying deployment.
+
+## Upgrade and rollback
+
+Keep the last verified CLI tarball or desktop installer and its checksum before changing versions. Stop the owning instance with `pi-web-desktop stop` or quit the desktop owner. Preserve the agent directory and the original browser origin. Run the new version on the same hostname and port. When the port is occupied, identify its owner before reconnecting. Another port has a separate browser store.
+
+To roll back, quit the new instance, reinstall the saved package and reconnect at the original address. Keep the same `PI_CODING_AGENT_DIR`. Verify a prior session, pinned and archived items, and an unsent draft. To move to a different origin, export the browser data from the original origin and import it into the new one. The import can be retried without restoring drafts already consumed.
+
+Run `node e2e/upgrade.mjs` with the isolated installed package directories described in its header before promoting a release.

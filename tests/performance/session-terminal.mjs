@@ -1,7 +1,8 @@
 // macOS/Linux: node tests/performance/session-terminal.mjs <installed CLI> <service dir> [--smoke] > results.json
+import { productionBuild } from "../production-cli.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -18,7 +19,7 @@ const intervalMs = 10;
 const run = promisify(execFile);
 const report = {
   platform: [platform(), release(), process.arch, cpus()[0].model], load: loadavg(), node: process.version,
-  command: process.argv, baselineBuild: readFileSync(join(baseline, ".next/BUILD_ID"), "utf8").trim(),
+  command: process.argv, baselineBuild: productionBuild(baseline),
   smoke, rounds, messages, pressure: { chunkBytes, chunks, intervalMs }, failures: [],
 };
 const history = Array.from({ length: messages }, (_, index) => {

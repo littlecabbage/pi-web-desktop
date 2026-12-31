@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 test("checks only published stable desktop releases and honors both skip settings", async (t) => {
-  for (const key of ["PI_OFFLINE", "PI_WEB_DESKTOP_SKIP_VERSION_CHECK", "PI_WEB_SKIP_VERSION_CHECK", "NEXT_PUBLIC_APP_VERSION"]) {
+  for (const key of ["PI_OFFLINE", "PI_WEB_DESKTOP_SKIP_VERSION_CHECK", "PI_WEB_SKIP_VERSION_CHECK", "PI_WEB_DESKTOP_VERSION"]) {
     const saved = process.env[key];
     t.after(() => {
       if (saved === undefined) delete process.env[key];
@@ -11,7 +11,7 @@ test("checks only published stable desktop releases and honors both skip setting
     });
     delete process.env[key];
   }
-  process.env.NEXT_PUBLIC_APP_VERSION = "0.26.0";
+  process.env.PI_WEB_DESKTOP_VERSION = "0.26.0";
   const { GET } = await createJiti(import.meta.url, { alias: { "@": process.cwd() } }).import("./app-update.ts");
   let draft = true;
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ tag_name: "v0.26.1", draft }));

@@ -4,7 +4,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import lockfile from "proper-lockfile";
 import { createSessionUiStateStore, type SessionUiStateCache } from "@pi-web-desktop/core/storage/session-ui-state";
 import { STATE_FILENAME } from "@pi-web-desktop/core/storage/seed-session-state";
-import { previousName } from "../bin/legacy-identifiers.js";
+import { previousName } from "../bin/legacy-identifiers.mjs";
 import { errorCode } from "./errors";
 import { serializeByKey } from "./key-serializer";
 import { readRegularFileText } from "./regular-file";

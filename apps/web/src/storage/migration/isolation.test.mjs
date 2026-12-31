@@ -7,7 +7,7 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
 const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../../../../lib/session-ui-state.ts");
-const { previousName } = await jiti.import("../../../../../bin/legacy-identifiers.js");
+const { previousName } = await jiti.import("../../../../../bin/legacy-identifiers.mjs");
 const NIGHTLY_STATE_FILENAME = previousName + "-session-state.json";
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "pi-web-desktop-state-"));

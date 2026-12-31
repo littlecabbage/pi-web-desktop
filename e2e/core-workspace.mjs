@@ -3,13 +3,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { testEnvironment, withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, testEnvironment, withProductionCli } from "../tests/production-cli.mjs";
 import { chromium } from "playwright";
 import { monitorWorkspace, openFixtureChat, seedWorkspace, session, viewport } from "./web-workspace.mjs";
 import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
@@ -25,8 +25,9 @@ assert.ok(expected.every(id => ids.includes(id)) && new Set(expected).size === e
 assert.ok(!legacy || !expected.length);
 const has = id => legacy || expected.includes(id);
 const target = realpathSync(installed);
+const assets = existsSync(join(target, "apps/web/dist/index.html")) ? "apps/web/dist" : "public";
 const report = {
-  build: readFileSync(join(target, ".next/BUILD_ID"), "utf8"), legacy, expected, checks: [], errors: [],
+  build: productionBuild(target), legacy, expected, checks: [], errors: [],
   probes: 0, remoteProbes: 0, graphRequests: 0, modelCalls: 0, streamClosed: false,
 };
 mkdirSync(dir, { recursive: true });
@@ -49,7 +50,7 @@ const fixture = createServer(async (req, res) => {
   if (req.url.startsWith("/icons/catppuccin/latte/_file.svg?heartbeat=")) {
     report.remoteProbes++;
     return res.writeHead(200, { "Content-Type": "image/svg+xml" }).end(
-      readFileSync(join(target, "public/icons/catppuccin/latte/_file.svg")),
+      readFileSync(join(target, assets, "icons/catppuccin/latte/_file.svg")),
     );
   }
   if (req.method !== "POST" || req.url !== "/v1/chat/completions") return res.writeHead(404).end();

@@ -40,7 +40,7 @@ test("a row or the add button opens the detail unless its handler prevented that
 
 test("a phone's Settings levels live in the history: Back goes up one, closing drops them", () => {
   const hook = panelSource.match(/function usePhoneSettingsLevel[\s\S]*?\n\}\n/)?.[0] ?? "";
-  // The entry keeps Next's router state and the URL.
+  // The entry keeps the current history state and the URL.
   assert.match(hook, /window\.history\.pushState\(window\.history\.state, ""\)/);
   assert.match(hook, /if \(pushedRef\.current > 0\) window\.history\.back\(\);/);
   assert.match(hook, /if \(pushed > 0\) dropPageEntries\(pushed\);/);

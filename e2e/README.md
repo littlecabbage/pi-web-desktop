@@ -7,13 +7,13 @@ With Git and Google Chrome installed, run the suite in its own checkout.
 
 ```sh
 npm ci
+npm run build
 export PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL=chrome
 npm run test:e2e
 ```
 
-The script starts and stops its own Turbopack dev server on an available
-loopback port. Run it in a checkout without an active dev server; Next.js
-shares `.next/dev/lock` within a checkout. All fixtures are created before
+The script starts the compiled CLI on a free loopback port and stops it
+when the checks finish. All fixtures are created before
 startup in a temporary `PI_CODING_AGENT_DIR` and removed on completion.
 No model credentials or existing Pi sessions are needed: the agent dir's
 `models.json` gives one model that is never called, so fresh composers show
@@ -21,9 +21,10 @@ as they do for a user with a model rather than the provider list. Git is require
 the linked-worktree fixture.
 
 CI runs lint, type checking, and unit tests in one job. A separate job builds
-the application in a clean checkout and runs the same browser tests with
-`E2E_SERVER_MODE=start` against `next start`. Do not build in a checkout used
-for development.
+the application in a clean checkout and runs the same browser tests.
+`E2E_SERVER_MODE=dev`, `start` and `cli` all launch the compiled package
+with `bin/pi-web.js --no-open`. Set `E2E_SERVER_DIR` to use an installed
+package instead of the current checkout.
 
 ## Compare launchers
 
@@ -162,7 +163,7 @@ Failures save a screenshot, Playwright trace, and server log under
 
 Run this separate check with Google Chrome and Bash installed. Point it at a
 production build or an installed package containing `bin/pi-web.js` and
-`.next/BUILD_ID`. It launches that CLI on a free loopback port with a temporary
+its compiled assets. It launches that CLI on a free loopback port with a temporary
 home, two synthetic sessions and a local pi extension. No model is needed.
 
 ```sh
@@ -182,7 +183,7 @@ server log under `test-results/p1-2/demo/run-*/`.
 
 Use Git and Google Chrome with a production build or an installed CLI.
 Point `E2E_SERVER_DIR` at the directory containing `bin/pi-web.js` and
-`.next/BUILD_ID`.
+its compiled assets.
 
 ```sh
 E2E_SERVER_DIR=/tmp/install/node_modules/@littlecabbage/pi-web-desktop \
@@ -214,7 +215,7 @@ node tests/performance/git-files.mjs "$BASE" "$CANDIDATE" > git-files.json
 ## Session search and concurrent sidebar edits
 
 Point `E2E_SERVER_DIR` at the installed package containing `bin/pi-web.js`
-and `.next/BUILD_ID`. The test uses Google Chrome, a temporary agent
+and its compiled assets. The test uses Google Chrome, a temporary agent
 directory, two synthetic sessions and a local model entry. No prompt is sent.
 
 ```sh

@@ -195,11 +195,11 @@ pi-web-desktop
 
 ```bash
 npm test
-node_modules/.bin/tsc --noEmit
+npm run typecheck
 npm run lint
 ```
 
-通常の開発中は `next build` または `npm run build` を実行しないでください。`.next/` に書き込まれ、開発サーバーに影響する可能性があります。ビルドはリリース作業時にのみ実行してください。
+開発には `npm run dev` を使います。本番版は `npm run build` の後に `npm start` で起動します。
 
 新機能に取りかかる前に、[Contributing](../CONTRIBUTING.md) で対象範囲とプルリクエスト前のチェック項目を確認してください。
 
@@ -210,14 +210,17 @@ npm run lint
 ## リポジトリ構成
 
 ```text
-app/             Next.js UI と API ルート
-components/      React UI コンポーネント
-features/        ホーム、複数マシン、ファイルタブなどのデスクトップ機能
-hooks/           クライアントの状態と操作に関する hooks
+apps/web/        React ワークスペースと Vite ビルド
+apps/server/     HTTP とストリーミング、静的ファイル
+apps/cli/        CLI とプロセス管理
+core/            ローカルサービス
+runtime/pi/      pi SDK アダプター
+packages/        共通の契約、UI、コンポーネント SDK
+components/      任意のデスクトップコンポーネント
 lib/             セッション、エージェント、モデル、ファイル、Git、セキュリティのロジック
 public/          静的アセットと PWA ファイル
 bin/             npm CLI エントリポイントと起動オプションの解析
-apps/desktop/         macOS と Windows のスタンドアロンアプリ（Tauri）
+apps/desktop/    macOS と Windows のスタンドアロンアプリ（Tauri）
 packaging/       ランタイムのパッケージ化と配布の検証
 docs/            ユーザーおよびコントリビューター向けの個別ガイド
 site/            静的サイト（手動公開）

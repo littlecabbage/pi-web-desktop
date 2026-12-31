@@ -14,7 +14,7 @@ import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const installed = process.env.E2E_SERVER_DIR && resolve(process.env.E2E_SERVER_DIR);
-assert.ok(installed || !existsSync(join(root, ".next/dev/lock")), "Run in a checkout without an active dev server");
+assert.ok(installed || existsSync(join(root, "apps/web/dist/index.html")), "Run npm run build before browser tests");
 const artifacts = mkdtempSync(join(tmpdir(), "pi-web-terminal-e2e-"));
 console.log(`Artifacts: ${artifacts}`);
 const agentDir = join(artifacts, "agent");
@@ -49,7 +49,7 @@ const env = {
   HISTFILE: process.platform === "win32" ? "NUL" : "/dev/null", BASH_SILENCE_DEPRECATION_WARNING: "1",
   SHELL: process.platform === "win32" ? process.env.SHELL : "/bin/bash",
 };
-const entry = installed ? [join(installed, "bin/pi-web.js"), "--no-open"] : [join(root, "node_modules/next/dist/bin/next"), "dev"];
+const entry = [join(installed || root, "bin/pi-web.js"), "--no-open"];
 const server = spawn(process.execPath, [...entry, "-H", "127.0.0.1", "-p", String(port)], {
   cwd: installed || root,
   env,

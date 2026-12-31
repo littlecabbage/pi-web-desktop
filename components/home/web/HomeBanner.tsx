@@ -21,7 +21,7 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
     <div className={styles.toolbar}>
       <h1 id="home-heading" ref={heading} tabIndex={-1} aria-label={copy.title}>
         {APP_NAME}
-        <span>v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
+        <span>v{process.env.PI_WEB_DESKTOP_VERSION}</span>
       </h1>
       <button type="button" className={styles.searchAction} title={copy.search} aria-label={copy.search} onClick={onSearch}>
         <span>{copy.search}</span>

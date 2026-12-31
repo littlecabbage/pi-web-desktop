@@ -5,5 +5,24 @@
   "apps/web/src/app/notification-navigation.test.mjs": {
     "only the explicit worker navigation message dismisses an open Home": "only the explicit worker navigation message dismisses an open view",
     "a window notification click dismisses Home before selecting its session": "a window notification click dismisses the view before selecting its session"
+  },
+  "lib/pi-web-cli-commands.test.mjs": {
+    "a Next.js server left by a killed launcher is listed for stop": "a Node server left by a killed launcher is listed for stop",
+    "process identity: launcher, Next.js server, Windows image name, unknown": "process identity: launcher, Node server, Windows image name, unknown"
+  },
+  "lib/server-process.test.mjs": {
+    "a closed stdout and stderr do not turn Next's uncaughtException logging into a loop": "a closed stdout and stderr do not turn uncaughtException logging into a loop"
+  },
+  "lib/request-security.test.mjs": {
+    "allows LAN same-origin requests when Next.js uses an internal localhost URL": "allows LAN same-origin requests when the server uses an internal localhost URL"
+  },
+  "lib/pi-web-node-args.test.mjs": {
+    "does not mutate the caller's Next.js arguments": "does not mutate the caller's server arguments"
+  },
+  "apps/web/build-targets.test.mjs": {
+    "the client build targets Safari and iOS 16.2, other browsers at Next's defaults": "the client build targets Safari and iOS 16.2, Chrome, Edge and Firefox 111"
+  },
+  "apps/server/components.test.mjs": {
+    "Next checks origin and JSON before touching a component": "the component route checks origin and JSON before touching a component"
   }
 }

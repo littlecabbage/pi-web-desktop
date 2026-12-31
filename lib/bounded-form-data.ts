@@ -1,3 +1,8 @@
+import { MAX_UPLOAD_TOTAL_BYTES } from "@pi-web-desktop/core/files/upload";
+
+// Bound multipart headers and per-file paths in addition to the files.
+export const MAX_UPLOAD_REQUEST_BYTES = MAX_UPLOAD_TOTAL_BYTES + 16 * 1024 * 1024;
+
 export class RequestBodyTooLargeError extends Error {
   constructor() {
     super("Request body exceeds the allowed size");

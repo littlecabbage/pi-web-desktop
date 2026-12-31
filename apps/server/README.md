@@ -1,13 +1,13 @@
 # Independent HTTP service
 
-Run the workspace build from a checkout with its development dependencies installed.
-Use a clean output directory outside the checkout to check runtime dependencies.
+From the repository root, run `npm ci`, then `npm run build`. The production
+service serves the sibling `apps/web/dist` build. Use `npm start` for normal use,
+or launch the service directly for an isolated test.
 
 ```sh
-service_dir=$(mktemp -d)
-node apps/server/build.mjs "$service_dir"
-npm --prefix "$service_dir" install --omit=dev --ignore-scripts
-node "$service_dir/server.mjs" --hostname 127.0.0.1 --port 0
+service_dir="$PWD/apps/server/dist"
+lab=$(mktemp -d)
+HOME="$lab" PI_CODING_AGENT_DIR="$lab/agent" node "$service_dir/server.mjs" --hostname 127.0.0.1 --port 0
 ```
 
 The first JSON line identifies the process and its actual listening address. The
@@ -15,10 +15,10 @@ default bind is 127.0.0.1 on port 30141. Use a separate HOME and PI_CODING_AGENT
 when comparing the service with an existing installation. The API has no login.
 A non-loopback deployment requires external access control.
 
-The service mounts the file, project, preview and Git routes. Both it and the
-Next entry import the same handlers from `src/routes/<group>/`. A group's
-`index.ts` declares the routes, with tests next to each handler. Missing API
-paths return JSON errors. No request is forwarded to another service.
+The registry in `src/routes/index.ts` connects the typed handlers in
+`src/routes/<group>/`. Its path and method coverage is compared with the
+original API in `tests/contracts/p5-2-web.test.mjs`. Unknown API paths return
+JSON errors. Vite middleware runs only in development and handles the UI.
 
 ## Route handlers
 
@@ -37,7 +37,7 @@ sandbox policy remain the preview handler's responsibility.
 
 ```sh
 node --experimental-strip-types --test tests/contracts/p4-2-http.test.mjs
-node --experimental-strip-types tests/contracts/p4-2-compare.mjs "$installed_next_cli" "$service_dir"
+node --experimental-strip-types tests/contracts/p4-2-compare.mjs "$installed_baseline_cli" "$service_dir"
 ```
 
 The comparison uses two isolated homes and one fixed Git repository. Chrome
@@ -52,7 +52,7 @@ without the full-size uploads or performance thresholds.
 
 ```sh
 node --experimental-strip-types --test tests/contracts/p4-3-http.test.mjs 'apps/server/src/routes/**/*.test.mjs'
-node --experimental-strip-types tests/contracts/p4-3-compare.mjs "$installed_next_cli" "$service_dir"
+node --experimental-strip-types tests/contracts/p4-3-compare.mjs "$installed_baseline_cli" "$service_dir"
 ```
 
 The comparison records the two services' contracts and timing samples in

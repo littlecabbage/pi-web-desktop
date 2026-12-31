@@ -3,8 +3,7 @@
  * history entry stands for each open layer, so Back takes the entry instead of
  * leaving the page. The address never follows these entries. It belongs to the
  * session shown, which can change while a layer is open, so every step over one
- * writes the current address and router state to where it lands, and Next's
- * router never hears of it.
+ * writes the current address and router state to where it lands.
  */
 
 interface HistoryEntryLike { index: number }

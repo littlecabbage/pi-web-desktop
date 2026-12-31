@@ -1,12 +1,12 @@
 // node e2e/web-workspace.mjs <installed package> <report directory>
 import { isHomeEnabled } from "./landing-view.mjs";
 import assert from "node:assert/strict";
-import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, withProductionCli } from "../tests/production-cli.mjs";
 import { showSidebarFiles } from "./sidebar.mjs";
 
 export const session = "platform";
@@ -133,7 +133,7 @@ async function run() {
   mkdirSync(dir, { recursive: true });
   const home = realpathSync(mkdtempSync(join(tmpdir(), "pi-ready-")));
   const log = createWriteStream(join(dir, "server.log"));
-  const report = { build: readFileSync(join(target, ".next/BUILD_ID"), "utf8"), errors: [] };
+  const report = { build: productionBuild(target), errors: [] };
   try {
     const file = seedWorkspace(home);
     await withProductionCli(target, home, async base => {

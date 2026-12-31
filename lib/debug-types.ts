@@ -93,7 +93,7 @@ export interface DebugLivenessProvider {
 export interface DebugEventStream {
   /** The page id the stream was opened with (`?holder=`); null for an older page. */
   holder: string | null;
-  /** The request's reported address (`x-forwarded-for`, which Next fills from the socket); a label, not an identity. */
+  /** The request's reported address (`x-forwarded-for`); a label, not an identity. */
   address: string | null;
   /** Its browser and system read from the user agent ("Chrome · macOS"); never the user agent itself. */
   client: string | null;

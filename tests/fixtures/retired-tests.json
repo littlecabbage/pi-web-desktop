@@ -1,0 +1,69 @@
+{
+  "lib/file-tracing.test.mjs": {
+    "reason": "The server build now checks the actual esbuild input graph.",
+    "retired": [
+      "no server source makes next build trace the whole project",
+      "the trace check sees a path that names the whole project"
+    ],
+    "required": [
+      "the server bundle has no inputs from UI, desktop, deployment or developer worktrees"
+    ]
+  },
+  "lib/next-config.test.mjs": {
+    "reason": "The server has no framework tracer or body proxy. The parser bounds multipart overhead.",
+    "retired": [
+      "scopes Next.js output file tracing to the pi-web package",
+      "raises the proxy body buffer above the upload route's 100 MB request cap"
+    ],
+    "required": [
+      "the multipart envelope accommodates 100 MiB files with bounded metadata"
+    ]
+  },
+  "lib/rotate-preview-secrets.test.mjs": {
+    "reason": "There are no prerender manifests. HTML preview grants must stay unique to the process and directory.",
+    "retired": [
+      "rotates all three preview secrets away from the published values",
+      "preserves the rest of the manifest and leaves no temp files",
+      "rotates both copies again on restart even after a partial replacement",
+      "reports a reason instead of throwing when the manifest is missing",
+      "reports unreadable for malformed JSON",
+      "reports unexpected-shape when there is no preview block",
+      "refuses a missing, malformed or incomplete runtime file before changing the manifest",
+      "reports a failed replacement of prerender-manifest.json and cleans up the temp file",
+      "reports a failed replacement of server/preview-props.json and cleans up the temp file",
+      "the launcher exits before starting Next if rotation fails, even on loopback",
+      "both npm start scripts require successful rotation before next start"
+    ],
+    "required": [
+      "a grant cannot survive a service restart or authorize another process",
+      "changing entry folders or roots never reuses a grant"
+    ]
+  },
+  "packaging/slim-next.test.mjs": {
+    "reason": "Packaging assembles an allowlist of runtime files without trimming a framework installation.",
+    "retired": [
+      "the repository's next.config.ts becomes a working next.config.mjs",
+      "only what next start does not load goes",
+      "a build on React's experimental channel keeps the experimental runtimes",
+      "run through a symlinked path, the command still slims"
+    ],
+    "required": [
+      "the package carries only generated entry points, one SDK, the terminal and the CLI runtime",
+      "a partial web build cannot be distributed as a CLI",
+      "staging refuses reused output directories",
+      "an SDK version different from the root cannot enter the package",
+      "release tooling rejects divergent service and package versions"
+    ]
+  },
+  "packaging/windows/runtime.test.mjs": {
+    "reason": "Windows launches an immutable service under a job object without per-launch manifest copies.",
+    "retired": [
+      "each desktop launch rotates both manifests in a new project and leaves the install intact",
+      "a new launch cleans only stale projects without following junctions or modifying installation data"
+    ],
+    "required": [
+      "the Windows preload waits for job assignment before launching any service",
+      "Windows verifies the actual listener PID and home before reporting a shared port"
+    ]
+  }
+}

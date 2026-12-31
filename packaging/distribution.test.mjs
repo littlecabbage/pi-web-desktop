@@ -95,3 +95,14 @@ test("Linux images assemble the CLI production runtime without desktop sources",
   const build = Object.values(jobs).flatMap(job => job.steps).find(step => step.uses?.startsWith("docker/build-push-action@"));
   assert.deepEqual(build.with.platforms.split(","), ["linux/amd64", "linux/arm64"]);
 });
+
+test("container verification refuses unsafe published addresses and extra ports", async () => {
+  const { loopbackOrigin } = await import("./linux/smoke.mjs");
+  const binding = { HostIp: "127.0.0.1", HostPort: "54199" };
+  const ports = { "30141/tcp": [binding] };
+  assert.equal(loopbackOrigin(ports), "http://127.0.0.1:54199");
+  for (const change of [{ HostIp: "0.0.0.0" }, { HostIp: "::" }, { HostPort: "65536" }, { HostPort: "0" }]) {
+    assert.throws(() => loopbackOrigin({ "30141/tcp": [{ ...binding, ...change }] }));
+  }
+  assert.throws(() => loopbackOrigin({ ...ports, "8080/tcp": [binding] }));
+});

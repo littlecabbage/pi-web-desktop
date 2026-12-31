@@ -40,8 +40,15 @@ function explicitPort() {
     desktopEnv("PORT") !== undefined || process.env.PORT !== undefined;
 }
 
-async function launch({ port, hostname, openBrowser }: { port: string; hostname: string; openBrowser: boolean }) {
-  const host = hostname.replace(/^\[(.*)\]$/, "$1");
+// Node compresses IPv6 in server.address(), while CLI arguments may include
+// brackets, upper-case digits or an expanded loopback address.
+function canonicalHost(name: string) {
+  const host = name.replace(/^\[(.*)\]$/, "$1");
+  return isIP(host) === 6 ? new URL("http://[" + host + "]").hostname.slice(1, -1) : host;
+}
+
+async function launch({ port, hostname: requestedHost, openBrowser }: { port: string; hostname: string; openBrowser: boolean }) {
+  const host = canonicalHost(requestedHost);
   if (!isIP(host) && !/^[a-zA-Z0-9._-]+$/.test(host)) throw new Error("Invalid server hostname.");
   const { version, piWebDesktopBuild } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const dir = directory();
@@ -49,7 +56,7 @@ async function launch({ port, hostname, openBrowser }: { port: string; hostname:
   const existing = await claim(dir);
   if (existing) {
     const portConflict = !desktop && explicitPort() && Number(port) !== 0 && Number(port) !== existing.port;
-    if (portConflict || existing.hostname !== hostname || existing.version !== version || existing.configuration !== config) {
+    if (portConflict || canonicalHost(existing.hostname) !== host || existing.version !== version || existing.configuration !== config) {
       throw new Error("Pi Web Desktop already owns this agent directory at " + existing.url +
         ". Connect with pi-web-desktop open or set a separate PI_CODING_AGENT_DIR.");
     }
@@ -69,11 +76,11 @@ async function launch({ port, hostname, openBrowser }: { port: string; hostname:
   if (!existsSync(entry) || !existsSync(join(root, "apps/web/dist/index.html"))) {
     throw new Error("Pi Web Desktop service or browser build missing. Reinstall the package.");
   }
-  const child = spawn(process.execPath, getServerNodeArgs(entry, ["-p", port, "-H", hostname]), {
+  const child = spawn(process.execPath, getServerNodeArgs(entry, ["-p", port, "-H", host]), {
     cwd: root, stdio: ["inherit", "pipe", "inherit", "ipc"], windowsHide: true,
     env: {
       ...childEnv(), PI_CODING_AGENT_DIR: realpathSync(getAgentDir()),
-      PI_WEB_DESKTOP_HOSTNAME: hostname, PI_WEB_DESKTOP_LAUNCHER_IPC: "1",
+      PI_WEB_DESKTOP_HOSTNAME: host, PI_WEB_DESKTOP_LAUNCHER_IPC: "1",
     },
   });
   wireChildProcessLifecycle(child);
@@ -94,13 +101,13 @@ async function launch({ port, hostname, openBrowser }: { port: string; hostname:
       }
       const address = JSON.parse(line);
       if (address.pid !== child.pid || !Number.isSafeInteger(address.port) || address.port < 1 || address.port > 65535 ||
-          (port !== "0" && address.port !== Number(port)) || (isIP(host) && address.address !== host)) {
+          (port !== "0" && address.port !== Number(port)) || (isIP(host) && canonicalHost(address.address) !== host)) {
         throw new Error("Unexpected server process or listening address.");
       }
-      const url = getOpenUrl(hostname, address.port);
+      const url = getOpenUrl(host, address.port);
       await home(url);
       const record = await publish(dir, {
-        serverPid: address.pid, owner: desktop ? "desktop" : "cli", hostname, port: address.port,
+        serverPid: address.pid, owner: desktop ? "desktop" : "cli", hostname: host, port: address.port,
         url, version, configuration: config,
       });
       ready(record, false, openBrowser);

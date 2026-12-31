@@ -11,7 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { createHistory, git } from "../../core/test/git-repository.mjs";
 import { encodeFilePathForApi } from "../../lib/file-paths.ts";
-import { testEnvironment, withProductionCli } from "../production-cli.mjs";
+import { productionBuild, testEnvironment, withProductionCli } from "../production-cli.mjs";
 import { withService } from "./standalone-server.mjs";
 
 const [, , cli, service, mode] = process.argv;
@@ -26,7 +26,7 @@ const out = fs.mkdtempSync(join(results, "run-"));
 const log = fs.createWriteStream(join(out, "server.log"));
 const report = {
   started: new Date().toISOString(), cli, service, node: process.version, rounds, smoke,
-  baselineBuild: fs.readFileSync(join(cli, ".next/BUILD_ID"), "utf8").trim(),
+  baselineBuild: productionBuild(cli),
   candidateVersion: JSON.parse(fs.readFileSync(join(service, "package.json"), "utf8")).version,
   os: platform() + " " + release(), arch: process.arch, cpus: cpus().length, load: loadavg(),
   command: process.argv, samplesFailed: 0,

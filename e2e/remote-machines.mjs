@@ -221,7 +221,7 @@ async function exercise(browser, base) {
 let browser;
 try {
   console.error("Machine component evidence", artifacts);
-  const assets = globSync(".next/static/**/*.{css,js}", { cwd: target });
+  const assets = globSync("apps/web/dist/assets/**/*.{css,js}", { cwd: target });
   assert.ok(assets.length > 0, "Missing packaged frontend assets");
   const machineAssets = assets.filter(file => {
     const text = readFileSync(join(target, file), "utf8");

@@ -9,7 +9,7 @@ export { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE, type
 
 // MCP servers are started on behalf of a project like its bash commands, so
 // they get the same environment: the server's own, without the variables that
-// configure or guard this Next.js process (ADR 0006, "Safety → Environment").
+// configure or guard the service process (ADR 0006, "Safety → Environment").
 // The SDK's default stdio transport passes the whole `process.env` instead.
 
 

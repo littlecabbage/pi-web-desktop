@@ -3,7 +3,6 @@
 @source "../";
 @source "../../../../packages/ui/src";
 @source "../../../../components";
-@source "../../../../features";
 @source "../../../../lib";
 
 @theme {

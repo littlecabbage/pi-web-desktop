@@ -19,7 +19,6 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { dynamic } = await jiti.import("../../../../../app/api/sessions/ui-state/route.ts");
 const { GET, POST } = await jiti.import("./ui-state.ts");
 const { resetSessionUiStateCacheForTests } = await jiti.import("../../../../../lib/session-ui-state.ts");
 
@@ -47,7 +46,6 @@ async function reset() {
 
 test("GET answers an empty state when nothing was saved", async () => {
   await reset();
-  assert.equal(dynamic, "force-dynamic");
   const response = await GET();
   assert.deepEqual(await okState(response), { version: 1, revision: 0, sessions: {}, projects: {} });
   await assert.rejects(stat(statePath), { code: "ENOENT" });

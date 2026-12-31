@@ -48,7 +48,7 @@ export function useSyncExternalStore(subscribe, getSnapshot) {
     const update = () => setValue(getSnapshot());
     update();
     return subscribe(update);
-  }, [subscribe]);
+  }, [subscribe, getSnapshot]);
   return value;
 }
 export function renderHook(hook, props) {

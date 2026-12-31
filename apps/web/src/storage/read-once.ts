@@ -1,4 +1,4 @@
-import { previousName } from "../../../../bin/legacy-identifiers.js";
+import { previousName } from "../../../../bin/legacy-identifiers.mjs";
 
 export const NIGHTLY_STORAGE_PREFIX = previousName + ":";
 export const UPSTREAM_PREFIX = "pi-web:";

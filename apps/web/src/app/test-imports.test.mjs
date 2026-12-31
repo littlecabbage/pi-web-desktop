@@ -9,7 +9,7 @@ import test from "node:test";
 // must import it as the components do, "@/<path>", or it writes to a copy the
 // component never reads.
 const SHARED_STATE_MODULES = ["hooks/useI18n", "lib/draft-store"];
-const ROOTS = [...(existsSync(new URL("../../../../components", import.meta.url)) ? ["components"] : []), "app", "apps/web/src", "packages/ui", "lib", "public"];
+const ROOTS = [...(existsSync(new URL("../../../../components", import.meta.url)) ? ["components"] : []), "apps/web/src", "packages/ui", "lib", "public"];
 
 test("tests import shared-state modules without their extension, as the components do", () => {
   const offending = [];

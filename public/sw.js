@@ -64,7 +64,6 @@ self.addEventListener("fetch", (event) => {
 
   const isStaticAsset =
     url.pathname.startsWith("/assets/") ||
-    url.pathname.startsWith("/_next/static/") ||
     PRECACHE_URLS.includes(url.pathname);
 
   if (isStaticAsset) {
@@ -176,8 +175,7 @@ async function focusOrOpenWindow(targetUrl) {
 /**
  * Fetch with a ceiling on the wait for the response headers (time to first
  * byte). The timer is cleared as soon as they arrive, so a response that
- * streams a long body — Next.js streams SSR output — is never cut off
- * mid-stream.
+ * streams a long body can finish.
  */
 async function fetchWithTimeout(request, timeoutMs) {
   const controller = new AbortController();

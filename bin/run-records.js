@@ -1,7 +1,7 @@
 "use strict";
 
 // One <agentDir>/pi-web-desktop-run/<launcher pid>.json per server, written
-// by the launcher once Next.js is ready and removed when it exits. Keep these
+// by the launcher once Node is ready and removed when it exits. Keep these
 // records separate from the upstream CLI's even when sharing pi's agent directory.
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -31,6 +31,17 @@ function getAgentDir(env = process.env, home = os.homedir()) {
 
 function getRunDir(env = process.env, home = os.homedir()) {
   return path.join(getAgentDir(env, home), "pi-web-desktop-run");
+}
+
+// Resolve aliases before taking either the launcher or service lock.
+function ensureRunDirectory() {
+  const dir = getRunDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const info = fs.lstatSync(dir);
+  if (!info.isDirectory() || (process.getuid && info.uid !== process.getuid())) {
+    throw new Error("The Pi Web Desktop run directory must belong to the current user.");
+  }
+  return fs.realpathSync(dir);
 }
 
 // The address a browser on this machine can open: wildcard binds become
@@ -74,15 +85,13 @@ function readProcessCommand(pid, { platform = process.platform, run = spawnSync,
   return match && match[2] === String(pid) ? match[1] : "";
 }
 
-// Whether pid still is the launcher or the Next.js server of a record. After a
-// crash or a reboot the pid may belong to an unrelated process, which stop must
-// never signal. Next.js renames its process to "next-server (vX)". Windows only
-// gives the image name. When nothing can tell, the URL check alone decides.
+// Never signal an unrelated process that inherited a stale PID. Windows
+// reports only the image name. URL and instance checks run separately.
 function isRecordProcess(pid, role, { platform = process.platform, readCommand = readProcessCommand } = {}) {
   const command = readCommand(pid, { platform });
   if (command === null) return true;
   if (platform === "win32") return /^node/i.test(command);
-  return role === "launcher" ? /(?:^|[\\/\s])(?:pi-web-desktop|pi-web\.js)(?:\s|$)/.test(command) : command.includes("next");
+  return role === "launcher" ? /(?:^|[\\/\s])(?:pi-web-desktop|pi-web\.js)(?:\s|$)/.test(command) : /(?:^|[\\/])apps[\\/]server[\\/]dist[\\/]server\.mjs(?:\s|$)/.test(command);
 }
 
 function recordPath(dir, pid) {
@@ -148,7 +157,7 @@ function isValidPid(pid) {
 }
 
 // Running servers sorted by port, each with `stopPid`: the launcher, or the
-// Next.js server when the launcher was killed and left it serving (`orphaned`).
+// Node server when the launcher was killed and left it serving (`orphaned`).
 // A record none of whose processes is still ours, or that cannot be read, is
 // deleted. One whose process is ours but whose URL does not answer is skipped,
 // not deleted.
@@ -174,9 +183,9 @@ async function listRunRecords(dir, {
       record = null;
     }
     const launcherRuns = record && isValidPid(record.pid) && isAlive(record.pid) && isOurs(record.pid, "launcher");
-    const nextRuns = !launcherRuns && record && isValidPid(record.nextPid) && isAlive(record.nextPid) && isOurs(record.nextPid, "next");
-    if (launcherRuns || nextRuns) {
-      candidates.push({ ...record, stopPid: launcherRuns ? record.pid : record.nextPid, orphaned: !launcherRuns });
+    const serverRuns = !launcherRuns && record && isValidPid(record.serverPid) && isAlive(record.serverPid) && isOurs(record.serverPid, "server");
+    if (launcherRuns || serverRuns) {
+      candidates.push({ ...record, stopPid: launcherRuns ? record.pid : record.serverPid, orphaned: !launcherRuns });
     } else {
       fs.rmSync(file, { force: true });
     }
@@ -201,8 +210,8 @@ function selectRunRecord(records, port) {
 }
 
 function formatRunRecord(record) {
-  if (record.serverPid) return `  ${record.url}  pid ${record.pid}  server pid ${record.serverPid}  ${record.owner}  v${record.version}  started ${record.startedAt}`;
-  const pid = record.orphaned ? `Next.js pid ${record.stopPid} (launcher gone)` : `pid ${record.pid}`;
+  if (record.serverPid && !record.orphaned) return `  ${record.url}  pid ${record.pid}  server pid ${record.serverPid}  ${record.owner}  v${record.version}  started ${record.startedAt}`;
+  const pid = record.orphaned ? `Node pid ${record.stopPid} (launcher gone)` : `pid ${record.pid}`;
   return `  ${record.url}  ${pid}  v${record.version}  started ${record.startedAt}`;
 }
 
@@ -230,6 +239,7 @@ function createRunRecordTracker({ dir, record, parentProcess = process, warn = c
 
 module.exports = {
   createRunRecordTracker,
+  ensureRunDirectory,
   formatRunRecord,
   getAgentDir,
   getOpenUrl,

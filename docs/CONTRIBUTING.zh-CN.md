@@ -46,7 +46,7 @@ Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的
 - **做新功能前先开 issue**，说明使用场景。先确认是否合适，可以省掉白做的工作。
 - **一个 PR 只做一件事**，不相关的修复请分开提交。
 - **修复问题时**写明在 `main` 上的复现步骤、系统、架构和启动方式。补回归测试，报告实际运行结果，隐去凭据、个人路径和会话内容。
-- **运行检查**：`npm test`、`node_modules/.bin/tsc --noEmit`、`npm run lint`。开发期间不要运行 `next build`（见 [AGENTS.md](../AGENTS.md)）。
+- **运行检查**：`npm test`、`npm run typecheck`、`npm run lint`。
 - **新增界面文字**要同步到[所有内置语言包](./i18n.md#adding-or-changing-ui-text)，占位符与英文一致。
 - **阅读相关的专题笔记**：[AGENTS.md](../AGENTS.md) 列出了代码各部分对应的 `docs/agents/` 笔记，改动哪些文件，就读哪些笔记。
 - **尽量不引入新的运行时依赖**；确实需要时请说明理由。

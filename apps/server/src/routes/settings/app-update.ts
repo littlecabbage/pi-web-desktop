@@ -5,7 +5,7 @@ import { errorMessage } from "@/lib/errors";
 import { isPiOffline } from "@/lib/pi-offline";
 import { desktopEnv } from "@/bin/desktop-env";
 
-const CURRENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0";
+const CURRENT_VERSION = process.env.PI_WEB_DESKTOP_VERSION ?? "0.0.0";
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 5_000;
 

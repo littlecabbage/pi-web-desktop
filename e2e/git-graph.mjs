@@ -6,7 +6,7 @@ import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { createHistory, git } from "../core/test/git-repository.mjs";
-import { withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, withProductionCli } from "../tests/production-cli.mjs";
 import { monitorWorkspace, openFixtureChat, seedWorkspace, session } from "./web-workspace.mjs";
 import { showSidebarFiles, showSidebarSessions } from "./sidebar.mjs";
 
@@ -22,7 +22,7 @@ const log = createWriteStream(join(dir, "server.log"));
 const temp = realpathSync(mkdtempSync(join(tmpdir(), "pi-graph-")));
 const report = {
   absent, node: process.version, os: platform() + " " + release(), arch: process.arch, cpus: cpus().length, load: loadavg(),
-  builds: [baseline, candidate].filter(Boolean).map(pkg => readFileSync(join(pkg, ".next/BUILD_ID"), "utf8").trim()),
+  builds: [baseline, candidate].filter(Boolean).map(pkg => productionBuild(pkg)),
   rounds: absent ? 0 : 30, warmups: absent ? 0 : 1, errors: [], checks: [],
 };
 const button = (node, name) => node.getByRole("button", { name, exact: true });

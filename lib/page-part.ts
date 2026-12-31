@@ -38,10 +38,9 @@ async function serverAnswers(): Promise<boolean> {
 /**
  * Loads a part of the page that is fetched when it is first opened (Settings, a file, the terminal).
  *
- * An update replaces the build's files, so a page opened before it has parts it can no longer fetch,
- * and the first click on one took the whole page down to Next's "This page couldn't load". The page
- * itself is what is outdated, so it is loaded anew: the address keeps the session, the draft is stored,
- * and the chat stays up until the browser leaves, which asks first when a file has unsaved edits.
+ * An update can remove the hashed module URL an open page still requests.
+ * A reload keeps the session in the address and the saved draft. The browser
+ * asks first when a file has unsaved edits.
  * While the server does not answer, the part is asked for again and the chat stays as it is.
  */
 export async function loadPagePart<T>(load: () => Promise<T>): Promise<T> {
@@ -51,8 +50,7 @@ export async function loadPagePart<T>(load: () => Promise<T>): Promise<T> {
       return await load();
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      const missing = error.name === "ChunkLoadError"
-        || /^(Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS for)/i.test(error.message);
+      const missing = /^(Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS for)/i.test(error.message);
       if (!missing) throw error;
       if (answered) {
         if (!mayReload()) throw error;

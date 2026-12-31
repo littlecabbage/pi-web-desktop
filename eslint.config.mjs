@@ -1,5 +1,7 @@
-import coreWebVitals from "eslint-config-next/core-web-vitals";
-import typescript from "eslint-config-next/typescript";
+import typescript from "typescript-eslint";
+import hooks from "eslint-plugin-react-hooks";
+import react from "eslint-plugin-react";
+import accessibility from "eslint-plugin-jsx-a11y";
 
 /** `x.slice(0, n)` (or `substring` / `substr`): a cut of the start of a text by UTF-16 units. */
 function isUnitCut(node) {
@@ -47,11 +49,28 @@ const noUnitCutEllipsis = {
 const eslintConfig = [
   // The pstack scripts are separate Node and Bun packages outside the web app.
   { ignores: [".agents/skills/pstack/*/scripts/**"] },
-  // demo/ is a separate Next.js project with its own lint config.
   // site/scene/dist/ is the home page scene's generated bundle.
   { ignores: ["demo/**", ".claude/**", "site/scene/dist/**", "apps/server/dist/**", "apps/cli/dist/**", "apps/web/dist/**", "apps/desktop/out/**", "apps/desktop/src-tauri/target/**", "apps/desktop/src-tauri/gen/**"] },
-  ...coreWebVitals,
-  ...typescript,
+  ...typescript.configs.recommended,
+  {
+    files: ["**/*.{ts,tsx,jsx,js,mjs,cjs}"],
+    plugins: { "react-hooks": hooks, react, "jsx-a11y": accessibility },
+    settings: { react: { version: "detect" } },
+    rules: {
+      ...react.configs.flat.recommended.rules,
+      ...react.configs.flat["jsx-runtime"].rules,
+      ...hooks.configs.flat.recommended.rules,
+      "react/prop-types": "off",
+      "react/no-unescaped-entities": "off",
+      "react/display-name": "off",
+      "react/jsx-no-target-blank": "off",
+      "jsx-a11y/alt-text": "warn",
+      "jsx-a11y/aria-props": "warn",
+      "jsx-a11y/aria-proptypes": "warn",
+      "jsx-a11y/role-has-required-aria-props": "warn",
+      "jsx-a11y/role-supports-aria-props": "warn",
+    },
+  },
   {
     rules: {
       "react-hooks/immutability": "off",
@@ -80,7 +99,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["app/**/*.{ts,tsx}", "apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
     plugins: { "pi-web": { rules: { "no-unit-cut-ellipsis": noUnitCutEllipsis } } },
     rules: { "pi-web/no-unit-cut-ellipsis": "error" },
   },

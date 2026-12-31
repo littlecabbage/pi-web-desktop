@@ -1,4 +1,4 @@
-// node tests/contracts/p5-1-compare.mjs <installed Next CLI> <web dist> [--core] [--smoke]
+// node tests/contracts/p5-1-compare.mjs <installed P3.5 CLI with component API> <web dist> [--core] [--smoke]
 import assert from "node:assert/strict";
 import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -144,9 +144,7 @@ async function workspace(browser, base, file, mobile, legacy = false) {
     await page.reload({ waitUntil: "domcontentloaded" });
     await content.waitFor();
     assert.equal(await editor.inputValue(), draft);
-    await page.waitForFunction(async () => {
-      return Boolean((await navigator.serviceWorker.getRegistration())?.active);
-    });
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
     if (!legacy) {
       const worker = await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL);
       const version = await page.locator('meta[name="pi-web-build"]').getAttribute("content");

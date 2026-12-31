@@ -8,7 +8,7 @@ import { platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { testEnvironment } from "../tests/production-cli.mjs";
+import { productionBuild, testEnvironment } from "../tests/production-cli.mjs";
 import { connectModel, modelFixture, prepareConversation } from "./ai-model-fixture.mjs";
 import { checkBrowserMigration } from "./migration.mjs";
 import { seedWorkspace, viewport } from "./web-workspace.mjs";
@@ -82,7 +82,7 @@ async function installed(target, port, run) {
   const ended = once(child, "close");
   child.stdout.pipe(log, { end: false });
   child.stderr.pipe(log, { end: false });
-  const service = { target, version: pkg.version, pid: child.pid, base };
+  const service = { target, build: productionBuild(target), pid: child.pid, base };
   report.services.push(service);
   try {
     const deadline = Date.now() + 45000;

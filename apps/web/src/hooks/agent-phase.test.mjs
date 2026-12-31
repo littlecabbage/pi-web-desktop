@@ -64,7 +64,7 @@ async function setup(options = {}) {
   globalThis.fetch = async (url, init = {}) => {
     if (url.startsWith("/api/models")) return json({ models: {}, modelList: [] });
     if (url.startsWith("/api/sessions/s1?")) return json(sessionData);
-    if (url === "/api/sessions/s1/state") return stateRead.promise;
+    if (url === "/api/sessions/s1/state") return json(await stateRead.promise);
     if (url.startsWith("/api/agent/s1/lease?holder=")) return json({ success: true, running: true, awaitingInput: false, subagentsActive: false });
     if (url === "/api/agent/s1" && init.body) return json({ success: true, data: [] });
     if (url.startsWith("/api/agent/s1")) return json({ running: true, state: { isStreaming: true } });
@@ -82,7 +82,7 @@ async function setup(options = {}) {
   };
   // The mount's own state read, reporting only that the run streams.
   const landStateRead = async () => {
-    stateRead.resolve(json({ running: true, state: { isStreaming: true, isPromptRunning: false } }));
+    stateRead.resolve({ running: true, state: { isStreaming: true, isPromptRunning: false } });
     await settle();
     hook.flush();
   };

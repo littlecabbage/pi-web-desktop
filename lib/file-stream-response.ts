@@ -78,8 +78,7 @@ export function streamFile(
 ): Response {
   const headers: Record<string, string> = {
     "Content-Type": contentType,
-    // no-transform: Next gzips compressible route responses (SVG among them), a 206 included,
-    // which turns a byte range into the range of a different body; file bytes go out as stored.
+    // Intermediaries must preserve the original byte ranges, even for compressible files.
     "Cache-Control": "no-cache, no-transform",
     "Accept-Ranges": "bytes",
     "Content-Disposition": contentDisposition(asDownload ? "attachment" : "inline", path.basename(filePath), "download"),

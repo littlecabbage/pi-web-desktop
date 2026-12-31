@@ -1,5 +1,6 @@
 // Exercise the installed CLI, real pi extension runner and a local Bash command.
 // No provider is contacted. This script creates and owns every session it uses.
+import { productionBuild } from "../tests/production-cli.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -13,11 +14,11 @@ import { chromium } from "playwright";
 
 const root = resolve(import.meta.dirname, "..");
 const target = resolve(process.env.E2E_SERVER_DIR || root);
-assert.ok(existsSync(join(target, ".next/BUILD_ID")), "Set E2E_SERVER_DIR to an installed package or production build");
+const build = productionBuild(target);
 const directory = join(root, process.env.E2E_SERVICE_DIR ? "test-results/p4-4/lifecycle" : "test-results/p1-2/demo");
 mkdirSync(directory, { recursive: true });
 const artifacts = mkdtempSync(join(directory, "run-"));
-console.log("Session lifecycle screenshots and server log", artifacts);
+console.log("Session lifecycle screenshots and server log", build, artifacts);
 const home = mkdtempSync(join(tmpdir(), "pi-web-lifecycle-"));
 const agent = join(home, "agent");
 const project = join(home, "project");
@@ -113,7 +114,7 @@ async function hiddenLease(browser, url) {
 
 const env = {
   PATH: process.env.PATH, HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: agent,
-  PI_WEB_DESKTOP_IDLE_TIMEOUT_MS: "45000", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1", NEXT_TELEMETRY_DISABLED: "1",
+  PI_WEB_DESKTOP_IDLE_TIMEOUT_MS: "45000", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1",
 };
 
 let server, serverExited, browser, page;

@@ -1,10 +1,11 @@
 // Run on macOS/Linux against two disposable, installed production package directories:
 // node tests/performance/session-stream.mjs <baseline> <candidate> > session-stream.json
+import { productionBuild } from "../production-cli.mjs";
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -50,7 +51,7 @@ async function json(url, body) {
 
 async function withServer(directory, work) {
   const root = resolve(directory);
-  const buildId = readFileSync(join(root, ".next/BUILD_ID"), "utf8").trim();
+  const buildId = productionBuild(root);
   const probe = createServer().listen(0, "127.0.0.1");
   await once(probe, "listening");
   const { port } = probe.address();
@@ -76,7 +77,7 @@ async function withServer(directory, work) {
     cwd: root,
     env: {
       PATH: process.env.PATH, HOME: home, TMPDIR: home, PI_CODING_AGENT_DIR: agent,
-      PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1", NEXT_TELEMETRY_DISABLED: "1",
+      PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1",
     },
     stdio: ["ignore", process.stderr, process.stderr],
   });

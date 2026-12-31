@@ -504,7 +504,7 @@ function animatePhoneLevelChange(main: HTMLElement | null, header: HTMLElement |
 /**
  * The phone's level, with an entry in the browser history for each level
  * entered, so the system Back gesture goes up one level instead of leaving the
- * page. The entry copies the current history state (Next's router reads it)
+ * page. The entry copies the current history state
  * and keeps the URL. Closing Settings drops the entries it added.
  */
 function usePhoneSettingsLevel(isPhone: boolean, openAtHome: boolean) {

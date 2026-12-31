@@ -195,11 +195,11 @@ pi-web-desktop
 
 ```bash
 npm test
-node_modules/.bin/tsc --noEmit
+npm run typecheck
 npm run lint
 ```
 
-日常开发时不要运行 `next build` 或 `npm run build`。它们会写入 `.next/`，可能干扰开发服务器；仅在发布流程中执行构建。
+开发时使用 `npm run dev` 启动 Vite 和 Node 同源服务。生产环境先执行 `npm run build`，再执行 `npm start`。独立 CLI 安装包的构建方式见[发布指南](release.md)。
 
 开始做新功能之前，请先阅读[参与贡献](./CONTRIBUTING.zh-CN.md)，了解哪些改动在范围内以及提交 PR 前的检查项。
 
@@ -210,14 +210,17 @@ npm run lint
 ## 仓库结构
 
 ```text
-app/             Next.js 界面和 API 路由
-components/      React 界面组件
-features/        首页、多机器、文件标签页等桌面功能
-hooks/           客户端状态和交互 hooks
+apps/web/        React 工作区与 Vite 构建
+apps/server/     HTTP、流式响应和静态资源
+apps/cli/        命令行和服务进程管理
+core/            本地应用服务
+runtime/pi/      pi SDK 适配层
+packages/        共享契约、界面与组件 SDK
+components/      可选桌面组件
 lib/             会话、智能体、模型、文件、Git 和安全逻辑
 public/          静态资源和 PWA 文件
 bin/             npm CLI 入口及启动参数解析
-apps/desktop/         macOS 和 Windows 独立应用（Tauri）
+apps/desktop/    macOS 和 Windows 独立应用（Tauri）
 packaging/       运行环境打包与分发检查
 docs/            用户和贡献者文档
 site/            静态官网（手动部署 Pages）

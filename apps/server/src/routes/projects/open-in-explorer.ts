@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/errors";
 function isLocal(request: Request) {
   if (!isLoopbackHost(request.headers.get("host"))) return false;
   const peer = peerAddresses.get(request);
-  // Next may supply a chain of forwarded addresses. Any non-local hop
+  // A request may supply a chain of forwarded addresses. Any non-local hop
   // forbids raising a native window, even if a relay rewrote Host.
   const values = [peer, request.headers.get("x-forwarded-for"), request.headers.get("x-real-ip"), request.headers.get("x-forwarded-host")];
   return !request.headers.has("forwarded") && values.every(value => value == null || value.split(",").every(part => {

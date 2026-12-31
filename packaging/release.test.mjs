@@ -37,11 +37,15 @@ test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI 
     assert.deepEqual(checkout.with, { ref: "${{ github.sha }}", "persist-credentials": false });
     assert.ok(!job["continue-on-error"] && job.steps.every((s) => !s["continue-on-error"]));
   }
-  for (const [job, commands] of [[ci.jobs.checks, ["npm run lint", "npx tsc --noEmit", "npm test"]],
+  for (const [job, commands] of [[ci.jobs.checks, ["npm run lint", "npm run typecheck", "npm test"]],
     [ci.jobs.e2e, ["npm run build", "npm run test:e2e"]]]) {
     assert.ok(!job.if);
     for (const command of commands) assert.ok(job.steps.some((s) => s.run === command && !s.if), command);
   }
+  // A clean core-only checkout can start with the committed full manifests.
+  const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(scripts.pretypecheck, "npm run components:assemble");
+  assert.equal(scripts.typecheck, "tsc --noEmit && npm run typecheck:workspaces");
   const e2e = ci.jobs.e2e.steps.find((step) => step.run === "npm run test:e2e");
   assert.equal(e2e.env.PI_WEB_DESKTOP_SKIP_VERSION_CHECK, "1");
   assert.deepEqual(release.needs, ["verify", "ci", "package", "macos", "windows"]);

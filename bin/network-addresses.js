@@ -16,8 +16,7 @@ function isWildcardHostname(hostname) {
   return WILDCARD_HOSTNAMES.has(hostname);
 }
 
-// An IPv6 wildcard listens dual-stack (Node's default, and Next passes no
-// ipv6Only), so it answers on every IPv4 address too.
+// Node listens on both address families for an IPv6 wildcard by default.
 function addressFamilies(hostname) {
   return hostname.includes(":") ? ["IPv4", "IPv6"] : ["IPv4"];
 }

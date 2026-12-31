@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { chmodSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { once } from "node:events";
 import { createConnection, createServer } from "node:net";
 import { join } from "node:path";
@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import lockfile from "proper-lockfile";
 import { desktopEnv } from "../../../bin/desktop-env.js";
-import { getAgentDir, getOpenUrl, getRunDir, isProcessAlive, isRecordProcess, removeRunRecord, writeRunRecord } from "../../../bin/run-records.js";
+import { getAgentDir, getOpenUrl, isProcessAlive, isRecordProcess, removeRunRecord, writeRunRecord } from "../../../bin/run-records.js";
 
 export interface Instance {
   protocol: 1;
@@ -23,15 +23,7 @@ export interface Instance {
   startedAt: string;
 }
 
-export function directory() {
-  const dir = getRunDir();
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const info = lstatSync(dir);
-  if (!info.isDirectory() || (process.getuid && info.uid !== process.getuid())) {
-    throw new Error("The Pi Web Desktop run directory must belong to the current user.");
-  }
-  return realpathSync(dir);
-}
+export { ensureRunDirectory as directory } from "../../../bin/run-records.js";
 
 export function configuration(build: string) {
   // Names that affect trust or session semantics. A packaged core build and a
@@ -158,13 +150,13 @@ export async function stopInstance(instance: Instance): Promise<0> {
 }
 
 export async function claim(dir: string) {
-  // Hold the write lock for the service's lifetime. A second launch may
-  // connect once the first publishes its verified, fully served home page.
+  // Serialize launchers until the owner can publish a verified instance.
+  // The service itself takes the writer lock, including when run without a CLI.
   for (let i = 0; i < 400; i++) {
     let release;
     try {
       release = await lockfile.lock(dir, {
-        lockfilePath: join(dir, "writer.lock"), stale: 10000, update: 2000,
+        lockfilePath: join(dir, "launcher.lock"), stale: 10000, update: 2000,
       });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ELOCKED") throw error;

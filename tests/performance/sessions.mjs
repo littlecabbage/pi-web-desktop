@@ -1,18 +1,23 @@
-// macOS/Linux: node tests/performance/sessions.mjs <installed baseline> <installed candidate> > sessions.json
+// macOS/Linux: node tests/performance/sessions.mjs <installed baseline> <installed candidate> [--large] [--smoke] > sessions.json
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { promisify } from "node:util";
-import { withProductionCli } from "../production-cli.mjs";
+import { parseArgs, promisify } from "node:util";
+import { productionBuild, withProductionCli } from "../production-cli.mjs";
 
-const [baseline, candidate] = process.argv.slice(2).map(dir => realpathSync(dir));
+const { positionals, values: { large, smoke } } = parseArgs({
+  allowPositionals: true, options: { large: { type: "boolean" }, smoke: { type: "boolean" } },
+});
+const [baseline, candidate] = positionals.map(dir => realpathSync(dir));
 assert.ok(baseline && candidate && baseline !== candidate, "Expected two different production package directories");
-const rounds = 30;
-const sessions = 256;
-const messages = 64;
+const rounds = smoke ? 2 : 30;
+const sessions = large ? 5000 : 256;
+const messages = large ? 4 : 64;
+// Keep 16 expected hits, below the search result limit at either catalog size.
+const hitEvery = Math.ceil(sessions / 16);
 const needle = "回滚记录";
 const run = promisify(execFile);
 const root = realpathSync(mkdtempSync(join(tmpdir(), "pi-sessions-")));
@@ -36,7 +41,7 @@ function seed(side) {
       const role = j % 2 ? "user" : "assistant";
       const text = j === 1 ? first : "Check the changes and run the tests. ".repeat(12);
       const content = [{ type: "text", text }];
-      if (j === messages && i % 16 === 0) {
+      if (j === messages && i % hitEvery === 0) {
         content.push({ type: "text", text: needle + " " + i });
         hits.unshift([id, "m" + j, 1, needle]);
       }
@@ -111,7 +116,8 @@ async function compare(servers, operation) {
   const times = [[], []];
   const failures = [];
   for (let round = 0; round <= rounds; round++) {
-    for (const [i, server] of servers.entries()) {
+    for (const i of round % 2 ? [0, 1] : [1, 0]) {
+      const server = servers[i];
       try {
         const ms = await operation(server, round);
         if (round) times[i].push(ms);
@@ -158,14 +164,15 @@ try {
   assert.equal(a.bytes, b.bytes);
   const report = {
     node: process.version, os: platform() + " " + release(), cpus: cpus().length, load: loadavg(),
-    builds: [baseline, candidate].map(dir => readFileSync(join(dir, ".next/BUILD_ID"), "utf8").trim()),
-    rounds, sessions, messagesPerSession: messages, hits: a.hits.length, bytes: a.bytes,
+    builds: [baseline, candidate].map(dir => productionBuild(dir)),
+    smoke: !!smoke, rounds, sessions, messagesPerSession: messages, hits: a.hits.length, bytes: a.bytes,
   };
   const result = await withProductionCli(baseline, a.home, (url, pid) =>
     withProductionCli(candidate, b.home, (otherUrl, otherPid) =>
       measure([{ ...a, url, pid }, { ...b, url: otherUrl, pid: otherPid }])));
   console.log(JSON.stringify({ ...report, ...result, loadAfter: loadavg() }, null, 2));
-  if (!result.coldScan.T || !result.hotSearch.T || !result.peakMiB.M) process.exitCode = 1;
+  if (result.coldScan.failures.length || result.hotSearch.failures.length ||
+      (!smoke && (!result.coldScan.T || !result.hotSearch.T || !result.peakMiB.M))) process.exitCode = 1;
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

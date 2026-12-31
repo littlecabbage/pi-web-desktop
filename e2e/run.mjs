@@ -50,14 +50,14 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const target = process.env.E2E_BASE_URL && new URL(process.env.E2E_BASE_URL);
 const external = target && !process.env.E2E_SERVER_DIR;
 const serverDir = resolve(process.env.E2E_SERVER_DIR || root);
-const mode = process.env.E2E_SERVER_MODE || "dev";
+const mode = process.env.E2E_SERVER_MODE || "cli";
 if (target) {
   assert.ok(target.protocol === "http:" && target.hostname === "127.0.0.1" && Number(target.port) > 0
     && target.href === target.origin + "/", "E2E_BASE_URL must be http://127.0.0.1:<port>");
 }
 if (!external) {
   assert.ok(["dev", "start", "cli"].includes(mode), "E2E_SERVER_MODE must be dev, start or cli");
-  assert.ok(mode !== "dev" || !existsSync(join(serverDir, ".next/dev/lock")), "Use a checkout without an active dev server");
+  assert.ok(serverDir !== root || existsSync(join(root, "apps/web/dist/index.html")), "Run npm run build before browser tests");
 }
 const artifacts = join(root, "test-results/e2e");
 mkdirSync(artifacts, { recursive: true });
@@ -253,16 +253,14 @@ try {
   const base = `http://127.0.0.1:${port}`;
   const fixtureEnv = {
     HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: agentDir,
-    NEXT_TELEMETRY_DISABLED: "1", PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1",
+    PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1",
   };
   if (external) {
     console.log(`Start the candidate at ${base} with this environment within 120s:`);
     console.log("E2E_FIXTURES=" + JSON.stringify(fixtureEnv));
   } else {
     console.log(`Testing ${serverDir} (${mode}) at ${base}`);
-    const entry = mode === "cli"
-      ? [join(serverDir, "bin/pi-web.js"), "--no-open"]
-      : [join(serverDir, "node_modules/next/dist/bin/next"), mode];
+    const entry = [join(serverDir, "bin/pi-web.js"), "--no-open"];
     server = spawn(process.execPath, [...entry, "-H", "127.0.0.1", "-p", String(port)], {
       cwd: serverDir,
       env: { ...process.env, ...fixtureEnv },

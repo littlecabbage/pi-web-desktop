@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { previousName } from "../bin/legacy-identifiers.js";
+import { previousName } from "../bin/legacy-identifiers.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const name = "pi-web-desktop";
@@ -33,7 +33,7 @@ test("install guides, downloads, launchers and release notes use the same spelli
   const old = new RegExp("\\b" + previousName.replace("-", "[-_ ]?") + "(?:\\b|_)", "i");
   const bad = [];
   for (const path of surfaces) {
-    if (path === join(root, "bin/legacy-identifiers.js")) continue;
+    if (path === join(root, "bin/legacy-identifiers.mjs")) continue;
     const content = readFileSync(path, "utf8");
     if (old.test(content)) bad.push(relative(root, path));
   }

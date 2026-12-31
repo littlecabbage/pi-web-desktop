@@ -356,7 +356,7 @@ test("a cache miss responds before the cache write finishes", async () => {
     return response;
   };
 
-  const { pending, background } = dispatchFetch("https://pi.test/_next/static/chunks/app.js");
+  const { pending, background } = dispatchFetch("https://pi.test/assets/index-abcd.js");
   const response = await pending;
 
   // The regression this guards: the SW script URL is versioned, so a version
@@ -389,8 +389,7 @@ test("a response that arrives in time is not cut off mid-stream", async () => {
   try {
     const { pending } = dispatchFetch("https://pi.test/", { mode: "navigate" });
     const response = await pending;
-    // The budget only covers time to first byte: a long-lived body keeps
-    // streaming past it (Next.js streams its SSR payload).
+    // Only the wait for headers has a deadline. The body can keep streaming.
     mock.timers.tick(60000);
 
     assert.equal(signal.aborted, false);

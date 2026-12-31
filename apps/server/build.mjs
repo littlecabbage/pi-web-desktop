@@ -11,7 +11,7 @@ const result = await build({
   entryPoints: ["apps/server/src/main.ts"],
   outfile: join(out, "server.mjs"),
   bundle: true,
-  define: { "process.env.NEXT_PUBLIC_APP_VERSION": JSON.stringify(pkg.version) },
+  define: { "process.env.PI_WEB_DESKTOP_VERSION": JSON.stringify(pkg.version) },
   platform: "node",
   target: "node22.19",
   format: "esm",

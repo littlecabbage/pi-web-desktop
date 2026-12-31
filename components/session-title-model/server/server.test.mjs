@@ -15,7 +15,7 @@ test.after(async () => {
   delete globalThis[hostKey];
   await rm(hostDir, { recursive: true, force: true });
 });
-const { POST } = await jiti.import("../../../app/api/sessions/[id]/auto-name/route.ts");
+const { POST } = await jiti.import("../../../apps/server/src/routes/sessions/auto-name.ts");
 const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
 
 const id = "title-model-test";

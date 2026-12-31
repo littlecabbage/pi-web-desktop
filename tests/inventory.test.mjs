@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { inventory, testInventory } from "./inventory.mjs";
-import { missingCases, movedCases, testMoves } from "./inventory-reporter.mjs";
+import { compareInventory, missingCases, movedCases, testMoves } from "./inventory-reporter.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const baseline = JSON.parse(readFileSync(new URL("./fixtures/p0-inventory.json", import.meta.url), "utf8"));
@@ -52,4 +52,13 @@ test("case comparison catches omitted duplicates, moves and newly skipped tests 
   assert.deepEqual(missingCases([item], [skipped]), [item]);
   assert.deepEqual(missingCases([item, skipped], [item, item, other]), []);
   assert.deepEqual(missingCases([item, skipped], [item]), [skipped]);
+});
+
+test("retiring a framework check requires passing replacement cases and cannot hide another loss", () => {
+  const old = { file: "lib/file-tracing.test.mjs", name: "no server source makes next build trace the whole project", outcome: "pass" };
+  const { replacements } = compareInventory([old], []);
+  assert.ok(replacements.length > 0);
+  assert.deepEqual(compareInventory([old], replacements), { retired: 1, missing: [], replacements: [] });
+  assert.deepEqual(compareInventory([old], replacements.map(item => ({ ...item, outcome: "skip" }))).replacements, replacements);
+  assert.equal(compareInventory([old, old, { ...old, name: "another test" }], replacements).missing.length, 2);
 });

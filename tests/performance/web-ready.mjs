@@ -1,13 +1,13 @@
 // node tests/performance/web-ready.mjs <installed baseline> <installed candidate> <report directory> [--blocked] [--smoke]
 import assert from "node:assert/strict";
-import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
-import { withProductionCli } from "../production-cli.mjs";
+import { productionBuild, withProductionCli } from "../production-cli.mjs";
 
 const { positionals: [baseline, candidate, dir], values: { blocked, smoke } } = parseArgs({
   allowPositionals: true,
@@ -19,7 +19,7 @@ assert.notEqual(targets.baseline, targets.candidate, "Expected distinct installe
 const rounds = smoke ? 1 : 10;
 const report = {
   targets, blocked, smoke, rounds,
-  builds: Object.fromEntries(Object.entries(targets).map(([side, target]) => [side, readFileSync(join(target, ".next/BUILD_ID"), "utf8")])),
+  builds: Object.fromEntries(Object.entries(targets).map(([side, target]) => [side, productionBuild(target)])),
   environment: { platform: platform(), release: release(), arch: process.arch, cores: cpus().length, load: loadavg(), node: process.version },
   S: "ms from CLI launch through isolated HOME probe, local transcript, automatic focus and two confirmed keystrokes. Chrome launched before timer.",
   Z: "gzip bytes per unique script requested by that point, summed after timing. Each response compressed independently at level 6.",

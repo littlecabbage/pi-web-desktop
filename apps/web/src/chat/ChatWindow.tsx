@@ -1680,15 +1680,14 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
               ) : (
                 <>
                   <div className="new-session-brand">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/icons/icon-192.png" width={40} height={40} alt="" fetchPriority="high" className="new-session-logo" />
                     <div className="new-session-brand-text">
                       <span className="new-session-brand-name">{APP_NAME}</span>
                       <span className="new-session-meta">
-                        <span>v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0"}</span>
+                        <span>v{process.env.PI_WEB_DESKTOP_VERSION ?? "0.0.0"}</span>
                         <NewSessionUpdateLink label={(version) => t("appUpdate.releaseNotes", { version })} />
                         <span aria-hidden="true">·</span>
-                        <span className="new-session-meta-pi">pi v{process.env.NEXT_PUBLIC_PI_VERSION ?? "0.0.0"}</span>
+                        <span className="new-session-meta-pi">pi v{process.env.PI_WEB_DESKTOP_PI_VERSION ?? "0.0.0"}</span>
                       </span>
                     </div>
                   </div>

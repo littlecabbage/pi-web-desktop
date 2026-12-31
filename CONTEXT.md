@@ -5,7 +5,7 @@ Pi Web Desktop hosts coding-agent sessions for user-selected projects while keep
 ## Language
 
 **Host Runtime Environment**:
-The environment owned by the Pi Web Desktop server and its framework runtime.
+The environment of the Node service that handles API requests and serves the React workspace. It also hosts Vite during development.
 _Avoid_: Project environment, shell environment
 
 **Project Command Environment**:
@@ -15,3 +15,11 @@ _Avoid_: Host environment, inherited environment
 **Built-in Project Shell**:
 A shell entry point owned and operated by Pi Web Desktop for commands associated with a project.
 _Avoid_: Extension shell, arbitrary child process
+
+**Desktop Application Component**:
+An optional capability declared by a local `component.json`. The workspace and service can start with an empty catalog. A component may contribute UI and declare a server entry through the component SDK.
+_Avoid_: pi plugin, pi extension
+
+**Desktop Shell**:
+The Tauri application in `apps/desktop/`. It manages the native window and connects to the same Node service as the browser workspace through the CLI.
+_Avoid_: Backend, project shell

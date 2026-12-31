@@ -195,11 +195,11 @@ Follow [Quick Start](#quick-start) to run from source. From the repository root,
 
 ```bash
 npm test
-node_modules/.bin/tsc --noEmit
+npm run typecheck
 npm run lint
 ```
 
-Do not run `next build` or `npm run build` during normal development. It writes to `.next/` and can interfere with the development server; leave builds for release work.
+Use `npm run dev` for the local Vite client and Node service. For a production run, use `npm run build` and then `npm start`. The [release guide](docs/release.md) covers building a standalone CLI package.
 
 Before starting on a feature, read [Contributing](./CONTRIBUTING.md) for what is in scope and the pull request checklist.
 
@@ -210,14 +210,17 @@ Pushing a tag alone does not publish. A maintainer must [run Desktop manually](.
 ## Repository Layout
 
 ```text
-app/             Next.js UI and API routes
-components/      React UI components
-features/        Desktop features such as Home, machines and file tabs
-hooks/           Client state and interaction hooks
+apps/web/        React workspace and Vite build
+apps/server/     HTTP, streaming and static assets
+apps/cli/        CLI and service ownership
+core/            Local application services
+runtime/pi/      pi SDK adapters
+packages/        Shared contracts, UI and component SDK
+components/      Optional desktop components
 lib/             Session, agent, model, file, Git, and security logic
 public/          Static assets and PWA files
 bin/             npm CLI entrypoint and launch option parsing
-apps/desktop/         Standalone Tauri app for macOS and Windows
+apps/desktop/    Standalone Tauri app for macOS and Windows
 packaging/       Runtime packaging and distribution checks
 docs/            User and contributor guides
 site/            Static home page (manual Pages deployment)

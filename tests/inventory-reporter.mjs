@@ -44,12 +44,32 @@ export function missingCases(baseline, candidate) {
     .filter(item => item.outcome === "pass" || !take({ ...item, outcome: "pass" }));
 }
 
+// Retire only the named framework cases. Require their replacements to run
+// and pass, and keep duplicate, skipped and newly added cases visible.
+export function compareInventory(baseline, candidate) {
+  const groups = JSON.parse(readFileSync(new URL("./fixtures/retired-tests.json", import.meta.url), "utf8"));
+  const retired = new Set();
+  const required = [];
+  const retained = baseline.filter(item => {
+    const group = groups[item.file];
+    const id = JSON.stringify([item.file, item.name]);
+    if (item.outcome !== "pass" || !group?.retired.includes(item.name) || retired.has(id)) return true;
+    retired.add(id);
+    if (!group.checked) {
+      group.checked = true;
+      for (const name of group.required) required.push({ file: testMoves[item.file] ?? item.file, name, outcome: "pass" });
+    }
+    return false;
+  });
+  return { retired: retired.size, missing: missingCases(movedCases(retained), candidate), replacements: missingCases(required, candidate) };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const read = (file) => readFileSync(file, "utf8").trim().split("\n").map(line => JSON.parse(line));
   const baseline = read(process.argv[2]);
   const candidate = read(process.argv[3]);
-  const missing = missingCases(movedCases(baseline), candidate);
-  console.log(`Baseline ${baseline.length}, candidate ${candidate.length}, missing or changed ${missing.length}`);
-  for (const item of missing) console.error(JSON.stringify(item));
-  if (missing.length) process.exitCode = 1;
+  const { retired, missing, replacements } = compareInventory(baseline, candidate);
+  console.log(`Baseline ${baseline.length}, candidate ${candidate.length}, retired ${retired}, missing or changed ${missing.length}, missing replacements ${replacements.length}`);
+  for (const item of [...missing, ...replacements]) console.error(JSON.stringify(item));
+  if (missing.length || replacements.length) process.exitCode = 1;
 }

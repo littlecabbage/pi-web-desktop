@@ -88,8 +88,8 @@ export function PiWebTitle({ onWidthChange }: {
   const { t } = useI18n();
   const [versionShown, setVersionShown] = useState(false);
   const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const appVersion = process.env.NEXT_PUBLIC_APP_VERSION;
-  const piVersion = process.env.NEXT_PUBLIC_PI_VERSION;
+  const appVersion = process.env.PI_WEB_DESKTOP_VERSION;
+  const piVersion = process.env.PI_WEB_DESKTOP_PI_VERSION;
   const text = useScramble(versionShown ? brandVersionText(appVersion, piVersion) : BRAND_TEXT);
 
   useLayoutEffect(() => {

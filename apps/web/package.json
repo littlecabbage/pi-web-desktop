@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "node ../../packaging/components.mjs",
     "build": "vite build",
-    "dev": "vite"
+    "dev": "npm --prefix ../.. run dev --"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-mono": "6.0.2",

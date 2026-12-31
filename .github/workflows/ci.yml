@@ -27,9 +27,8 @@ jobs:
           node-version: 22.19.0
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm run lint
-      - run: npx tsc --noEmit
-      - run: npm run typecheck:workspaces
       - run: node --test tests/inventory.test.mjs
       - run: npm test
 

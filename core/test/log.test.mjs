@@ -53,7 +53,8 @@ esac
     getAllowedRoots: async () => new Set([cwd]),
     readOnlyGitEnvironment: () => ({ PATH: cwd }),
   }, controller.signal);
-  await t.waitFor(() => assert.ok(existsSync(marker) && readFileSync(marker, "utf8").trim() !== ""));
+  // Process startup can queue behind the full suite. The abort check below retains its own deadline.
+  await t.waitFor(() => assert.ok(existsSync(marker) && readFileSync(marker, "utf8").trim() !== ""), { timeout: 5000 });
   const pid = Number(readFileSync(marker, "utf8"));
   process.kill(pid, 0);
   controller.abort();

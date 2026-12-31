@@ -1,4 +1,4 @@
-import { previousName } from "../../../../../bin/legacy-identifiers.js";
+import { previousName } from "../../../../../bin/legacy-identifiers.mjs";
 
 // Read-only identifiers from the previous nightly.
 export { NIGHTLY_STORAGE_PREFIX } from "../read-once";

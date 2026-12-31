@@ -135,7 +135,7 @@ async function runUpdate({
   log(`pi-web-desktop ${latest} is available (installed: ${currentVersion}).`);
   if (check) return 0;
 
-  // A running `next start` has .next/ open; never replace it underneath.
+  // A running service may load more assets; never replace it underneath.
   const running = await listRecords();
   if (running.length > 0) {
     error(`pi-web-desktop is running:\n${running.map(formatRecord).join("\n")}\nRun \`pi-web-desktop stop\` first, then update.`);

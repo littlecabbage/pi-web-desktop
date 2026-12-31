@@ -1,7 +1,9 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeStream } from "node:stream/web";
 import { pipeline } from "node:stream/promises";
+import { isApiRequestAllowed } from "@/lib/request-security";
+import { pageFramingHeaders } from "@/lib/frame-ancestors";
 import { peerAddresses } from "./peer.ts";
 import type { Handler } from "../create-app.ts";
 
@@ -45,8 +47,8 @@ async function send(response: Response, output: ServerResponse, signal: AbortSig
   await pipeline(source, output, { signal });
 }
 
-export function createHttpServer(handler: Handler) {
-  return createServer(async (input, output) => {
+export function createHttpServer(handler: Handler, developmentPages?: RequestListener) {
+  const server = createServer(async (input, output) => {
     const controller = new AbortController();
     // A complete GET has already ended by the time a Git child or an SSE stream starts.
     // Watch the outgoing side to distinguish that from the client going away.
@@ -60,6 +62,16 @@ export function createHttpServer(handler: Handler) {
       // A malformed target or unsupported method cannot become a Fetch Request.
     }
     try {
+      if (request && developmentPages) {
+        const { pathname } = new URL(request.url);
+        if (pathname !== "/api" && !pathname.startsWith("/api/") && pathname !== "/manifest.webmanifest") {
+          for (const [key, value] of pageFramingHeaders()) output.setHeader(key, value);
+          if (!isApiRequestAllowed(request)) output.writeHead(403).end("Untrusted request");
+          else if (request.method !== "GET" && request.method !== "HEAD") output.writeHead(405, { Allow: "GET, HEAD" }).end();
+          else developmentPages(input, output);
+          return;
+        }
+      }
       const result = request
         ? await handler(request)
         : Response.json({ error: "Bad request" }, { status: 400 });
@@ -72,4 +84,14 @@ export function createHttpServer(handler: Handler) {
       if (!input.complete) input.resume();
     }
   });
+  // Upgrades do not pass through the HTTP middleware. Check the same host
+  // and origin before the development server handles a hot reload socket.
+  if (developmentPages) server.on("upgrade", (input, socket) => {
+    try {
+      const request = toRequest(input, new AbortController().signal);
+      if (request && isApiRequestAllowed(request)) return;
+    } catch { /* malformed request */ }
+    socket.destroy();
+  });
+  return server;
 }

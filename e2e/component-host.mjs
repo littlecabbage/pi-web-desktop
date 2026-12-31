@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
-import { withProductionCli } from "../tests/production-cli.mjs";
+import { productionBuild, withProductionCli } from "../tests/production-cli.mjs";
 
 const target = realpathSync(process.argv[2]);
 const directory = resolve(import.meta.dirname, "../test-results/p2-2/demo");
@@ -15,7 +15,7 @@ mkdirSync(directory, { recursive: true });
 const artifacts = mkdtempSync(join(directory, "run-"));
 console.error("Component host evidence", artifacts);
 const report = {
-  build: readFileSync(join(target, ".next/BUILD_ID"), "utf8").trim(),
+  build: productionBuild(target),
   node: process.version, events: [], errors: [], checks: [],
 };
 const log = createWriteStream(join(artifacts, "server.log"));

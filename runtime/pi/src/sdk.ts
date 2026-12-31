@@ -305,8 +305,7 @@ function resolveMcpClientEntry(packageDir: string): string {
 }
 
 function resolvedSdkPackageDir(cwd: string): string {
-  // Next.js runs the server with the project as cwd, and resolves externals
-  // from its build output inside the project, so both find the same package.
+  // Resolve the external SDK from the same package root used by the service.
   const manifestPath = findPackageJSON(SDK_PACKAGE, pathToFileURL(join(cwd, "package.json")).href);
   if (!manifestPath) throw new Error(`cannot resolve ${SDK_PACKAGE} from ${cwd}`);
   return realpathSync(join(manifestPath, ".."));

@@ -2,14 +2,13 @@ import { globSync, readFileSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
-import ts from "typescript";
 
 const portable = (file) => file.split(sep).join("/");
 
 export function testInventory(cwd) {
   const files = globSync("**/*.test.mjs", {
     cwd,
-    exclude: ["**/node_modules/**", "desktop/src-tauri/target/**", "desktop/out/**", "test-results/**"],
+    exclude: ["**/node_modules/**", "apps/desktop/src-tauri/target/**", "apps/desktop/out/**", "apps/*/dist/**", "test-results/**"],
   }).map(portable).sort();
   // pi-buddy owns a bundle step and an independent npm test command.
   const independent = files.filter(file => file.startsWith("examples/pi-buddy/"));
@@ -25,32 +24,20 @@ export function testInventory(cwd) {
   return { root, selected, byDirectory, independent };
 }
 
-function routes(cwd) {
-  const files = globSync("app/**/route.{js,ts}", { cwd }).sort();
-  // Inspect explicit exports (including aliases) without importing server modules
-  // or counting the HEAD/OPTIONS handlers Next can synthesize.
-  const program = ts.createProgram(files.map(file => join(cwd, file)), {
-    noResolve: true, noLib: true, types: [], allowJs: true,
-  });
-  const checker = program.getTypeChecker();
-  const result = {};
-  for (const file of files) {
-    const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(join(cwd, file)));
-    const path = portable(file).replace(/^app|\/route\.[jt]s$/g, "");
-    result[path] = checker.getExportsOfModule(moduleSymbol).map(item => item.name)
-      .filter(name => /^(GET|POST|PUT|DELETE|PATCH|OPTIONS|HEAD)$/.test(name)).sort().join(" ");
-  }
-  return result;
+async function routes(cwd) {
+  const entry = join(cwd, "apps/server/src/routes/index.ts");
+  const { apiRoutes } = await createJiti(entry, { tsconfigPaths: true }).import(entry);
+  return Object.fromEntries(apiRoutes.map(({ path, methods }) => [path, methods.join(" ")]));
 }
 
 async function defaultManifest(cwd) {
-  const entry = join(cwd, "app/manifest.webmanifest/route.ts");
-  const { GET } = await createJiti(entry, { tsconfigPaths: true, fsCache: false }).import(entry);
+  const entry = join(cwd, "lib/web-manifest.ts");
+  const { webManifestResponse } = await createJiti(entry, { tsconfigPaths: true, fsCache: false }).import(entry);
   const names = ["PI_WEB_DESKTOP_APP_NAME", "PI_WEB_APP_NAME"];
   const saved = names.map(key => process.env[key]);
   try {
     for (const key of names) delete process.env[key];
-    const response = GET();
+    const response = webManifestResponse();
     return { status: response.status, contentType: response.headers.get("content-type"), body: await response.json() };
   } finally {
     names.forEach((key, index) => {
@@ -61,11 +48,11 @@ async function defaultManifest(cwd) {
 
 export async function inventory(cwd, commit) {
   const { byDirectory, independent } = testInventory(cwd);
-  const { ["/manifest.webmanifest"]: methods, ...api } = routes(cwd);
-  const resources = globSync(["public/**/*", "app/favicon.ico"], { cwd })
+  const api = await routes(cwd);
+  const resources = globSync("public/**/*", { cwd })
     .filter(file => !file.endsWith(".test.mjs") && statSync(join(cwd, file)).isFile())
     .map(file => portable(file).replace(/^(public|app)/, "")).sort();
-  const manifest = { path: "/manifest.webmanifest", methods, ...await defaultManifest(cwd) };
+  const manifest = { path: "/manifest.webmanifest", methods: "GET", ...await defaultManifest(cwd) };
   return { commit, api, manifest, resources, tests: { byDirectory, independent } };
 }
 
