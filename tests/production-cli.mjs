@@ -14,14 +14,14 @@ export function testEnvironment(home) {
 
 // The caller owns the temporary home and its fixture files. Check which home
 // answered before allowing the test to send any mutations.
-export async function withProductionCli(target, home, run, log = process.stderr) {
+export async function withProductionCli(target, home, run, log = process.stderr, environment = {}) {
   const probe = createServer().listen(0, "127.0.0.1");
   await once(probe, "listening");
   const { port } = probe.address();
   await new Promise(done => probe.close(done));
   const base = "http://127.0.0.1:" + port;
   const server = spawn(process.execPath, [join(target, "bin/pi-web.js"), "--no-open", "-H", "127.0.0.1", "-p", String(port)], {
-    env: testEnvironment(home), cwd: target, stdio: ["ignore", "pipe", "pipe"],
+    env: { ...testEnvironment(home), ...environment }, cwd: target, stdio: ["ignore", "pipe", "pipe"],
   });
   const exited = once(server, "close");
   server.stdout.pipe(log, { end: false });

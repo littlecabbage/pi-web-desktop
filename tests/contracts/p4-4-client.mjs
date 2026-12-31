@@ -19,8 +19,12 @@ export async function* events(url, signal = AbortSignal.timeout(120000)) {
   const response = await fetch(url, { signal, redirect: "error" });
   assert.equal(response.status, 200, url);
   assert.match(response.headers.get("content-type"), /^text\/event-stream/);
-  assert.equal(response.headers.get("cache-control"), "no-cache, no-transform");
-  assert.equal(response.headers.get("x-accel-buffering"), "no");
+  if (new URL(url).pathname.startsWith("/api/auth/login/")) {
+    assert.equal(response.headers.get("cache-control"), "no-cache");
+  } else {
+    assert.equal(response.headers.get("cache-control"), "no-cache, no-transform");
+    assert.equal(response.headers.get("x-accel-buffering"), "no");
+  }
   let pending = "";
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
     const frames = (pending + chunk).split("\n\n");

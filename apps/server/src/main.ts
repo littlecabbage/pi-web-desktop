@@ -5,7 +5,10 @@ import { POST as autoName } from "./routes/sessions/auto-name.ts";
 import { once } from "node:events";
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { parseLaunchOptions, isLoopbackHostname } from "../../../bin/pi-web-options.js";
-import { discardLegacyPasswords } from "../../../bin/desktop-env.js";
+import { startServerServices } from "@/lib/server-services";
+import { platformRoutes } from "./routes/platform.ts";
+import * as components from "./routes/components/index.ts";
+import { POST as optimize } from "./routes/components/optimize.ts";
 import { createApp } from "./create-app.ts";
 import { createHttpServer } from "./http/server.ts";
 import { gitRoutes } from "./routes/git/index.ts";
@@ -13,7 +16,6 @@ import { fileRoutes } from "./routes/files/index.ts";
 import { projectRoutes } from "./routes/projects/index.ts";
 
 async function main() {
-  discardLegacyPasswords();
   const options = parseLaunchOptions();
   if (!("port" in options)) {
     console.log("node server.mjs [-H hostname] [-p port]");
@@ -26,7 +28,12 @@ async function main() {
   }
   process.env.PI_WEB_DESKTOP_HOSTNAME = hostname;
   const host = hostname.replace(/^\[(.*)\]$/, "$1");
-  const server = createHttpServer(createApp([...fileRoutes, ...projectRoutes, ...gitRoutes, ...agentRoutes, ...sessionRoutes(autoName), ...terminalRoutes]));
+  startServerServices();
+  const server = createHttpServer(createApp([
+    ...fileRoutes, ...projectRoutes, ...gitRoutes,
+    ...agentRoutes, ...sessionRoutes(autoName), ...terminalRoutes,
+    ...platformRoutes({ components, optimize }),
+  ]));
   server.listen(Number(port), host);
   await once(server, "listening");
   serviceLifecycle().onShutdown(() => new Promise<void>(resolve => {
