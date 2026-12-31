@@ -1,45 +1,15 @@
 import { isRecord } from "../../lib/is-record";
 import { SESSION_ID_PATTERN } from "../../lib/session-ui-state-shared";
 import { isToolPreset } from "../../lib/tool-presets";
-import { NIGHTLY_STORAGE_PREFIX } from "./legacy";
-import { cleanModelChoice } from "./model-choice";
+import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
+import { canReadUpstream, NIGHTLY_STORAGE_PREFIX, readOnce, STORAGE_PREFIX, UPSTREAM_PREFIX } from "../../apps/web/src/storage/read-once";
 
-const UPSTREAM_PREFIX = "pi-web:";
-export const STORAGE_PREFIX = "pi-web-desktop:";
+export { STORAGE_PREFIX };
 export const DRAFT_PREFIX = STORAGE_PREFIX + "draft:";
 export const MAX_STORED_DRAFTS = 50;
 export const MAX_STORED_DRAFT_LENGTH = 20_000;
-export const MACHINE_KEY = STORAGE_PREFIX + "machines:v1";
-export const TITLE_KEY = STORAGE_PREFIX + "session-title-model";
 export const HOME_KEY = STORAGE_PREFIX + "home";
 const DRAFT_MARK = STORAGE_PREFIX + "migrated:drafts:v1";
-
-// The nightly already copied upstream values once. A missing value beside its
-// marker means it was cleared, not that we should look further back.
-function canReadUpstream(storage: Storage, suffix: string) {
-  return storage.getItem(NIGHTLY_STORAGE_PREFIX + "migrated:" + suffix) === null;
-}
-
-export function readOnce(
-  storage: Storage, key: string, clean: (value: string) => string | null, source: "both" | "nightly" = "both",
-): string | null {
-  const current = storage.getItem(key);
-  const suffix = key.slice(STORAGE_PREFIX.length);
-  const marker = STORAGE_PREFIX + "migrated:" + suffix;
-  if (storage.getItem(marker) !== null) return current;
-  if (current !== null) {
-    // A conflict is final, even if this value is subsequently removed.
-    try { storage.setItem(marker, "1"); } catch { /* Keep the local choice readable at quota. */ }
-    return current;
-  }
-  const old = storage.getItem(NIGHTLY_STORAGE_PREFIX + suffix)
-    ?? (source === "both" && canReadUpstream(storage, suffix) ? storage.getItem(UPSTREAM_PREFIX + suffix) : null);
-  const value = old === null ? null : clean(old);
-  // A refused write must be retryable. A value written by another tab wins.
-  if (value !== null && storage.getItem(key) === null) storage.setItem(key, value);
-  storage.setItem(marker, "1");
-  return storage.getItem(key) ?? value;
-}
 
 export function readHome(storage: Storage, path: string) {
   return readOnce(storage, HOME_KEY, (value) => value === path || value === "" ? value : null) === path;

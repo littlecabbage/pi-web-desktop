@@ -1,3 +1,4 @@
+import { validAlias } from "@web/storage/stored-machines";
 import { terminalWidth } from "@/lib/ansi";
 import type { Machine } from "./machines";
 
@@ -8,17 +9,6 @@ function graphemes(text: string): string[] {
   }
   if (!graphemeSegmenter) return Array.from(text);
   return Array.from(graphemeSegmenter.segment(text), ({ segment }) => segment);
-}
-
-const CONTROL_RE = /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}]/u;
-
-/** A hand-filled alias fits the sidebar: non-empty, no control characters, at most 6 cells. */
-export function validAlias(value: string | undefined): value is string {
-  if (!value) return false;
-  const trimmed = value.trim();
-  if (CONTROL_RE.test(trimmed)) return false;
-  const width = terminalWidth(trimmed);
-  return width > 0 && width <= 6;
 }
 
 export function machineLabel(item: Machine): string {

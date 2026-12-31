@@ -51,6 +51,7 @@ test("web code and lazy panels remain browser-safe and only the web app owns App
       const dest = pathOf(target.resolvedFileName);
       assert.ok(!/^(app\/api|core|runtime|desktop|apps\/server)\//.test(dest), edge);
       if (file.startsWith(ui)) assert.ok(dest.startsWith(ui), edge);
+      assert.ok(!dest.startsWith("tests/fixtures/"), edge);
       assert.notEqual(dest, web + "app/AppShell.tsx", edge);
       files.add(dest);
     }

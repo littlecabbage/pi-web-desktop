@@ -1,32 +1,6 @@
-import { getLocalStorage } from "../../lib/browser-storage";
-import { machineOrigin, readMachines, type Machine } from "../machines/machines";
-import { cleanModelChoice as cleanTitle } from "./model-choice";
-import { MACHINE_KEY, readOnce, TITLE_KEY } from "./storage";
-
-export const MAX_MACHINES = 100;
-const MAX_MACHINE_LIST_LENGTH = 256 * 1024;
-
-export function cleanMachines(raw: string, origin: string) {
-  if (raw.length > MAX_MACHINE_LIST_LENGTH) return [];
-  return readMachines({ getItem: () => raw }, origin).slice(0, MAX_MACHINES);
-}
-
-export { cleanTitle };
-
-export function readTitleChoice(storage: Storage) {
-  return readOnce(storage, TITLE_KEY, (raw) => {
-    if (raw === "") return raw; // Explicitly follow the session, not an unset choice.
-    const choice = cleanTitle(raw);
-    return choice ? JSON.stringify(choice) : null;
-  });
-}
-
-export function migrateMachines(storage: Storage, origin: string) {
-  return readOnce(storage, MACHINE_KEY, (raw) => {
-    const machines = cleanMachines(raw, origin);
-    return machines.length ? JSON.stringify(machines) : null;
-  });
-}
+import {
+  MACHINE_KEY, machineOrigin, MAX_MACHINE_LIST_LENGTH, MAX_MACHINES, migrateMachines, type Machine,
+} from "@web/storage/stored-machines";
 
 /** Compare normalized origins, but never rebuild the saved list from a filtered or truncated read. */
 export function addMachines(storage: Storage, origin: string, machines: Machine[], pending: Set<number>): number {
@@ -58,12 +32,4 @@ export function addMachines(storage: Storage, origin: string, machines: Machine[
     for (const index of additions) pending.delete(index);
   }
   return additions.length;
-}
-
-export function getMachineStorage() {
-  const storage = getLocalStorage();
-  if (storage) {
-    try { migrateMachines(storage, window.location.origin); } catch { /* Best effort, as for readMachines. */ }
-  }
-  return storage;
 }

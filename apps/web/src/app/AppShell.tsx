@@ -17,6 +17,7 @@ import { NewSessionContextBar, type NewSessionContextControl } from "../workspac
 import { GetStarted } from "../workspace/GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
 import { homeCopy } from "@/features/home/copy";
+import { ComponentHost } from "../component-host/ComponentHost";
 import { MachineProvider } from "@/features/machines/MachineProvider";
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
@@ -2988,6 +2989,7 @@ export function AppShell() {
         <MachineSidebar width={sidebarResizer.width} onHome={openHome} onManage={() => openSettingsSection("machines")}>
           {sidebarContent}
         </MachineSidebar>
+        <ComponentHost />
       </div>
       {showSessions && (
         <div

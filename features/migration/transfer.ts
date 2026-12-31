@@ -1,9 +1,12 @@
 import { isRecord } from "../../lib/is-record";
-import { addMachines, cleanMachines, cleanTitle, MAX_MACHINES, migrateMachines, readTitleChoice } from "./choices";
+import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
+import { cleanMachines, MAX_MACHINES, migrateMachines } from "@web/storage/stored-machines";
+import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
+import { addMachines } from "./choices";
 import { NIGHTLY_BROWSER_FORMAT, NIGHTLY_STORAGE_PREFIX } from "./legacy";
 import {
   addDrafts, collectDrafts, HOME_KEY, MAX_STORED_DRAFTS, migrateDrafts,
-  parseDraft, readHome, STORAGE_PREFIX, TITLE_KEY, type StoredDraft,
+  parseDraft, readHome, STORAGE_PREFIX, type StoredDraft,
 } from "./storage";
 
 const FORMAT = "pi-web-desktop/browser";
@@ -32,7 +35,7 @@ function checkSize(text: string) {
 export function exportMigration({ local, tab, origin, pathname }: BrowserData): string {
   migrateDrafts(local);
   const machines = cleanMachines(migrateMachines(local, origin) ?? "[]", origin);
-  const title = cleanTitle(readTitleChoice(local) ?? "");
+  const title = cleanModelChoice(readTitleChoice(local) ?? "");
   // getRandomValues also works on HTTP LAN origins where randomUUID is unavailable.
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const text = JSON.stringify({
@@ -64,7 +67,7 @@ function parseFile(text: string) {
   for (const machine of file.machines) {
     check(fields(machine, ["name", "address", "icon", "mode", "alias"]));
   }
-  // readMachines rejects credentials, paths, query tokens, duplicates and unknown modes.
+  // parseMachines rejects credentials, paths, query tokens, duplicates and unknown modes.
   const machines = cleanMachines(JSON.stringify(file.machines), "");
   check(machines.length === file.machines.length);
   for (const [index, machine] of machines.entries()) {
@@ -72,7 +75,7 @@ function parseFile(text: string) {
     check(original.address === machine.address && original.name === machine.name && original.alias === machine.alias);
   }
   check(file.title === null || fields(file.title, ["id", "provider"]));
-  const title = cleanTitle(JSON.stringify(file.title));
+  const title = cleanModelChoice(JSON.stringify(file.title));
   check(file.title === null || title !== null);
   return { id: file.id, home: file.home, machines, title, drafts };
 }

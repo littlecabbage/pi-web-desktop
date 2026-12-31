@@ -4,9 +4,10 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, jsx: { runtime: "automatic" } });
 const { exportMigration, importMigration, MAX_TRANSFER_BYTES } = await jiti.import("./transfer.ts");
-const { DRAFT_PREFIX, HOME_KEY, MACHINE_KEY, STORAGE_PREFIX, TITLE_KEY, readHome, scopedStorage, migrateDrafts } = await jiti.import("./storage.ts");
+const { DRAFT_PREFIX, HOME_KEY, STORAGE_PREFIX, readHome, scopedStorage, migrateDrafts } = await jiti.import("./storage.ts");
 const { NIGHTLY_STORAGE_PREFIX: nightly, NIGHTLY_BROWSER_FORMAT } = await jiti.import("./legacy.ts");
-const { MAX_MACHINES, migrateMachines, readTitleChoice } = await jiti.import("./choices.ts");
+const { MACHINE_KEY, MAX_MACHINES, migrateMachines } = await jiti.import("@web/storage/stored-machines");
+const { TITLE_KEY, readTitleChoice } = await jiti.import("@web/storage/title-choice");
 const { parsePreference, readPreference, savePreference } = await jiti.import("../prompt-optimization/preference.ts");
 const machine = { address: "https://example.test", name: "Lab", mode: "tab", icon: "server" };
 const model = { provider: "example", id: "small" };

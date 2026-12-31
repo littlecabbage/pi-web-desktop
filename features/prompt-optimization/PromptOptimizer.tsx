@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { createPortal } from "react-dom";
 import { useI18n } from "@/hooks/useI18n";
 import { disposition, isCommand, rewrite } from "./client";
-import { maxDraftLength, timeoutMs, type ModelRef, type RewriteMode } from "./contract";
+import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
+import { maxDraftLength, timeoutMs, type RewriteMode } from "./contract";
 import { labels } from "./labels";
 import { parsePreference, readPreference, usePreference } from "./preference";
 import styles from "./optimizer.module.css";

@@ -2,7 +2,7 @@
 
 import { Glyph } from "@/features/machines/MachineIcon";
 import type { SettingsSection } from "@/lib/settings-navigation";
-import styles from "@/features/session-title-model/settings.module.css";
+import styles from "./ModelChoiceField.module.css";
 
 export function SettingsSectionIcon({ section, size = 16, strokeWidth = 1.8 }: { section: SettingsSection; size?: number; strokeWidth?: number }) {
   const common = {

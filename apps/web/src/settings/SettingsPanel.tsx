@@ -38,8 +38,9 @@ import { ConfigDetailNavigationContext, ConfigSwitch, type ConfigDetailNavigatio
 import { AppearanceSettings } from "./AppearanceSettings";
 import { HttpProxyForm } from "./HttpProxyForm";
 import { SettingsSectionIcon } from "./SettingsSectionIcon";
-import { PersonalizationSettings } from "@/features/session-title-model/PersonalizationSettings";
-import { titleModelLabels } from "@/features/session-title-model/labels";
+import { ComponentSettings } from "../component-host/ComponentSettings";
+import { PersonalizationSettings } from "./PersonalizationSettings";
+import { personalizationLabels } from "./personalization-labels";
 import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
@@ -471,6 +472,7 @@ function GeneralSettings({ sessionId, onSessionReloaded, quoteSelectionEnabled, 
 
       <MigrationSettings />
       <AboutSettings />
+      <ComponentSettings />
     </div>
   );
 }
@@ -583,7 +585,7 @@ export function SettingsPanel({
   const sections: { id: SettingsSection; label: string; requiresProject: boolean }[] = ([
     { id: "general", label: t("settings.general") },
     { id: "appearance", label: t("settings.appearanceAndTheme") },
-    { id: "personalization", label: titleModelLabels[locale].tab },
+    { id: "personalization", label: personalizationLabels[locale].tab },
     { id: "models", label: t("common.models") },
     { id: "skills", label: t("common.skills") },
     { id: "agents", label: t("common.agents") },

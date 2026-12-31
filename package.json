@@ -15,7 +15,8 @@
     "core",
     "packages/contracts",
     "runtime/pi",
-    "packages/ui"
+    "packages/ui",
+    "packages/component-sdk"
   ],
   "publishConfig": {
     "access": "public"
@@ -48,13 +49,18 @@
   ],
   "scripts": {
     "postinstall": "node bin/prepare-terminal.js",
+    "components:assemble": "node packaging/components.mjs",
+    "predev": "npm run components:assemble",
+    "predev:lan": "npm run components:assemble",
+    "prebuild": "npm run components:assemble",
+    "pretypecheck": "npm run components:assemble",
     "dev": "next dev -H 127.0.0.1 -p 30141",
     "dev:lan": "next dev -H 0.0.0.0 -p 30141",
     "build": "next build --webpack",
     "start": "node bin/rotate-preview-secrets.js && next start -H 127.0.0.1 -p 30141",
     "start:lan": "node bin/rotate-preview-secrets.js && next start -H 0.0.0.0 -p 30141",
     "lint": "eslint .",
-    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit",
+    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit",
     "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
     "test:terminal": "node e2e/terminal.mjs",
     "test:e2e": "node e2e/run.mjs",

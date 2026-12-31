@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./component-host/*": "./src/component-host/*.ts",
     "./agent/sessions": "./src/agent/sessions.ts",
     "./ports/agent": "./src/ports/agent.ts",
     "./files/*": "./src/files/*.ts",

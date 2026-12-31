@@ -1,6 +1,6 @@
 import { interpolateMessage } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/types";
-import { MAX_MACHINES } from "./choices";
+import { MAX_MACHINES } from "@web/storage/stored-machines";
 import { MAX_STORED_DRAFTS } from "./storage";
 import type { ImportResult } from "./transfer";
 

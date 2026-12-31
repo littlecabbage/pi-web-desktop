@@ -5,9 +5,9 @@ import { isRecord } from "@/lib/is-record";
 import { createSettingsManagerForCwd } from "@/lib/model-runtime";
 import { resolveVisibleModels } from "@/lib/model-scope";
 import { generateSessionTitle } from "@/lib/session-title";
-import { isTitleModel, type TitleModel } from "./model";
+import { isModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
 
-export async function readTitleModelChoice(req: Request): Promise<TitleModel | undefined> {
+export async function readTitleModelChoice(req: Request): Promise<ModelRef | undefined> {
   const text = await req.text();
   if (!text) return;
   let body: unknown;
@@ -17,11 +17,11 @@ export async function readTitleModelChoice(req: Request): Promise<TitleModel | u
     throw refusal("Invalid JSON body", 400);
   }
   if (isRecord(body) && !Object.keys(body).length) return;
-  if (isRecord(body) && isTitleModel(body.model)) return body.model;
+  if (isRecord(body) && isModelRef(body.model)) return body.model;
   throw refusal("Expected a title model with provider and id", 400);
 }
 
-export async function generateTitle(session: AgentSession, choice?: TitleModel) {
+export async function generateTitle(session: AgentSession, choice?: ModelRef) {
   if (!choice) return generateSessionTitle(session);
   const { provider, id } = choice;
   const runtime = session.modelRuntime;

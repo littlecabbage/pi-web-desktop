@@ -1,9 +1,9 @@
+import { isModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import { isRecord } from "@/lib/is-record";
 
 export const modes = ["quick", "deep", "clarify"] as const;
 export type Mode = (typeof modes)[number];
 export type RewriteMode = Exclude<Mode, "clarify">;
-export type ModelRef = { provider: string; id: string };
 export type RewriteRequest = {
   mode: RewriteMode;
   model: ModelRef;
@@ -22,11 +22,6 @@ export type RewriteEvent =
 
 function nonempty(value: unknown): value is string {
   return typeof value === "string" && !!value.trim();
-}
-
-export function isModelRef(value: unknown): value is ModelRef {
-  return isRecord(value) && Object.keys(value).length === 2
-    && nonempty(value.provider) && nonempty(value.id);
 }
 
 export function isRewriteRequest(value: unknown): value is RewriteRequest {

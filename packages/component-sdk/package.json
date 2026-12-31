@@ -1,0 +1,16 @@
+{
+  "name": "@pi-web-desktop/component-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./web": "./src/web.ts",
+    "./server": "./src/server.ts"
+  },
+  "dependencies": {
+    "@pi-web-desktop/contracts": "0.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

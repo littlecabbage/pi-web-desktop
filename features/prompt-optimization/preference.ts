@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getBrowserStorage } from "@/lib/browser-storage";
-import { isModelRef, type Mode, type ModelRef } from "./contract";
+import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
+import type { Mode } from "./contract";
 
 const key = (mode: Mode) => "pi-web:prompt-optimization:v1:" + mode;
 const changed = "pi-web:prompt-optimization-change";
@@ -16,11 +17,7 @@ export function readPreference(mode: Mode, storage = getBrowserStorage()) {
 
 export function parsePreference(raw: string | null): ModelRef | null | "invalid" {
   if (raw === null) return null;
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (isModelRef(value)) return value;
-  } catch { /* require an explicit choice */ }
-  return "invalid";
+  return parseModelRef(raw) ?? "invalid";
 }
 
 export function savePreference(mode: Mode, model: ModelRef | null, storage = getBrowserStorage()) {

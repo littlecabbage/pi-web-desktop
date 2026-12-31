@@ -40,6 +40,12 @@ Held by checks rather than prose: old Safari (`app/build-targets.test.mjs`, the 
 - Reusable controls in `packages/ui/src/` depend only on React and their own assets. Business components must never import AppShell. Keep their public integration narrow.
 - Move tests with their modules and update `tests/fixtures/web-test-moves.json` when relocating a baseline test.
 
+## Optional components
+
+- Application components are distinct from pi plugins. The local workspace mounts independently of component discovery. Never import a component implementation directly into the host.
+- Run `npm run components:assemble` after changing a package manifest. The web and server catalogs are generated from trusted local packages only. Both may be empty. Test packages live exclusively under `tests/fixtures/components/` and are copied into a separate build for integration checks.
+- Keep the SDK in `packages/component-sdk/` and the protocol in `packages/contracts/src/components.ts`. Check permission and cancellation on the server. Release subscriptions and ignore late replies on disable.
+
 ## Feature boundaries
 
 Keep desktop-specific features isolated from shared pi behavior.

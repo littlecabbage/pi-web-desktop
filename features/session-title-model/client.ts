@@ -2,23 +2,19 @@ import { useCallback, useMemo } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { createStoredChoice } from "@/hooks/useStoredChoice";
 import { readJsonBody } from "@/lib/fetch-json";
-import { parseTitleModel, titleRequestOptions } from "./model";
-import { readTitleChoice } from "../migration/choices";
-import { TITLE_KEY } from "../migration/storage";
+import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
+import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
+import { titleRequestOptions } from "./model";
 
 const choice = createStoredChoice(TITLE_KEY, (raw) => raw ?? readTitleChoice(window.localStorage) ?? "", "");
 
-export function setTitleModel(provider: string, id: string) {
-  choice.set(JSON.stringify({ provider, id }));
-}
-
-export function clearTitleModel() {
-  choice.set("");
+export function setTitleModel(model: ModelRef | null) {
+  choice.set(model ? JSON.stringify(model) : "");
 }
 
 export function useTitleModel() {
   const raw = choice.use();
-  return useMemo(() => parseTitleModel(raw), [raw]);
+  return useMemo(() => parseModelRef(raw), [raw]);
 }
 
 export function useRequestTitle() {

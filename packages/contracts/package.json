@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./components": "./src/components.ts",
+    "./model-choice": "./src/model-choice.ts",
     "./frontmatter": "./src/frontmatter.ts",
     "./errors": "./src/errors.ts",
     "./git-changes": "./src/git-changes.ts",

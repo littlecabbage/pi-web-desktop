@@ -1,0 +1,10 @@
+{
+  "id": "probe-ok",
+  "protocol": 1,
+  "web": "web/index.tsx",
+  "server": "server/index.ts",
+  "capabilities": [
+    "panel",
+    "call"
+  ]
+}

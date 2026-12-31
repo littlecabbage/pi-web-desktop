@@ -1,9 +1,18 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getMachineStorage } from "../migration/choices";
+import { getLocalStorage } from "@/lib/browser-storage";
+import { migrateMachines } from "@web/storage/stored-machines";
 import { MACHINE_KEY, normalizeMachine, readMachines, sameMachines, storeMachines, type Machine } from "./machines";
 import { useMachineHealth } from "./useMachineHealth";
+
+function getMachineStorage() {
+  const storage = getLocalStorage();
+  if (storage) {
+    try { migrateMachines(storage, window.location.origin); } catch { /* Best effort, as for readMachines. */ }
+  }
+  return storage;
+}
 
 // An embedded Pi Web already has its parent's machine rail.
 export function machineRailWidth() {
