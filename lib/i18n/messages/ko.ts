@@ -1043,6 +1043,7 @@ export const koLocale: LocalePlugin = {
     "chatMinimap.open": "목차 열기",
     "chatMinimap.close": "목차 닫기",
     "chatMinimap.empty": "아직 턴이 없습니다",
+    "chatMinimap.turnOf": "{current} / {total}",
     "i18n.close": "닫기",
     "i18n.copy": "복사",
     "i18n.copied": "복사됨",

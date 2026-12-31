@@ -1043,6 +1043,7 @@ export const ruLocale: LocalePlugin = {
     "chatMinimap.open": "Открыть содержание",
     "chatMinimap.close": "Закрыть содержание",
     "chatMinimap.empty": "Ходов пока нет",
+    "chatMinimap.turnOf": "{current} из {total}",
     "i18n.close": "Закрыть",
     "i18n.copy": "Копировать",
     "i18n.copied": "Скопировано",

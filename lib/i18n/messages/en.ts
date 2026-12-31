@@ -1043,6 +1043,7 @@ export const enMessages = {
   "chatMinimap.open": "Open contents",
   "chatMinimap.close": "Close contents",
   "chatMinimap.empty": "No turns yet",
+  "chatMinimap.turnOf": "{current} of {total}",
   "i18n.close": "Close",
   "i18n.copy": "Copy",
   "i18n.copied": "Copied",

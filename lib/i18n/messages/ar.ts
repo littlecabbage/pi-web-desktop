@@ -1043,6 +1043,7 @@ export const arLocale: LocalePlugin = {
     "chatMinimap.open": "فتح المحتويات",
     "chatMinimap.close": "إغلاق المحتويات",
     "chatMinimap.empty": "لا توجد أدوار بعد",
+    "chatMinimap.turnOf": "{current} من {total}",
     "i18n.close": "إغلاق",
     "i18n.copy": "نسخ",
     "i18n.copied": "تم النسخ",

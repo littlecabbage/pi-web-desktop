@@ -1043,6 +1043,7 @@ export const zhCNLocale: LocalePlugin = {
     "chatMinimap.open": "打开目录",
     "chatMinimap.close": "关闭目录",
     "chatMinimap.empty": "还没有回合",
+    "chatMinimap.turnOf": "{current} / {total}",
     "i18n.close": "关闭",
     "i18n.copy": "复制",
     "i18n.copied": "已复制",

@@ -41,9 +41,9 @@ test("the phone minimap is a full-screen panel like the file panel", () => {
   assert.doesNotMatch(panelCss, /\.(earlier|turn|number|toolBadge|userText|assistantJump|empty)\b/);
 });
 
-test("the desktop preview and phone panel share ChatMinimapTurnsList and its styles", () => {
+test("the desktop rail mounts TurnNavRail while the phone panel reuses ChatMinimapTurnsList", () => {
   assert.match(minimap, /export const ChatMinimapTurnsList = memo/);
-  assert.match(minimap, /<ChatMinimapTurnsList[\s\S]*?activeIndex=\{nearestNodeIndex \?\? activeIndex\}/);
+  assert.match(minimap, /<TurnNavRail[\s\S]*?activeIndex=\{activeIndex\}/);
   assert.match(panel, /<ChatMinimapTurnsList[\s\S]*?activeIndex=\{activeIndex\}/);
   assert.match(minimap, /data-minimap-preview-index=/);
   assert.match(minimap, /data-minimap-preview-earlier=/);

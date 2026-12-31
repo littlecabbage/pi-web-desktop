@@ -17,6 +17,8 @@ export interface TurnInfo {
   toolCount: number;
   /** pi's entry labels on this turn's messages, in order. */
   labels: string[];
+  /** Epoch ms timestamp of the turn's user message (or first assistant reply). */
+  timestamp?: number;
 }
 
 export interface NodeInfo {
@@ -212,12 +214,16 @@ export function useTurnNavigation({
             : null,
           toolCount: 0,
           labels: labels ? [...labels] : [],
+          timestamp: (message as UserMessage | CustomMessage).timestamp,
         };
         turns.push(currentTurn);
         continue;
       }
 
       if (!currentTurn) continue;
+      if (currentTurn.timestamp === undefined && typeof (message as AssistantMessage).timestamp === "number") {
+        currentTurn.timestamp = (message as AssistantMessage).timestamp;
+      }
       // A turn a hidden message opened starts where its first reply shows.
       if (currentTurn.scrollTop === null && element && isHiddenMessage(currentTurn.userMessage)) {
         currentTurn.scrollTop = element.getBoundingClientRect().top - containerRect.top + scrollEl.scrollTop;
