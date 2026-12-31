@@ -13,6 +13,8 @@
 | x64（Intel 或 AMD） | `Pi-Web-Desktop-windows-x64-Setup.exe` | [x64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) |
 | Arm64 | `Pi-Web-Desktop-windows-arm64-Setup.exe` | [Arm64](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) |
 
+安装时需要管理员授权，默认安装到 `C:\Program Files\Pi Web Desktop`，供所有用户使用。如果旧版安装在 `%LOCALAPPDATA%\Programs` 下，请先退出并卸载旧版，避免出现重复的快捷方式。保留 pi 数据目录。
+
 1. 安装器**未签名**，SmartScreen 可能提示发布者未知。请先核对仓库、版本和文件；来源不明时不要继续。
 2. 运行对应架构的 `Setup.exe`，按安装向导操作。从「开始」菜单打开 **Pi Web Desktop**。安装后的应用（`Pi Web Desktop.exe`）会启动自己的本地服务并打开 Tauri 独立窗口，无需另装 Node.js 或打开浏览器。
 3. 需要运行 Shell 命令时，安装 [Git for Windows](https://git-scm.com/download/win) 获取 Git Bash，或在「设置 → 常规」中选择 PowerShell。

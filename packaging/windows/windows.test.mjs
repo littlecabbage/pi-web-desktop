@@ -98,10 +98,17 @@ test("tarball selection respects legacy variables but never substitutes a differ
   assert.match(run({ ...legacy, fixture: "other" }).stderr, /Expected tarball/);
 });
 
-test("per-user setup shares the single-instance mutex and limits recursive cleanup to owned payloads", () => {
+test("setup requires elevation and installs for all users in 64-bit Program Files", () => {
+  assert.match(installer, /^PrivilegesRequired=admin$/m);
+  assert.match(installer, /^DefaultDirName=\{commonpf64\}\\Pi Web Desktop$/m);
+  assert.match(installer, /^Name: "\{commonprograms\}\\Pi Web Desktop"/m);
+  assert.match(installer, /^Name: "\{commondesktop\}\\Pi Web Desktop"/m);
+  assert.doesNotMatch(installer, /HasWebView2\(HKCU/);
+});
+
+test("setup shares the single-instance mutex and limits recursive cleanup to owned payloads", () => {
   const mutex = "io.github.littlecabbage.pi-web-desktop-sim";
   assert.ok(installer.includes(`AppMutex=${mutex}`) && smoke.includes(`OpenExisting('${mutex}')`));
-  assert.match(installer, /PrivilegesRequired=lowest/);
   assert.match(installer, /ArchitecturesAllowed=x64os/);
   assert.match(installer, /ArchitecturesAllowed=arm64/);
   assert.doesNotMatch(installer.split("[Code]")[1], /^\s*;/m);
