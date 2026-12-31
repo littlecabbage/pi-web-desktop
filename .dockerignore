@@ -3,8 +3,9 @@
 .claude
 demo
 e2e
-.next
-node_modules
+apps/desktop
+apps/*/dist
+**/node_modules
 coverage
 test-results
 .env
@@ -12,7 +13,6 @@ test-results
 !.env.example
 .DS_Store
 *.tsbuildinfo
-next-env.d.ts
 workspace
 .wbs
 .worktrees

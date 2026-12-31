@@ -81,7 +81,7 @@ test("both platforms get the full source bundle but only four named artifacts en
   assert.ok(uploads.every((s) => s.with["if-no-files-found"] === "error" && s.with.overwrite));
   assert.equal(uploads.find((s) => s.with.name === "pi-web-desktop-npm").with.path, assets[0]);
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
-  assert.deepEqual(sources.sort(), ["package.json", "package-lock.json", "packaging/", "desktop/", "public/icons/"].sort());
+  assert.deepEqual(sources.sort(), ["package.json", "package-lock.json", "packaging/", "apps/desktop/", "public/icons/"].sort());
   for (const os of ["macos", "windows"]) {
     assert.equal(desktop.jobs[os].needs, "package");
     assert.equal(desktop.jobs[os].uses, `./.github/workflows/${os}-app.yml`);
@@ -180,7 +180,7 @@ test("preflight requires the reviewed main SHA, an existing tag and matching npm
   const lock = { name: manifest.name, version, packages: { "": manifest } };
   writeFileSync(join(cwd, "package.json"), JSON.stringify(manifest));
   writeFileSync(join(cwd, "package-lock.json"), JSON.stringify(lock));
-  const native = join(cwd, "desktop/src-tauri");
+  const native = join(cwd, "apps/desktop/src-tauri");
   mkdirSync(native, { recursive: true });
   const files = ["Cargo.toml", "Cargo.lock"];
   const crate = (v) => `name = "pi-web-desktop"\nversion = "${v}"\n`;
@@ -205,18 +205,22 @@ test("packing checks the actual tarball's package, executable and production bui
   const cwd = fixture(t);
   const script = `
     npm() {
-      [[ "$*" == "pack --silent" ]] || return 1
+      if [[ "$*" == "run package:cli -- ./cli-package" ]]; then return 0; fi
+      [[ "$*" == "pack --silent ./cli-package" ]] || return 1
       tar -czf packed.tgz package || return 1
       echo packed.tgz
     }
   ` + pack.run;
   const root = join(cwd, "package");
   mkdirSync(join(root, "bin"), { recursive: true });
-  mkdirSync(join(root, ".next"));
   writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
   writeFileSync(join(root, "bin/pi-web.js"), "test");
   run(cwd, script, {}, true);
-  writeFileSync(join(root, ".next/BUILD_ID"), "test");
+  for (const [name, entry] of [["cli", "main.mjs"], ["server", "server.mjs"], ["web", "index.html"]]) {
+    const dir = join(root, "apps", name, "dist");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, entry), "test");
+  }
   run(cwd, script);
   for (const change of [{ version: "0.25.0" }, { name: "other" }, { bin: { other: "bin/pi-web.js" } }]) {
     writeFileSync(join(root, "package.json"), JSON.stringify({ ...manifest, ...change }));

@@ -4,7 +4,7 @@ import http from "node:http";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
-import desktop from "../desktop/bootstrap.cjs";
+import desktop from "../apps/desktop/bootstrap.cjs";
 
 test("the login shell cannot override the private server or its SDK directory", () => {
   const env = { PI_CODING_AGENT_DIR: "/isolated" };
@@ -24,12 +24,17 @@ test("the login shell cannot override the private server or its SDK directory", 
 test("the desktop accepts only a fresh matching launch record", () => {
   const start = Date.now();
   const record = {
-    pid: process.pid, nextPid: 42, hostname: "127.0.0.1", port: 30142,
+    protocol: 1, reused: false, owner: "desktop", url: "http://127.0.0.1:30142",
+    pid: process.pid, serverPid: 42, hostname: "127.0.0.1", port: 30142,
     startedAt: new Date(start).toISOString(),
   };
   assert.equal(desktop.matchesLauncher(record, 30142, start), true);
+  const shared = { ...record, reused: true, owner: "cli", pid: process.pid + 1 };
+  assert.equal(desktop.matchesLauncher(shared, 30143, start + 50), true);
+  assert.equal(desktop.matchesLauncher({ ...shared, owner: "unknown" }, 30143, start + 50), false);
   for (const change of [
-    { pid: process.pid + 1 }, { nextPid: -1 }, { nextPid: "42" },
+    { pid: process.pid + 1 }, { serverPid: -1 }, { serverPid: "42" },
+    { reused: true }, { protocol: 0 }, { owner: "cli" }, { url: "https://example.org" },
     { hostname: "0.0.0.0" }, { port: 30141 }, { startedAt: new Date(start - 1).toISOString() },
   ]) {
     assert.equal(desktop.matchesLauncher({ ...record, ...change }, 30142, start), false);
@@ -63,7 +68,7 @@ test("desktop links preserve internal navigation and explicit downloads", () => 
   const opened = [];
   let click;
   const location = new URL("http://127.0.0.1:30142/");
-  vm.runInNewContext(readFileSync(new URL("../desktop/window.js", import.meta.url), "utf8"), {
+  vm.runInNewContext(readFileSync(new URL("../apps/desktop/window.js", import.meta.url), "utf8"), {
     location, URL, window: { addEventListener() {}, open: (...args) => opened.push(args) },
     document: { addEventListener(name, handler) { if (name === "click") click = handler; } },
   });

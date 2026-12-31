@@ -1,5 +1,5 @@
 #!/bin/bash
-# PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/package-macos.sh
+# PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash apps/desktop/package-macos.sh
 # The same build, mount and smoke gate runs locally and on the macOS runner.
 set -euo pipefail
 
@@ -41,7 +41,7 @@ contents="$app/Contents"
 plist="$contents/Info.plist"
 payload="$contents/Resources/payload"
 package="$payload/app/node_modules/@littlecabbage/pi-web-desktop"
-version="$(plutil -extract version raw "$desktop/../package.json")"
+version="$(plutil -extract version raw "$desktop/../../package.json")"
 codesign --verify --strict "$app"
 [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == io.github.littlecabbage.pi-web-desktop ]]
 for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
@@ -51,7 +51,9 @@ done
 [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$version" ]]
 [[ "$(plutil -extract version raw "$package/package.json")" == "$version" ]]
 [[ "$(<"$payload/payload-id")" == "${version}-arm64-"* ]]
-test -s "$package/.next/BUILD_ID"
+test -s "$package/apps/cli/dist/main.mjs"
+test -s "$package/apps/server/dist/server.mjs"
+test -s "$package/apps/web/dist/index.html"
 test -s "$package/bin/pi-web.js"
 test -s "$contents/Resources/bootstrap.cjs"
 test -s "$payload/exit-with-app.cjs"

@@ -1,72 +1,80 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import runtime from "../../bin/windows-runtime.js";
-import rotation from "../../bin/rotate-preview-secrets.js";
+import { fileURLToPath } from "node:url";
 
-const { PRERENDER_MANIFEST, PREVIEW_PROPS, rotatePreviewSecrets } = rotation;
-const read = (dir, name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+const preload = fileURLToPath(new URL("../../apps/desktop/bootstrap.cjs", import.meta.url));
 
-function install(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pi desktop-"));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const source = path.join(root, "node_modules", "@littlecabbage", "pi-web-desktop");
-  const next = path.join(source, ".next");
-  const profile = path.join(root, "用户");
-  for (const name of [".next/server", ".next/cache", "public", "node_modules"]) {
-    fs.mkdirSync(path.join(source, name), { recursive: true });
-  }
-  const original = { previewModeId: "one", previewModeSigningKey: "two", previewModeEncryptionKey: "three" };
-  for (const name of ["package.json", "next.config.mjs", ".next/BUILD_ID", "public/logo", "node_modules/inner", "../../outer"]) {
-    fs.writeFileSync(path.join(source, name), name);
-  }
-  fs.writeFileSync(path.join(next, PRERENDER_MANIFEST), JSON.stringify({ preview: original, routes: {} }));
-  fs.writeFileSync(path.join(next, PREVIEW_PROPS), JSON.stringify(original));
-  return { source, next, profile, original };
+// Exercise the same synchronous Windows preload on each CI host. Simulate
+// only the platform and netstat output. The pipe, page and listener are real.
+const childSource = String.raw`
+  const [preload, port, serverPid, reportedPid] = process.argv.slice(1);
+  Object.defineProperty(process, "platform", { value: "win32" });
+  const assert = require("node:assert/strict");
+  require("node:child_process").execFileSync = (file, args) => {
+    assert.ok(file.endsWith("netstat.exe"));
+    assert.deepEqual(args, ["-ano", "-p", "TCP"]);
+    return " TCP 127.0.0.1:" + port + " 0.0.0.0:0 LISTENING " + reportedPid;
+  };
+  require(preload);
+  assert.equal(process.env.PI_WEB_DESKTOP_PORT, undefined);
+  assert.equal(process.env.PI_DESKTOP_READY_ID, undefined);
+  process.emit("pi-web-desktop-ready", {
+    protocol: 1, owner: "cli", pid: process.ppid, serverPid: Number(serverPid), reused: true,
+    hostname: "127.0.0.1", port: Number(port), url: "http://127.0.0.1:" + port, startedAt: new Date().toISOString(),
+  });
+`;
+
+async function launch(t, permit, mismatch = false) {
+  const root = mkdtempSync(join(tmpdir(), "Pi 中文 "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  let requests = 0;
+  const server = createServer((req, res) => {
+    requests++;
+    res.end("<html>Pi Web Desktop</html>");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const { port } = server.address();
+  const child = spawn(process.execPath, ["-e", childSource, preload, String(port), String(process.pid),
+    String(mismatch ? process.pid + 1 : process.pid)], {
+    cwd: root, windowsHide: true, timeout: 10000,
+    env: { ...process.env, LOCALAPPDATA: root, PI_WEB_DESKTOP_PORT: "30142", PI_DESKTOP_READY_ID: "launch-id" },
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", data => { stdout += data; });
+  child.stderr.on("data", data => { stderr += data; });
+  child.stdin.end(Buffer.from(permit));
+  const [code] = await once(child, "close");
+  assert.deepEqual(readdirSync(root), [], "Must not copy or modify the runtime on startup");
+  return { code, stdout, stderr, port, requests };
 }
 
-test("each desktop launch rotates both manifests in a new project and leaves the install intact", (t) => {
-  const { source, next, profile, original } = install(t);
-  const launches = [];
-  for (let i = 0; i < 2; i++) {
-    const app = runtime.stageWindowsProject(source, profile);
-    const target = path.join(app, ".next");
-    for (const file of [PRERENDER_MANIFEST, PREVIEW_PROPS, "cache"]) {
-      assert.ok(!fs.existsSync(path.join(target, file)));
-    }
-    for (const [file, data] of [["public/logo", "public/logo"], ["node_modules/inner", "node_modules/inner"],
-      ["../node_modules/outer", "../../outer"], [".next/BUILD_ID", ".next/BUILD_ID"]]) {
-      assert.equal(fs.readFileSync(path.join(app, file), "utf8"), data);
-    }
-    assert.deepEqual(rotatePreviewSecrets(next, target), { ok: true });
-    const secrets = read(target, PREVIEW_PROPS);
-    assert.deepEqual(read(target, PRERENDER_MANIFEST), { preview: secrets, routes: {} });
-    assert.deepEqual(read(next, PREVIEW_PROPS), original);
-    assert.deepEqual(read(next, PRERENDER_MANIFEST).preview, original);
-    for (const name of Object.keys(original)) assert.notEqual(secrets[name], original[name]);
-    launches.push({ secrets, target });
+test("the Windows preload waits for job assignment before launching any service", async t => {
+  for (const permit of [[], [0]]) {
+    const result = await launch(t, permit);
+    assert.notEqual(result.code, 0);
+    assert.match(result.stderr, /not assigned to a job/);
+    assert.equal(result.requests, 0);
+    assert.equal(result.stdout, "");
   }
-  assert.notEqual(launches[0].target, launches[1].target);
-  assert.notDeepEqual(launches[0].secrets, launches[1].secrets);
-  assert.deepEqual(read(launches[0].target, PREVIEW_PROPS), launches[0].secrets);
 });
 
-test("a new launch cleans only stale projects without following junctions or modifying installation data", (t) => {
-  const { source, profile } = install(t);
-  const child = spawnSync(process.execPath, ["-e", `
-    const runtime = require("./bin/windows-runtime.js");
-    process.stdout.write(runtime.stageWindowsProject(process.argv[1], process.argv[2]));
-  `, source, profile], { encoding: "utf8" });
-  assert.equal(child.status, 0, child.stderr);
-  const old = path.dirname(child.stdout);
-  const other = path.join(path.dirname(old), "other");
-  fs.mkdirSync(other);
-  runtime.stageWindowsProject(source, profile);
-  assert.equal(fs.existsSync(old), false);
-  assert.ok(fs.existsSync(other));
-  assert.equal(fs.readFileSync(path.join(source, "public/logo"), "utf8"), "public/logo");
-  assert.equal(fs.readFileSync(path.join(source, "../../outer"), "utf8"), "../../outer");
+test("Windows verifies the actual listener PID and home before reporting a shared port", async t => {
+  const mismatch = await launch(t, [1], true);
+  assert.notEqual(mismatch.code, 0);
+  assert.match(mismatch.stderr, /Unexpected desktop listener/);
+  assert.equal(mismatch.requests, 0);
+  assert.equal(mismatch.stdout, "");
+  const result = await launch(t, [1]);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.requests, 1);
+  assert.equal(result.stdout.trim(), "PI_DESKTOP_READY=launch-id:" + result.port);
 });

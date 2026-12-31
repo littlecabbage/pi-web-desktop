@@ -16,7 +16,7 @@ PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Pi Web Desktop
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\Pi Web Desktop.exe
-SetupIconFile=..\..\desktop\src-tauri\icons\icon.ico
+SetupIconFile=..\..\apps\desktop\src-tauri\icons\icon.ico
 MinVersion=10.0.17763
 ; x64compatible also accepts emulated x64 on ARM. Only install the native pair.
 #if Arch == "x64"

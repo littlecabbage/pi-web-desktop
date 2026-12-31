@@ -58,7 +58,9 @@ fn valid_runtime(dir: &Path) -> bool {
         NODE,
         LAUNCHER,
         "exit-with-app.cjs",
-        "app/node_modules/@littlecabbage/pi-web-desktop/.next/BUILD_ID",
+        "app/node_modules/@littlecabbage/pi-web-desktop/apps/cli/dist/main.mjs",
+        "app/node_modules/@littlecabbage/pi-web-desktop/apps/server/dist/server.mjs",
+        "app/node_modules/@littlecabbage/pi-web-desktop/apps/web/dist/index.html",
     ]
     .iter()
     .all(|file| dir.join(file).is_file())
@@ -86,62 +88,15 @@ fn valid_payload_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
 }
 
-fn runtime(_app: &AppHandle, root: &Path) -> Result<PathBuf> {
+fn runtime(root: &Path) -> Result<PathBuf> {
     ensure!(root.join("bootstrap.cjs").is_file(), "找不到 bootstrap.cjs");
     let payload = root.join("payload");
     let id = fs::read_to_string(payload.join("payload-id"))?;
     let id = id.trim();
     ensure!(valid_payload_id(id), "运行包标识无效");
-    #[cfg(windows)]
-    {
-        // The Windows preload stages the Next project before the CLI starts.
-        ensure!(valid_runtime(&payload), "运行包不完整");
-        Ok(payload)
-    }
-    #[cfg(unix)]
-    private_runtime(_app, &payload, id)
-}
-
-// The server rotates .next secrets on launch. Never write into a signed app.
-// Stage a complete copy before publishing the cache entry, even on non-APFS.
-#[cfg(unix)]
-fn private_runtime(app: &AppHandle, payload: &Path, id: &str) -> Result<PathBuf> {
-    let root = app.path().app_cache_dir()?.join("runtime");
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&root)?;
-    let dir = root.join(id);
-    if valid_runtime(&dir) {
-        return Ok(dir);
-    }
-    log(app, "Preparing private runtime");
-    let stage = root.join(format!(".stage-{}", std::process::id()));
-    if stage.exists() {
-        fs::remove_dir_all(&stage)?;
-    }
-    if !Command::new("/bin/cp")
-        .arg("-cR")
-        .arg(payload)
-        .arg(&stage)
-        .status()?
-        .success()
-    {
-        ensure!(
-            Command::new("/usr/bin/ditto")
-                .arg(payload)
-                .arg(&stage)
-                .status()?
-                .success(),
-            "无法复制运行包"
-        );
-    }
-    ensure!(valid_runtime(&stage), "运行包不完整");
-    if dir.exists() {
-        fs::remove_dir_all(&dir)?;
-    }
-    fs::rename(&stage, &dir)?;
-    Ok(dir)
+    // Launch directly from the signed read-only payload on both platforms.
+    ensure!(valid_runtime(&payload), "运行包不完整");
+    Ok(payload)
 }
 
 fn port_candidates(previous: Option<u16>) -> impl Iterator<Item = u16> {
@@ -158,7 +113,7 @@ fn port_candidates(previous: Option<u16>) -> impl Iterator<Item = u16> {
 fn available_port(previous: Option<u16>) -> Result<u16> {
     port_candidates(previous)
         .find_map(|port| {
-            // Pass the actual port to the CLI: --port 0 has no run record.
+            // Pass the selected port to the launcher for desktop origin validation.
             let listener = TcpListener::bind(("127.0.0.1", port)).ok()?;
             Some(listener.local_addr().ok()?.port())
         })
@@ -179,7 +134,7 @@ fn host_option(name: &str) -> bool {
         )
 }
 
-fn launcher_command(root: &Path, dir: &Path, port: u16) -> Command {
+fn launcher_command(root: &Path, dir: &Path, port: u16, ready_id: &str) -> Command {
     let mut command = Command::new(dir.join(NODE));
     for (name, _) in env::vars_os() {
         if host_option(&name.to_string_lossy()) {
@@ -189,7 +144,7 @@ fn launcher_command(root: &Path, dir: &Path, port: u16) -> Command {
     command
         .env("PI_WEB_DESKTOP_APP_PID", std::process::id().to_string())
         .env("PI_WEB_DESKTOP_PORT", port.to_string())
-        .env("NEXT_TELEMETRY_DISABLED", "1")
+        .env("PI_DESKTOP_READY_ID", ready_id)
         .arg("-r")
         .arg(dir.join("exit-with-app.cjs"))
         .arg("-r")
@@ -207,18 +162,19 @@ pub struct Server {
     pub quitting: AtomicBool,
 }
 
-fn wait_for_ready(reader: &mut impl BufRead, port: u16) -> bool {
-    let marker = format!("PI_DESKTOP_READY={port}");
-    reader
-        .lines()
-        .map_while(Result::ok)
-        .any(|line| line == marker)
+fn wait_for_ready(reader: &mut impl BufRead, ready_id: &str) -> Option<u16> {
+    let marker = format!("PI_DESKTOP_READY={ready_id}:");
+    reader.lines().map_while(Result::ok).find_map(|line| {
+        let value = line.strip_prefix(&marker)?;
+        let port = value.parse::<u16>().ok()?;
+        (port != 0 && port.to_string() == value).then_some(port)
+    })
 }
 
 impl Server {
     pub fn start(&self, app: &AppHandle) -> Result<u16> {
         let root = resources(app)?;
-        let dir = runtime(app, &root).context("准备本地运行环境失败")?;
+        let dir = runtime(&root).context("准备本地运行环境失败")?;
         let port_dir = if cfg!(windows) {
             Some(app.path().app_local_data_dir()?)
         } else {
@@ -229,7 +185,8 @@ impl Server {
             .and_then(|dir| fs::read_to_string(dir.join("server-port")).ok())
             .and_then(|value| value.trim().parse().ok());
         let port = available_port(previous)?;
-        let mut command = launcher_command(&root, &dir, port);
+        let ready_id = uuid::Uuid::new_v4().to_string();
+        let mut command = launcher_command(&root, &dir, port, &ready_id);
         command
             .current_dir(app.path().home_dir()?)
             .stderr(log_file(app)?);
@@ -248,19 +205,27 @@ impl Server {
             *slot = Some(launcher);
             stdout
         };
-        // Next prints "Ready" before serving pages. Wait for bootstrap's own
-        // signal for this port, then keep draining the child pipe.
+        // A verified CLI instance may already own another port. Only the preload
+        // knows this launch token. Keep draining stdout once it reports the port.
         let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
             let mut reader = BufReader::new(stdout);
-            if wait_for_ready(&mut reader, port) {
-                let _ = tx.send(());
+            if let Some(actual) = wait_for_ready(&mut reader, &ready_id) {
+                let _ = tx.send(actual);
             }
             drop(tx);
             let _ = std::io::copy(&mut reader, &mut std::io::sink());
         });
-        rx.recv_timeout(Duration::from_secs(if cfg!(windows) { 75 } else { 55 }))
+        let actual = rx
+            .recv_timeout(Duration::from_secs(if cfg!(windows) { 75 } else { 55 }))
             .context("本地服务未能就绪")?;
+        if actual != port {
+            log(
+                app,
+                &format!("Connected to existing service on 127.0.0.1:{actual}"),
+            );
+            return Ok(actual);
+        }
         if let Some(dir) = port_dir.filter(|_| previous != Some(port)) {
             if let Err(error) = fs::create_dir_all(&dir)
                 .and_then(|_| fs::write(dir.join("server-port"), port.to_string()))
@@ -309,7 +274,7 @@ impl Launcher {
             return;
         }
         // This is our own unreaped child. pi-web.js forwards TERM and gives
-        // Next five seconds to flush, so allow an extra second before KILL.
+        // the server five seconds to flush, so allow an extra second before KILL.
         unsafe {
             libc::kill(child.id() as libc::pid_t, libc::SIGTERM);
         }
@@ -365,7 +330,7 @@ mod tests {
     fn launcher_uses_the_bundled_node_preloads_and_an_explicit_private_port() {
         let root = Path::new("Pi Web Desktop");
         let dir = root.join("payload");
-        let command = launcher_command(root, &dir, 51842);
+        let command = launcher_command(root, &dir, 51842, "this-launch");
         let node = if cfg!(windows) {
             "node/node.exe"
         } else {
@@ -387,6 +352,7 @@ mod tests {
         );
         for (key, value) in [
             ("PI_WEB_DESKTOP_PORT", "51842".into()),
+            ("PI_DESKTOP_READY_ID", "this-launch".into()),
             ("PI_WEB_DESKTOP_APP_PID", std::process::id().to_string()),
         ] {
             assert!(command
@@ -396,11 +362,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_bootstrap_marker_for_this_port_opens_the_window() {
-        let mut unrelated = &b"Ready\nPI_DESKTOP_READY=30143\nPI_DESKTOP_READY=301420\n"[..];
-        assert!(!wait_for_ready(&mut unrelated, 30142));
-        let mut ready = &b"Ready\r\nPI_DESKTOP_READY=30142\r\nmore output\n"[..];
-        assert!(wait_for_ready(&mut ready, 30142));
+    fn only_the_bootstrap_marker_for_this_launch_opens_the_window() {
+        let mut unrelated = &b"Ready\nPI_DESKTOP_READY=30143\nPI_DESKTOP_READY=other:30142\nPI_DESKTOP_READY=test:0\nPI_DESKTOP_READY=test:301420\nPI_DESKTOP_READY=test:030142\n"[..];
+        assert_eq!(wait_for_ready(&mut unrelated, "test"), None);
+        let mut ready = &b"Ready\r\nPI_DESKTOP_READY=test:51842\r\nmore output\n"[..];
+        assert_eq!(wait_for_ready(&mut ready, "test"), Some(51842));
         assert_eq!(ready, b"more output\n");
     }
 

@@ -56,7 +56,7 @@ jobs:
           ' package.json package-lock.json > /dev/null
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             [[ "$TAG" == "v$version" && "$CONFIRM_SHA" == "$commit" ]] || { echo "::error::Expected v$version and the reviewed SHA"; exit 1; }
-            for file in desktop/src-tauri/{Cargo.toml,Cargo.lock}; do
+            for file in apps/desktop/src-tauri/{Cargo.toml,Cargo.lock}; do
               native=$(awk -F'"' '/^name = "pi-web-desktop"$/ { getline; if (/^version = "/) print $2 }' "$file")
               [[ "$native" == "$version" ]] || { echo "::error::$file does not match v$version"; exit 1; }
             done
@@ -95,11 +95,12 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
-          tarball=$(npm pack --silent)
+          npm run package:cli -- ./cli-package
+          tarball=$(npm pack --silent ./cli-package)
           mv "$tarball" pi-web-desktop.tgz
           tar -xOzf pi-web-desktop.tgz package/package.json | jq -e --arg version "$VERSION" '
             .name == "@littlecabbage/pi-web-desktop" and .version == $version and .bin == {"pi-web-desktop": "bin/pi-web.js"}'
-          tar -tzf pi-web-desktop.tgz package/bin/pi-web.js package/.next/BUILD_ID
+          tar -tzf pi-web-desktop.tgz package/bin/pi-web.js package/apps/cli/dist/main.mjs package/apps/server/dist/server.mjs package/apps/web/dist/index.html
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-npm
@@ -113,7 +114,7 @@ jobs:
             package.json
             package-lock.json
             packaging/
-            desktop/
+            apps/desktop/
             public/icons/
           if-no-files-found: error
           overwrite: true

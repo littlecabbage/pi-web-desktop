@@ -29,7 +29,8 @@ function checkStage(stage, arch, version) {
   assert.equal(pkg.version, version);
   assert.equal(pkg.bin["pi-web-desktop"], "bin/pi-web.js");
   for (const file of [join(stage, "bootstrap.cjs"), join(payload, "exit-with-app.cjs"),
-    join(app, "bin/pi-web.js"), join(app, ".next/BUILD_ID"), join(mods, "next/dist/bin/next")]) {
+    join(app, "bin/pi-web.js"), join(app, "apps/cli/dist/main.mjs"),
+    join(app, "apps/server/dist/server.mjs"), join(app, "apps/web/dist/index.html")]) {
     const info = statSync(file);
     assert.ok(info.isFile() && info.size > 0, file);
   }

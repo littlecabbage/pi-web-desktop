@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Tauri runtime in a fresh staging directory owned by desktop/build-macos.sh.
+# Build the Tauri runtime in a fresh staging directory owned by apps/desktop/build-macos.sh.
 # PI_WEB_DESKTOP_TARBALL selects an npm pack output (always set in CI). Otherwise
 # install PI_WEB_DESKTOP_VERSION from npm. Both must match the desktop version.
 # NODE_DIR can supply an official Node installation instead of a download.
@@ -71,15 +71,15 @@ package="$mods/$package_name"
 [[ "$(plutil -extract version raw "$package/package.json")" == "$version" ]]
 [[ "$(plutil -extract bin.pi-web-desktop raw "$package/package.json")" == bin/pi-web.js ]]
 test -s "$package/bin/pi-web.js"
-test -s "$package/.next/BUILD_ID"
+test -s "$package/apps/cli/dist/main.mjs"
+test -s "$package/apps/server/dist/server.mjs"
+test -s "$package/apps/web/dist/index.html"
 chmod +x "$mods/node-pty/prebuilds/darwin-arm64/spawn-helper"
 
 echo "==> Prune"
 before="$(du -sk "$payload" | cut -f1)"
-node --disable-warning=ExperimentalWarning "$here/../slim-next.mjs" "$mods"
 find "$mods/node-pty/prebuilds" -mindepth 1 -maxdepth 1 ! -name darwin-arm64 -exec rm -rf {} +
 find "$mods/@earendil-works/pi-tui/native" -path "*/prebuilds/*" -mindepth 3 -maxdepth 3 ! -name darwin-arm64 -exec rm -rf {} +
-rm -rf "$mods/next/dist/docs"
 find "$payload" -name "*.map" -type f -delete
 # Preserve pi's own docs and examples (the SDK points the model at them) and
 # licenses everywhere. A loose HISTORY* took caniuse-lite's features/history.js.

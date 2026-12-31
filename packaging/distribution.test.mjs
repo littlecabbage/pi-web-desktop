@@ -25,7 +25,7 @@ test("both native workflows use the package and desktop sources from the same bu
   const uploads = artifacts(desktop.jobs.package.steps, "upload");
   assert.equal(uploads.find((s) => s.with.name === "pi-web-desktop-npm").with.path, tarball);
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
-  for (const path of ["package.json", "package-lock.json", "packaging/", "desktop/", "public/icons/"]) {
+  for (const path of ["package.json", "package-lock.json", "packaging/", "apps/desktop/", "public/icons/"]) {
     assert.ok(sources.includes(path), path);
   }
   for (const os of Object.keys(installers)) {
@@ -36,7 +36,7 @@ test("both native workflows use the package and desktop sources from the same bu
     const app = workflow(os + "-app");
     assert.deepEqual(app.permissions, { contents: "read" });
     assert.deepEqual(app.on.pull_request.branches, ["main"]);
-    assert.ok(app.on.pull_request.paths.includes("desktop/**"));
+    assert.ok(app.on.pull_request.paths.includes("apps/desktop/**"));
     assert.equal(app.on.workflow_call.inputs["use-package"].type, "boolean");
     const { steps, env } = app.jobs.build;
     assert.equal(env.PI_WEB_DESKTOP_TARBALL, tarball);
@@ -77,4 +77,21 @@ test("Compose exposes the container through host loopback without a web password
   assert.deepEqual(service.ports, ["127.0.0.1:${PI_WEB_DESKTOP_PORT:-${PI_WEB_PORT:-30141}}:30141"]);
   assert.doesNotMatch(compose + read(".env.example"), /PI_WEB(?:_DESKTOP)?_PASSWORD/);
   assert.equal(pkg.repository.url, `git+https://github.com/${repo}.git`);
+});
+
+test("Linux images assemble the CLI production runtime without desktop sources", () => {
+  const docker = read("Dockerfile");
+  const ignore = read(".dockerignore").trim().split(/\r?\n/);
+  assert.ok(ignore.includes("apps/desktop"));
+  for (const workspace of pkg.workspaces) {
+    assert.ok(docker.includes("COPY " + workspace + "/package.json ./" + workspace + "/"), workspace);
+  }
+  assert.ok(docker.includes("npm run build && npm run package:cli -- /runtime"));
+  assert.ok(docker.includes("npm ci --omit=dev --ignore-scripts"));
+  assert.ok(docker.includes("COPY --from=build --chown=node:node /runtime/ ./"));
+  assert.ok(docker.includes('CMD ["node", "bin/pi-web.js"]'));
+  assert.doesNotMatch(docker, /apps\/desktop|\.next|next\.config/);
+  const { jobs } = workflow("publish");
+  const build = Object.values(jobs).flatMap(job => job.steps).find(step => step.uses?.startsWith("docker/build-push-action@"));
+  assert.deepEqual(build.with.platforms.split(","), ["linux/amd64", "linux/arm64"]);
 });

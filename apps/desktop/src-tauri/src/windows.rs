@@ -75,7 +75,7 @@ impl Launcher {
             .creation_flags(CREATE_NO_WINDOW)
             .stdin(Stdio::piped())
             .spawn()?;
-        // bootstrap.cjs blocks synchronously before the CLI can spawn Next.
+        // bootstrap.cjs blocks synchronously before the CLI can spawn the service.
         // If the app dies before assignment, the pipe closes without a byte.
         let assigned =
             unsafe { AssignProcessToJobObject(job.as_raw_handle(), child.as_raw_handle()) };

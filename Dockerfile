@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 
 WORKDIR /app
 
@@ -17,12 +17,13 @@ COPY apps/cli/package.json ./apps/cli/
 RUN npm ci --ignore-scripts
 
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
-# What the npm package holds, as `files` in package.json: no build cache, no dev dependencies.
-RUN rm -rf .next/cache && find .next -name '*.js.map' -delete && npm prune --omit=dev
+RUN npm run build && npm run package:cli -- /runtime
+# Install only the CLI's production graph using the reviewed dependency lock.
+WORKDIR /runtime
+COPY package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && rm package-lock.json
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     HOME=/home/node \
     PORT=30141 \
@@ -41,15 +42,11 @@ RUN apt-get update \
 ENV SHELL=/bin/bash
 
 WORKDIR /app
-COPY --from=build --chown=node:node /app/bin ./bin
-COPY --from=build --chown=node:node /app/.next ./.next
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/public ./public
-COPY --from=build --chown=node:node /app/next.config.ts /app/package.json ./
+COPY --from=build --chown=node:node /runtime/ ./
 USER node
 
 EXPOSE 30141
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}`).then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"]
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}`).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"]
 
 CMD ["node", "bin/pi-web.js"]

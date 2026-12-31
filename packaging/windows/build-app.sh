@@ -31,9 +31,9 @@ if [[ -n "$tarball" ]]; then
 else
   spec="$package_name@$version"
 fi
-crate="$repo/desktop/src-tauri"
+crate="$repo/apps/desktop/src-tauri"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$version" != "$(awk -F '"' '/^version = /{print $2; exit}' "$crate/Cargo.toml")" ]]; then
-  echo "Expected a numeric release matching desktop/src-tauri/Cargo.toml, got $version" >&2
+  echo "Expected a numeric release matching apps/desktop/src-tauri/Cargo.toml, got $version" >&2
   exit 1
 fi
 
@@ -75,12 +75,8 @@ rm -f "$payload/app/package.json"
 echo "==> Prune"
 mods="$payload/app/node_modules"
 before="$(du -sk "$payload" | cut -f1)"
-# What only next build and next dev use: SWC, image optimization, dev and
-# experimental React runtimes.
-node --disable-warning=ExperimentalWarning "$here/../slim-next.mjs" "$mods"
 find "$mods/node-pty/prebuilds" -mindepth 1 -maxdepth 1 ! -name "win32-$arch" -exec rm -rf {} +
 find "$mods/@earendil-works/pi-tui/native" -path "*/prebuilds/*" -mindepth 3 -maxdepth 3 ! -name "win32-$arch" -exec rm -rf {} +
-rm -rf "$mods/next/dist/docs"
 find "$payload" \( -name "*.map" -o -name "._*" \) -type f -delete
 # Type declarations and READMEs nothing reads at run time, by exact name
 # (a loose HISTORY* took caniuse-lite's features/history.js) (about a third of
@@ -97,7 +93,7 @@ after="$(du -sk "$payload" | cut -f1)"
 echo "    $((before / 1024)) MB -> $((after / 1024)) MB"
 
 cp "$here/../exit-with-app.cjs" "$payload/"
-cp "$repo/desktop/bootstrap.cjs" "$work/"
+cp "$repo/apps/desktop/bootstrap.cjs" "$work/"
 
 echo "==> Tauri ($target)"
 (
@@ -112,7 +108,7 @@ echo "==> Portable ZIP"
 portable="Pi-Web-Desktop-windows-$arch-Portable.zip"
 (
   cd "$work"
-  # Windows bsdtar recurses into hidden files, including the app's .next tree.
+  # Windows bsdtar recurses into hidden files, including the installed dependencies.
   /c/Windows/System32/tar.exe -a -cf "../$portable" "Pi Web Desktop.exe" bootstrap.cjs payload
 )
 test -s "$out/$portable"

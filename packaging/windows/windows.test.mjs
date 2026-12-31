@@ -53,8 +53,9 @@ test("portable verification preserves the stage ID and rejects incomplete or mix
   const name = "@littlecabbage/pi-web-desktop";
   const app = `${mods}/${name}`;
   put(`${app}/package.json`, JSON.stringify({ name, version: "1.2.3", bin: { "pi-web-desktop": "bin/pi-web.js" } }));
-  for (const path of ["bootstrap.cjs", "payload/exit-with-app.cjs", `${app}/bin/pi-web.js`, `${mods}/next/dist/bin/next`]) put(path);
-  const buildId = put(`${app}/.next/BUILD_ID`);
+  for (const path of ["bootstrap.cjs", "payload/exit-with-app.cjs", `${app}/bin/pi-web.js`, `${app}/apps/cli/dist/main.mjs`,
+    `${app}/apps/web/dist/index.html`]) put(path);
+  const serverEntry = put(`${app}/apps/server/dist/server.mjs`);
   const pe = mockPe(0xaa64);
   for (const path of ["Pi Web Desktop.exe", "payload/node/node.exe", `${mods}/node-pty/prebuilds/win32-arm64/conpty.node`,
     `${mods}/@earendil-works/pi-tui/native/win32/prebuilds/win32-arm64/win32-platform.node`]) put(path, pe);
@@ -75,8 +76,8 @@ test("portable verification preserves the stage ID and rejects incomplete or mix
   put("payload/node/node.exe", mockPe(0x8664));
   assert.match(check("--portable").stderr, /expected arm64/);
   put("payload/node/node.exe", pe);
-  rmSync(buildId);
-  assert.match(check("--portable").stderr, /BUILD_ID/);
+  rmSync(serverEntry);
+  assert.match(check("--portable").stderr, /server\.mjs/);
 });
 
 test("tarball selection respects legacy variables but never substitutes a different package", {
@@ -114,9 +115,9 @@ test("per-user setup shares the single-instance mutex and limits recursive clean
 
 test("native and smoke tests gate one installer and portable ZIP per architecture", () => {
   const { steps, env } = workflow.jobs.build;
-  assert.ok(workflow.on.pull_request.paths.includes("desktop/**"));
+  assert.ok(workflow.on.pull_request.paths.includes("apps/desktop/**"));
   assert.equal(env.PI_WEB_DESKTOP_TARBALL, "pi-web-desktop.tgz");
-  const sync = steps.findIndex((s) => s.run?.includes("node desktop/ci-version.mjs"));
+  const sync = steps.findIndex((s) => s.run?.includes("node apps/desktop/ci-version.mjs"));
   const native = steps.findIndex((s) => s.run?.includes("cargo test --release --locked --target x86_64-pc-windows-msvc"));
   const verify = steps.findIndex((s) => s.run?.includes("packaging/windows/smoke.ps1"));
   assert.ok(sync >= 0 && native > sync && verify > native);
@@ -131,7 +132,11 @@ test("native and smoke tests gate one installer and portable ZIP per architectur
     assert.equal(upload.with["if-no-files-found"], "error");
   }
   assert.match(build, /check-stage\.mjs[\s\S]*tar\.exe -a -cf "\.\.\/\$portable" "Pi Web Desktop\.exe" bootstrap\.cjs payload\s*\)[\s\S]*MicrosoftEdgeWebView2Setup\.exe/);
-  assert.match(smoke, /ExtractToDirectory[\s\S]*--portable[\s\S]*if \(\$arch -eq 'x64'\)[\s\S]*Test-Launch -Executable .* -CheckSingleton[\s\S]*Assert-NotInstalled[\s\S]*\nInstall-App/);
+  assert.match(smoke, /ExtractToDirectory[\s\S]*--portable[\s\S]*if \(\$arch -eq \$nativeArch\)[\s\S]*Test-Launch -Executable .* -CheckSingleton[\s\S]*Assert-NotInstalled[\s\S]*\nInstall-App/);
+  assert.ok(installer.includes("apps\\desktop\\src-tauri\\icons\\icon.ico"));
+  assert.match(smoke, /\$record\.serverPid/);
+  assert.match(smoke, /apps\\server\\dist\\server\.mjs/);
+  assert.match(smoke, /apps\\web\\dist\\index\.html/);
   assert.match(smoke, /\$port = \[int\]\$record\.port/);
   assert.match(smoke, /IsWindowVisible\(\$handle\)/);
   assert.match(smoke, /\$app\.CloseMainWindow\(\)[\s\S]*Wait-WindowVisibility \$app \$handle \$false[\s\S]*\$second\.WaitForExit[\s\S]*Wait-WindowVisibility \$app \$handle \$true/);

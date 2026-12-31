@@ -11,7 +11,7 @@ test("CI stamps just the desktop crate in the manifest and lockfile", (t) => {
   mkdirSync(join(dir, "src-tauri"));
   const paths = ["src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
   for (const path of ["ci-version.mjs", ...paths]) {
-    copyFileSync(new URL("../desktop/" + path, import.meta.url), join(dir, path));
+    copyFileSync(new URL("../apps/desktop/" + path, import.meta.url), join(dir, path));
   }
   const read = () => paths.map((path) => readFileSync(join(dir, path), "utf8"));
   const original = read();

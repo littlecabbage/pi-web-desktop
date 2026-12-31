@@ -11,13 +11,13 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "desktop/**"
+      - "apps/desktop/**"
       - "public/icons/icon-192.png"
       - "public/icons/icon-512.png"
       - "packaging/windows/**"
       - "packaging/node-version"
       - "packaging/exit-with-app.cjs"
-      - "packaging/slim-next.mjs"
+      - "packaging/assemble-cli.mjs"
       - ".github/workflows/windows-app.yml"
   workflow_dispatch:
 
@@ -66,13 +66,14 @@ jobs:
         run: |
           npm ci
           npm run build
-          tarball=$(npm pack --silent)
+          npm run package:cli -- ./cli-package
+          tarball=$(npm pack --silent ./cli-package)
           mv "$tarball" "$PI_WEB_DESKTOP_TARBALL"
 
       - name: Sync the desktop crate in this disposable build directory
         run: |
           version=$(node -p "require('./package.json').version")
-          node desktop/ci-version.mjs "$version"
+          node apps/desktop/ci-version.mjs "$version"
 
       - name: Check MSVC ARM64 tools and Inno Setup 6.3+
         shell: pwsh
@@ -105,9 +106,9 @@ jobs:
           # Compile the real script against a disposable tree before building Rust.
           $root = Join-Path $env:RUNNER_TEMP 'Inno test'
           $dir = Join-Path $root 'packaging\windows'
-          $icons = Join-Path $root 'desktop\src-tauri\icons'
+          $icons = Join-Path $root 'apps\desktop\src-tauri\icons'
           New-Item -ItemType Directory -Force -Path $icons, $dir | Out-Null
-          Copy-Item desktop/src-tauri/icons/icon.ico $icons
+          Copy-Item apps/desktop/src-tauri/icons/icon.ico $icons
           Copy-Item packaging/windows/installer.iss $dir
           foreach ($arch in 'x64', 'arm64') {
             $stage = "$dir\out\$arch"
@@ -122,7 +123,7 @@ jobs:
       - name: Build Pi Web Desktop (x64)
         run: ARCH=x64 bash packaging/windows/build-app.sh
       - name: Test native desktop process cleanup (x64)
-        run: cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path desktop/src-tauri/Cargo.toml
+        run: cargo test --release --locked --target x86_64-pc-windows-msvc --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Build Pi Web Desktop (arm64)
         run: ARCH=arm64 bash packaging/windows/build-app.sh
       - name: Check both portable ZIPs, run x64 portable, then test x64 install, upgrade and uninstall

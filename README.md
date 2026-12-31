@@ -217,7 +217,7 @@ hooks/           Client state and interaction hooks
 lib/             Session, agent, model, file, Git, and security logic
 public/          Static assets and PWA files
 bin/             npm CLI entrypoint and launch option parsing
-desktop/         Standalone Tauri app for macOS and Windows
+apps/desktop/         Standalone Tauri app for macOS and Windows
 packaging/       Runtime packaging and distribution checks
 docs/            User and contributor guides
 site/            Static home page (manual Pages deployment)

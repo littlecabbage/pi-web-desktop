@@ -1,7 +1,9 @@
-# Only for a clean, disposable x64 Windows runner. Test both distributions
+# Only for a clean, disposable x64 or arm64 Windows runner. Test both distributions
 # with their own node.exe before and after installation.
 $ErrorActionPreference = 'Stop'
-$setup = Join-Path $PSScriptRoot 'out\Pi-Web-Desktop-windows-x64-Setup.exe'
+$nativeArch = (& node -p 'process.arch')
+if ($nativeArch -notin 'x64', 'arm64') { throw 'Use a native x64 or arm64 Node runtime' }
+$setup = Join-Path $PSScriptRoot "out\Pi-Web-Desktop-windows-$nativeArch-Setup.exe"
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop'
 $exe = Join-Path $dir 'Pi Web Desktop.exe'
 $package = Join-Path $dir 'payload\app\node_modules\@littlecabbage\pi-web-desktop'
@@ -20,12 +22,13 @@ function Install-App {
   $proc = Start-Process -FilePath $setup -ArgumentList "$silent /TASKS=desktopicon" -Wait -PassThru
   if ($proc.ExitCode -ne 0) { throw "Setup failed: $($proc.ExitCode)" }
   foreach ($file in @($exe, $marker, $uninstaller, "$dir\bootstrap.cjs", "$dir\payload\node\node.exe",
-      "$dir\payload\exit-with-app.cjs", "$package\bin\pi-web.js", "$package\.next\BUILD_ID")) {
+      "$dir\payload\exit-with-app.cjs", "$package\bin\pi-web.js", "$package\apps\cli\dist\main.mjs",
+      "$package\apps\server\dist\server.mjs", "$package\apps\web\dist\index.html")) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing installed file: $file" }
   }
   if ((Get-Item -LiteralPath $exe).VersionInfo.ProductName -ne 'Pi Web Desktop') { throw 'Wrong product name' }
   $id = (Get-Content -Raw -LiteralPath $marker).Trim()
-  if ($id -notmatch ('^' + [regex]::Escape($version) + '-x64-[a-f0-9]{24}$')) { throw 'Invalid payload-id' }
+  if ($id -notmatch ('^' + [regex]::Escape($version) + '-' + $nativeArch + '-[a-f0-9]{24}$')) { throw 'Invalid payload-id' }
   $shell = New-Object -ComObject WScript.Shell
   foreach ($link in $shortcuts) {
     if ($shell.CreateShortcut($link).TargetPath -ne $exe) { throw "Broken shortcut: $link" }
@@ -122,13 +125,13 @@ function Test-Launch([switch]$CheckSingleton, $executable = $exe) {
     if ($files.Count -ne 1) { throw 'Missing or ambiguous launcher record' }
     $record = Get-Content -Raw -LiteralPath $files[0].FullName | ConvertFrom-Json
     $port = [int]$record.port
-    if ($record.pid -ne $launcher.ProcessId -or $record.hostname -ne '127.0.0.1' -or $record.version -ne $version -or
+    if ($record.protocol -ne 1 -or $record.owner -ne 'desktop' -or $record.pid -ne $launcher.ProcessId -or $record.hostname -ne '127.0.0.1' -or $record.version -ne $version -or
         $port -lt 1 -or $port -gt 65535) { throw 'Unexpected launch record' }
-    $server = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ProcessId = $($record.nextPid) AND ParentProcessId = $($record.pid)"
+    $server = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ProcessId = $($record.serverPid) AND ParentProcessId = $($record.pid)"
     if (!$server -or $server.ExecutablePath -ne $launcher.ExecutablePath) { throw 'Unexpected server process' }
-    $nodes = @($record.pid, $record.nextPid)
+    $nodes = @($record.pid, $record.serverPid)
     $listen = @(Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in $nodes })
-    if ($listen.Count -ne 1 -or $listen[0].OwningProcess -ne $record.nextPid -or
+    if ($listen.Count -ne 1 -or $listen[0].OwningProcess -ne $record.serverPid -or
         $listen[0].LocalAddress -ne '127.0.0.1' -or $listen[0].LocalPort -ne $port) { throw 'Not on private loopback' }
     $page = Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 20 -Uri "http://127.0.0.1:$port/"
     if ($page.StatusCode -ne 200) { throw 'Desktop home failed' }
@@ -155,7 +158,7 @@ function Test-Launch([switch]$CheckSingleton, $executable = $exe) {
         ForEach-Object { $_.ProcessId })
       $tree += $children
     } while ($children.Count)
-    if ($record.pid -notin $tree -or $record.nextPid -notin $tree) { throw 'Lost the original server tree' }
+    if ($record.pid -notin $tree -or $record.serverPid -notin $tree) { throw 'Lost the original server tree' }
     Stop-Process -Id $app.Id -Force
     if (!$app.WaitForExit(15000)) { throw 'Desktop did not exit' }
     $deadline = [datetime]::UtcNow.AddSeconds(30)
@@ -188,7 +191,7 @@ foreach ($arch in 'arm64', 'x64') {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $portable)
     & node "$PSScriptRoot\check-stage.mjs" $portable $arch $version --portable
     if ($LASTEXITCODE) { throw "Invalid $arch portable ZIP" }
-    if ($arch -eq 'x64') {
+    if ($arch -eq $nativeArch) {
       $null = Test-Launch -Executable "$portable\Pi Web Desktop.exe" -CheckSingleton
       Assert-NotInstalled
     }
@@ -201,14 +204,14 @@ Install-App
 try {
   $initial = Test-Launch -CheckSingleton
   # A reader can deny replacement without denying reads. Keep both installed
-  # manifests open through a complete second launch, including WebView2.
-  $props = [IO.File]::Open("$package\.next\server\preview-props.json", 'Open', 'Read', 'Read')
+  # entry files open through a complete second launch, including WebView2.
+  $serverFile = [IO.File]::Open("$package\apps\server\dist\server.mjs", 'Open', 'Read', 'Read')
   try {
-    $manifest = [IO.File]::Open("$package\.next\prerender-manifest.json", 'Open', 'Read', 'Read')
+    $homeFile = [IO.File]::Open("$package\apps\web\dist\index.html", 'Open', 'Read', 'Read')
     try {
-      if ((Test-Launch -CheckSingleton) -ne $initial) { throw 'Changed port on restart with locked manifests' }
-    } finally { $manifest.Dispose() }
-  } finally { $props.Dispose() }
+      if ((Test-Launch -CheckSingleton) -ne $initial) { throw 'Changed port on restart with locked entry files' }
+    } finally { $homeFile.Dispose() }
+  } finally { $serverFile.Dispose() }
 
   $busy = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $initial)
   try {

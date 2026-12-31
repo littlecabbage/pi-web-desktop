@@ -8,7 +8,7 @@
   },
   "bundle": {
     "active": false,
-    "icon": ["../../public/icons/icon-192.png", "icons/icon.ico"],
+    "icon": ["../../../public/icons/icon-192.png", "icons/icon.ico"],
     "macOS": { "minimumSystemVersion": "13.5" }
   }
 }

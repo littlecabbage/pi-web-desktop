@@ -217,7 +217,7 @@ hooks/           客户端状态和交互 hooks
 lib/             会话、智能体、模型、文件、Git 和安全逻辑
 public/          静态资源和 PWA 文件
 bin/             npm CLI 入口及启动参数解析
-desktop/         macOS 和 Windows 独立应用（Tauri）
+apps/desktop/         macOS 和 Windows 独立应用（Tauri）
 packaging/       运行环境打包与分发检查
 docs/            用户和贡献者文档
 site/            静态官网（手动部署 Pages）

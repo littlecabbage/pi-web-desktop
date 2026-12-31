@@ -20,11 +20,11 @@ test("the native runner packages this run's tarball and uploads only the checked
   assert.deepEqual(downloads.map((s) => s.with.name), ["desktop-sources", "pi-web-desktop-npm"]);
   assert.ok(downloads.every((s) => s.if === "inputs.use-package"));
   assert.equal(job.steps.find((s) => s.run?.includes("npm pack")).if, "${{ !inputs.use-package }}");
-  const build = job.steps.findIndex((s) => s.run === "bash desktop/package-macos.sh");
-  assert.ok(build > 0 && job.steps.slice(0, build).some((s) => s.run?.includes("desktop/ci-version.mjs")));
+  const build = job.steps.findIndex((s) => s.run === "bash apps/desktop/package-macos.sh");
+  assert.ok(build > 0 && job.steps.slice(0, build).some((s) => s.run?.includes("apps/desktop/ci-version.mjs")));
   const uploads = job.steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@"));
   assert.deepEqual(uploads.map((s) => s.with), [{
-    name: "pi-web-desktop-macos-arm64", path: `desktop/out/${image}`, "if-no-files-found": "error", overwrite: true,
+    name: "pi-web-desktop-macos-arm64", path: `apps/desktop/out/${image}`, "if-no-files-found": "error", overwrite: true,
   }]);
   assert.ok(job.steps.indexOf(uploads[0]) > build && !job.steps[build]["continue-on-error"]);
 });
@@ -79,21 +79,21 @@ test("the mounted app has the shell's resource layout and is detached even when 
   skip: process.platform !== "darwin" || process.arch !== "arm64",
 }, (t) => {
   const { dir, put, tool, run, pack } = fixture(t);
-  for (const file of ["desktop/build-macos.sh", "desktop/package-macos.sh", "packaging/macos/build-payload.sh",
-    "packaging/slim-next.mjs", "packaging/exit-with-app.cjs", "desktop/bootstrap.cjs"]) {
+  for (const file of ["apps/desktop/build-macos.sh", "apps/desktop/package-macos.sh", "packaging/macos/build-payload.sh",
+    "packaging/exit-with-app.cjs", "apps/desktop/bootstrap.cjs"]) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     copyFileSync(join(repo, file), join(dir, file));
   }
   put("package.json", JSON.stringify(pkg));
-  put("desktop/src-tauri/Cargo.toml", `version = "${pkg.version}"`);
-  put("desktop/src-tauri/tauri.conf.json", JSON.stringify({ productName: name,
+  put("apps/desktop/src-tauri/Cargo.toml", `version = "${pkg.version}"`);
+  put("apps/desktop/src-tauri/tauri.conf.json", JSON.stringify({ productName: name,
     identifier: "io.github.littlecabbage.pi-web-desktop", bundle: { macOS: { minimumSystemVersion: "13.5" } } }));
   put("node/bin/node", "#!/bin/bash\necho v24.0.0", 0o755);
   for (const cli of ["npm", "npx"]) put(`node/lib/node_modules/npm/bin/${cli}-cli.js`, "// stub", 0o755);
   put("package/bin/pi-web.js", "// launcher");
-  put("package/.next/BUILD_ID", "test");
-  put("package/.next/server/index.js", "// server");
-  put("package/next.config.ts", "export default {};");
+  put("package/apps/cli/dist/main.mjs", "// cli");
+  put("package/apps/server/dist/server.mjs", "// server");
+  put("package/apps/web/dist/index.html", "<html></html>");
   pack(pkg);
   tool("npm", `mods="$3/node_modules"
     mkdir -p "$mods/@earendil-works/pi-tui/native" "$mods/node-pty/prebuilds/other" "$mods/node-pty/prebuilds/darwin-arm64"
@@ -101,7 +101,7 @@ test("the mounted app has the shell's resource layout and is detached even when 
     mkdir -p "$mods/${pkg.name}"
     tar -xzf "\${!#}" --strip-components 1 -C "$mods/${pkg.name}"`);
   tool("cargo", `target="\${!#}"
-    [[ "$target" == "\${CARGO_TARGET_DIR:-$PWD/desktop/src-tauri/target}" ]]
+    [[ "$target" == "\${CARGO_TARGET_DIR:-$PWD/apps/desktop/src-tauri/target}" ]]
     mkdir -p "$target/aarch64-apple-darwin/release"
     echo binary > "$target/aarch64-apple-darwin/release/pi-web-desktop"`);
   tool("lipo", `if [[ "$1" == -archs ]]; then echo arm64; else [[ -s "$1" && "$2 $3" == '-verify_arch arm64' ]]; fi`);
@@ -116,16 +116,16 @@ test("the mounted app has the shell's resource layout and is detached even when 
       attach) [[ "$2" == -readonly && "$4" == -mountpoint ]]; cp -R "$5/../root/." "$5/" ;;
       detach) test -d "$2" ;;
     esac`);
-  put("desktop/smoke.mjs", `import { appendFileSync } from 'node:fs';
+  put("apps/desktop/smoke.mjs", `import { appendFileSync } from 'node:fs';
     if (!process.argv[2].endsWith('/volume/Pi Web Desktop.app')) throw Error('Not the mounted app');
     appendFileSync('trace', 'smoke\\n');
     if (process.env.FAIL_SMOKE) process.exit(1);`);
   for (const env of [{ FAIL_SMOKE: "1" }, { CARGO_TARGET_DIR: "custom target" }]) {
     put("trace", "");
-    const result = run("desktop/package-macos.sh", [], { NODE_DIR: "node", ...env });
+    const result = run("apps/desktop/package-macos.sh", [], { NODE_DIR: "node", ...env });
     assert.equal(result.status === 0, !env.FAIL_SMOKE, result.stdout + result.stderr);
     assert.equal(readFileSync(join(dir, "trace"), "utf8"), "create\nverify\nattach\nsmoke\ndetach\n", result.stdout + result.stderr);
-    const out = join(dir, "desktop/out");
+    const out = join(dir, "apps/desktop/out");
     assert.deepEqual(readdirSync(out).sort(), [name + ".app", ...(env.FAIL_SMOKE ? [] : [image])]);
     const resources = join(out, name + ".app/Contents/Resources");
     assert.ok(existsSync(join(resources, "bootstrap.cjs")));

@@ -1,6 +1,6 @@
 #!/bin/bash
-# From the repo root: PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash desktop/build-macos.sh
-# Build just the standalone .app. desktop/package-macos.sh also makes and tests a DMG.
+# From the repo root: PI_WEB_DESKTOP_TARBALL=./pi-web-desktop.tgz bash apps/desktop/build-macos.sh
+# Build just the standalone .app. apps/desktop/package-macos.sh also makes and tests a DMG.
 set -euo pipefail
 if [[ $# != 0 || "$(uname -sm)" != 'Darwin arm64' || "${ARCH:-arm64}" != arm64 ]]; then
   echo 'Run without arguments on an Apple Silicon Mac (arm64).' >&2
@@ -8,7 +8,7 @@ if [[ $# != 0 || "$(uname -sm)" != 'Darwin arm64' || "${ARCH:-arm64}" != arm64 ]
 fi
 
 desktop="$(cd "$(dirname "$0")" && pwd)"
-repo="$(dirname "$desktop")"
+repo="$(dirname "$(dirname "$desktop")")"
 crate="$desktop/src-tauri"
 config="$crate/tauri.conf.json"
 name="$(plutil -extract productName raw "$config")"

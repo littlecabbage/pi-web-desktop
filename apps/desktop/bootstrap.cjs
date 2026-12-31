@@ -2,12 +2,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Node loads this CommonJS preload synchronously. */
 
 // Preload in the pi-web-desktop launcher only. Keep the regular launcher in charge of
-// Next, preview-secret rotation, run records, signal forwarding and IPC.
+// service ownership, run records, signal forwarding and IPC.
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { setTimeout: delay } = require("node:timers/promises");
 
 const host = "127.0.0.1";
 
@@ -38,9 +37,18 @@ function loginEnvironment() {
 }
 
 function matchesLauncher(record, port, startedAt) {
-  return record?.pid === process.pid && record.port === port && record.hostname === host
-    && Number.isSafeInteger(record.nextPid) && record.nextPid > 0
-    && Date.parse(record.startedAt) >= startedAt;
+  if (record?.protocol !== 1 || record.hostname !== host ||
+      !Number.isSafeInteger(record.port) || record.port < 1 || record.port > 65535 ||
+      record.url !== "http://" + host + ":" + record.port ||
+      !Number.isSafeInteger(record.pid) || record.pid <= 0 ||
+      !Number.isSafeInteger(record.serverPid) || record.serverPid <= 0 ||
+      !Number.isFinite(Date.parse(record.startedAt))) return false;
+  // A verified IPC connection can reuse an older service on another port.
+  if (record.reused === true) {
+    return record.pid !== process.pid && (record.owner === "cli" || record.owner === "desktop");
+  }
+  return record.reused === false && record.owner === "desktop" && record.pid === process.pid &&
+    record.port === port && Date.parse(record.startedAt) >= startedAt;
 }
 
 // netstat -ano lists TCP listeners with a zero peer. Match exact columns,
@@ -68,29 +76,9 @@ function ownsListener(port, pid) {
   return owner.split("\n")[0] === "p" + pid;
 }
 
-async function waitForServer(port, startedAt) {
-  const { getRunDir } = require(path.join(path.dirname(process.argv[1]), "run-records.js"));
-  const file = path.join(getRunDir(), process.pid + ".json");
-  for (let i = 0; i < 300; i++) {
-    await delay(100);
-    let record;
-    try {
-      record = JSON.parse(fs.readFileSync(file, "utf8"));
-    } catch (error) {
-      if (error.code === "ENOENT" || error instanceof SyntaxError) continue;
-      throw error;
-    }
-    if (!matchesLauncher(record, port, startedAt)) continue;
-    // A port probe alone would also accept another application on this port.
-    if (!ownsListener(port, record.nextPid)) throw new Error("Unexpected listener");
-    return;
-  }
-  throw new Error("Timed out waiting for Pi Web Desktop");
-}
-
 function waitForHome(port) {
   return new Promise((resolve, reject) => {
-    // Next's "Ready" predates the first render. Wait for the whole page from
+    // Wait for the whole page from
     // the verified loopback listener without following redirects or using a proxy.
     const req = http.get({
       host, port, path: "/", agent: false,
@@ -107,14 +95,27 @@ function waitForHome(port) {
   });
 }
 
-async function bootstrap(port) {
+function bootstrap(port) {
+  const readyId = process.env.PI_DESKTOP_READY_ID;
+  delete process.env.PI_DESKTOP_READY_ID;
+  if (!readyId) throw new Error("Missing desktop readiness token");
+  const startedAt = Date.now();
   if (process.platform === "darwin") loginEnvironment();
   process.env.PATH = [process.env.PATH, path.dirname(process.execPath)].filter(Boolean).join(path.delimiter);
   process.env.PI_WEB_DESKTOP_HOSTNAME = host;
   process.env.PI_WEB_DESKTOP_NO_OPEN = "1";
-  await waitForServer(port, Date.now());
-  await waitForHome(port);
-  process.stdout.write("\nPI_DESKTOP_READY=" + port + "\n");
+  process.once("pi-web-desktop-ready", async (record) => {
+    try {
+      if (!matchesLauncher(record, port, startedAt) || !ownsListener(record.port, record.serverPid)) {
+        throw new Error("Unexpected desktop listener");
+      }
+      await waitForHome(record.port);
+      process.stdout.write("\nPI_DESKTOP_READY=" + readyId + ":" + record.port + "\n");
+    } catch (error) {
+      console.error("[desktop] " + error.message);
+      process.kill(process.pid, "SIGTERM");
+    }
+  });
 }
 
 const desktopPort = process.env.PI_WEB_DESKTOP_PORT;
@@ -129,14 +130,8 @@ if (desktopPort) {
     if (fs.readSync(0, permit, 0, 1, null) !== 1 || permit[0] !== 1) {
       throw new Error("Desktop launcher was not assigned to a job");
     }
-    const bin = path.dirname(process.argv[1]);
-    const { stageWindowsProject } = require(path.join(bin, "windows-runtime.js"));
-    stageWindowsProject(path.dirname(bin), process.env.LOCALAPPDATA);
   }
-  bootstrap(Number(desktopPort)).catch((error) => {
-    console.error("[desktop] " + error.message);
-    process.kill(process.pid, "SIGTERM");
-  });
+  bootstrap(Number(desktopPort));
 }
 
 module.exports = { matchesLauncher, waitForHome, mergeLoginEnvironment, windowsListener };

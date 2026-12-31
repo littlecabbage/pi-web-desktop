@@ -11,13 +11,13 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "desktop/**"
+      - "apps/desktop/**"
       - "public/icons/icon-192.png"
       - "public/icons/icon-512.png"
       - "packaging/macos/**"
       - "packaging/node-version"
       - "packaging/exit-with-app.cjs"
-      - "packaging/slim-next.mjs"
+      - "packaging/assemble-cli.mjs"
       - ".github/workflows/macos-app.yml"
   workflow_dispatch:
 
@@ -61,16 +61,17 @@ jobs:
         run: |
           npm ci
           npm run build
-          tarball=$(npm pack --silent)
+          npm run package:cli -- ./cli-package
+          tarball=$(npm pack --silent ./cli-package)
           mv "$tarball" "$PI_WEB_DESKTOP_TARBALL"
 
       - name: Match the Tauri crate to this build in the disposable checkout
-        run: node desktop/ci-version.mjs "$(plutil -extract version raw package.json)"
+        run: node apps/desktop/ci-version.mjs "$(plutil -extract version raw package.json)"
       - name: Build, mount, verify and smoke-test the arm64 DMG
-        run: bash desktop/package-macos.sh
+        run: bash apps/desktop/package-macos.sh
       - uses: actions/upload-artifact@v7
         with:
           name: pi-web-desktop-macos-arm64
-          path: desktop/out/Pi-Web-Desktop-macos-arm64.dmg
+          path: apps/desktop/out/Pi-Web-Desktop-macos-arm64.dmg
           if-no-files-found: error
           overwrite: true

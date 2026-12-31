@@ -217,7 +217,7 @@ hooks/           クライアントの状態と操作に関する hooks
 lib/             セッション、エージェント、モデル、ファイル、Git、セキュリティのロジック
 public/          静的アセットと PWA ファイル
 bin/             npm CLI エントリポイントと起動オプションの解析
-desktop/         macOS と Windows のスタンドアロンアプリ（Tauri）
+apps/desktop/         macOS と Windows のスタンドアロンアプリ（Tauri）
 packaging/       ランタイムのパッケージ化と配布の検証
 docs/            ユーザーおよびコントリビューター向けの個別ガイド
 site/            静的サイト（手動公開）
