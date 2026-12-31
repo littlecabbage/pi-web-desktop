@@ -28,18 +28,4 @@ export interface GitFileDiffResponse {
   patch?: string;
 }
 
-export interface GitLogCommit {
-  hash: string;
-  shortHash: string;
-  parents: string[];
-  refs: string[];
-  subject: string;
-  author: string;
-  timestamp: number;
-}
-
-export interface GitLogResponse {
-  isGitRepository: boolean;
-  branch: string | null;
-  commits: GitLogCommit[];
-}
+export type { GitLogCommit, GitLogResponse } from "@pi-web-desktop/contracts/git-log";

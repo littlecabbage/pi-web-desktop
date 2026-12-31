@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
+      - run: npm run typecheck:workspaces
       - run: node --test tests/inventory.test.mjs
       - run: npm test
 

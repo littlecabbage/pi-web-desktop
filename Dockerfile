@@ -4,6 +4,8 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY core/package.json ./core/
+COPY packages/contracts/package.json ./packages/contracts/
 # No dependency runs install scripts. node-pty loads its prebuilt linux-x64 and linux-arm64
 # binaries without them, and the root postinstall only fixes macOS binaries.
 RUN npm ci --ignore-scripts

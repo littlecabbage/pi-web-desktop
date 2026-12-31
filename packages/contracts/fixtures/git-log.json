@@ -1,0 +1,55 @@
+{
+  "isGitRepository": true,
+  "branch": "main",
+  "commits": [
+    {
+      "hash": "d938b7dfc3b6185c2f2daf1cec94d26adf6ac7f7",
+      "shortHash": "d938b7d",
+      "parents": [
+        "a69fc79c7f9b75c9e868c7c48e586df0c5f0b12c",
+        "05d835b3906ae8813deaeaf028105b8274d8dafb"
+      ],
+      "refs": [
+        "main"
+      ],
+      "subject": "Merge topic",
+      "author": "Test Author",
+      "timestamp": 1700000065
+    },
+    {
+      "hash": "05d835b3906ae8813deaeaf028105b8274d8dafb",
+      "shortHash": "05d835b",
+      "parents": [
+        "8f5d6c2552de53327c2cf53e6d53903fcf7b2542"
+      ],
+      "refs": [
+        "topic"
+      ],
+      "subject": "Commit 64",
+      "author": "Test Author",
+      "timestamp": 1700000064
+    },
+    {
+      "hash": "a69fc79c7f9b75c9e868c7c48e586df0c5f0b12c",
+      "shortHash": "a69fc79",
+      "parents": [
+        "8f5d6c2552de53327c2cf53e6d53903fcf7b2542"
+      ],
+      "refs": [],
+      "subject": "Commit 63",
+      "author": "Test Author",
+      "timestamp": 1700000063
+    },
+    {
+      "hash": "8f5d6c2552de53327c2cf53e6d53903fcf7b2542",
+      "shortHash": "8f5d6c2",
+      "parents": [
+        "335189a72ee2eae88956b21cb2a2f3173137cc92"
+      ],
+      "refs": [],
+      "subject": "Commit 62",
+      "author": "Test Author",
+      "timestamp": 1700000062
+    }
+  ]
+}

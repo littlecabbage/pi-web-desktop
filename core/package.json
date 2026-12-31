@@ -1,0 +1,14 @@
+{
+  "name": "@pi-web-desktop/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./git/log": "./src/git/log.ts",
+    "./git/read-only": "./src/git/read-only.ts",
+    "./security/path-security": "./src/security/path-security.ts"
+  },
+  "dependencies": {
+    "@pi-web-desktop/contracts": "0.0.0"
+  }
+}

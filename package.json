@@ -11,6 +11,10 @@
     "url": "https://github.com/littlecabbage/pi-web-desktop/issues"
   },
   "license": "MIT",
+  "workspaces": [
+    "core",
+    "packages/contracts"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -48,9 +52,11 @@
     "start": "node bin/rotate-preview-secrets.js && next start -H 127.0.0.1 -p 30141",
     "start:lan": "node bin/rotate-preview-secrets.js && next start -H 0.0.0.0 -p 30141",
     "lint": "eslint .",
+    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p core --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
     "test:terminal": "node e2e/terminal.mjs",
     "test:e2e": "node e2e/run.mjs",
-    "test": "node --experimental-strip-types --test \"app/**/*.test.mjs\" \"components/**/*.test.mjs\" \"features/**/*.test.mjs\" \"hooks/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\"",
+    "test": "node --experimental-strip-types --test \"app/**/*.test.mjs\" \"components/**/*.test.mjs\" \"features/**/*.test.mjs\" \"hooks/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\"",
     "release": "npm version patch -m \"Release v%s\""
   },
   "dependencies": {

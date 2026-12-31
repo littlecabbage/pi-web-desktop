@@ -1,6 +1,7 @@
 import { realpathSync } from "fs";
 import { dirname, join, normalize, parse, relative, resolve, sep } from "path";
-import { isWindowsPathSyntax } from "./at-path";
+import { isWindowsAbsolutePath } from "@pi-web-desktop/contracts/paths";
+export { isWindowsAbsolutePath };
 
 // ============================================================================
 // Path primitives.
@@ -22,11 +23,6 @@ import { isWindowsPathSyntax } from "./at-path";
 // git emits POSIX-style paths even on Windows, and Windows itself is
 // case-insensitive, so raw string equality silently fails on both counts.
 // ============================================================================
-
-/** `C:\\`, `C:/`, `\\\\host\\share` or `//host/share`. */
-export function isWindowsAbsolutePath(filePath: string): boolean {
-  return isWindowsPathSyntax(filePath) || filePath.startsWith("//");
-}
 
 /** Rebuild an absolute filesystem path from Next.js catch-all route segments. */
 export function filePathFromApiSegments(segments: string[]): string {

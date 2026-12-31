@@ -1,13 +1,10 @@
-import { execFile } from "child_process";
 import fs from "fs";
 import path from "path";
-import { promisify } from "util";
+import { createReadOnlyGit } from "@pi-web-desktop/core/git/read-only";
 import { TEXT_PREVIEW_MAX_BYTES } from "./file-types";
 import type {
   GitFileDiffResponse,
   GitFileStatus,
-  GitLogCommit,
-  GitLogResponse,
   GitStatusResponse,
 } from "./git-types";
 import {
@@ -18,45 +15,11 @@ import {
 import { readOnlyGitEnvironment } from "./git-environment";
 import { resolveExistingPath } from "./paths";
 
-const execFileAsync = promisify(execFile);
-const GIT_TIMEOUT_MS = 10_000;
-const GIT_STATUS_MAX_BUFFER = 8 * 1024 * 1024;
 // A diff is bounded by its own output, never by the size of the file it describes.
 // A 1 MiB patch is already far past what the viewer can usefully render.
 const GIT_DIFF_MAX_BYTES = 1024 * 1024;
 
-/** What one git child gets: a bigger buffer, and the request whose abort kills it. */
-interface GitRunOptions {
-  maxBuffer?: number;
-  signal?: AbortSignal;
-}
-
-// `git diff` refreshes the index's stat cache under `.git/index.lock` once it met a
-// file whose stat changed but whose content did not, and `GIT_OPTIONAL_LOCKS=0`
-// does not stop that: these diffs only read.
-const READ_ONLY_GIT_CONFIG = ["-c", "diff.autoRefreshIndex=false"];
-
-async function git(
-  cwd: string,
-  args: string[],
-  { maxBuffer = GIT_STATUS_MAX_BUFFER, signal }: GitRunOptions = {},
-): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...READ_ONLY_GIT_CONFIG, ...args], {
-    timeout: GIT_TIMEOUT_MS,
-    maxBuffer,
-    env: readOnlyGitEnvironment(),
-    signal,
-  });
-  return stdout;
-}
-
-async function findRepositoryRoot(cwd: string, signal?: AbortSignal): Promise<string | null> {
-  try {
-    return (await git(cwd, ["rev-parse", "--show-toplevel"], { signal })).replace(/\r?\n$/, "") || null;
-  } catch {
-    return null;
-  }
-}
+const { git, findRepositoryRoot } = createReadOnlyGit(readOnlyGitEnvironment);
 
 function isWithinPath(parent: string, target: string): boolean {
   return isRelativeWithin(path.relative(path.resolve(parent), path.resolve(target)));
@@ -437,67 +400,4 @@ export async function getGitFileDiff(cwd: string, filePath: string): Promise<Git
 
   if (!patch.includes("\n@@ ")) return { supported: false };
   return { supported: true, status, patch };
-}
-
-function parseLogRefs(raw: string): string[] {
-  if (!raw.trim()) return [];
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => part.replace(/^HEAD -> /, ""))
-    .filter((part) => part !== "HEAD" && !part.endsWith("/HEAD"));
-}
-
-export async function getGitLog(
-  cwd: string,
-  limit = 25,
-  signal?: AbortSignal,
-): Promise<GitLogResponse> {
-  const repositoryRoot = await findRepositoryRoot(cwd, signal);
-  if (!repositoryRoot) {
-    return { isGitRepository: false, branch: null, commits: [] };
-  }
-
-  let branch: string | null = null;
-  try {
-    const rawBranch = (await git(repositoryRoot, ["rev-parse", "--abbrev-ref", "HEAD"], { signal })).trim();
-    if (rawBranch && rawBranch !== "HEAD") branch = rawBranch;
-  } catch {
-    // Unborn or detached HEAD.
-  }
-
-  let stdout = "";
-  try {
-    stdout = await git(repositoryRoot, [
-      "log",
-      "--all",
-      "--topo-order",
-      `-n`,
-      String(Math.max(1, Math.min(60, Math.round(limit)))),
-      "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ct%x1e",
-    ], { signal });
-  } catch {
-    return { isGitRepository: true, branch, commits: [] };
-  }
-
-  const commits: GitLogCommit[] = [];
-  for (const record of stdout.split("\x1e")) {
-    const trimmed = record.trim();
-    if (!trimmed) continue;
-    const [hash = "", shortHash = "", parentsRaw = "", refsRaw = "", subject = "", author = "", tsRaw = "0"] = trimmed.split("\x1f");
-    if (!hash) continue;
-    const timestamp = Number(tsRaw);
-    commits.push({
-      hash,
-      shortHash: shortHash || hash.slice(0, 7),
-      parents: parentsRaw.trim() ? parentsRaw.trim().split(/\s+/) : [],
-      refs: parseLogRefs(refsRaw),
-      subject,
-      author,
-      timestamp: Number.isFinite(timestamp) ? timestamp : 0,
-    });
-  }
-
-  return { isGitRepository: true, branch, commits };
 }

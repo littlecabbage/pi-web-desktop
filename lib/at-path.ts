@@ -4,14 +4,10 @@
 // string work with nothing from Node, so the composer and the server's
 // lib/path-listing.ts read the same token the same way.
 
-const WINDOWS_ABSOLUTE_RE = /^[a-zA-Z]:[\\/]/;
-const UNC_RE = /^\\\\/;
-const DOT_SEGMENT_RE = /(?:^|\/)\.\.?(?:\/|$)/;
+import { isWindowsPathSyntax } from "@pi-web-desktop/contracts/paths";
+export { isWindowsPathSyntax };
 
-/** `C:\`, `C:/`, `\\host\share`: a backslash separates inside these only. */
-export function isWindowsPathSyntax(value: string): boolean {
-  return WINDOWS_ABSOLUTE_RE.test(value) || UNC_RE.test(value);
-}
+const DOT_SEGMENT_RE = /(?:^|\/)\.\.?(?:\/|$)/;
 
 /**
  * True for an @ token that names a directory to list instead of a query to
