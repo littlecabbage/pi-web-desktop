@@ -1,8 +1,10 @@
-import fs from "fs";
-import { withFileMutationQueue } from "@earendil-works/pi-coding-agent";
-import { FileManageError, resolveManagedEntry } from "./file-manage";
-import { replaceFileContentsSync } from "./file-upload";
-import { encodeEditedText, MAX_TEXT_EDIT_REQUEST_BYTES, sha256Hex, TextEditError } from "./text-edit";
+import fs from "node:fs";
+import { resolveManagedEntry } from "./manage.ts";
+import { replaceFileContentsSync } from "./upload.ts";
+import { encodeEditedText, MAX_TEXT_EDIT_REQUEST_BYTES, sha256Hex } from "./text-edit.ts";
+import { FileError } from "./error.ts";
+
+export type FileMutationQueue = <T>(file: string, work: () => Promise<T>) => Promise<T>;
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 // The largest file a `base` can describe: one this save wrote, its body's
@@ -10,7 +12,7 @@ const SHA256_HEX = /^[0-9a-f]{64}$/;
 const MAX_BASE_FILE_BYTES = 2 * MAX_TEXT_EDIT_REQUEST_BYTES;
 
 /** The file changed since the editor read it (`base` no longer matches). */
-export class TextEditConflictError extends TextEditError {
+export class TextEditConflictError extends FileError {
   constructor() {
     super(409, "The file changed on disk");
   }
@@ -18,7 +20,7 @@ export class TextEditConflictError extends TextEditError {
 
 function editableEntry(target: string, allowedRoots: Set<string>): { path: string; size: number } {
   const entry = resolveManagedEntry(target, allowedRoots);
-  if (!entry.stat.isFile()) throw new FileManageError(400, "Not a file");
+  if (!entry.stat.isFile()) throw new FileError(400, "Not a file");
   return { path: entry.path, size: entry.stat.size };
 }
 
@@ -57,9 +59,10 @@ export async function writeEditedTextFile(
   text: unknown,
   base: unknown,
   allowedRoots: Set<string>,
+  withFileMutationQueue: FileMutationQueue,
 ): Promise<{ sha256: string }> {
-  if (typeof text !== "string") throw new TextEditError(400, "text must be a string");
-  if (typeof base !== "string" || !SHA256_HEX.test(base)) throw new TextEditError(400, "base must be a SHA-256 hash");
+  if (typeof text !== "string") throw new FileError(400, "text must be a string");
+  if (typeof base !== "string" || !SHA256_HEX.test(base)) throw new FileError(400, "base must be a SHA-256 hash");
   const filePath = resolveEditableFile(target, allowedRoots);
   return withFileMutationQueue(filePath, async () => {
     // From here to the rename nothing is awaited: the staging folder, the

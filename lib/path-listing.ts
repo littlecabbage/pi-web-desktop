@@ -2,7 +2,7 @@ import { readdir } from "fs/promises";
 import path from "path";
 import { runtimeHome } from "./runtime-home";
 import { splitAtPath, type AtPathPrefix } from "./at-path";
-import { resolveDirentIsDirectory } from "./file-dirent";
+import { resolveDirentIsDirectory } from "@pi-web-desktop/core/files/dirent";
 import { filterPathEntries, type FileIndexEntry, type PathListingResponse } from "./file-fuzzy";
 import { isAlwaysHiddenEntry } from "./file-tree-visibility";
 

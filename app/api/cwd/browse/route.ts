@@ -1,52 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stat } from "fs/promises";
 import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import {
-  createDirectory,
-  getBrowseStartDirectory,
-  getParentDirectory,
-  listDirectories,
-  listWindowsDrives,
-  resolveDirectory,
-  shouldShowWindowsDrivePicker,
-} from "@/lib/directory-browser";
+import { browseDirectory, createDirectory, DirectoryInputError } from "@/lib/directory-browser";
 
-// GET /api/cwd/browse?path=...：列出文件系统中的可读子目录。
 export async function GET(request: NextRequest) {
   try {
-    const requested = request.nextUrl.searchParams.get("path")?.trim();
-
-    if (shouldShowWindowsDrivePicker(requested)) {
-      return NextResponse.json({
-        path: "",
-        parentPath: null,
-        drives: await listWindowsDrives(),
-        directories: [],
-      });
-    }
-
-    const candidate = getBrowseStartDirectory(requested);
-
-    let resolved: string;
-    try {
-      resolved = await resolveDirectory(candidate);
-    } catch {
-      return NextResponse.json({ error: "Directory does not exist" }, { status: 404 });
-    }
-
-    const directoryStat = await stat(resolved);
-    if (!directoryStat.isDirectory()) {
-      return NextResponse.json({ error: "Path is not a directory" }, { status: 400 });
-    }
-
-    const directories = await listDirectories(resolved);
-
-    return NextResponse.json({
-      path: resolved,
-      parentPath: getParentDirectory(resolved),
-      directories,
-    });
+    const listing = await browseDirectory(request.nextUrl.searchParams.get("path")?.trim());
+    if (!listing) return NextResponse.json({ error: "Directory does not exist" }, { status: 404 });
+    return NextResponse.json(listing);
   } catch (error) {
+    if (error instanceof DirectoryInputError) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }
 }
@@ -91,10 +53,7 @@ export async function POST(request: Request) {
     if (code === "EINVAL" || code === "ENAMETOOLONG") {
       return NextResponse.json({ error: "Directory name is invalid" }, { status: 400 });
     }
-    if (error instanceof Error && (
-      error.message === "Directory name must be a single folder name"
-      || error.message === "Parent path is not a directory"
-    )) {
+    if (error instanceof DirectoryInputError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
     return NextResponse.json({ error: String(error) }, { status: 500 });

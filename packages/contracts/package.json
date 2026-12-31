@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./git-changes": "./src/git-changes.ts",
     "./git-log": "./src/git-log.ts",
-    "./paths": "./src/paths.ts"
+    "./paths": "./src/paths.ts",
+    "./file-types": "./src/file-types.ts",
+    "./file-names": "./src/file-names.ts",
+    "./file-languages": "./src/file-languages.ts"
   }
 }

@@ -177,3 +177,36 @@ a second command. A native Chrome tab stays hidden for two real renewal ticks
 so that the 45-second idle deadline passes. The extension records how often
 each session starts. Allow about 70 seconds and inspect the screenshots and
 server log under `test-results/p1-2/demo/run-*/`.
+
+## File access and concurrent edits
+
+Use Git and Google Chrome with a production build or an installed CLI.
+Point `E2E_SERVER_DIR` at the directory containing `bin/pi-web.js` and
+`.next/BUILD_ID`.
+
+```sh
+E2E_SERVER_DIR=/tmp/install/node_modules/@littlecabbage/pi-web-desktop \
+  node e2e/file-access.mjs
+```
+
+Chrome selects a temporary project and uses the composer's `@../other/`
+completion menu. The test checks that the suggested name is visible and a
+direct content request returns 403. It creates a linked checkout from the
+file panel, opens `记录 [1].txt` there and edits a draft. A second process
+uses the installation's pi write tool to change that file. The test holds
+background rereads until the editor sees the Save response, so that a
+fast watch update cannot disable Save before the real 409. Both the
+draft and pi's write must survive. Logs and screenshots are under
+`test-results/p1-3/demo/run-*/`. No provider is contacted.
+
+For Git API timings, pass two independent production package directories.
+The script creates a single temporary linked checkout of 6,002 tracked
+files. Each server gets one warmup per operation. It then alternates
+30 requests per server for status and 30 for a single-file diff, timing
+through JSON parsing. It checks every response against the fixture and
+the first result. Any failure or a p95 increase over the larger of 20 ms
+and 10% sets a nonzero exit status.
+
+```sh
+node tests/performance/git-files.mjs "$BASE" "$CANDIDATE" > git-files.json
+```

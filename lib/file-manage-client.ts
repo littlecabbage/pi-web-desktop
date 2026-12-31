@@ -1,6 +1,6 @@
 import { encodeFilePathForApi } from "./file-paths";
 
-/** Browser side of the explorer's `mkdir`, `move` and `delete` (`lib/file-manage.ts`). */
+/** Browser side of the explorer's `mkdir`, `move` and `delete` (`core/src/files/manage.ts`). */
 async function post(target: string, type: string, body: object): Promise<{ path?: string }> {
   const res = await fetch(`/api/files/${encodeFilePathForApi(target)}?type=${type}`, {
     method: "POST",

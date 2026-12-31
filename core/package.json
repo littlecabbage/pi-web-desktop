@@ -6,9 +6,9 @@
   "exports": {
     "./agent/sessions": "./src/agent/sessions.ts",
     "./ports/agent": "./src/ports/agent.ts",
-    "./git/log": "./src/git/log.ts",
-    "./git/read-only": "./src/git/read-only.ts",
-    "./security/path-security": "./src/security/path-security.ts"
+    "./files/*": "./src/files/*.ts",
+    "./git/*": "./src/git/*.ts",
+    "./security/*": "./src/security/*.ts"
   },
   "dependencies": {
     "@pi-web-desktop/contracts": "0.0.0"

@@ -19,6 +19,7 @@ const { GET } = await jiti.import("./[...path]/route.ts");
 const { allowFileRoot } = await jiti.import("../../../lib/allowed-roots.ts");
 // Another copy of the module, as the debug route's bundle holds one.
 const { countFileWatches } = await jiti.import("../../../lib/file-watch-registry.ts");
+const { listPageStreams } = await jiti.import("../../../lib/page-stream-registry.ts");
 allowFileRoot(root);
 
 const decoder = new TextDecoder();
@@ -26,7 +27,7 @@ const decoder = new TextDecoder();
 async function openWatch(filePath, signal) {
   const segments = filePath.replace(/\\/g, "/").split("/").filter(Boolean);
   const response = await GET(
-    new NextRequest("http://localhost/api/files/x?type=watch", signal ? { signal } : undefined),
+    new NextRequest("http://localhost/api/files/x?type=watch&holder=files-page", signal ? { signal } : undefined),
     { params: Promise.resolve({ path: segments }) },
   );
   assert.equal(response.status, 200);
@@ -39,10 +40,17 @@ test("an open watch stream is counted until the client cancels it", async () => 
   const file = path.join(root, "watched.txt");
   fs.writeFileSync(file, "one");
   const baseline = countFileWatches();
+  const pageWatches = () => listPageStreams().filter(s => s.kind === "file-watch" && s.holder === "files-page");
+  const before = pageWatches().length;
   const reader = await openWatch(file);
-  assert.equal(countFileWatches(), baseline + 1);
-  await reader.cancel();
+  try {
+    assert.equal(countFileWatches(), baseline + 1);
+    assert.equal(pageWatches().length, before + 1);
+  } finally {
+    await reader.cancel();
+  }
   assert.equal(countFileWatches(), baseline);
+  assert.equal(pageWatches().length, before);
 });
 
 test("a client gone without a cancel lets go of the watch when its request is aborted", async () => {

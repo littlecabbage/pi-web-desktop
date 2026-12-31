@@ -57,7 +57,7 @@ import {
   useFileDraft,
 } from "@/lib/file-drafts";
 import { saveTextFile } from "@/lib/file-manage-client";
-import type { TextEditBlockReason, TextEditInfo } from "@/lib/text-edit";
+import type { TextEditBlockReason, TextEditInfo } from "@pi-web-desktop/contracts/file-types";
 import type { MessageKey } from "@/lib/i18n/types";
 import { editableText } from "@/lib/text-editor";
 import { MentionIcon } from "./SidebarIcons";
@@ -112,7 +112,7 @@ interface FileData {
   size: number;
   nextOffset: number;
   truncated: boolean;
-  // A NUL in the first bytes (lib/text-preview.ts): no text view, only the download.
+  // A NUL in the first bytes (core/src/files/text-preview.ts): no text view, only the download.
   binary?: boolean;
   // A first chunk's answer to whether the file can be edited here (ADR 0009).
   edit?: TextEditInfo;

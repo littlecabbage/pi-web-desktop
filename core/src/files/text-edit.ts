@@ -1,4 +1,6 @@
-import { createHash } from "crypto";
+import type { TextEditInfo } from "@pi-web-desktop/contracts/file-types";
+import { createHash } from "node:crypto";
+import { FileError } from "./error.ts";
 
 /**
  * In-place editing of one existing text file (ADR 0009). The viewer edits a
@@ -6,13 +8,6 @@ import { createHash } from "crypto";
  * exactly: UTF-8 (a BOM is kept), and one kind of line break, which the save
  * writes back. Everything here is pure, so the read route and the save agree.
  */
-
-/** Why the viewer offers no editing for a whole text file it shows. */
-export type TextEditBlockReason = "size" | "encoding" | "lineEndings" | "access";
-
-export type TextEditInfo =
-  | { editable: true; sha256: string }
-  | { editable: false; reason: TextEditBlockReason };
 
 /** A save's body: the edited text, at most this many bytes of JSON. */
 export const MAX_TEXT_EDIT_REQUEST_BYTES = 4 * 1024 * 1024;
@@ -79,21 +74,15 @@ export function textEditInfo(bytes: Uint8Array): TextEditInfo {
   return reason ? { editable: false, reason } : { editable: true, sha256: sha256Hex(bytes) };
 }
 
-export class TextEditError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
-
 /**
  * The bytes to write for `text` over the file's `current` bytes, which the
  * caller has checked against the hash the editor started from. The current
  * file decides the BOM and the line breaks, so the editor never carries them.
  */
 export function encodeEditedText(text: string, current: Uint8Array): Buffer {
-  if (text.includes("\r")) throw new TextEditError(400, "Text must use LF line breaks");
+  if (text.includes("\r")) throw new FileError(400, "Text must use LF line breaks");
   const block = textEditBlock(current);
-  if (block) throw new TextEditError(409, "The file can no longer be edited here");
+  if (block) throw new FileError(409, "The file can no longer be edited here");
   const body = hasUtf8Bom(current) ? current.subarray(3) : current;
   const crlf = countLineBreaks(body).crlf > 0;
   const encoded = Buffer.from(crlf ? text.replace(/\n/g, "\r\n") : text, "utf8");

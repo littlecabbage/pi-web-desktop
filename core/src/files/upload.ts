@@ -1,5 +1,6 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
+import { FileError } from "./error.ts";
 
 export const UPLOAD_CONFLICT_STRATEGIES = ["error", "overwrite", "skip"] as const;
 export type UploadConflictStrategy = typeof UPLOAD_CONFLICT_STRATEGIES[number];
@@ -192,7 +193,7 @@ export async function replaceFileContents(destination: string, bytes: Buffer): P
 
 /**
  * `replaceFileContents()` with nothing awaited, for the file viewer's save
- * (`lib/text-edit-write.ts`): its caller authorizes the path just before, so
+ * (`core/src/files/text-edit-write.ts`): its caller authorizes the path just before, so
  * the staging folder, the staging file and the rename all go to the folder
  * that check saw. `beforeRename` may throw to leave the file as it is.
  * Uploads keep the async one: a 100 MB file written synchronously would stall
@@ -211,4 +212,103 @@ export function replaceFileContentsSync(destination: string, bytes: Buffer, befo
   } finally {
     fs.rmSync(stagingDirectory, { recursive: true, force: true });
   }
+}
+
+export interface Upload {
+  name: string;
+  size: number;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export const MAX_UPLOAD_TOTAL_BYTES = 100 * 1024 * 1024;
+
+export function checkUploads(directory: string, paths: string[]) {
+  const error = validateUploadPaths(paths);
+  if (error) throw new FileError(400, error);
+  return inspectUploadTargets(directory, paths);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function uploadFiles(
+  directory: string, files: Upload[], paths: unknown[], strategy: UploadConflictStrategy,
+) {
+  if (files.reduce((total, file) => total + file.size, 0) > MAX_UPLOAD_TOTAL_BYTES) {
+    throw new FileError(413, "Uploads must total 100MB or less");
+  }
+  let uploadPaths: string[];
+  if (!paths.length) uploadPaths = files.map(file => file.name);
+  else if (paths.length === files.length && paths.every(item => typeof item === "string")) uploadPaths = paths;
+  else throw new FileError(400, "paths must name each file");
+  const inspection = checkUploads(directory, uploadPaths);
+  if (strategy === "error" && inspection.conflicts.length) {
+    return { error: "One or more files already exist", ...inspection };
+  }
+
+  const conflictSet = new Set(inspection.conflicts);
+  const nonReplaceableSet = new Set(inspection.nonReplaceable);
+  const uploaded: string[] = [];
+  const skipped: string[] = [];
+  const errors: Array<{ name: string; error: string }> = [];
+  // Files this upload wrote, by device and inode: on a case-insensitive disk
+  // `a.txt` and `A.txt` are one file, and the second never replaces the first.
+  const written = new Set<string>();
+  // A name gone since the check has no key: it is written again, as before.
+  const fileKey = (target: string): string | undefined => {
+    try {
+      const stat = fs.lstatSync(target);
+      return `${stat.dev}:${stat.ino}`;
+    } catch {
+      return undefined;
+    }
+  };
+
+  for (const [index, file] of files.entries()) {
+    const uploadPath = uploadPaths[index];
+    if (conflictSet.has(uploadPath) && strategy === "skip") {
+      skipped.push(uploadPath);
+      continue;
+    }
+    if (conflictSet.has(uploadPath) && nonReplaceableSet.has(uploadPath)) {
+      errors.push({ name: uploadPath, error: "Cannot replace a directory or symbolic link" });
+      continue;
+    }
+
+    let bytes: Buffer;
+    try {
+      bytes = Buffer.from(await file.arrayBuffer());
+    } catch (error) {
+      errors.push({ name: uploadPath, error: errorMessage(error) });
+      continue;
+    }
+
+    try {
+      const destination = prepareUploadDestination(directory, uploadPath);
+      // Async writes: a 100MB file written synchronously would stall every
+      // stream and request this process serves until the disk catches up.
+      // `wx` refuses whatever appeared there since, a link included.
+      if (conflictSet.has(uploadPath)) {
+        const key = fileKey(destination);
+        if (key && written.has(key)) {
+          throw Object.assign(new Error("Already exists"), { code: "EEXIST" });
+        }
+        await replaceFileContents(destination, bytes);
+      } else {
+        await fs.promises.writeFile(destination, bytes, { flag: "wx" });
+      }
+      const key = fileKey(destination);
+      if (key) written.add(key);
+      uploaded.push(uploadPath);
+    } catch (error) {
+      // Something took the name since the check, or another file of this
+      // upload did on a case-insensitive disk (`A/x` and `a/x`): said
+      // without the errno text, which carries the server's absolute path.
+      const exists = (error as NodeJS.ErrnoException).code === "EEXIST";
+      errors.push({ name: uploadPath, error: exists ? "Already exists" : errorMessage(error) });
+    }
+  }
+
+  return { uploaded, skipped, errors };
 }

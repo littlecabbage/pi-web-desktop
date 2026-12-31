@@ -1,4 +1,4 @@
-import type { GitFileStatus } from "./git-types";
+import type { GitFileStatus } from "@pi-web-desktop/contracts/git-changes";
 
 export interface GitPorcelainEntry {
   path: string;

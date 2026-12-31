@@ -1,6 +1,6 @@
-import fs from "fs";
-import { TEXT_PREVIEW_MAX_BYTES } from "./file-types";
-import { textEditInfo, type TextEditInfo } from "./text-edit";
+import fs from "node:fs";
+import { TEXT_PREVIEW_MAX_BYTES, type TextEditInfo } from "@pi-web-desktop/contracts/file-types";
+import { textEditInfo } from "./text-edit.ts";
 
 export interface TextPreviewChunk {
   content: string;

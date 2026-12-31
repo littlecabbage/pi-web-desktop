@@ -1,8 +1,8 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
-import { isExistingPathWithinRoots, isPathWithinRoots, resolveRealRoots } from "./path-security";
-import { samePath } from "./paths";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { isExistingPathWithinRoots, isPathWithinRoots, resolveRealRoots } from "../security/path-security.ts";
+import { samePath } from "../security/paths.ts";
 
 /**
  * The canonical target of a directory link (a symlink, or a junction on

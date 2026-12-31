@@ -1,13 +1,6 @@
-import { statSync } from "node:fs";
 import { parseGitLogLimit, type GitLogCommit, type GitLogQuery, type GitLogResult } from "@pi-web-desktop/contracts/git-log";
-import { isWindowsAbsolutePath } from "@pi-web-desktop/contracts/paths";
-import { isExistingPathWithinRoots, isPathWithinRoots } from "../security/path-security.ts";
+import { authorizeGitDirectory, type GitReadScope } from "./access.ts";
 import { createReadOnlyGit } from "./read-only.ts";
-
-interface GitLogScope {
-  getAllowedRoots(): Promise<ReadonlySet<string>>;
-  readOnlyGitEnvironment(): NodeJS.ProcessEnv;
-}
 
 function parseLogRefs(raw: string): string[] {
   if (!raw.trim()) return [];
@@ -20,44 +13,22 @@ function parseLogRefs(raw: string): string[] {
 }
 
 export async function readGitLog(
-  { cwd, limit }: GitLogQuery,
-  scope: GitLogScope,
+  query: GitLogQuery,
+  scope: GitReadScope,
   signal?: AbortSignal,
 ): Promise<GitLogResult> {
-  signal?.throwIfAborted();
-  if (!cwd || (!cwd.startsWith("/") && !isWindowsAbsolutePath(cwd))) {
-    return { status: 400, body: { error: "cwd must be an absolute path" } };
-  }
+  const access = await authorizeGitDirectory(query.cwd, scope, signal);
+  if ("status" in access) return access;
 
-  // Check the spelling before disclosing whether the path exists, then check
-  // the resolved destination as well in case the directory is a symlink.
-  const roots = await scope.getAllowedRoots();
-  signal?.throwIfAborted();
-  if (!isPathWithinRoots(cwd, roots)) {
-    return { status: 403, body: { error: "Access denied" } };
-  }
-  let entry;
-  try {
-    entry = statSync(cwd);
-  } catch {
-    return { status: 404, body: { error: "Directory not found" } };
-  }
-  if (!entry.isDirectory()) {
-    return { status: 400, body: { error: "Not a directory" } };
-  }
-  if (!isExistingPathWithinRoots(cwd, roots)) {
-    return { status: 403, body: { error: "Access denied" } };
-  }
-
-  const { git, findRepositoryRoot } = createReadOnlyGit(scope.readOnlyGitEnvironment);
-  const repositoryRoot = await findRepositoryRoot(cwd, signal);
+  const { git, findRepositoryRoot } = createReadOnlyGit(scope.readOnlyGitEnvironment, signal);
+  const repositoryRoot = await findRepositoryRoot(access.cwd);
   if (!repositoryRoot) {
     return { status: 200, body: { isGitRepository: false, branch: null, commits: [] } };
   }
 
   let branch: string | null = null;
   try {
-    const rawBranch = (await git(repositoryRoot, ["rev-parse", "--abbrev-ref", "HEAD"], { signal })).trim();
+    const rawBranch = (await git(repositoryRoot, ["rev-parse", "--abbrev-ref", "HEAD"])).trim();
     if (rawBranch && rawBranch !== "HEAD") branch = rawBranch;
   } catch {
     signal?.throwIfAborted();
@@ -71,9 +42,9 @@ export async function readGitLog(
       "--all",
       "--topo-order",
       "-n",
-      String(parseGitLogLimit(limit)),
+      String(parseGitLogLimit(query.limit)),
       "--format=%H%x1f%h%x1f%P%x1f%D%x1f%s%x1f%an%x1f%ct%x1e",
-    ], { signal });
+    ]);
   } catch {
     signal?.throwIfAborted();
     return { status: 200, body: { isGitRepository: true, branch, commits: [] } };

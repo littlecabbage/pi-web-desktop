@@ -1,19 +1,8 @@
-import fs from "fs";
-import path from "path";
-import { hasParentDirectorySegment, hasWindowsStreamSegment, isPathWithinRoots, resolveRealRoots } from "./path-security";
-import { isGitName, validateUploadFileNames } from "./file-upload";
-
-/**
- * The explorer's three writes besides uploads: create a folder, move or rename
- * an entry, delete one. Every path is resolved through the allow-list the way
- * uploads are, and an entry is always handled by name inside its real parent,
- * so a link is moved or deleted itself, never what it points to.
- */
-export class FileManageError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
+import fs from "node:fs";
+import path from "node:path";
+import { hasParentDirectorySegment, hasWindowsStreamSegment, isPathWithinRoots, resolveRealRoots } from "../security/path-security.ts";
+import { isGitName, validateUploadFileNames } from "./upload.ts";
+import { FileError } from "./error.ts";
 
 /**
  * Refuses a path that is `.git` or inside one, below the project root holding
@@ -28,15 +17,15 @@ function refuseGitPath(target: string, roots: Iterable<string>): void {
     if (candidate.length > root.length && isPathWithinRoots(target, new Set([candidate]))) root = candidate;
   }
   if (path.relative(root, target).split(path.sep).some(isGitName)) {
-    throw new FileManageError(403, "Cannot change .git");
+    throw new FileError(403, "Cannot change .git");
   }
 }
 
 function validateEntryName(name: unknown): string {
-  if (typeof name !== "string") throw new FileManageError(400, "name must be a string");
-  if (isGitName(name)) throw new FileManageError(400, `Cannot use the name ${name}`);
+  if (typeof name !== "string") throw new FileError(400, "name must be a string");
+  if (isGitName(name)) throw new FileError(400, `Cannot use the name ${name}`);
   const error = validateUploadFileNames([name]);
-  if (error) throw new FileManageError(400, error);
+  if (error) throw new FileError(400, error);
   return name;
 }
 
@@ -44,26 +33,26 @@ function validateEntryName(name: unknown): string {
 export function resolveManagedDirectory(directory: string, allowedRoots: Set<string>): string {
   // A body path reaches here verbatim: `..` is collapsed before links are followed (#748).
   if (hasParentDirectorySegment(directory) || !isPathWithinRoots(directory, allowedRoots)) {
-    throw new FileManageError(403, "Access denied");
+    throw new FileError(403, "Access denied");
   }
   refuseGitPath(path.resolve(directory), allowedRoots);
   if (hasWindowsStreamSegment(directory)) {
-    throw new FileManageError(403, "Access denied");
+    throw new FileError(403, "Access denied");
   }
   let stat: fs.Stats;
   try {
     stat = fs.statSync(directory);
   } catch {
-    throw new FileManageError(404, "Folder not found");
+    throw new FileError(404, "Folder not found");
   }
-  if (!stat.isDirectory()) throw new FileManageError(400, "Not a folder");
+  if (!stat.isDirectory()) throw new FileError(400, "Not a folder");
   const realDirectory = fs.realpathSync(directory);
   if (!isPathWithinRoots(realDirectory, resolveRealRoots(allowedRoots))) {
-    throw new FileManageError(403, "Access denied");
+    throw new FileError(403, "Access denied");
   }
   refuseGitPath(realDirectory, resolveRealRoots(allowedRoots));
   if (hasWindowsStreamSegment(realDirectory)) {
-    throw new FileManageError(403, "Access denied");
+    throw new FileError(403, "Access denied");
   }
   return realDirectory;
 }
@@ -80,7 +69,7 @@ export interface ManagedEntry {
  */
 export function resolveManagedEntry(entryPath: string, allowedRoots: Set<string>): ManagedEntry {
   const name = path.basename(entryPath);
-  if (isGitName(name)) throw new FileManageError(403, "Cannot change .git");
+  if (isGitName(name)) throw new FileError(403, "Cannot change .git");
   if (
     !name
     || name === "."
@@ -88,7 +77,7 @@ export function resolveManagedEntry(entryPath: string, allowedRoots: Set<string>
     || hasParentDirectorySegment(entryPath)
     || hasWindowsStreamSegment(entryPath)
   ) {
-    throw new FileManageError(403, "Access denied");
+    throw new FileError(403, "Access denied");
   }
   const parent = resolveManagedDirectory(path.dirname(entryPath), allowedRoots);
   const resolved = path.join(parent, name);
@@ -96,14 +85,14 @@ export function resolveManagedEntry(entryPath: string, allowedRoots: Set<string>
   try {
     stat = fs.lstatSync(resolved);
   } catch {
-    throw new FileManageError(404, "Not found");
+    throw new FileError(404, "Not found");
   }
   // A project folder, or a folder holding one (a worktree under the project),
   // belongs to the sidebar, not the file tree.
   if (stat.isDirectory()) {
     for (const root of resolveRealRoots(allowedRoots)) {
       if (isPathWithinRoots(root, new Set([resolved]))) {
-        throw new FileManageError(403, "Cannot change a folder that holds a project");
+        throw new FileError(403, "Cannot change a folder that holds a project");
       }
     }
   }
@@ -121,7 +110,7 @@ export async function createDirectory(parent: string, name: unknown, allowedRoot
     await fs.promises.mkdir(target);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw new FileManageError(409, `${path.basename(target)} already exists`);
+      throw new FileError(409, `${path.basename(target)} already exists`);
     }
     throw error;
   }
@@ -140,7 +129,7 @@ export async function moveEntry(
   const target = path.join(directory, validateEntryName(name));
   if (target === entry.path) return target;
   if (entry.stat.isDirectory() && isPathWithinRoots(directory, new Set([entry.path]))) {
-    throw new FileManageError(400, "Cannot move a folder into itself");
+    throw new FileError(400, "Cannot move a folder into itself");
   }
   let existing: fs.Stats | null = null;
   try {
@@ -157,7 +146,7 @@ export async function moveEntry(
     && existing.dev === entry.stat.dev
     && foldName(target) === foldName(entry.path);
   if (existing && !sameEntry) {
-    throw new FileManageError(409, `${path.basename(target)} already exists there`);
+    throw new FileError(409, `${path.basename(target)} already exists there`);
   }
   // rename() replaces an existing file, so the check above and the rename run
   // with nothing awaited between them.
@@ -167,7 +156,7 @@ export async function moveEntry(
     // Two project folders on different disks: a move there is a copy and a
     // delete, which the explorer does not do.
     if ((error as NodeJS.ErrnoException).code === "EXDEV") {
-      throw new FileManageError(400, "Cannot move between disks");
+      throw new FileError(400, "Cannot move between disks");
     }
     throw error;
   }
@@ -182,7 +171,7 @@ export async function moveEntry(
 export async function deleteEntry(source: string, allowedRoots: Set<string>, asFile = false): Promise<void> {
   const entry = resolveManagedEntry(source, allowedRoots);
   if (asFile && entry.stat.isDirectory()) {
-    throw new FileManageError(409, "This is a folder. Delete it from the file tree.");
+    throw new FileError(409, "This is a folder. Delete it from the file tree.");
   }
   await fs.promises.rm(entry.path, { recursive: entry.stat.isDirectory() });
 }

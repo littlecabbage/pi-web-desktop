@@ -1,31 +1,15 @@
-import { toSlashPath } from "./paths";
+import { createFileRoots, type FileRootState } from "@pi-web-desktop/core/security/allowed-roots";
+export { toSlashPath as normalizeSlashes } from "./paths";
 
-// In-memory roots that should be browsable in addition to roots derived from
-// persisted sessions. Stored on globalThis so Next.js hot-reload keeps them.
+// Route bundles and hot reloads share grants. Selecting a folder must not
+// import the session reader, which itself uses the worktree registry.
 declare global {
-  var __piAllowedRootsCache: { roots: Set<string>; expiresAt: number } | undefined;
-  var __piAdditionalAllowedRoots: Set<string> | undefined;
+  var __piAllowedRootsCache: FileRootState["__piAllowedRootsCache"];
+  var __piAdditionalAllowedRoots: FileRootState["__piAdditionalAllowedRoots"];
 }
 
-/**
- * Allowed roots are internal bookkeeping keys that are never displayed, so they
- * are stored slash-normalized for consistent Set membership. Correctness does
- * not depend on it — isPathWithinRoots() re-normalizes whatever it is given.
- */
-export function normalizeSlashes(filePath: string): string {
-  return toSlashPath(filePath);
-}
-
-export function getAdditionalAllowedRoots(): Set<string> {
-  if (!globalThis.__piAdditionalAllowedRoots) {
-    globalThis.__piAdditionalAllowedRoots = new Set();
-  }
-  return globalThis.__piAdditionalAllowedRoots;
-}
-
-export function allowFileRoot(root: string): void {
-  if (!root) return;
-  const normalizedRoot = normalizeSlashes(root);
-  getAdditionalAllowedRoots().add(normalizedRoot);
-  globalThis.__piAllowedRootsCache?.roots.add(normalizedRoot);
-}
+export const {
+  allow: allowFileRoot,
+  read: readFileRoots,
+  additional: getAdditionalAllowedRoots,
+} = createFileRoots(globalThis);

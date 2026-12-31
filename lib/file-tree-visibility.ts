@@ -1,3 +1,5 @@
+import type { FileTreeHiddenReason } from "@pi-web-desktop/contracts/file-types";
+export type { FileTreeHiddenReason };
 import { execFile } from "child_process";
 import { readOnlyGitEnvironment } from "./git-environment";
 
@@ -15,14 +17,6 @@ import { readOnlyGitEnvironment } from "./git-environment";
 // explorer's "show hidden" switch lists the Git-ignored and name-list entries
 // with their reason; `.git` and `.DS_Store` stay out either way.
 // ============================================================================
-
-/**
- * Why an entry is left out of the default listing:
- * - `ignored`: the Git work tree ignores it.
- * - `excluded`: the name list, where Git has no view of the directory.
- * - `always`: `.git` and `.DS_Store`, never listed.
- */
-export type FileTreeHiddenReason = "ignored" | "excluded" | "always";
 
 const HIDDEN_NAMES = new Set([
   "node_modules", ".git", ".next", "dist", "build", "__pycache__",

@@ -12,14 +12,12 @@
 // page's own folder when it sits in a dot folder. Grants live in memory: a server restart or 30 idle minutes ends them,
 // and the viewer asks for a new one when it loads the page again.
 import crypto from "crypto";
-import fs from "fs";
-import os from "os";
-import path from "path";
 import { parse } from "parse5";
 import { injectSandboxedHtmlPolyfill } from "./html-sandbox-polyfill";
 import { HTML_PREVIEW_PICK_SCRIPT, tagHtmlSourceLines } from "./html-preview-pick";
 import { HTML_PREVIEW_PATH_PREFIX } from "./html-preview-sandbox";
-import { hasWindowsStreamSegment, isPathWithinRoots, resolveRealRoots } from "./path-security";
+import { relativeSegments } from "@pi-web-desktop/core/files/html-access";
+export { htmlPreviewRoot, resolveHtmlPreviewFile } from "@pi-web-desktop/core/files/html-access";
 
 const GRANT_IDLE_MS = 30 * 60_000;
 const MAX_GRANTS = 200;
@@ -87,85 +85,6 @@ export function lookupHtmlPreview(token: string, now = Date.now()): HtmlPreviewG
   }
   touch(grant, now);
   return grant;
-}
-
-function realHome(): string | null {
-  try {
-    return fs.realpathSync(os.homedir());
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The deepest allowed root holding the (canonical) file, canonical too. A root
- * holding the home folder gives way to the file's own folder, and to no grant
- * when that holds home too.
- */
-export function htmlPreviewRoot(realFile: string, allowedRoots: Set<string>, home = realHome()): string | null {
-  let best: string | null = null;
-  for (const realRoot of resolveRealRoots(allowedRoots)) {
-    if (!isPathWithinRoots(realFile, new Set([realRoot]))) continue;
-    if (best === null || realRoot.length > best.length) best = realRoot;
-  }
-  const holdsHome = (folder: string) => home !== null && isPathWithinRoots(home, new Set([folder]));
-  if (best === null || !holdsHome(best)) return best;
-  const own = path.dirname(realFile);
-  return holdsHome(own) ? null : own;
-}
-
-function relativeSegments(root: string, target: string): string[] {
-  const relative = path.relative(root, target);
-  return relative ? relative.split(path.sep) : [];
-}
-
-function sameSegment(a: string, b: string): boolean {
-  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
-}
-
-/**
- * Whether a path below the root names a dot entry the grant does not cover.
- * Inside the HTML file's own folder, the dot folders on the way to it are
- * covered (a report written to `.pi/out/` loads its own `style.css`); outside
- * it they are not (`.pi/mcp.json` beside it, `~/.pi/agent/auth.json` above a
- * package's docs page), any other dot segment never is, and `.git` never is.
- */
-function isHiddenBelowRoot(segments: string[], entrySegments: string[]): boolean {
-  let shared = 0;
-  while (
-    shared < segments.length
-    && shared < entrySegments.length
-    && sameSegment(segments[shared], entrySegments[shared])
-  ) shared++;
-  const inEntryDir = shared === entrySegments.length;
-  return segments.some((segment, index) =>
-    segment.toLowerCase() === ".git" || (segment.startsWith(".") && !(inEntryDir && index < shared)),
-  );
-}
-
-/**
- * The canonical file a preview request names, or null when the grant does not
- * cover it: a `..`, an empty or separator-bearing segment, a dot entry, or a
- * link that leads out of the root.
- */
-export function resolveHtmlPreviewFile(grant: HtmlPreviewGrant, segments: string[]): string | null {
-  if (segments.length === 0) return null;
-  for (const segment of segments) {
-    if (!segment || segment === "." || segment === ".." || /[\\/\0]/.test(segment)) return null;
-  }
-  const lexical = path.join(grant.root, ...segments);
-  if (hasWindowsStreamSegment(lexical)) return null;
-  const entrySegments = relativeSegments(grant.root, grant.entryDir);
-  if (isHiddenBelowRoot(segments, entrySegments)) return null;
-  let real: string;
-  try {
-    real = fs.realpathSync(lexical);
-  } catch {
-    return null;
-  }
-  if (!isPathWithinRoots(real, new Set([grant.root]))) return null;
-  if (isHiddenBelowRoot(relativeSegments(grant.root, real), entrySegments)) return null;
-  return real;
 }
 
 /** The preview URL of a file inside a grant's root. */

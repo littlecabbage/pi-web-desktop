@@ -1,7 +1,7 @@
 import { buildAtMentionsText } from "./file-fuzzy";
 import { encodeFilePathForApi } from "./file-paths";
 
-/** Browser side of `POST /api/files/[...path]?type=upload`; mirrors `lib/file-upload.ts`. */
+/** Browser side of `POST /api/files/[...path]?type=upload`; mirrors `core/src/files/upload.ts`. */
 export type UploadConflictStrategy = "error" | "overwrite" | "skip";
 
 export interface UploadError {
