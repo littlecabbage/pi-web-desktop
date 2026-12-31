@@ -149,6 +149,7 @@ interface Props {
   /** The desktop workspace keeps the same composer under its conversation and files. */
   workspaceFile?: ReactNode;
   fileActive?: boolean;
+  activeFileName?: string;
   onToggleTerminal?: () => void;
   terminalOpen?: boolean;
   /** Files dropped onto the chat were written into the working directory. */
@@ -343,7 +344,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, durationMs, cost, ca
 let composerFocusedOnPageLoad = false;
 const noop = () => {};
 
-export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
+export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initialScrollPosition, onScrollPositionChange, sessionRunning, newSessionCwd, newSessionDraftKey, projectKey, newSessionContextBar, onStartPrompt, initialNewSessionChoices, onNewSessionChoicesChange, onAgentEnd, onSessionEnded, onToolEnd, onAttentionNeeded, onSessionCreated, onSessionForked, panel = false, mobileMinimapOpen = false, onMobileMinimapClose, onSideSession, modelsRefreshKey, chatInputRef, onToolbarFeed, onLongLivedUiFeed, onSessionStatsPanelOpen, onOpenSettings, onOpenFile, workspaceFile, fileActive = false, activeFileName, onToggleTerminal, terminalOpen, onFilesUploaded, onOpenSubagent, quoteSelectionEnabled = false, initialPrompt, onInitialPromptConsumed, soundEnabled = true, onSoundToggle, playDoneSound = () => {}, unlockAudio, holdAudio }: Props) {
   const { t } = useI18n();
   const isMobile = useIsMobile();
   const completionNotificationsEnabled = !isHiddenRelation(session?.relation);
@@ -1121,6 +1122,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onSend={onStartPrompt ? (text, images) => { onStartPrompt(); return handleSend(text, images); } : handleSend}
       onAbort={handleAbort}
       onScrollTranscript={isEmptyNew || fileActive ? undefined : scrollByPage}
+      activeFileName={activeFileName}
       onSideChat={onSideSession && !isHiddenRelation(session?.relation) ? askInSideChat : undefined}
       onSteer={agentRunning ? handleSteer : undefined}
       onFollowUp={agentRunning ? handleFollowUp : undefined}

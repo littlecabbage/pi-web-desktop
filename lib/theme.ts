@@ -22,6 +22,31 @@ export type ResolvedTheme = Exclude<ThemePreference, "auto">;
 export const LIGHT_THEMES: readonly ResolvedTheme[] = THEME_OPTIONS.flatMap((option) => (option.scheme === "light" ? [option.id] : []));
 export const DARK_THEMES: readonly ResolvedTheme[] = THEME_OPTIONS.flatMap((option) => (option.scheme === "dark" ? [option.id] : []));
 
+export const FOCUS_THEME_FAMILIES = [
+  { id: "zinc", subtitle: "Pure Zinc", label: "settings.themeFamilyZinc", light: "light", dark: "dark" },
+  { id: "clay", subtitle: "Warm Clay", label: "settings.themeFamilyClay", light: "sand", dark: "ember" },
+  { id: "sage", subtitle: "Forest Sage", label: "settings.themeFamilySage", light: "mist", dark: "pine" },
+  { id: "iris", subtitle: "Twilight Iris", label: "settings.themeFamilyIris", light: "lilac", dark: "dusk" },
+  { id: "fjord", subtitle: "Fjord Petrol", label: "settings.themeFamilyFjord", light: "fjord", dark: "slate" },
+] as const;
+
+export const EXTRA_THEME_IDS = ["rose", "contrast-light", "contrast-dark", "zenburn"] as const;
+
+export const THEME_PAIRS = [
+  ["light", "dark"],
+  ["mist", "pine"],
+  ["lilac", "dusk"],
+  ["sand", "ember"],
+  ["fjord", "slate"],
+  ["contrast-light", "contrast-dark"],
+] as const;
+
+export function resolveThemeForMode(current: ResolvedTheme, mode: "light" | "dark"): ResolvedTheme {
+  const pair = THEME_PAIRS.find(([light, dark]) => current === light || current === dark);
+  if (pair) return mode === "dark" ? pair[1] : pair[0];
+  return mode === "dark" ? "dark" : "light";
+}
+
 export function isThemePreference(value: unknown): value is ThemePreference {
   return THEME_OPTIONS.some((option) => option.id === value);
 }

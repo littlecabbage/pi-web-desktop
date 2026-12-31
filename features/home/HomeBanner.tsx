@@ -4,24 +4,19 @@ import { useEffect, useRef } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
 import { APP_NAME } from "@/lib/brand";
+import { resolveThemeForMode } from "@/lib/theme";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
-
-const pairs = [
-  ["light", "dark"], ["mist", "pine"], ["lilac", "dusk"], ["sand", "ember"],
-  ["fjord", "slate"], ["contrast-light", "contrast-dark"],
-] as const;
 
 export function ThemeSwitch() {
   const { theme, isDark, setThemePreference } = useTheme();
   const { t } = useI18n();
-  const [light, dark] = pairs.find(([a, b]) => theme === a || theme === b) ?? pairs[0];
   return (
     <div className={styles.switcher}>
       <button type="button" aria-pressed={!isDark} title={t("settings.themeLight")} aria-label={t("settings.themeLight")}
-        onClick={() => isDark && setThemePreference(light)} />
+        onClick={() => isDark && setThemePreference(resolveThemeForMode(theme, "light"))} />
       <button type="button" aria-pressed={isDark} title={t("settings.themeDark")} aria-label={t("settings.themeDark")}
-        onClick={() => !isDark && setThemePreference(dark)} />
+        onClick={() => !isDark && setThemePreference(resolveThemeForMode(theme, "dark"))} />
     </div>
   );
 }
@@ -44,6 +39,7 @@ export function HomeToolbar({ onReturn, onSearch, onSettings }: {
       </h1>
       <button type="button" className={styles.searchAction} title={copy.search} aria-label={copy.search} onClick={onSearch}>
         <span>{copy.search}</span>
+        <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
       </button>
       <ThemeSwitch />
       {onSettings && <button type="button" className={styles.settings} onClick={onSettings}>{t("common.settings")}</button>}
