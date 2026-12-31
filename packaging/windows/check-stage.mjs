@@ -19,8 +19,7 @@ export function payloadId(version, arch) {
   return `${version}-${arch}-${randomBytes(12).toString("hex")}`;
 }
 
-if (import.meta.main) {
-  const [, , stage, arch, version] = process.argv;
+function checkStage(stage, arch, version) {
   const payload = join(stage, "payload");
   const mods = join(payload, "app/node_modules");
   const name = "@littlecabbage/pi-web-desktop";
@@ -40,6 +39,17 @@ if (import.meta.main) {
     join(mods, `@earendil-works/pi-tui/native/win32/prebuilds/win32-${arch}/win32-platform.node`)]) {
     checkPe(readFileSync(file), arch, file, file === exe);
   }
+}
+
+function checkPortable(stage, arch, version) {
+  assert.deepEqual(readdirSync(stage).sort(), ["Pi Web Desktop.exe", "bootstrap.cjs", "payload"]);
+  const id = readFileSync(join(stage, "payload/payload-id"), "utf8").trim();
+  const prefix = `${version}-${arch}-`;
+  assert.ok(id.startsWith(prefix) && /^[a-f0-9]{24}$/.test(id.slice(prefix.length)), "Invalid portable payload-id");
+}
+
+function prepareStage(stage, arch, version) {
+  const payload = join(stage, "payload");
   writeFileSync(join(payload, "payload-id"), payloadId(version, arch) + "\n");
 
   // Measure UTF-16 code units, not Git Bash bytes. Setup checks the actual
@@ -47,4 +57,12 @@ if (import.meta.main) {
   const paths = readdirSync(payload, { recursive: true });
   const longest = paths.reduce((a, b) => a.length > b.length ? a : b);
   console.log(join("payload", longest).length);
+}
+
+if (import.meta.main) {
+  const [, , stage, arch, version, mode] = process.argv;
+  assert.ok(mode === undefined || mode === "--portable");
+  checkStage(stage, arch, version);
+  if (mode === "--portable") checkPortable(stage, arch, version);
+  else prepareStage(stage, arch, version);
 }

@@ -1,5 +1,5 @@
-# Only for a clean, disposable x64 Windows runner. Test the installed product,
-# not a cargo binary or any node.exe already on PATH.
+# Only for a clean, disposable x64 Windows runner. Test both distributions
+# with their own node.exe before and after installation.
 $ErrorActionPreference = 'Stop'
 $setup = Join-Path $PSScriptRoot 'out\Pi-Web-Desktop-windows-x64-Setup.exe'
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop'
@@ -68,24 +68,32 @@ function Wait-WindowVisibility($app, [IntPtr]$handle, [bool]$visible) {
   throw "Window $handle on PID $owner did not reach visible=$visible"
 }
 
-function Test-SingleInstance($app) {
+function Test-SingleInstance($app, $executable, $launcherId) {
   $handle = $app.MainWindowHandle
   Wait-WindowVisibility $app $handle $true
   if (!$app.CloseMainWindow()) { throw 'Could not close the desktop window' }
   Wait-WindowVisibility $app $handle $false
   Assert-AppMutex
 
-  $second = Start-Process -FilePath $exe -PassThru
-  try {
-    if (!$second.WaitForExit(15000)) { throw 'Second instance did not exit' }
-    Wait-WindowVisibility $app $handle $true
-  } finally {
-    $second.Dispose()
+  # Reopen from the tray, then launch again while the window is visible.
+  foreach ($attempt in 1..2) {
+    $second = Start-Process -FilePath $executable -WorkingDirectory $env:RUNNER_TEMP -PassThru
+    try {
+      if (!$second.WaitForExit(15000)) { throw "Repeat launch $attempt did not exit" }
+      Wait-WindowVisibility $app $handle $true
+      Assert-AppMutex
+      $instances = @(Get-Process -Name 'Pi Web Desktop')
+      $running = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ParentProcessId = $($app.Id)")
+      if ($instances.Count -ne 1 -or $instances[0].Id -ne $app.Id -or
+          $running.Count -ne 1 -or $running[0].ProcessId -ne $launcherId) { throw 'Duplicate or replaced instance' }
+    } finally {
+      $second.Dispose()
+    }
   }
 }
 
-function Test-Launch([switch]$CheckSingleton) {
-  $app = Start-Process -FilePath $exe -PassThru
+function Test-Launch([switch]$CheckSingleton, $executable = $exe) {
+  $app = Start-Process -FilePath $executable -WorkingDirectory $env:RUNNER_TEMP -PassThru
   try {
     # A listening server alone would also pass for the former browser launcher.
     # Require the visible top-level window and this GUI's own WebView2 process.
@@ -108,6 +116,8 @@ function Test-Launch([switch]$CheckSingleton) {
     $launchers = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe' AND ParentProcessId = $($app.Id)")
     if ($launchers.Count -ne 1) { throw 'Expected one desktop launcher' }
     $launcher = $launchers[0]
+    $node = Join-Path (Split-Path -Parent $executable) 'payload\node\node.exe'
+    if ($launcher.ExecutablePath -ne $node) { throw "Expected bundled Node at $node" }
     $files = @(Get-ChildItem -LiteralPath $env:PI_CODING_AGENT_DIR -File -Recurse -Filter "$($launcher.ProcessId).json")
     if ($files.Count -ne 1) { throw 'Missing or ambiguous launcher record' }
     $record = Get-Content -Raw -LiteralPath $files[0].FullName | ConvertFrom-Json
@@ -135,7 +145,7 @@ function Test-Launch([switch]$CheckSingleton) {
     } while ($true)
     Write-Host "WebView2 window ready on loopback port $port"
 
-    if ($CheckSingleton) { Test-SingleInstance $app }
+    if ($CheckSingleton) { Test-SingleInstance $app $executable $record.pid }
     # Capture descendants before their parents disappear, including WebView2.
     # Kill only the original GUI; the entire tree must go with it.
     $snapshot = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId
@@ -161,7 +171,32 @@ function Test-Launch([switch]$CheckSingleton) {
   }
 }
 
-if (Test-Path -LiteralPath $dir) { throw 'Expected a clean runner' }
+function Assert-NotInstalled {
+  foreach ($path in @($dir) + $shortcuts) {
+    if (Test-Path -LiteralPath $path) { throw "Unexpected installation at $path" }
+  }
+}
+
+Assert-NotInstalled
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+foreach ($arch in 'arm64', 'x64') {
+  $zip = Join-Path $PSScriptRoot "out\Pi-Web-Desktop-windows-$arch-Portable.zip"
+  # Keep the script ASCII for Windows PowerShell 5.1, but exercise a Chinese path.
+  $portable = Join-Path $env:RUNNER_TEMP "Pi $([char]0x4E2D)$([char]0x6587) $arch"
+  New-Item -ItemType Directory -Path $portable | Out-Null
+  try {
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $portable)
+    & node "$PSScriptRoot\check-stage.mjs" $portable $arch $version --portable
+    if ($LASTEXITCODE) { throw "Invalid $arch portable ZIP" }
+    if ($arch -eq 'x64') {
+      $null = Test-Launch -Executable "$portable\Pi Web Desktop.exe" -CheckSingleton
+      Assert-NotInstalled
+    }
+  } finally {
+    Remove-Item -LiteralPath $portable -Recurse -Force
+  }
+}
+
 Install-App
 try {
   $initial = Test-Launch -CheckSingleton

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the per-user Tauri installer in Git Bash on Windows. Requires Node,
+# Build the portable app and per-user Tauri installer in Git Bash on Windows. Requires Node,
 # npm, the matching Rust/MSVC target and Inno Setup 6.3+ (ISCC.exe on PATH).
 #
 # ARCH                    x64 (default) or arm64
@@ -108,6 +108,15 @@ echo "==> Tauri ($target)"
 longest="$(node "$here/check-stage.mjs" "$work" "$arch" "$version")"
 [[ "$longest" =~ ^[0-9]+$ ]] || exit 1
 
+echo "==> Portable ZIP"
+portable="Pi-Web-Desktop-windows-$arch-Portable.zip"
+(
+  cd "$work"
+  # Windows bsdtar recurses into hidden files, including the app's .next tree.
+  /c/Windows/System32/tar.exe -a -cf "../$portable" "Pi Web Desktop.exe" bootstrap.cjs payload
+)
+test -s "$out/$portable"
+
 echo "==> Microsoft WebView2 Evergreen Bootstrapper"
 (
   cd "$work"
@@ -128,3 +137,4 @@ setup="$out/Pi-Web-Desktop-windows-$arch-Setup.exe"
 test -s "$setup"
 rm -rf "$work"
 echo "    $setup"
+echo "    $out/$portable"
