@@ -165,6 +165,16 @@ if (Test-Path -LiteralPath $dir) { throw 'Expected a clean runner' }
 Install-App
 try {
   $initial = Test-Launch -CheckSingleton
+  # A reader can deny replacement without denying reads. Keep both installed
+  # manifests open through a complete second launch, including WebView2.
+  $props = [IO.File]::Open("$package\.next\server\preview-props.json", 'Open', 'Read', 'Read')
+  try {
+    $manifest = [IO.File]::Open("$package\.next\prerender-manifest.json", 'Open', 'Read', 'Read')
+    try {
+      if ((Test-Launch -CheckSingleton) -ne $initial) { throw 'Changed port on restart with locked manifests' }
+    } finally { $manifest.Dispose() }
+  } finally { $props.Dispose() }
+
   $busy = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $initial)
   try {
     $busy.Start()
