@@ -3556,11 +3556,6 @@ span.token.table {
     width: var(--sidebar-width, 260px);
     min-width: var(--sidebar-width, 260px);
   }
-  .sidebar-container.sidebar-open[data-rail-only],
-  .sidebar-container[data-rail-only] > * {
-    width: 60px;
-    min-width: 60px;
-  }
   .sidebar-container.sidebar-closed {
     width: 0;
     min-width: 0;

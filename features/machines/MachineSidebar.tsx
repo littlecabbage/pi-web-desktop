@@ -34,7 +34,6 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
   const result = target && results[target.address];
   return (
     <nav className={styles.rail} aria-label={copy.title}>
-      {onManage && <button type="button" className={styles.manage} title={copy.manage} aria-label={copy.manage} onClick={onManage} />}
       <div className={styles.shortcuts}>
         {items.map((machine) => {
           const { address, name, mode } = machine;
@@ -57,8 +56,9 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
             : <button key={address} {...props} type="button" aria-current={current ? "page" : undefined}
                 onClick={machine === local ? onLocal : () => onOpen(machine)}>{label}</button>;
         })}
-        {onManage && !machines.length && <button type="button" className={styles.add} title={copy.add} aria-label={copy.add} onClick={onManage} />}
+        {onManage && <button type="button" className={styles.add} title={copy.add} aria-label={copy.add} onClick={onManage} />}
       </div>
+      {onManage && <button type="button" className={styles.manage} title={copy.manage} aria-label={copy.manage} onClick={onManage} />}
       {active && target && createPortal(
         <div ref={details.card} role="tooltip" id={tipId} className={styles.details}
           onPointerEnter={details.onCardEnter} onPointerLeave={details.onCardLeave}>
@@ -80,9 +80,9 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
 }
 
 // Probes share no session state. Only an explicit selection creates a frame.
-export function MachineSidebar({ children, width, onHome, onManage }: {
+export function MachineSidebar({ children, onHome, onManage }: {
   children: ReactNode;
-  width: number;
+  width?: number;
   onHome: () => void;
   onManage: () => void;
 }) {
@@ -106,7 +106,7 @@ export function MachineSidebar({ children, width, onHome, onManage }: {
   };
 
   return (
-    <div className={styles.split} data-narrow={width < railWidth + 190}>
+    <div className={styles.split}>
       <MachineRail {...railProps} onLocal={onHome} onManage={onManage} />
       <div className={styles.original}>{children}</div>
       {selected && (

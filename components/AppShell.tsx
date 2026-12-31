@@ -15,7 +15,7 @@ import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolb
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
-import { machineRailWidth, MachineProvider } from "@/features/machines/MachineProvider";
+import { MachineProvider } from "@/features/machines/MachineProvider";
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
 import { HomeSurface } from "@/features/home/HomeView";
@@ -330,9 +330,9 @@ export function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(() => sidebarOpenAtBreakpoint(isMobile, !initialNavigation.sidebarCollapsed));
   const [homeSidebarOpen, setHomeSidebarOpen] = useState(false);
   const homeSearchRef = useRef<(() => void) | null>(null);
-  const homeRail = home.open && !isMobile && machineRailWidth() > 0;
-  const railOnly = homeRail && !homeSidebarOpen;
-  const showSessions = sidebarOpen && !railOnly;
+  const homeCollapsedSidebar = home.open && !isMobile && !homeSidebarOpen;
+  const showSessions = sidebarOpen && !homeCollapsedSidebar;
+  const sidebarPanelOpen = sidebarOpen && !homeCollapsedSidebar;
   const desktopSidebarOpenRef = useRef(!initialNavigation.sidebarCollapsed);
   // True once a closing sidebar has finished its slide: CSS stops rendering the
   // panel's contents from then on (`sidebar-settled`), which takes the tree, the
@@ -361,7 +361,7 @@ export function AppShell() {
   const [mobileToolbarMoreOpen, setMobileToolbarMoreOpen] = useState(false);
   const [mobileMinimapOpen, setMobileMinimapOpen] = useState(false);
   const moreControlsLabel = mobileToolbarMoreOpen ? translate("chat.close") : translate("chat.moreControls");
-  const defaultSidebarWidth = machineRailWidth() ? 248 + machineRailWidth() : SIDEBAR_DEFAULT_WIDTH;
+  const defaultSidebarWidth = SIDEBAR_DEFAULT_WIDTH;
   const sidebarWidthRef = useRef(defaultSidebarWidth);
   // The sidebar reads its saved width before the explorer reads its own.
   // Only reserve the minimum here so a fresh tab never shrinks a saved layout.
@@ -2960,9 +2960,8 @@ export function AppShell() {
       <div
         ref={sidebarResizer.panelRef}
         id="session-sidebar"
-        data-rail-only={railOnly || undefined}
         inert={rightPanelFullWidth}
-        className={`sidebar-container${sidebarOpen ? " sidebar-open" : " sidebar-closed"}${sidebarSettled && !sidebarOpen ? " sidebar-settled" : ""}${sidebarResizer.isResizing ? " sidebar-resizing" : ""}`}
+        className={`sidebar-container${sidebarPanelOpen ? " sidebar-open" : " sidebar-closed"}${sidebarSettled && !sidebarPanelOpen ? " sidebar-settled" : ""}${sidebarResizer.isResizing ? " sidebar-resizing" : ""}`}
         style={{
           "--sidebar-width": `${sidebarResizer.width}px`,
           background: "var(--bg-panel)",
@@ -3000,8 +2999,8 @@ export function AppShell() {
           style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: home.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
           <button
             onClick={() => {
-              if (homeRail) setHomeSidebarOpen(!showSessions);
-              if (!homeRail || !sidebarOpen) handleSidebarToggle();
+              if (home.open && !isMobile) setHomeSidebarOpen(!showSessions);
+              if (!home.open || isMobile || !sidebarOpen) handleSidebarToggle();
             }}
             title={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
             aria-label={translate(showSessions ? "sidebar.hide" : "sidebar.show")}
@@ -3014,7 +3013,7 @@ export function AppShell() {
             onMouseEnter={(e) => { e.currentTarget.style.color = "var(--text)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = "var(--text-muted)"; }}
           >
-            {sidebarOpen || railOnly ? (
+            {showSessions ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
               </svg>
@@ -3054,7 +3053,7 @@ export function AppShell() {
             </>
           )}
           {home.open && <HomeToolbar onReturn={closeHome} onSearch={() => homeSearchRef.current?.()}
-            onSettings={railOnly ? () => openSettingsSection("general") : undefined} />}
+            onSettings={homeCollapsedSidebar ? () => openSettingsSection("general") : undefined} />}
           {isMobile && !home.open && (
             <div
               ref={mobileToolbarRef}

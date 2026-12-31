@@ -17,7 +17,7 @@
   }
 
   .workspace[data-home] {
-    margin-left: 4px;
+    margin-left: 8px;
     --top-bar-height: 52px;
   }
 }

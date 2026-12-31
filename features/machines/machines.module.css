@@ -11,7 +11,7 @@
 
 .split, .remote[open] {
   display: flex;
-  flex-direction: var(--direction, row);
+  flex-direction: column;
   min-height: 0;
   flex: 1;
 }
@@ -25,30 +25,29 @@
 
 .rail, .shortcuts, .rail button, .rail a {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
 }
 .rail {
   flex: none;
-  width: var(--rail-size, var(--rail));
-  flex-direction: var(--axis, column);
-  border-bottom: var(--divider, 0) solid var(--line);
+  width: 100%;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-panel);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   line-height: 1.25;
   justify-content: flex-start;
-  gap: 8px;
-  padding: var(--rail-pad, 12px 0);
+  gap: 4px;
+  padding: 7px 8px 6px;
 }
 .shortcuts {
-  flex-direction: var(--axis, column);
-  width: 100%;
+  flex: 1;
   min-height: 0;
   min-width: 0;
-  gap: 6px;
+  gap: 4px;
   padding: 1px 0;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
@@ -58,24 +57,23 @@
   position: relative;
   justify-content: center;
   cursor: pointer;
-  width: 46px;
-  min-height: 52px;
-  gap: 4px;
-  padding: 6px 2px;
+  width: auto;
+  max-width: 118px;
+  height: 28px;
+  min-height: 28px;
+  gap: 5px;
+  padding: 0 8px;
   -webkit-touch-callout: none;
   user-select: none;
-  border-radius: 11px;
+  border-radius: 8px;
   text-decoration: none;
 }
 .rail a > svg {
-  position: absolute;
-  top: 2px;
-  inset-inline-end: 1px;
-  background: var(--bg);
-  border-radius: 3px;
+  flex: none;
+  opacity: 0.7;
 }
 .shortName {
-  font-size: 11px;
+  font-size: calc(11px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
   line-height: 14px;
 }
@@ -99,20 +97,20 @@
 .rail button[aria-current] {
   background: var(--elevated);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border), 0 1px 3px rgb(0 0 0 / 5%);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border), 0 1px 2px rgb(0 0 0 / 6%);
 }
-.rail .device, .rail .device > svg:first-child { width: 17px; height: 17px; }
-.rail .device .mark { top: -4px; inset-inline-end: -6px; width: 10px; height: 10px; }
-.rail .manage, .rail .add { width: 36px; min-height: 36px; }
+.rail .device, .rail .device > svg:first-child { width: 14px; height: 14px; }
+.rail .device .mark { top: -3px; bottom: auto; inset-inline-end: -4px; width: 8px; height: 8px; }
+.rail .manage, .rail .add { width: 28px; height: 28px; min-height: 28px; padding: 0; }
 .rail .manage::before, .rail .add::before {
   content: "";
-  width: 17px;
-  height: 17px;
+  width: 14px;
+  height: 14px;
   background: currentColor;
   mask: url("/icons/workspace/machine-settings.svg") center no-repeat;
 }
 .rail .add::before { mask-image: url("/icons/workspace/machine-add.svg"); }
-:global([data-rail-only]) .original { display: none; }
 .device {
   display: grid;
   place-items: center;
@@ -518,10 +516,6 @@
 .orderRow > small { font-size: 12px; }
 .order .actions { padding-inline: max(22px, (100% - 802px) / 2); }
 
-/* Use the drawer layout when a resize leaves little room for the tree. */
-.split[data-narrow="true"] { --direction: column; --rail-size: 100%; --axis: row; }
-.split[data-narrow="true"] .rail { --divider: 1px; --rail-pad: 4px; }
-:global([data-rail-only]) .split { --direction: row; --rail-size: 60px; --axis: column; }
 @media (max-width: 960px) {
   .icons label > svg, .icons label > span:not(.device) { display: none; }
   .options svg + svg { display: none; }
@@ -533,8 +527,7 @@
   .machines button { padding-inline: 6px; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .split, .remote { --direction: column; --rail-size: 100%; --axis: row; }
-  .rail { --divider: 1px; --rail-pad: 4px; }
+  .rail { padding: 6px 8px; }
   .shortcuts { gap: 5px; }
   .remoteView .header :is(b, span) { display: none; }
   .settings { grid-template-columns: minmax(0, 1fr); }
