@@ -45,6 +45,8 @@ const noUnitCutEllipsis = {
 };
 
 const eslintConfig = [
+  // The pstack scripts are separate Node and Bun packages outside the web app.
+  { ignores: [".agents/skills/pstack/*/scripts/**"] },
   // demo/ is a separate Next.js project with its own lint config.
   // site/scene/dist/ is the home page scene's generated bundle.
   { ignores: ["demo/**", ".claude/**", "site/scene/dist/**", "desktop/out/**", "desktop/src-tauri/target/**", "desktop/src-tauri/gen/**"] },

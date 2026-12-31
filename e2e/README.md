@@ -52,8 +52,8 @@ Coverage:
   mode, the folded files, the sidebar's width, the panel with its terminal
   (`sidebar.mjs`, 1400px).
 - Unknown sessions and paths outside the fixture project are rejected.
-- Settings › General's theme swatches (`themes.mjs`, a desktop and two phone
-  widths, each in its own context): every theme applies its palette, class and
+- Settings › Appearance & theme (`themes.mjs`, a desktop and two phone
+  widths, each in its own context): each mode and family applies its palette, class and
   `color-scheme`, is stored, and its name fits its swatch. The desktop run also
   checks each palette's text contrast (WCAG AA), a reload keeping the choice,
   System following the browser's scheme, and the arrow keys.

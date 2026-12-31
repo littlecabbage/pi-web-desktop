@@ -92,7 +92,11 @@ test("keyboard dismisses details before global Escape, hover closes on scroll", 
   hook.flush();
   assert.ok(escape.defaultPrevented);
   assert.equal(hook.result.active, null);
-  handlers().onPointerEnter({ ...event, pointerType: "mouse" });
+  const mouse = { ...event, pointerType: "mouse", buttons: 0 };
+  handlers().onPointerEnter(mouse);
+  tick(300);
+  assert.equal(hook.result.active, null, "the drawer sliding under a stationary mouse must not cover its controls");
+  handlers().onPointerMove(mouse);
   tick(300);
   assert.ok(hook.result.active);
   window.dispatchEvent(new Event("scroll"));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-/** Starts and ends in General settings, with both font overrides reset. */
+/** Starts and ends in Appearance & theme, with both font overrides reset. */
 export async function checkFontPreferences(page) {
   const ui = page.getByRole("textbox", { name: "Interface font", exact: true });
   const mono = page.getByRole("textbox", { name: "Monospace font", exact: true });
@@ -10,10 +10,12 @@ export async function checkFontPreferences(page) {
   const resetUi = page.getByRole("button", { name: "Reset interface font", exact: true });
   const resetMono = page.getByRole("button", { name: "Reset monospace font", exact: true });
   const font = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
-  const openSettings = async () => {
+  const reopenAppearance = async () => {
     const sidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
     if (await sidebar.isVisible()) await sidebar.click();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const appearance = page.getByRole("button", { name: "Appearance & theme", exact: true });
+    assert.equal(await appearance.getAttribute("aria-current"), "page");
   };
   assert.equal(await ui.inputValue(), "");
   assert.equal(await mono.inputValue(), "");
@@ -46,7 +48,7 @@ export async function checkFontPreferences(page) {
   assert.match(await font(".markdown-code-block code"), /^monospace,/);
   assert.equal(await weight(".markdown-user-message"), "500");
   assert.equal(await weight(".markdown-code-block code"), "600");
-  await openSettings();
+  await reopenAppearance();
   assert.equal(await ui.inputValue(), "Times New Roman, serif");
   assert.equal(await mono.inputValue(), "monospace");
   assert.equal(await uiWeight.inputValue(), "500");
@@ -82,7 +84,7 @@ export async function checkFontPreferences(page) {
   await page.keyboard.press("Escape");
   const textarea = page.locator(".chat-input-textarea");
   await textarea.fill("iiii llll mmmm wwww sample text ".repeat(12));
-  await openSettings();
+  await reopenAppearance();
   await ui.fill("serif");
   const serifHeight = await textarea.evaluate((el) => el.clientHeight);
   await ui.fill("monospace");

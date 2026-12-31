@@ -9,12 +9,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useGlobalKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { OpenSessionContext } from "./open-session-context";
 import { SessionSidebar, type SelectSessionOptions, type SessionSidebarControl } from "./SessionSidebar";
+import { projectNameOf } from "@/lib/session-tree";
 import { sessionRowTitle } from "./SessionTree";
 import { ChatWindow } from "./ChatWindow";
 import { EMPTY_CHAT_TOOLBAR_STATE, type ChatToolbarFeed } from "@/lib/chat-toolbar-feed";
 import { NewSessionContextBar, type NewSessionContextControl } from "./NewSessionContextBar";
 import { GetStarted } from "./GetStarted";
 import { HomeEntry } from "@/features/home/HomeEntry";
+import { homeCopy } from "@/features/home/copy";
 import { MachineProvider } from "@/features/machines/MachineProvider";
 import { MachineSidebar } from "@/features/machines/MachineSidebar";
 import { HomeToolbar, ThemeSwitch } from "@/features/home/HomeBanner";
@@ -106,7 +108,7 @@ import { PRESET_READ_ONLY } from "@/lib/tool-presets";
 import { createSideChat, deleteFamilyMember } from "@/lib/side-chat-client";
 import { sideChatHit } from "@/lib/session-search-hit";
 import { getAgentStripMembers, getAgentsBadge, getSessionFamily, isHiddenRelation, sideChatTitle } from "@/lib/session-family";
-import { getLastSettingsSection, settingsSectionRequiresProject, type ModelsSettingsTarget, type SettingsSection } from "@/lib/settings-navigation";
+import { getLastSettingsSection, type ModelsSettingsTarget, type SettingsSection } from "@/lib/settings-navigation";
 import { focusIfLost } from "@/lib/stacked-dialog";
 import { closesOnOutsidePress, createTopPanelEscapeListener, isPressOutside, type TopPanel } from "@/lib/top-panel-dismiss";
 import { loadAgentStripLocked, saveAgentStripLocked } from "@/lib/agent-strip-lock";
@@ -1331,6 +1333,13 @@ export function AppShell() {
     onNewSession: (cwd: string) => {
       if (!sidebarControlRef.current?.startNewSession()) handleNewSession(`kb-${Date.now()}`, cwd);
     },
+    onSearch: () => {
+      flushSync(() => {
+        setHomeSidebarOpen(true);
+        if (!sidebarOpen) handleSidebarToggle();
+        sidebarControlRef.current?.openSessionSearch();
+      });
+    },
     activeCwd,
   });
 
@@ -1940,6 +1949,12 @@ export function AppShell() {
   }, []);
   const chatCwd = selectedSession?.cwd ?? effectiveNewSessionCwd;
   const chatContext = chatCwd ? contextForCwd(sidebarNewSessionContext, chatCwd, newSessionMoveRef.current) : null;
+  const workspaceProjectName = chatContext
+    ? (chatContext.project.alias?.trim() || projectNameOf(chatContext.project.root))
+    : null;
+  const workspaceBranch = chatContext?.worktrees?.find(
+    (worktree) => worktree.path === (chatContext.currentWorktreePath ?? chatContext.cwd),
+  )?.branch ?? null;
   // A session just created has no projectKey until the session list answers.
   const chatProjectKey = selectedSession?.projectKey ?? chatContext?.project.key ?? null;
   const newSessionContextBar = selectedSession === null && chatContext ? (
@@ -2129,55 +2144,52 @@ export function AppShell() {
         onRunningSessionIdsChange={handleRunningSessionIdsChange}
         onSessionsChange={handleSessionsChange}
       />
-      <div style={{ padding: "8px", flexShrink: 0, display: "flex", justifyContent: "space-between", gap: 4 }}>
-        {([
-          ["models", translate("common.models")],
-          ["skills", translate("common.skills")],
-        ] as const).map(([section, label]) => {
-          const disabled = settingsSectionRequiresProject(section) && !projectTrustCwd;
-          return (
-            <button
-              key={section}
-              type="button"
-              onClick={() => openSettingsSection(section)}
-              disabled={disabled}
-              title={disabled ? translate("settings.projectRequired") : label}
-              aria-label={label}
-              style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-                height: 32, padding: 0, background: "none", border: "none",
-                borderRadius: 9, color: "var(--text-muted)", cursor: disabled ? "default" : "pointer",
-                fontSize: 12, opacity: disabled ? 0.35 : 1,
-              }}
-              onMouseEnter={(event) => { if (!disabled) { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; } }}
-              onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
-            >
-              <SettingsSectionIcon section={section} size={14} strokeWidth={2} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+      <div className="sidebar-footer">
         <button
           type="button"
-          onClick={() => {
-            setSettingsOpenAtHome(true);
-            setSettingsModelsTarget(null);
-            setSettingsSection(getLastSettingsSection(projectTrustCwd));
-          }}
-          title={translate("common.settings")}
-          aria-label={translate("common.settings")}
-          style={{
-            flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            height: 32, padding: 0, background: "none", border: "none",
-            borderRadius: 9, color: "var(--text-muted)", cursor: "pointer",
-            fontSize: 12,
-          }}
-          onMouseEnter={(event) => { event.currentTarget.style.background = "var(--bg-hover)"; event.currentTarget.style.color = "var(--text)"; }}
-          onMouseLeave={(event) => { event.currentTarget.style.background = "none"; event.currentTarget.style.color = "var(--text-muted)"; }}
+          className="sidebar-footer-search"
+          onClick={openHomeSearch}
+          title={translate("sidebar.searchSessions")}
+          aria-label={translate("sidebar.searchSessions")}
         >
-          <SettingsSectionIcon section="general" size={14} strokeWidth={2} />
-          <span>{translate("common.settings")}</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span className="sidebar-footer-search-label">{translate("sidebar.searchSessions")}</span>
+          <kbd className="sidebar-footer-kbd" aria-hidden="true">⌘K</kbd>
         </button>
+        <div className="sidebar-footer-actions">
+          <button
+            type="button"
+            className="sidebar-footer-button"
+            onClick={openHome}
+            title={homeCopy[locale].allProjects}
+            aria-label={homeCopy[locale].allProjects}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>{homeCopy[locale].allProjects}</span>
+          </button>
+          <button
+            type="button"
+            className="sidebar-footer-button"
+            onClick={() => {
+              setSettingsOpenAtHome(true);
+              setSettingsModelsTarget(null);
+              setSettingsSection(getLastSettingsSection(projectTrustCwd));
+            }}
+            title={translate("common.settings")}
+            aria-label={translate("common.settings")}
+          >
+            <SettingsSectionIcon section="general" size={14} strokeWidth={2} />
+            <span>{translate("common.settings")}</span>
+          </button>
+        </div>
       </div>
     </>
   );
@@ -3042,7 +3054,30 @@ export function AppShell() {
                 {workspaceTabs.length ? <TabBar tabs={workspaceTabs} activeTabId={workspaceFileId ?? ""}
                   onSelectTab={(id) => { setActiveTopPanel(null); setWorkspaceFileId(id); }}
                   onCloseTab={handleCloseFileTab} onReorderTab={reorderTab} />
-                  : sidebarOpen && selectedSession && <span className={styles.title} dir="auto">{sessionRowTitle(selectedSession)}</span>}
+                  : sidebarOpen && selectedSession && (
+                    <span className={styles.title} dir="auto">
+                      {workspaceProjectName && (
+                        <>
+                          <span className={styles.project}>{workspaceProjectName}</span>
+                          <span className={styles.slash} aria-hidden="true">/</span>
+                        </>
+                      )}
+                      <span className={styles.sessionName} title={sessionRowTitle(selectedSession)}>
+                        {sessionRowTitle(selectedSession)}
+                      </span>
+                      {workspaceBranch && (
+                        <span className={styles.branch} dir="ltr" title={workspaceBranch}>
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <line x1="6" y1="3" x2="6" y2="15" />
+                            <circle cx="18" cy="6" r="3" />
+                            <circle cx="6" cy="18" r="3" />
+                            <path d="M18 9a9 9 0 0 1-9 9" />
+                          </svg>
+                          <span>{workspaceBranch}</span>
+                        </span>
+                      )}
+                    </span>
+                  )}
               </div>
               <label className={styles.scope}>
                 <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true">

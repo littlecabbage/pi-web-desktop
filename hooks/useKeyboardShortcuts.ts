@@ -66,6 +66,20 @@ export function isNewSessionShortcut(event: {
   return event.key === "Dead" && event.code === "KeyN";
 }
 
+/** Whether a keydown is the Cmd/Ctrl+K global search shortcut. */
+export function isSearchShortcut(event: {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  defaultPrevented?: boolean;
+}): boolean {
+  if (event.defaultPrevented || event.altKey || event.shiftKey) return false;
+  if (!(event.metaKey || event.ctrlKey)) return false;
+  return event.key.toLowerCase() === "k";
+}
+
 // ---------------------------------------------------------------------------
 // Hook: global keyboard shortcuts
 // ---------------------------------------------------------------------------
@@ -73,6 +87,8 @@ export function isNewSessionShortcut(event: {
 interface UseGlobalKeyboardShortcutsOptions {
   /** Called when Ctrl+Alt+N is pressed. Receives current cwd. */
   onNewSession?: (cwd: string) => void;
+  /** Called when Cmd/Ctrl+K is pressed outside a modal dialog. */
+  onSearch?: () => void;
   /** The currently selected project directory (sidebar cwd). */
   activeCwd?: string | null;
 }
@@ -95,7 +111,7 @@ interface UseGlobalKeyboardShortcutsOptions {
 export function useGlobalKeyboardShortcuts(
   options: UseGlobalKeyboardShortcutsOptions,
 ): void {
-  const { onNewSession, activeCwd } = options;
+  const { onNewSession, onSearch, activeCwd } = options;
 
   // Until this answers, and when it cannot, Esc stops the agent, pi's default.
   useEffect(() => {
@@ -112,6 +128,14 @@ export function useGlobalKeyboardShortcuts(
       // ---- Esc: stop agent ----
       if (handleGlobalEscape(e)) return;
 
+      // ---- Cmd/Ctrl+K: search conversations ----
+      if (isSearchShortcut(e)) {
+        if (!onSearch || document.activeElement?.closest("[aria-modal='true']")) return;
+        e.preventDefault();
+        onSearch();
+        return;
+      }
+
       // ---- Ctrl+Alt+N: new session ----
       if (isNewSessionShortcut(e)) {
         if (!activeCwd || !onNewSession) return;
@@ -122,5 +146,5 @@ export function useGlobalKeyboardShortcuts(
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [activeCwd, onNewSession]);
+  }, [activeCwd, onNewSession, onSearch]);
 }

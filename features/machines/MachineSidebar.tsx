@@ -10,7 +10,7 @@ import { machineCopy, type MachineCopy } from "./copy";
 import { healthLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
 import { Dialog } from "./Dialog";
-import { MachineIcon, Glyph, StatusMark } from "./MachineIcon";
+import { Glyph, StatusMark } from "./MachineIcon";
 import { desktopTunnel, type Machine } from "./machines";
 import styles from "./machines.module.css";
 
@@ -20,11 +20,10 @@ interface RailProps {
   selected?: Machine;
   copy: MachineCopy;
   onLocal: () => void;
-  onManage?: () => void;
   onOpen: (machine: Machine) => void;
 }
 
-function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onManage }: RailProps) {
+function MachineRail({ machines, selected, results, copy, onLocal, onOpen }: RailProps) {
   const local: Machine = { address: location.origin, name: copy.local, icon: "laptop", mode: "embed" };
   const items = [local, ...machines];
   const details = useMachineDetails();
@@ -32,8 +31,9 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
   const active = details.active;
   const target = items.find((item) => item.address === active?.address);
   const result = target && results[target.address];
+  const single = items.length === 1;
   return (
-    <nav className={styles.rail} aria-label={copy.title}>
+    <nav className={styles.rail} data-single={single ? "true" : undefined} aria-label={copy.title}>
       <div className={styles.shortcuts}>
         {items.map((machine) => {
           const { address, name, mode } = machine;
@@ -46,7 +46,7 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
             "aria-describedby": target === machine ? tipId : undefined,
           };
           const label = <>
-            <MachineIcon icon={machine.icon} state={reading?.state ?? "checking"} />
+            <StatusMark state={reading?.state ?? "checking"} />
             <span className={styles.shortName} dir="auto">{machine === local ? name : machineLabel(machine)}</span>
           </>;
           return mode === "tab"
@@ -56,9 +56,7 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
             : <button key={address} {...props} type="button" aria-current={current ? "page" : undefined}
                 onClick={machine === local ? onLocal : () => onOpen(machine)}>{label}</button>;
         })}
-        {onManage && <button type="button" className={styles.add} title={copy.add} aria-label={copy.add} onClick={onManage} />}
       </div>
-      {onManage && <button type="button" className={styles.manage} title={copy.manage} aria-label={copy.manage} onClick={onManage} />}
       {active && target && createPortal(
         <div ref={details.card} role="tooltip" id={tipId} className={styles.details}
           onPointerEnter={details.onCardEnter} onPointerLeave={details.onCardLeave}>
@@ -80,11 +78,11 @@ function MachineRail({ machines, selected, results, copy, onLocal, onOpen, onMan
 }
 
 // Probes share no session state. Only an explicit selection creates a frame.
-export function MachineSidebar({ children, onHome, onManage }: {
+export function MachineSidebar({ children, onHome }: {
   children: ReactNode;
   width?: number;
   onHome: () => void;
-  onManage: () => void;
+  onManage?: () => void;
 }) {
   const { locale } = useI18n();
   const copy = machineCopy[locale];
@@ -110,9 +108,10 @@ export function MachineSidebar({ children, onHome, onManage }: {
     },
   };
 
+  const single = machines.length === 0;
   return (
-    <div className={styles.split}>
-      <MachineRail {...railProps} onLocal={onHome} onManage={onManage} />
+    <div className={styles.split} data-single={single ? "true" : undefined}>
+      <MachineRail {...railProps} onLocal={onHome} />
       <div className={styles.original}>{children}</div>
       {selected && (
         <Dialog className={styles.remote} label={selected.name} onCancel={goLocal}>

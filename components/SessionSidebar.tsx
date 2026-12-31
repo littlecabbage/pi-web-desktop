@@ -3023,6 +3023,9 @@ export function SessionSidebar({ selectedSessionId, mountedSessionId, onSelectSe
           <DesktopFilesHeader
             git={!changesCollapsed}
             count={explorerCwd ? changesCount : 0}
+            branch={newSessionContext?.worktrees?.find(
+              (worktree) => worktree.path === (newSessionContext.currentWorktreePath ?? explorerCwd),
+            )?.branch ?? null}
             onChange={(git) => openDesktopFiles(git ? "git" : "files")}
             onClose={onDesktopFilesClose}
             refresh={explorerCwd && refreshButton}
