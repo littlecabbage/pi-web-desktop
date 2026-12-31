@@ -94,7 +94,7 @@ fn runtime(_app: &AppHandle, root: &Path) -> Result<PathBuf> {
     ensure!(valid_payload_id(id), "运行包标识无效");
     #[cfg(windows)]
     {
-        // The per-user Windows install is writable, including Next's .next.
+        // The Windows preload stages the Next project before the CLI starts.
         ensure!(valid_runtime(&payload), "运行包不完整");
         Ok(payload)
     }

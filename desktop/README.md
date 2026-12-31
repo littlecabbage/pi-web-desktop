@@ -41,6 +41,7 @@ Windows 构建为两种架构分别生成安装器。测试时在对应架构的
 
 - 服务只监听回环地址，网页和 API 没有内置登录验证。同机能访问该端口的进程也能调用文件和终端接口，请仅在可信环境运行。
 - macOS 上 ⌘N 新建会话（先选项目），⌘, 打开设置，⌘R 重新加载，⌘W 隐藏窗口，点击 Dock 图标恢复。⌘Q 停止应用自己的服务，请先结束任务。
+- Windows 每次启动都会在 `%LOCALAPPDATA%\io.github.littlecabbage.pi-web-desktop\next` 下创建独立运行目录。两份预览密钥文件只写入该目录。下次启动会清理已退出进程的旧目录。可从托盘菜单打开运行日志。
 - 首次启动时，macOS 将运行包复制到 `~/Library/Caches/io.github.littlecabbage.pi-web-desktop/runtime/<payload-id>`，供 Next.js 轮换预览密钥，应用包本身保持只读。启动失败时检查 `~/Library/Logs/io.github.littlecabbage.pi-web-desktop/server.log`。切换端口会改变网页存储的来源。
 
 ```sh
