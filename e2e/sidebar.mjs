@@ -255,7 +255,8 @@ export async function checkFilesPlacement(page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation", { name: "Settings", exact: true })
     .getByRole("button", { name: "General", exact: true }).click();
-  await page.locator(".settings-general").waitFor();
+  await page.getByRole("dialog", { name: "Settings", exact: true })
+    .getByRole("heading", { name: "Chat", exact: true }).waitFor();
   assert.equal(await page.getByRole("radio", { name: /^(Below sessions|Separate tab)$/ }).count(), 0,
     "General no longer offers the retired desktop sidebar placements");
   await page.keyboard.press("Escape");
