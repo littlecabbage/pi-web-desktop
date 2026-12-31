@@ -8,7 +8,7 @@ import { sideChatHit } from "@/lib/session-search-hit";
 import type { Translate } from "@/lib/i18n/types";
 import type { SessionInfo } from "@/lib/types";
 import { workspaceKeyOf } from "@/lib/workspace-memory";
-import type { SessionSearchResponse } from "@/lib/session-search";
+import type { SessionSearchResponse } from "@pi-web-desktop/contracts/sessions";
 
 /** The results' count: "1 matching conversation", "3 matching conversations". */
 export function sessionSearchCount(t: Translate, count: number): string {

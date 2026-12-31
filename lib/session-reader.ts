@@ -1,30 +1,35 @@
 import {
   CURRENT_SESSION_VERSION,
-  SessionManager,
   getAgentDir,
 } from "@earendil-works/pi-coding-agent";
-import { closeSync, type Dirent, fstatSync, openSync, readSync, statSync } from "fs";
+import { closeSync, type Dirent, fstatSync, openSync, readSync } from "fs";
 import { open, readdir } from "fs/promises";
 import { isAbsolute, join, normalize as normalizePath, relative, resolve as resolvePath, sep } from "path";
 import type { AgentMessage, SessionEntry, SessionHeader, SessionInfo, SessionContext, SourceImageContent } from "./types";
 import { normalizeToolCalls } from "./normalize";
 import { withoutMessageSignatures } from "./message-signatures";
 import { withoutRepeatedToolDetails } from "./tool-result-display";
-import { getBlankExchanges, getThinkingPreview, getTurnAnchors, isEmptyReply, type TurnAnchorMessage } from "./message-display";
-import { projectIdentityKey } from "./project-identity";
+import { getThinkingPreview, type TurnAnchorMessage } from "./message-display";
+import { historyPage, sliceActiveBranch } from "@pi-web-desktop/core/sessions/history";
+import { createSessionCatalog } from "@pi-web-desktop/core/sessions/catalog";
+import { sessionFamily } from "@pi-web-desktop/pi-runtime/sessions/live";
+import { openSessionManager, sessionFileStats, SM_CACHE_LIMITS } from "@pi-web-desktop/pi-runtime/sessions/manager";
 import { sessionPathKey } from "./session-path";
 import { skillExpansionToCommand } from "./slash-display";
 import { sessionReferencesAsMentions } from "./session-reference-block";
 import { MAX_TOOL_RESULT_IMAGE_BYTES, TOOL_RESULT_IMAGE_MIMES } from "./tool-result-images";
-import { resolveProject, type ProjectInfo } from "./worktree";
+import { resolveProject } from "./worktree";
 import { readSubagentParentSessionId, readSubagentRun, SUBAGENT_META_TYPE } from "./subagents";
-import { readSideRelation } from "./side-session";
-import { checkSessionMembership, listSessionsIncremental, scanSessionFileInfo, type ScannedSessionInfo } from "./session-list-scanner";
+import { readSideRelation } from "@pi-web-desktop/pi-runtime/sessions/side";
+import { checkSessionMembership, listSessionsIncremental } from "./session-list-scanner";
 import { SESSION_ID_PATTERN } from "./session-ui-state-shared";
 import { isRecord } from "./is-record";
 import { base64DecodedBytes } from "./image-content";
 
 export { getAgentDir };
+export { branchHolds, sliceActiveBranch } from "@pi-web-desktop/core/sessions/history";
+export { invalidateSessionManagerCache, openSessionManager, SM_CACHE_LIMITS } from "@pi-web-desktop/pi-runtime/sessions/manager";
+export { mergeSessionLists } from "@pi-web-desktop/core/sessions/catalog";
 
 const SESSION_HEADER_MAX_BYTES = 64 * 1024;
 const SESSION_RELATION_MAX_BYTES = 256 * 1024;
@@ -175,73 +180,6 @@ export function readSessionHead(filePath: string): { header: SessionHeader; fami
   return { header, familyParentId };
 }
 
-export async function attachSessionProjectInfo(sessions: SessionInfo[]): Promise<SessionInfo[]> {
-  const uniqueCwds = [...new Set(sessions.map((s) => s.cwd).filter(Boolean))];
-  const projectByCwd = new Map<string, ProjectInfo>();
-  await Promise.all(uniqueCwds.map(async (cwd) => {
-    projectByCwd.set(cwd, await resolveProject(cwd));
-  }));
-
-  return sessions.map((session) => {
-    const project = session.cwd ? projectByCwd.get(session.cwd) : undefined;
-    const projectRoot = project?.projectRoot ?? session.cwd;
-    return {
-      ...session,
-      projectRoot,
-      projectKey: projectIdentityKey(projectRoot),
-      ...(project?.branch ? { branch: project.branch } : {}),
-      ...(project?.isWorktree ? { isWorktree: true } : {}),
-    };
-  });
-}
-
-export function mergeSessionLists(
-  persistedSessions: SessionInfo[],
-  supplementalSessions: SessionInfo[],
-): SessionInfo[] {
-  const byId = new Map(supplementalSessions.map((session) => [session.id, session]));
-  // A disk scan is authoritative once the JSONL exists. In particular, this
-  // replaces a transient registry snapshot without briefly rendering two rows.
-  for (const session of persistedSessions) byId.set(session.id, session);
-  return [...byId.values()].sort((a, b) => b.modified.localeCompare(a.modified));
-}
-
-type ScannedSubagent = NonNullable<ReturnType<typeof readSubagentRun>>;
-type ScannedSide = NonNullable<ReturnType<typeof readSideRelation>>;
-
-/**
- * A subagent's run or a side chat's parent, read from its file, per scanned
- * row. The scanner hands back the same row object while the file's size and
- * mtime stay the same and a new one once they change, so the row is the cache
- * key: every list rebuild re-read ~140 subagent files synchronously (~36 ms of
- * blocked event loop) though only the session that just ran had changed.
- */
-const scannedSubagentRuns = new WeakMap<ScannedSessionInfo, { subagent: ScannedSubagent | null; side: ScannedSide | null }>();
-
-function resolveScannedSessionRelation(
-  scanned: ScannedSessionInfo,
-  pathToId: Map<string, string>,
-): { originSessionId?: string; subagent: ScannedSubagent | null; side: ScannedSide | null } {
-  const originSessionId = scanned.parentSessionPath
-    ? pathToId.get(sessionPathKey(scanned.parentSessionPath))
-    : undefined;
-  if (!scanned.parentSessionPath) return { originSessionId, subagent: null, side: null };
-
-  const cached = scannedSubagentRuns.get(scanned);
-  if (cached !== undefined) return { originSessionId, ...cached };
-  try {
-    const relationEntries = readSessionRelationEntries(scanned.path);
-    const subagent = readSubagentRun(relationEntries, scanned.id, scanned.path);
-    const side = subagent ? null : readSideRelation(relationEntries);
-    const resolved = { subagent, side };
-    scannedSubagentRuns.set(scanned, resolved);
-    return { originSessionId, ...resolved };
-  } catch {
-    // Malformed or concurrently removed session: read it again next time.
-    return { originSessionId, subagent: null, side: null };
-  }
-}
-
 /**
  * The list's first message is for the row title and the subagent filter, never
  * the whole prompt: a pasted document or an expanded skill made one row 300 KB
@@ -259,117 +197,19 @@ export function catalogFirstMessage(text: string): string {
   return display.slice(0, last >= 0xd800 && last <= 0xdbff ? CATALOG_FIRST_MESSAGE_MAX - 1 : CATALOG_FIRST_MESSAGE_MAX);
 }
 
-function mapScannedSession(
-  scanned: ScannedSessionInfo,
-  pathToId: Map<string, string>,
-): SessionInfo {
-  cacheSessionPath(scanned.id, scanned.path);
-  const { originSessionId, subagent, side } = resolveScannedSessionRelation(scanned, pathToId);
-  const detailsPending = scanned.detailsPending === true;
-  return {
-    path: scanned.path,
-    id: scanned.id,
-    cwd: scanned.cwd,
-    name: scanned.name,
-    created: scanned.created.toISOString(),
-    modified: scanned.modified.toISOString(),
-    messageCount: scanned.messageCount,
-    // A pending row has no first message yet; the placeholder would read as a
-    // real "(no messages)" session until the details arrive.
-    firstMessage: detailsPending && !scanned.firstMessage
-      ? ""
-      : catalogFirstMessage(scanned.firstMessage || "(no messages)"),
-    parentSessionId: originSessionId,
-    ...(subagent
-      ? { relation: { kind: "subagent" as const, parentSessionId: subagent.parentSessionId, profile: subagent.profile, description: subagent.description, status: subagent.status } }
-      : side
-        ? { relation: { kind: "side" as const, ...side } }
-        : scanned.parentSessionPath
-          ? { relation: { kind: "fork" as const, ...(originSessionId ? { originSessionId } : {}) } }
-          : {}),
-    transient: false,
-    ...(detailsPending ? { detailsPending: true } : {}),
-  };
-}
+export const sessionCatalog = createSessionCatalog(globalThis, {
+  scan: (options) => listSessionsIncremental(options),
+  watchMembership: (onChange) => { void checkSessionMembership(defaultSessionsDir(), onChange); },
+  resolveProject,
+  rememberPath: cacheSessionPath,
+  firstMessage: catalogFirstMessage,
+  readFamily: (id, path) => sessionFamily(readSessionRelationEntries(path), id, path, readSubagentRun),
+});
 
-async function buildSessionList(scanned: ScannedSessionInfo[]): Promise<SessionInfo[]> {
-  const pathToId = new Map<string, string>();
-  for (const session of scanned) pathToId.set(sessionPathKey(session.path), session.id);
-  return attachSessionProjectInfo(scanned.map((session) => mapScannedSession(session, pathToId)));
-}
-
-/**
- * One session's catalogue row, read the way listAllSessions() reads it
- * (project info, `modified` as the last message time), so the row a caller
- * shows at once is not moved by the next list refresh. Only the file itself
- * is scanned: a fork's `originSessionId` is the caller's to add.
- */
-export async function readSessionInfo(filePath: string): Promise<SessionInfo | null> {
-  const scanned = await scanSessionFileInfo(filePath);
-  return scanned ? (await buildSessionList([scanned]))[0] ?? null : null;
-}
-
-async function loadAllSessions(): Promise<SessionInfo[]> {
-  return buildSessionList(await listSessionsIncremental());
-}
-
-/**
- * Return a cheap catalogue for the first paint. Changed files contribute only
- * header/stat metadata; a normal listAllSessions() call hydrates the exact
- * counts, names, and first messages afterwards.
- */
-export async function listSessionSummaries(): Promise<SessionInfo[]> {
-  return buildSessionList(await listSessionsIncremental({ deferDetails: true }));
-}
-
-export async function listAllSessions(options: { force?: boolean; allowStale?: boolean } = {}): Promise<SessionInfo[]> {
-  if (options.force) invalidateSessionListCache();
-  const generation = globalThis.__piSessionListGeneration ?? 0;
-
-  // Return cached result if still fresh (avoids re-scanning session files
-  // and re-spawning git processes on every page load).
-  const cache = globalThis.__piSessionListCache;
-  if (cache && cache.generation === generation && Date.now() - cache.ts < SESSION_LIST_CACHE_TTL_MS) {
-    return cache.data;
-  }
-
-  // Callers that only need session metadata — mapping search hits onto sidebar
-  // rows, for example — can take the previous scan and let the rebuild happen in
-  // the background. A rebuild costs hundreds of milliseconds because it re-reads
-  // every forked and subagent session, and it is triggered by ordinary agent
-  // activity rather than by anything the caller did.
-  if (options.allowStale && cache) {
-    void listAllSessions().catch(() => undefined);
-    return cache.data;
-  }
-
-  // Coalescing dedup: concurrent callers share the same in-flight promise
-  // only while it belongs to the current cache generation.
-  if (globalThis.__piSessionListPromise && globalThis.__piSessionListPromiseGeneration === generation) {
-    return globalThis.__piSessionListPromise;
-  }
-
-  const loadPromise = loadAllSessions().then((data) => {
-    // If a mutation invalidated this scan, make this caller join (or start) a
-    // scan for the current generation. Returning the stale result here made a
-    // refresh race indistinguishable from a successful refresh.
-    if ((globalThis.__piSessionListGeneration ?? 0) !== generation) {
-      return listAllSessions();
-    }
-    globalThis.__piSessionListCache = { data, ts: Date.now(), generation };
-    return data;
-  });
-  const trackedPromise = loadPromise.finally(() => {
-    if (globalThis.__piSessionListPromise === trackedPromise) {
-      globalThis.__piSessionListPromise = undefined;
-      globalThis.__piSessionListPromiseGeneration = undefined;
-    }
-  });
-
-  globalThis.__piSessionListPromise = trackedPromise;
-  globalThis.__piSessionListPromiseGeneration = generation;
-  return trackedPromise;
-}
+export const {
+  attachSessionProjectInfo, readSessionInfo, listAllSessions, listSessionSummaries,
+  invalidateSessionListCache, getSessionListVersion,
+} = sessionCatalog;
 
 // ============================================================================
 // Session path caches, stored in globalThis for hot-reload safety.
@@ -382,8 +222,6 @@ declare global {
   var __piSessionListGeneration: number | undefined;
   var __piSessionListCache: { data: SessionInfo[]; ts: number; generation: number } | undefined;
 }
-
-const SESSION_LIST_CACHE_TTL_MS = 30_000;
 
 function defaultSessionsDir(): string {
   return join(getAgentDir(), "sessions");
@@ -469,20 +307,6 @@ function findSessionIdByPath(filePath: string): string | undefined {
   }
 }
 
-export function invalidateSessionListCache(): void {
-  globalThis.__piSessionListGeneration = (globalThis.__piSessionListGeneration ?? 0) + 1;
-  // The previous scan is kept, not discarded: it is no longer fresh, but it is
-  // still a complete catalogue apart from sessions created moments ago. Callers
-  // that pass `allowStale` read it instead of paying for a rebuild.
-}
-
-export function getSessionListVersion(): number {
-  // Session files another process (the pi CLI) creates or deletes bump no
-  // version. Every poll of the version may start a filename check instead.
-  void checkSessionMembership(defaultSessionsDir(), invalidateSessionListCache);
-  return globalThis.__piSessionListGeneration ?? 0;
-}
-
 function getPathCache(): Map<string, string> {
   if (!globalThis.__piSessionPathCache) globalThis.__piSessionPathCache = new Map();
   return globalThis.__piSessionPathCache;
@@ -491,126 +315,6 @@ function getPathCache(): Map<string, string> {
 function getPathToIdCache(): Map<string, string> {
   if (!globalThis.__piPathToSessionIdCache) globalThis.__piPathToSessionIdCache = new Map();
   return globalThis.__piPathToSessionIdCache;
-}
-
-// ---------------------------------------------------------------------------
-// Read-only SessionManager cache.
-//
-// Opening a large session (SessionManager.open -> full JSONL parse + index
-// build) costs 150ms for a small session and ~1.1s for an 82MB one. Detail/
-// context/pagination routes re-open the same file on every request whenever no
-// live runtime wrapper exists, so a fingerprint-validated cache turns repeat
-// opens into ~1ms map hits.
-//
-// Budget: a count cap alone is not enough. Parsed entries retain roughly the
-// file's own size in heap (measured: an 82MB session holds ~94MB), so twelve
-// large sessions would pin ~1.1GB. Entries are therefore also capped by the
-// summed on-disk size of the cached files, and a single session larger than
-// SM_CACHE_LIMITS.maxFileBytes is served fresh instead of being cached — one
-// oversize session must not evict every useful entry.
-//
-// Safety: cached managers are READ-ONLY views. Any write path must go through
-// a live wrapper or SessionManager.open directly — call openSessionManager
-// with { mutable: true } (bypasses the cache) for those. The fingerprint
-// (size + mtimeMs) invalidates on external appends (TUI writes), and
-// invalidateSessionManagerCache(filePath) is called on delete/rename.
-// ---------------------------------------------------------------------------
-
-interface SmCacheEntry {
-  sm: unknown;
-  fingerprint: string;
-  /** On-disk size, the proxy for this entry's retained heap. */
-  bytes: number;
-}
-
-declare global {
-  var __piSmCache: Map<string, SmCacheEntry> | undefined;
-}
-
-/**
- * Cache budget. Exported so tests can shrink it to values they can actually
- * produce on disk; production never reassigns these.
- */
-export const SM_CACHE_LIMITS = {
-  /** Most sessions held at once. */
-  maxEntries: 12,
-  /** Summed on-disk size of cached sessions. */
-  maxTotalBytes: 256 * 1024 * 1024,
-  /** A session larger than this is never cached — it would evict everything else. */
-  maxFileBytes: 64 * 1024 * 1024,
-};
-
-function getSmCache(): Map<string, SmCacheEntry> {
-  if (!globalThis.__piSmCache) globalThis.__piSmCache = new Map();
-  return globalThis.__piSmCache;
-}
-
-function sessionFileStats(filePath: string): { fingerprint: string; bytes: number } | null {
-  try {
-    const stats = statSync(filePath);
-    return { fingerprint: `${stats.size}:${stats.mtimeMs}`, bytes: stats.size };
-  } catch {
-    return null;
-  }
-}
-
-/** Evict least-recently-used entries until both the count and byte caps hold. */
-function evictSmCache(cache: Map<string, SmCacheEntry>): void {
-  let total = 0;
-  for (const entry of cache.values()) total += entry.bytes;
-  while (cache.size > SM_CACHE_LIMITS.maxEntries || total > SM_CACHE_LIMITS.maxTotalBytes) {
-    const oldestKey = cache.keys().next().value;
-    if (oldestKey === undefined) break;
-    total -= cache.get(oldestKey)?.bytes ?? 0;
-    cache.delete(oldestKey);
-  }
-}
-
-export function invalidateSessionManagerCache(filePath?: string): void {
-  const cache = getSmCache();
-  if (filePath === undefined) {
-    cache.clear();
-    return;
-  }
-  cache.delete(sessionPathKey(filePath));
-}
-
-/**
- * Open a session file, reusing a cached read-only SessionManager when the
- * on-disk fingerprint is unchanged. Pass { mutable: true } when the caller
- * intends to append/branch/rewrite — that path always opens fresh.
- */
-export function openSessionManager(
-  filePath: string,
-  options: { mutable?: boolean } = {},
-): SessionManager {
-  if (options.mutable) return SessionManager.open(filePath, undefined);
-
-  const cache = getSmCache();
-  const pathKey = sessionPathKey(filePath);
-  const stats = sessionFileStats(filePath);
-  if (stats === null) {
-    cache.delete(pathKey);
-    return SessionManager.open(filePath, undefined);
-  }
-
-  const cached = cache.get(pathKey);
-  if (cached && cached.fingerprint === stats.fingerprint) {
-    // LRU touch.
-    cache.delete(pathKey);
-    cache.set(pathKey, cached);
-    return cached.sm as SessionManager;
-  }
-
-  const sm = SessionManager.open(filePath, undefined);
-  if (stats.bytes > SM_CACHE_LIMITS.maxFileBytes) {
-    // Too large to hold: drop any stale entry for this path and serve fresh.
-    cache.delete(pathKey);
-    return sm;
-  }
-  cache.set(pathKey, { sm, fingerprint: stats.fingerprint, bytes: stats.bytes });
-  evictSmCache(cache);
-  return sm;
 }
 
 export async function resolveSessionPath(sessionId: string): Promise<string | null> {
@@ -688,8 +392,7 @@ export function readSessionHeader(filePath: string): SessionHeader | null {
 }
 
 export function getSessionEntries(filePath: string): SessionEntry[] {
-  const entries = openSessionManager(filePath).getEntries();
-  return entries;
+  return openSessionManager(filePath).getEntries();
 }
 
 const SESSION_ENTRY_SCAN_CHUNK_BYTES = 1024 * 1024;
@@ -816,30 +519,8 @@ export function buildSessionContext(
   leafId?: string | null,
   options: BuildSessionContextOptions = {},
 ): SessionContext {
-  const { tail, excludeLeaf, through } = options;
-  // History pages retain the original branch order, including compacted messages.
-  // SDK context filtering can drop a page's messages when firstKeptEntryId is outside it.
-  const sliced = leafId === null ? [] : sliceActiveBranch(
-    entries, leafId ?? null, tail && tail > 0 ? tail : entries.length, excludeLeaf, through,
-  );
-  const hasMore = Boolean(tail && tail > 0 && sliced[0]?.parentId);
-  const turnsBefore = hasMore ? countTurnsBefore(entries, sliced) : 0;
-
-  // Convert messages and their IDs together to keep fork/navigation targets aligned.
-  const converted: { message: AgentMessage; entryId: string }[] = [];
-  for (const entry of sliced) {
-    const message = entryToUiMessage(entry, options);
-    if (message) converted.push({ message, entryId: entry.id });
-  }
-  const blank = getBlankExchanges(converted.map(({ message }) => message));
-  const shown = converted.filter((_, idx) => !blank[idx]);
-
   return {
-    messages: shown.map(({ message }) => message),
-    entryIds: shown.map(({ entryId }) => entryId),
-    oldestEntryId: sliced[0]?.id ?? null,
-    hasMore,
-    turnsBefore,
+    ...historyPage(entries, leafId, options, turnAnchorShape, entry => entryToUiMessage(entry, options)),
     ...getSessionSettings(entries, leafId),
   };
 }
@@ -861,119 +542,6 @@ function turnAnchorShape(entry: SessionEntry): TurnAnchorMessage | null {
     default:
       return null;
   }
-}
-
-/**
- * Turns on the branch above a page (`page[0]` is its oldest entry): the anchors
- * the chat would group by (#791), from getTurnAnchors() over the branch down to
- * the page's end. The minimap numbers loaded turns from it, so a turn keeps its
- * number as older pages load. An anchor at the page's start that only the reply
- * above it makes one (an extension's message that opened a run) counts too:
- * the chat has no reply above its first message, so it shows that turn as the
- * page's leading segment, like a turn whose anchor is on the page above.
- */
-function countTurnsBefore(entries: readonly SessionEntry[], page: readonly SessionEntry[]): number {
-  const byId = new Map<string, SessionEntry>();
-  for (const e of entries) byId.set(e.id, e);
-  const above: TurnAnchorMessage[] = [];
-  let current = page[0]?.parentId ? byId.get(page[0].parentId) : undefined;
-  while (current) {
-    const shape = turnAnchorShape(current);
-    if (shape) above.push(shape);
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  above.reverse();
-  const shown = page.map(turnAnchorShape).filter((shape): shape is TurnAnchorMessage => shape !== null);
-  // Left out as buildSessionContext() leaves them out of the pages.
-  const blank = getBlankExchanges([...above, ...shown]);
-  const aboveShown = above.filter((_, idx) => !blank[idx]);
-  const pageShown = shown.filter((_, idx) => !blank[above.length + idx]);
-  const onBranch = getTurnAnchors([...aboveShown, ...pageShown]);
-  const onPage = getTurnAnchors(pageShown);
-  let turns = 0;
-  for (let idx = 0; idx < onBranch.length; idx++) {
-    if (onBranch[idx] && (idx < aboveShown.length || !onPage[idx - aboveShown.length])) turns++;
-  }
-  return turns;
-}
-
-/**
- * Entry that renders as a standalone visible message in the chat window:
- * user / assistant messages plus the compaction divider. toolResult entries,
- * hidden custom messages and session meta render as attachments or nothing,
- * so they must not consume the `tail` budget — counting raw entries starves
- * user messages out of the window in agent-heavy sessions (a 50-entry window
- * over a tool-heavy session can hold a single user message).
- */
-function countsTowardTail(entry: SessionEntry): boolean {
-  if (entry.type === "compaction") return true;
-  if (entry.type !== "message") return false;
-  const role = (entry as { message?: { role?: string } }).message?.role;
-  return role === "user" || role === "assistant";
-}
-
-/**
- * Raw-entry ceiling for one page, so a span of tool traffic with few visible
- * anchors cannot balloon the payload. Scaled with `tail`; older history still
- * pages in via `before`.
- */
-const MIN_RAW_WINDOW_ENTRIES = 200;
-const rawWindowCap = (tail: number) => Math.max(MIN_RAW_WINDOW_ENTRIES, tail * 6);
-
-/**
- * Extract the ancestor chain from `leafId` back toward the root, capped at
- * `tail` visible entries (most-recent first after the final reverse).
- * Iterative: a linear session's chain length equals its entry count, so a
- * recursive walk would overflow the stack. The result is still a valid prefix
- * of the active branch — older history is loaded on demand via pagination.
- */
-export function sliceActiveBranch(
-  entries: readonly SessionEntry[],
-  leafId: string | null,
-  tail: number,
-  excludeLeaf = false,
-  through?: string,
-): readonly SessionEntry[] {
-  if (tail <= 0) return entries;
-  const byId = new Map<string, SessionEntry>();
-  for (const e of entries) byId.set(e.id, e);
-
-  let leaf = leafId ? byId.get(leafId) : entries[entries.length - 1];
-  // Pagination: `before` is the oldest entry already loaded, so the next page
-  // must start at its parent to avoid duplicating `before` when prepended.
-  if (excludeLeaf) leaf = leaf?.parentId ? byId.get(leaf.parentId) : undefined;
-  if (!leaf) return [];
-  const chain: SessionEntry[] = [];
-  let current: SessionEntry | undefined = leaf;
-  let visible = 0;
-  const rawCap = rawWindowCap(tail);
-  // With `through`, the page goes down to that entry whatever its size, and the window counts from there.
-  let reached = !through;
-  let windowStart = 0;
-  while (current) {
-    if (current.id === through) {
-      reached = true;
-      visible = 0;
-      windowStart = chain.length;
-    }
-    chain.push(current);
-    if (countsTowardTail(current)) visible++;
-    // Never between an empty reply and what it answers: getBlankExchanges() reads the two together.
-    const splitsExchange = current.type === "message" && isEmptyReply(current.message as AgentMessage);
-    if (reached && (visible >= tail || chain.length - windowStart >= rawCap) && !splitsExchange) break;
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  chain.reverse();
-  return chain;
-}
-/** Whether `entryId` is `fromId` or one of its ancestors. */
-export function branchHolds(entries: readonly SessionEntry[], fromId: string | null, entryId: string): boolean {
-  const parents = new Map<string, string | null>();
-  for (const e of entries) parents.set(e.id, e.parentId);
-  for (let id = fromId; id; id = parents.get(id) ?? null) {
-    if (id === entryId) return true;
-  }
-  return false;
 }
 
 function parseEntryTimestamp(timestamp: string): number | undefined {

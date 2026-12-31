@@ -9,6 +9,11 @@
     "./paths": "./src/paths.ts",
     "./file-types": "./src/file-types.ts",
     "./file-names": "./src/file-names.ts",
-    "./file-languages": "./src/file-languages.ts"
+    "./file-languages": "./src/file-languages.ts",
+    "./sessions": "./src/sessions.ts",
+    "./turns": "./src/turns.ts",
+    "./text-cut": "./src/text-cut.ts",
+    "./is-record": "./src/is-record.ts",
+    "./session-ui-state": "./src/session-ui-state.ts"
   }
 }

@@ -12,7 +12,7 @@ import { validateAgentImages } from "./image-attachments";
 import { EXTENSION_REPORTED_CODE } from "./agent-client";
 import { cwdMissingError } from "./missing-cwd";
 import { refusal } from "./errors";
-import { writeUnflushedSession } from "./session-file-write";
+import { writeUnflushedSession } from "@pi-web-desktop/pi-runtime/sessions/write";
 import { invalidateModelsCache } from "./models-cache";
 import { invalidateModelRuntimeWithExtensions } from "./model-runtime";
 import { findDeferredModel } from "./deferred-provider-models";
@@ -38,7 +38,7 @@ import type { AgentSessionLike, ExtensionUiContextLike, NavigateTreeOptions, Too
 import type { BlockingExtensionUiRequest, ExtensionUiRequest, ExtensionUiResponse, SessionMessageEntry } from "./types";
 import { WebPluginHost } from "./web-plugins";
 import { readSubagentSessionResources, SUBAGENT_CONTROL_TOOL_NAMES } from "./subagents";
-import { hasSideMetadata } from "./side-session";
+import { hasSideMetadata } from "@pi-web-desktop/pi-runtime/sessions/side";
 import { SIDE_SESSION_NAME, sideChatNameFrom } from "./session-family";
 import { getLiveSubagentStatus, hasUnsettledSubagentRun } from "./subagent-runtime";
 import { resolveShellTools } from "./powershell-settings";

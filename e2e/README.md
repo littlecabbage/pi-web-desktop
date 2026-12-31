@@ -210,3 +210,28 @@ and 10% sets a nonzero exit status.
 ```sh
 node tests/performance/git-files.mjs "$BASE" "$CANDIDATE" > git-files.json
 ```
+
+## Session search and concurrent sidebar edits
+
+Point `E2E_SERVER_DIR` at the installed package containing `bin/pi-web.js`
+and `.next/BUILD_ID`. The test uses Google Chrome, a temporary agent
+directory, two synthetic sessions and a local model entry. No prompt is sent.
+
+```sh
+E2E_SERVER_DIR=/tmp/install/node_modules/@littlecabbage/pi-web-desktop \
+  node e2e/session-catalog.mjs
+```
+
+After the first search, a second process uses the installed pi SDK to
+append a matching message to the older session. The test forces a catalog
+refresh and searches from the sidebar. It checks the result order, session
+and entry IDs, text block and navigation to the new message.
+
+Two tabs then use the row menus to pin a session and rename the project.
+Both POST requests wait until both tabs have submitted their edits. The
+test releases them together and checks for two consecutive revisions.
+After the CLI exits, the test deletes only the temporary index and starts
+the CLI again with a fresh Chrome profile. It verifies that the index
+rebuilds, the hits and sidebar state survive, and the session files still
+match the expected bytes. Screenshots and logs are in
+`test-results/p1-4/demo/run-*/`.

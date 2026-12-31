@@ -1,7 +1,7 @@
 /**
  * Side chats (ADR 0007): a focused detour beside the main chat. A side chat is
  * a normal session forked from a parent's active tip (`createSideSession()` in
- * `lib/session-fork.ts`) with three differences, all decided here: a
+ * `runtime/pi/src/sessions/fork.ts`) with three differences, all decided here: a
  * `pi-web:side` entry hides it in its parent's family, and a hidden message
  * marks where the inherited history ends. Its request sends the parent's
  * full tool list (so its prompt prefix matches the parent's and reuses the
@@ -13,8 +13,8 @@
  */
 
 import { getCurrentTools } from "@earendil-works/pi-ai";
-import { SIDE_BOUNDARY_MESSAGE_TYPE } from "./session-family";
-import type { SessionEntry } from "./types";
+import { SIDE_BOUNDARY_MESSAGE_TYPE } from "@pi-web-desktop/contracts/sessions";
+import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 
 export const SIDE_META_TYPE = "pi-web:side";
 

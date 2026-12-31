@@ -1,9 +1,10 @@
 import { createReadStream } from "node:fs";
 import { open, stat } from "node:fs/promises";
-import { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME } from "./session-family";
-import { sliceText } from "./text-cut";
-import type { SessionInfo } from "./types";
+import { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME } from "@pi-web-desktop/contracts/sessions";
+import { sliceText } from "@pi-web-desktop/contracts/text-cut";
+import type { SessionInfo, SessionSearchResult, SessionSearchResponse } from "@pi-web-desktop/contracts/sessions";
 
+export const MAX_QUERY_LENGTH = 200;
 const MAX_RESULTS = 30;
 // Also what bounds a single line: a pasted image or a tool result with one is
 // megabytes of base64, which JSON.parse skims at about 0.4 ms per MiB.
@@ -14,22 +15,6 @@ const TIME_BUDGET_MS = 10_000;
 // these, a full cache ends the search: what it cannot keep would be read from
 // disk again on every keystroke.
 const ALWAYS_SEARCHED = 500;
-
-export interface SessionSearchResult {
-  session: SessionInfo;
-  entryId?: string;
-  blockIndex: number;
-  /** A title hit has no message entry to reveal. */
-  titleMatch?: boolean;
-  before: string;
-  match: string;
-  after: string;
-}
-
-export interface SessionSearchResponse {
-  results: SessionSearchResult[];
-  truncated: boolean;
-}
 
 /** One message's searchable text, with the content-array indexes the viewer needs. */
 interface SessionMessage {
@@ -341,7 +326,7 @@ export async function searchSessionContents(
   const response: SessionSearchResponse = { results: [], truncated: false };
   const needle = query.trim();
   if (!needle) return response;
-  if (needle.length > 200) throw new RangeError("Search query exceeds 200 characters");
+  if (needle.length > MAX_QUERY_LENGTH) throw new RangeError(`Search query exceeds ${MAX_QUERY_LENGTH} characters`);
   // A query of nothing but quotes (`""`) holds no term: search it as one literal string.
   const terms = parseTerms(needle);
   // Escape every operator: each term is literal, with offsets in the original text.

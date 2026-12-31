@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { projectNameRefusal } from "@pi-web-desktop/core/sessions/ui-state";
 import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
 import {
   readSessionUiState,
@@ -6,10 +7,7 @@ import {
   updateSessionUiState,
 } from "@/lib/session-ui-state";
 import {
-  MAX_PROJECT_NAMES,
-  PROJECT_NAMES_MAX_BYTES,
   parseSessionUiStateRequest,
-  storedProjectName,
   type SessionUiStateErrorResponse,
   type SessionUiStateRefusalReason,
   type SessionUiStateResponse,
@@ -50,20 +48,14 @@ export async function POST(req: Request) {
   } catch {
     return refusal(400, "invalid-request", "Invalid JSON body");
   }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return refusal(400, "invalid-request", "Expected a JSON object");
-  }
   const parsed = parseSessionUiStateRequest(body);
   if (!parsed.ok) return refusal(400, "invalid-request", parsed.error);
 
   const { request } = parsed;
   try {
     const state = await updateSessionUiState(request);
-    // A name with no room left was not stored (nothing was written): say so,
-    // rather than answer with a state that quietly lacks it.
-    if (request.action === "rename-project" && request.name !== null && storedProjectName(state, request.projectKey) !== request.name) {
-      return refusal(409, "full", `No room for another project name (at most ${MAX_PROJECT_NAMES}, ${PROJECT_NAMES_MAX_BYTES / 1024} KiB in all)`);
-    }
+    const full = projectNameRefusal(state, request);
+    if (full) return refusal(409, "full", full);
     return NextResponse.json({ state } satisfies SessionUiStateResponse, { headers: NO_STORE });
   } catch (error) {
     if (error instanceof SessionUiStateLockedError) return refusal(409, "locked", error.message);

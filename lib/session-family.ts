@@ -1,7 +1,5 @@
-import type { SessionInfo } from "./types";
-
-/** The hidden message at the end of a side chat's inherited history; the chat draws its line there. */
-export const SIDE_BOUNDARY_MESSAGE_TYPE = "pi-web:side-boundary";
+import { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME, type SessionInfo } from "@pi-web-desktop/contracts/sessions";
+export { SIDE_BOUNDARY_MESSAGE_TYPE, SIDE_SESSION_NAME };
 
 /** Collapse a side chat's inherited parent messages by default until the user expands them. */
 export function getSideChatHistoryState(
@@ -16,9 +14,6 @@ export function getSideChatHistoryState(
   const collapsed = hasInherited && !expanded;
   return { boundaryIndex, hasInherited, collapsed, displayOffset: collapsed ? boundaryIndex : 0 };
 }
-
-/** The name a side chat starts with, until its first question replaces it. */
-export const SIDE_SESSION_NAME = "Side chat";
 
 const SIDE_NAME_MAX_LENGTH = 40;
 

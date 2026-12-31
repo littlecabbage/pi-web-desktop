@@ -1,11 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  attachSessionProjectInfo,
-  getSessionListVersion,
-  listAllSessions,
-  listSessionSummaries,
-  mergeSessionLists,
-} from "@/lib/session-reader";
+import { sessionCatalog } from "@/lib/session-reader";
 import {
   getAwaitingInputRpcSessionIds,
   getCompletionNotificationSuppressedRpcSessionIds,
@@ -26,36 +20,16 @@ export async function GET(req: Request) {
     // waiting for every session transcript to be parsed.
     const summary = searchParams.get("summary") === "1";
     perf?.span("start");
-    const persistedSessionsPromise = summary
-      ? listSessionSummaries()
-      : listAllSessions({ force });
-    // Capture before awaiting: mutations during the scan still require a later refresh.
-    const sessionListVersion = getSessionListVersion();
-    const [persistedSessions, runtimeSessions] = await Promise.all([
-      persistedSessionsPromise,
-      attachSessionProjectInfo(getRpcSessionInfos()),
-    ]);
+    const { sessions, sessionListVersion } = await sessionCatalog.list({ summary, force }, getRpcSessionInfos);
     perf?.span("scan+projects");
-    const sessions = withSubagentDisplayStatus(mergeSessionLists(persistedSessions, runtimeSessions));
-    return perf?.attach(NextResponse.json(
-      {
-        sessions,
-        sessionListVersion,
-        runningSessionIds: getRunningRpcSessionIds(),
-        awaitingInputSessionIds: getAwaitingInputRpcSessionIds(),
-        completionNotificationSuppressedSessionIds: getCompletionNotificationSuppressedRpcSessionIds(),
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    )) ?? NextResponse.json(
-      {
-        sessions,
-        sessionListVersion,
-        runningSessionIds: getRunningRpcSessionIds(),
-        awaitingInputSessionIds: getAwaitingInputRpcSessionIds(),
-        completionNotificationSuppressedSessionIds: getCompletionNotificationSuppressedRpcSessionIds(),
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    const response = NextResponse.json({
+      sessions: withSubagentDisplayStatus(sessions),
+      sessionListVersion,
+      runningSessionIds: getRunningRpcSessionIds(),
+      awaitingInputSessionIds: getAwaitingInputRpcSessionIds(),
+      completionNotificationSuppressedSessionIds: getCompletionNotificationSuppressedRpcSessionIds(),
+    }, { headers: { "Cache-Control": "no-store" } });
+    return perf?.attach(response) ?? response;
   } catch (error) {
     return NextResponse.json(
       { error: String(error) },

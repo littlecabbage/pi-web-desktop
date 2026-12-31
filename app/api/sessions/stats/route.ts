@@ -3,7 +3,7 @@ import { getRpcSession } from "@/lib/rpc-manager";
 import { getSessionSettings, openSessionManager, resolveSessionPath } from "@/lib/session-reader";
 import { computeSessionStats, MAX_SESSION_STATS_IDS, SESSION_STATS_BATCH_SIZE, type SessionUsageSummary } from "@/lib/session-stats";
 import { computeSessionTotalActiveMs } from "@/lib/session-timing";
-import { sideOwnEntries } from "@/lib/side-session";
+import { sideOwnEntries } from "@pi-web-desktop/pi-runtime/sessions/side";
 import { NO_STORE, readSessionIdsRequest } from "@/lib/session-ids-request";
 
 export const dynamic = "force-dynamic";

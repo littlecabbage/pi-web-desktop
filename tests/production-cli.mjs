@@ -35,7 +35,7 @@ export async function withProductionCli(target, home, run, log = process.stderr)
       if (!reply) continue;
       assert.equal(reply.status, 200);
       assert.equal((await reply.json()).path, home, "Unexpected CLI home");
-      return await run(base);
+      return await run(base, server.pid);
     }
     throw new Error("CLI readiness timeout");
   } finally {

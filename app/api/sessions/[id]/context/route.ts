@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolveSessionPath, openSessionManager, buildSessionContext, branchHolds } from "@/lib/session-reader";
-import { getLiveRpcSession } from "@/lib/rpc-manager";
-import { attachTranscriptNotices, readSessionTranscriptNotices } from "@/lib/transcript-notices-server";
+import { sessionPage } from "@/lib/session-queries";
 
 export async function GET(
   req: Request,
@@ -22,39 +20,12 @@ export async function GET(
   const through = url.searchParams.get("through") ?? undefined;
 
   try {
-    const liveRpc = getLiveRpcSession(id);
-    const filePath = liveRpc ? null : await resolveSessionPath(id);
-    if (!liveRpc && !filePath) {
-      return NextResponse.json({ error: "Session not found" }, { status: 404 });
-    }
-
-    const sm = liveRpc?.inner.sessionManager ?? openSessionManager(filePath!);
-    // `before` is the oldest entry already on the client; fetch its ancestors
-    // only (excludeLeaf) so prepending the page does not duplicate `before`.
-    const entries = sm.getEntries();
-    // Without a leaf, pi's own, as the full read walks from: the reply names it.
-    const branchLeafId = leafId ?? sm.getLeafId();
-    // A hit on another branch: no page, rather than the whole branch searched for it.
-    if (through && !branchHolds(entries, before ?? branchLeafId, through)) {
-      return NextResponse.json({ context: null, tail, before: before ?? null, leafId: branchLeafId });
-    }
-    const transcriptNotices = readSessionTranscriptNotices({
-      entries: entries,
-      cwd: sm.getHeader()?.cwd ?? "",
-      leafId: branchLeafId,
-      models: liveRpc?.inner.modelRuntime,
-    });
-    const context = attachTranscriptNotices(buildSessionContext(entries, before ?? branchLeafId, {
-      deferThinking,
-      deferToolResultImages,
+    const page = await sessionPage(id, {
+      leafId, before, through, tail, deferThinking, deferToolResultImages,
       deferUploads: url.searchParams.get("deferUploads") === "1",
-      tail,
-      excludeLeaf: Boolean(before),
-      through,
-      sessionId: id,
-    }), transcriptNotices);
-
-    return NextResponse.json({ context, tail, before: before ?? null, leafId: branchLeafId });
+    });
+    if (!page) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    return NextResponse.json(page);
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }

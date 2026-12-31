@@ -53,7 +53,7 @@ import { SubagentQueue } from "./subagent-queue";
 import { addWorktree, isWorktreeRoot, removeWorktree } from "./worktree";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { writeUnflushedSession } from "./session-file-write";
+import { writeUnflushedSession } from "@pi-web-desktop/pi-runtime/sessions/write";
 import { isThinkingLevel } from "./thinking-levels";
 import { refusal } from "./errors";
 

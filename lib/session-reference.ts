@@ -12,7 +12,7 @@
 // reads its title, id and message count from the tag's attributes.
 //
 // Its prose is English, like every other message the app writes into a prompt
-// (`SIDE_BOUNDARY_TEXT` in lib/side-session.ts): the quote is model input, and
+// (`SIDE_BOUNDARY_TEXT` in runtime/pi/src/sessions/side.ts): the quote is model input, and
 // the app has no locale there. UI copy stays in lib/i18n.
 
 import type { SessionEntry } from "@/lib/types";
