@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [locks, held, burst, mapped]
+        scenario: [visible, patched, smoke]
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
@@ -26,10 +26,15 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not download the release installer' }
           $setup = Join-Path $env:RUNNER_TEMP $name
           if ((Get-FileHash $setup).Hash -ne '7cd05d3301f3da6185f7f9ac0309d3215a8dae4882d3d9e82b0b5da23fbc9332') { throw 'Unexpected release binary' }
+          if ('${{ matrix.scenario }}' -eq 'smoke') {
+            New-Item -ItemType Directory -Path packaging/windows/out -Force | Out-Null
+            Copy-Item $setup packaging/windows/out
+            return
+          }
           $install = Start-Process $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon' -PassThru -Wait
           if ($install.ExitCode) { throw "Setup exit code $($install.ExitCode)" }
       - name: Apply only the four changed launcher files to the isolated install
-        if: matrix.scenario != 'stalled'
+        if: matrix.scenario == 'patched'
         shell: pwsh
         run: |
           $dir = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop'
@@ -38,7 +43,12 @@ jobs:
           foreach ($file in 'windows-runtime.js','pi-web.js','rotate-preview-secrets.js') {
             Copy-Item "bin/$file" $bin
           }
+      - name: Run the installed product tests with the updated scripts after each setup
+        if: matrix.scenario == 'smoke'
+        shell: powershell
+        run: ./packaging/windows/smoke.ps1
       - name: Exercise the installed app
+        if: matrix.scenario != 'smoke'
         shell: pwsh
         env:
           TEST_RUNNER: ${{ runner.environment }}

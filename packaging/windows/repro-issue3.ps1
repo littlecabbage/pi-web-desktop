@@ -1,5 +1,5 @@
 # Isolated hosted runner only. No developer profiles, session data or registry changes.
-param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped','early','overlap','locks','records','held','stalled')][string]$Scenario)
+param([Parameter(Mandatory)][ValidateSet('restore','burst','restart','mapped','early','overlap','locks','records','held','stalled','visible','patched')][string]$Scenario)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:TEST_RUNNER -ne 'github-hosted') { throw 'Requires disposable GitHub-hosted Windows runner' }
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\Pi Web Desktop\Pi Web Desktop.exe'
@@ -15,6 +15,18 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class AppWindow {
+  private delegate bool EnumProc(IntPtr hwnd, IntPtr context);
+  [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr context);
+  public static int CountVisible(uint pid) {
+    int count=0;
+    EnumWindows((hwnd, ignored) => {
+      uint owner;
+      GetWindowThreadProcessId(hwnd, out owner);
+      if (owner == pid && IsWindowVisible(hwnd) && GetMenu(hwnd) != IntPtr.Zero) count++;
+      return true;
+    }, IntPtr.Zero);
+    return count;
+  }
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint owner);
   [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr hwnd);
@@ -78,7 +90,7 @@ function Start-Desktop([int]$count = 1, $pending = $null, [int]$since = 0) {
   if ($matchesLog.Count -ne 1) { throw "Launched $($matchesLog.Count) services for $count clicks" }
   $state = @{App=$app; Handle=$app.MainWindowHandle; Port=[int]$matchesLog[0].Groups[2].Value; Launcher=[int]$matchesLog[0].Groups[1].Value; Offset=$offset}
   Wait-Visible $state $true
-  if ($Scenario -ne 'stalled') {
+  if ($Scenario -notin @('stalled','visible')) {
     $next = Join-Path $env:LOCALAPPDATA 'io.github.littlecabbage.pi-web-desktop\next'
     $project = @(Get-ChildItem -Directory -Path $next -Filter "run-$($state.Launcher)-*")
     if ($project.Count -ne 1) { throw 'Expected exactly one runtime for this launcher' }
@@ -143,6 +155,22 @@ try {
   }
   if ($Scenario -eq 'burst') { $s = Start-Desktop 10 } else { $s = Start-Desktop }
   switch ($Scenario) {
+    { $_ -in 'visible','patched' } {
+      $start = Join-Path ([Environment]::GetFolderPath('Programs')) 'Pi Web Desktop.lnk'
+      foreach ($target in @($exe, $shortcut, $start)) {
+        $group = @(1..10 | ForEach-Object { Start-Process -FilePath $target -PassThru })
+        foreach ($other in $group) {
+          if ($null -ne $other -and $other.Id -ne $s.App.Id -and !$other.WaitForExit(15000)) { throw "Persistent duplicate PID $($other.Id)" }
+        }
+        Start-Sleep -Milliseconds 600
+        Wait-Visible $s $true
+        $visible = [AppWindow]::CountVisible($s.App.Id)
+        Trace-Event "target=$target clicks=10 same hwnd=$($s.Handle) visible app windows=$visible"
+        if ($visible -ne 1) { throw 'Unexpected window count' }
+        Assert-One $s
+      }
+      Test-Restore $s 1 -ViaShortcut
+    }
     'held' {
       Stop-Desktop $s
       $held = @([IO.File]::Open($propsPath, 'Open','Read','Read'), [IO.File]::Open($manifestPath,'Open','Read','Read'))
@@ -222,7 +250,7 @@ try {
   Assert-One $s
   Stop-Desktop $s
   if (@(Get-Services).Count) { throw 'Bundled processes remained after quit' }
-  if (((Get-FileHash $propsPath,$manifestPath).Hash -join ',') -ne $baseline) { throw 'Modified installed preview files' }
+  if ($Scenario -ne 'visible' -and ((Get-FileHash $propsPath,$manifestPath).Hash -join ',') -ne $baseline) { throw 'Modified installed preview files' }
   Trace-Event "PASS $Scenario"
 } finally {
   Get-Apps | Select-Object Id,MainWindowHandle,Responding | Format-Table | Out-Host

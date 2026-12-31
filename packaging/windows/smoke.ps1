@@ -19,6 +19,11 @@ $silent = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
 function Install-App {
   $proc = Start-Process -FilePath $setup -ArgumentList "$silent /TASKS=desktopicon" -Wait -PassThru
   if ($proc.ExitCode -ne 0) { throw "Setup failed: $($proc.ExitCode)" }
+  # Diagnostic branch only. Replay the fix on each install of the release binary.
+  Copy-Item desktop/bootstrap.cjs $dir
+  foreach ($file in 'windows-runtime.js','pi-web.js','rotate-preview-secrets.js') {
+    Copy-Item "bin/$file" "$package\bin"
+  }
   foreach ($file in @($exe, $marker, $uninstaller, "$dir\bootstrap.cjs", "$dir\payload\node\node.exe",
       "$dir\payload\exit-with-app.cjs", "$package\bin\pi-web.js", "$package\.next\BUILD_ID")) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing installed file: $file" }
@@ -165,6 +170,16 @@ if (Test-Path -LiteralPath $dir) { throw 'Expected a clean runner' }
 Install-App
 try {
   $initial = Test-Launch -CheckSingleton
+  # A reader can deny replacement without denying reads. Keep both installed
+  # manifests open through a complete second launch, including WebView2.
+  $props = [IO.File]::Open("$package\.next\server\preview-props.json", 'Open', 'Read', 'Read')
+  try {
+    $manifest = [IO.File]::Open("$package\.next\prerender-manifest.json", 'Open', 'Read', 'Read')
+    try {
+      if ((Test-Launch -CheckSingleton) -ne $initial) { throw 'Changed port on restart with locked manifests' }
+    } finally { $manifest.Dispose() }
+  } finally { $props.Dispose() }
+
   $busy = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $initial)
   try {
     $busy.Start()
