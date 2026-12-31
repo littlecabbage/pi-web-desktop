@@ -16,7 +16,8 @@
     "packages/contracts",
     "runtime/pi",
     "packages/ui",
-    "packages/component-sdk"
+    "packages/component-sdk",
+    "apps/server"
   ],
   "publishConfig": {
     "access": "public"
@@ -61,7 +62,7 @@
     "start": "node bin/rotate-preview-secrets.js && next start -H 127.0.0.1 -p 30141",
     "start:lan": "node bin/rotate-preview-secrets.js && next start -H 0.0.0.0 -p 30141",
     "lint": "eslint .",
-    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit",
+    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit && tsc -p apps/server --noEmit",
     "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
     "test:terminal": "node e2e/terminal.mjs",
     "test:e2e": "node e2e/run.mjs",

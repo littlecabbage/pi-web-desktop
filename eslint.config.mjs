@@ -49,7 +49,7 @@ const eslintConfig = [
   { ignores: [".agents/skills/pstack/*/scripts/**"] },
   // demo/ is a separate Next.js project with its own lint config.
   // site/scene/dist/ is the home page scene's generated bundle.
-  { ignores: ["demo/**", ".claude/**", "site/scene/dist/**", "desktop/out/**", "desktop/src-tauri/target/**", "desktop/src-tauri/gen/**"] },
+  { ignores: ["demo/**", ".claude/**", "site/scene/dist/**", "apps/server/dist/**", "desktop/out/**", "desktop/src-tauri/target/**", "desktop/src-tauri/gen/**"] },
   ...coreWebVitals,
   ...typescript,
   {
