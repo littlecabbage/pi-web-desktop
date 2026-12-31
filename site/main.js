@@ -48,6 +48,7 @@ const STRINGS = {
     "mac.s1": "打开 DMG，将 <b>Pi Web Desktop.app</b> 拖到“应用程序”。",
     "mac.s2": "应用使用临时签名，未经 Apple 公证。核对来源后，从“应用程序”中打开。",
     "guide.mac": "Mac 版说明",
+    "win.portable": "免安装 ZIP · 请完整解压，需已安装 WebView2。",
     "win.req": "Tauri 独立窗口 · Windows 10 或 11",
     "win.which": "不确定是哪种？设置 → 系统 → 系统信息：<b>系统类型</b>会写明 x64 或 ARM。",
     "win.s1": "安装器未签名，可能触发 SmartScreen 提示。请核对来源，再运行对应架构的 Setup.exe。",
@@ -72,6 +73,7 @@ const $ = (selector) => document.querySelector(selector);
 const textNodes = [...document.querySelectorAll("[data-i18n], [data-i18n-html]")];
 const shotImage = $(".shot img");
 const installers = [...document.querySelectorAll("[data-installer]")];
+const portable = [...document.querySelectorAll("[data-portable]")];
 const descriptionMeta = $('meta[name="description"]');
 const guideLinks = [...document.querySelectorAll("[data-href-zh]")];
 
@@ -206,10 +208,15 @@ async function showLatestVersion() {
     const latest = await response.json();
     // Leave the install guide in place until the full public release exists.
     if (latest.draft || latest.prerelease || !/^v\d+\.\d+\.\d+$/.test(latest.tag_name)) return;
-    if (!Array.isArray(latest.assets) || latest.assets.length !== installers.length + 1) return;
+    if (!Array.isArray(latest.assets)) return;
+    // Older releases contain just the tarball and installers. New ones add both ZIPs.
+    const withPortable = latest.assets.length === installers.length + 1 + portable.length;
+    const downloads = withPortable ? [...installers, ...portable] : installers;
+    if (latest.assets.length !== downloads.length + 1) return;
     // A failed upload can leave a zero-byte placeholder with the right name.
     const assets = new Set(latest.assets.filter(({ state, size }) => state === "uploaded" && size > 0).map(({ name }) => name));
-    if (!assets.has("pi-web-desktop.tgz") || !installers.every((link) => assets.has(link.href.split("/").pop()))) return;
+    if (!assets.has("pi-web-desktop.tgz") || !downloads.every((link) => assets.has(link.href.split("/").pop()))) return;
+    $("#portable-downloads").hidden = !withPortable;
     releaseTag = latest.tag_name;
     renderRelease();
     renderDownload();

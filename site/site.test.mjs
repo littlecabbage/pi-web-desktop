@@ -18,6 +18,8 @@ const installers = {
   "windows-arm64": "Pi-Web-Desktop-windows-arm64-Setup.exe",
 };
 const files = [tarball, ...Object.values(installers)];
+const zips = ["x64", "arm64"].map((arch) => `Pi-Web-Desktop-windows-${arch}-Portable.zip`);
+const portable = [...html.matchAll(/data-portable href="([^"]+)"/g)];
 const cards = [...html.matchAll(/data-installer="([^"]+)" href="([^"]+)"/g)];
 const guides = ["README.md", "docs/README.zh-CN.md", "docs/README.ja.md", "docs/README.ru.md"];
 
@@ -26,17 +28,20 @@ function checkDownloads(path, expected) {
   assert.deepEqual(new Set(links), new Set(expected.map((file) => base + file)), path);
 }
 
-test("install cards, localized guides and release checklist agree on the four assets", () => {
+test("install cards, localized guides and release checklist agree on installers and optional portable packages", () => {
   assert.equal(cards.length, 3);
   for (const [, key, href] of cards) assert.equal(href, base + installers[key], key);
   assert.ok(html.includes(`data-copy="npx ${base}${tarball}"`));
   for (const content of [html, script]) assert.ok(content.includes(`npm install -g ${base}${tarball}`));
-  for (const path of [...guides, "site/index.html"]) checkDownloads(path, files);
+  for (const path of guides) checkDownloads(path, files);
+  assert.deepEqual(portable.map(([, url]) => url), zips.map((file) => base + file));
+  checkDownloads("site/index.html", [...files, ...zips]);
   for (const os of ["macos", "windows"]) {
     const expected = files.filter((file) => file.includes(`-${os}-`));
     for (const locale of ["", ".zh-CN"]) checkDownloads(`docs/${os}-app${locale}.md`, expected);
   }
   const checklist = read("docs/release.md");
+  for (const file of zips) assert.ok(checklist.includes(file), file);
   for (const [key, file] of Object.entries({ npm: tarball, ...installers })) {
     assert.ok(checklist.includes(`\`pi-web-desktop-${key}\` | \`${file}\``), file);
   }
@@ -63,7 +68,9 @@ async function page(latest, userAgent = "Windows", hints = {}) {
     return nodes.get(key);
   }
   const links = cards.map(([, key, href]) => Object.assign(element(`[data-installer="${key}"]`), { href }));
-  const groups = { "[data-installer]": links, "[data-release-only]": [element("downloads")] };
+  const groups = {
+    "[data-portable]": portable.map(([, href]) => ({ href })),
+    "[data-installer]": links, "[data-release-only]": [element("downloads")] };
   element("#primary-download").href = "#install";
   element("#release-notice").hidden = false;
   let requested;
@@ -97,6 +104,24 @@ test("unpublished, draft, prerelease and incomplete releases never enable downlo
     assert.equal(get("#release-notice").hidden, false);
     assert.equal(get("#release-pill").hidden, true);
     assert.equal(get("downloads").hidden, true);
+  }
+});
+
+test("portable links require both uploaded ZIPs while older releases keep working", async () => {
+  assert.match(html, /id="portable-downloads" hidden/);
+  const previous = await page(release);
+  assert.equal(previous("downloads").hidden, false);
+  assert.equal(previous("#portable-downloads").hidden, true);
+  const additions = zips.map((name) => ({ name, state: "uploaded", size: 123 }));
+  const withZips = (extra) => page({ ...release, assets: [...release.assets, ...extra] });
+  const complete = await withZips(additions);
+  assert.equal(complete("downloads").hidden, false);
+  assert.equal(complete("#portable-downloads").hidden, false);
+  for (const partial of [[additions[0]], [additions[1]], [additions[0], additions[0]],
+    [additions[0], { ...additions[1], size: 0 }], [additions[1], { ...additions[0], state: "starter" }]]) {
+    const invalid = await withZips(partial);
+    assert.equal(invalid("downloads").hidden, true);
+    assert.equal(invalid("#portable-downloads").hidden, true);
   }
 });
 

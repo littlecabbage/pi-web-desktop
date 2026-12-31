@@ -18,9 +18,9 @@ Keep version tags protected. Only `nightly` may move. Repository rules must allo
 2. Open the [Desktop run](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/desktop.yml) for that exact commit and check both CI jobs, `checks` and `e2e`. Run `node --test site/site.test.mjs lib/agent-docs.test.mjs` for download links, translations and documentation paths. Production builds belong in clean, isolated environments, never beside a running development server.
 3. Prepare English and Chinese notes covering changes, limitations, tested platforms, signing, [migration and rollback](../README.md#migrating-from-pi-web-and-rolling-back). Credit [agegr/pi-web](https://github.com/agegr/pi-web) and retain the [MIT notice](../LICENSE).
 
-## Verify the four release assets
+## Verify the six release assets
 
-Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop workflow artifacts](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/desktop.yml) for the reviewed commit. Both release channels publish **only these four files**, not the Actions artifact containers.
+Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop workflow artifacts](https://github.com/littlecabbage/pi-web-desktop/actions/workflows/desktop.yml) for the reviewed commit. Both release channels publish **only these six files**. Each Windows artifact contains two files.
 
 | CI artifact | Release asset | Entry point |
 | --- | --- | --- |
@@ -28,11 +28,13 @@ Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop
 | `pi-web-desktop-macos-arm64` | `Pi-Web-Desktop-macos-arm64.dmg` | [macOS Tauri](./macos-app.md) · Apple silicon only · `Pi Web Desktop.app` |
 | `pi-web-desktop-windows-x64` | `Pi-Web-Desktop-windows-x64-Setup.exe` | [Windows Tauri](./windows-app.md) · x64 · `Pi Web Desktop.exe` |
 | `pi-web-desktop-windows-arm64` | `Pi-Web-Desktop-windows-arm64-Setup.exe` | [Windows Tauri](./windows-app.md) · Arm64 · `Pi Web Desktop.exe` |
+| `pi-web-desktop-windows-x64` | `Pi-Web-Desktop-windows-x64-Portable.zip` | Extract and run `Pi Web Desktop.exe` on x64 |
+| `pi-web-desktop-windows-arm64` | `Pi-Web-Desktop-windows-arm64-Portable.zip` | Extract and run `Pi Web Desktop.exe` on Arm64 |
 
 `desktop-sources` is a shared **CI input**, never a release asset. It carries `package.json`, `package-lock.json`, `desktop/`, `packaging/` and the icons (`public/icons/icon-192.png` and `public/icons/icon-512.png`). Both platform builds must use it and `pi-web-desktop-npm` from the same run, not a registry package or a moving branch. See [desktop build instructions](../desktop/README.md).
 
 - **CLI:** inspect the tarball's package name, version and `bin` entry in a disposable environment with an isolated home and `PI_CODING_AGENT_DIR`. Install with `npm install -g ./pi-web-desktop.tgz`. Check `pi-web-desktop version`, startup, `status`, `open` and `stop`.
-- **Desktop:** install the actual DMG and both Windows installers. Verify architecture, version and product name `Pi Web Desktop`, Tauri identifier `io.github.littlecabbage.pi-web-desktop`, and Rust package and binary `pi-web-desktop`. Check that each opens its own Tauri window without a separate Node installation. Test quit, port conflicts, update, uninstall and rollback without live credentials or real sessions. Record native tests separately from static inspection.
+- **Desktop:** install the actual DMG and both Windows installers. Extract each portable ZIP into a clean directory on its target architecture. Check launch, second launch and quit with WebView2 installed. Verify that extraction creates no Start menu shortcut or uninstaller. Verify architecture, version and product name `Pi Web Desktop`, Tauri identifier `io.github.littlecabbage.pi-web-desktop`, and Rust package and binary `pi-web-desktop`. Check that each opens its own Tauri window without a separate Node installation. Test quit, port conflicts, update, uninstall and rollback without live credentials or real sessions. Record native tests separately from static inspection.
 - **Signing:** the macOS app is ad-hoc signed, not Developer ID signed or notarized by Apple. The Windows installers are unsigned; SmartScreen may warn. Verify the files and describe the actual status in the notes.
 - **Access:** confirm CLI and desktop loopback defaults and Compose host publishing on `127.0.0.1`. Verify the home page and a read-only API without signing in. Test a legacy non-loopback `PI_WEB_HOSTNAME` with and without an old password: the CLI must warn and fall back to `127.0.0.1`. Check precedence of CLI flags over `PI_WEB_DESKTOP_*` and the upstream `PI_WEB_*` aliases. Include [remote access precautions](../README.md#remote-access) for upgrades.
 - **Migration:** import a synthetic browser export into a profile with existing machines and a full draft list. Check that local choices survive and skipped items are explained. Free a slot, retry the same file, then delete an imported draft and retry. Only pending items should be added.
@@ -44,7 +46,7 @@ Check the SHA on `nightly` before testing. If it has moved, inspect the [Desktop
    - `tag`: the **existing** version tag, for example `v0.4.0`.
    - `confirm_sha`: the full 40-character commit SHA of the reviewed `main` head, identical to the commit the tag points to.
 3. Stop if `main`, the tag, the SHA, the package version or CI no longer agree, or any required file or build check is missing. Recheck the candidate before retrying. Do not bypass the checks with a manual upload.
-4. After the workflow succeeds, confirm **Latest** points to the expected tag and SHA with exactly the four assets above. Verify tag-specific downloads and `releases/latest/download/` links in all guides and on the site. Update the unreleased notices, including the site's static fallback, only after verifying publication. If a regression ships, flag the affected release, direct users to the last verified tag and issue a new patch.
+4. After the workflow succeeds, confirm **Latest** points to the expected tag and SHA with exactly the six assets above. Verify tag-specific downloads and `releases/latest/download/` links in all guides and on the site. Update the unreleased notices, including the site's static fallback, only after verifying publication. If a regression ships, flag the affected release, direct users to the last verified tag and issue a new patch.
 
 ## Optional channels
 

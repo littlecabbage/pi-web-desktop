@@ -20,7 +20,8 @@ const version = "0.26.0";
 const tag = `v${version}`;
 const manifest = { name: "@littlecabbage/pi-web-desktop", version, bin: { "pi-web-desktop": "bin/pi-web.js" } };
 const assets = ["pi-web-desktop.tgz", "Pi-Web-Desktop-macos-arm64.dmg",
-  "Pi-Web-Desktop-windows-x64-Setup.exe", "Pi-Web-Desktop-windows-arm64-Setup.exe"];
+  "Pi-Web-Desktop-windows-x64-Setup.exe", "Pi-Web-Desktop-windows-arm64-Setup.exe",
+  "Pi-Web-Desktop-windows-x64-Portable.zip", "Pi-Web-Desktop-windows-arm64-Portable.zip"];
 const bash = { skip: process.platform === "win32" };
 
 test("Desktop runs checks and e2e once on the exact build SHA; PRs still run CI independently", () => {
@@ -229,7 +230,7 @@ function stable(t, { missing, env, fail } = {}) {
   return run(cwd, stableApi + release.steps.at(-1).run, { RELEASES: "", ...env }, fail);
 }
 
-test("only a confirmed first or newer stable version publishes the four files as Latest", bash, (t) => {
+test("only a confirmed first or newer stable version publishes the six files as Latest", bash, (t) => {
   for (const RELEASES of ["", "nightly\nv0.9.0\nv0.25.99"]) {
     const result = stable(t, { env: { RELEASES } }).trim().split("\n");
     assert.equal(result.length, 1);
@@ -354,6 +355,10 @@ test("manual publishing rejects unpublished, older or retargeted releases and un
   const env = { LATEST: JSON.stringify(latest) };
   const expected = `commit=${commit}\nversion=${version}\ndigest=${digest}\n`;
   assert.equal(run(cwd, script, env), expected);
+  const previousStable = { ...latest, tag_name: "v0.4.0", assets: latest.assets.slice(0, 4) };
+  assert.equal(run(cwd, script, { LATEST: JSON.stringify(previousStable), TAG: "v0.4.0" }),
+    expected.replace(version, "0.4.0"));
+  run(cwd, script, { LATEST: JSON.stringify({ ...previousStable, tag_name: tag }) }, true);
   const advanced = { ...env, GITHUB_SHA: "c".repeat(40), BASE: commit };
   assert.equal(run(cwd, script, advanced), expected);
   run(cwd, script, { ...advanced, BASE: previous }, true);

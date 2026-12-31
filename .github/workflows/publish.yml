@@ -51,7 +51,9 @@ jobs:
             base=$(gh api "$repo/compare/$commit...$GITHUB_SHA" --jq .merge_base_commit.sha)
             [[ "$base" == "$commit" ]] || { echo "::error::Release is not on main"; exit 1; }
           fi
-          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe)
+          assets=(pi-web-desktop.tgz Pi-Web-Desktop-macos-arm64.dmg Pi-Web-Desktop-windows-{x64,arm64}-Setup.exe Pi-Web-Desktop-windows-{x64,arm64}-Portable.zip)
+          # The existing 0.4.0 stable release predates portable packages.
+          if [[ "$TAG" == v0.4.0 ]]; then assets=("${assets[@]:0:4}"); fi
           digest=$(jq -er --arg tag "$TAG" --arg commit "$commit" --args '
             select(.tag_name == $tag and .target_commitish == $commit and .draft == false and .prerelease == false)
             | select(all(.assets[]; .state == "uploaded" and .size > 0) and
