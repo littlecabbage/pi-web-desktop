@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { missingCwdFromBody } from "@/lib/missing-cwd";
 import type { WorktreeChoice } from "@/lib/new-session-context";

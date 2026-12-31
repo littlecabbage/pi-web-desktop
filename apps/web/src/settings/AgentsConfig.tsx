@@ -1,10 +1,11 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ProjectTrustStatus, SubagentProfilesResponse, SubagentSettingsResponse } from "@/lib/api-types";
-import { sendAgentCommand } from "@/lib/agent-client";
+import { sendAgentCommand } from "../client/agent-client";
 import { displayPathWithin, shortenPath } from "@/lib/display-path";
 import type { ModelsData } from "@/lib/models-cache";
 import { THINKING_LEVELS } from "@/lib/thinking-levels";
@@ -41,7 +42,6 @@ import {
 import { ModelSelector } from "../chat/ModelSelector";
 import { projectTrustReloadKey } from "./settings-ui-helpers";
 import { sameSettingsDraft } from "@/lib/settings-draft";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 const TOOL_OPTIONS = ["read", "bash", "edit", "write", "grep", "find", "ls"];

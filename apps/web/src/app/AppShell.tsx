@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { APP_NAME } from "@/lib/brand";
 import type { MessageKey } from "@/lib/i18n/types";
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type RefObject } from "react";
@@ -110,7 +111,6 @@ import { closesOnOutsidePress, createTopPanelEscapeListener, isPressOutside, typ
 import { loadAgentStripLocked, saveAgentStripLocked } from "@/lib/agent-strip-lock";
 import { claimDoneChime } from "@/lib/done-chime";
 import { loadPagePart } from "@/lib/page-part";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 import { missingCwdFromBody } from "@/lib/missing-cwd";
 

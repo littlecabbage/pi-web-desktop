@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
-import { sendAgentCommand } from "@/lib/agent-client";
+import { sendAgentCommand } from "../client/agent-client";
 import { stripAnsi } from "@/lib/ansi";
 import { isBlockingExtensionUiRequest } from "@/lib/browser-notifications";
 import {

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { Translate } from "@/lib/i18n/types";
 import { registerAbortHandler } from "@/hooks/useKeyboardShortcuts";
 import { getSideChatHistoryState, isHiddenRelation, SIDE_BOUNDARY_MESSAGE_TYPE } from "@/lib/session-family";

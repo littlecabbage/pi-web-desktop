@@ -12,6 +12,7 @@ const source = await readFile(new URL("./SessionChatPanel.tsx", import.meta.url)
 // The panel on the hook shim, with the chat and the strings stubbed: `result` is the element it returns.
 const ChatWindow = () => null;
 const modules = {
+  "@pi-web-desktop/component-sdk/client": await import("@pi-web-desktop/component-sdk/client"),
   react: reactShim,
   "react/jsx-runtime": { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
   "./ChatWindow": { ChatWindow },

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type {
@@ -49,7 +50,6 @@ import {
 import { itemsToSwitch, projectTrustReloadKey } from "./settings-ui-helpers";
 import { MarkdownBody } from "../chat/MarkdownBody";
 import type { Translate } from "@/lib/i18n/types";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 type SkillScope = "global" | "project" | "path";

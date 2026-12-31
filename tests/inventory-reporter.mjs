@@ -4,8 +4,13 @@ import { fileURLToPath } from "node:url";
 
 export const testMoves = JSON.parse(readFileSync(new URL("./fixtures/web-test-moves.json", import.meta.url), "utf8"));
 
+const renamed = JSON.parse(readFileSync(new URL("./fixtures/renamed-tests.json", import.meta.url), "utf8"));
+
 export function movedCases(cases) {
-  return cases.map(item => ({ ...item, file: testMoves[item.file] ?? item.file }));
+  return cases.map(item => {
+    const file = testMoves[item.file] ?? item.file;
+    return { ...item, file, name: renamed[file]?.[item.name] ?? item.name };
+  });
 }
 
 // Pair with the standard spec reporter. Record outcomes from the runner, including

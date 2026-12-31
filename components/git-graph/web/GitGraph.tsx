@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { formatRelativeTime } from "@/lib/i18n/format";

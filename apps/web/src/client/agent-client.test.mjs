@@ -57,7 +57,7 @@ test("a prompt refused for a missing folder carries the folder (#1422)", async (
   t.after(() => {
     globalThis.fetch = originalFetch;
   });
-  const { cwdMissingError, cwdMissingBody, missingCwdFromBody } = await jiti.import("./missing-cwd.ts");
+  const { cwdMissingError, cwdMissingBody, missingCwdFromBody } = await jiti.import("../../../../lib/missing-cwd.ts");
   const refusal = cwdMissingError("/old/app");
   assert.equal(refusal.message, "Directory does not exist: /old/app");
   // The route reads the thrown error by its fields, never its class.
@@ -101,4 +101,33 @@ test("only an explicit negative prompt acknowledgement is definitive", () => {
   );
   // A proxy may have answered after the prompt got through.
   assert.equal(isPromptRejectedError(new AgentCommandError("HTTP 401", 401)), false);
+});
+
+test("missing, truncated and ambiguous acknowledgements are not an instruction to retry", async t => {
+  const send = t.mock.method(globalThis, "fetch");
+  const received = { code: "prompt_rejected", accepted: true, error: "accepted then failed" };
+  const responses = [
+    new Response("proxy error", { status: 502 }),
+    new Response('{"success":'),
+    Response.json(null),
+    Response.json({}),
+    Response.json(received, { status: 409 }),
+  ];
+  for (const response of responses) {
+    send.mock.mockImplementation(async () => response);
+    await assert.rejects(sendAgentCommand("example", { type: "prompt" }), error => {
+      assert.equal(error.status, response.status);
+      assert.equal(isPromptRejectedError(error), false);
+      return true;
+    });
+  }
+  assert.equal(send.mock.callCount(), responses.length);
+});
+
+test("a cancelled command preserves cancellation while consuming the response body", async t => {
+  const abort = new DOMException("cancelled", "AbortError");
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true, status: 200, json: async () => { throw abort; },
+  }));
+  await assert.rejects(sendAgentCommand("example", { type: "prompt" }), error => error === abort);
 });

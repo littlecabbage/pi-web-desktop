@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, apiPath } from "@pi-web-desktop/component-sdk/client";
 import { Fragment, memo, useCallback, useState, useRef, useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import { MarkdownBody } from "./MarkdownBody";
@@ -2501,7 +2502,7 @@ function BashExecutionView({ message, sessionId }: { message: BashExecutionMessa
         </button>
       )}
       {fullOutputUrl && (
-        <a href={`${fullOutputUrl}&download=1`} style={linkStyle}>
+        <a href={apiPath(`${fullOutputUrl}&download=1`)} style={linkStyle}>
           {t("chat.downloadFullOutput")}
         </a>
       )}

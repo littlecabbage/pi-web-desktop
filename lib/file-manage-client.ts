@@ -1,12 +1,9 @@
+import { postJson } from "@pi-web-desktop/component-sdk/client";
 import { encodeFilePathForApi } from "./file-paths";
 
 /** Browser side of the explorer's `mkdir`, `move` and `delete` (`core/src/files/manage.ts`). */
 async function post(target: string, type: string, body: object): Promise<{ path?: string }> {
-  const res = await fetch(`/api/files/${encodeFilePathForApi(target)}?type=${type}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await postJson(`/api/files/${encodeFilePathForApi(target)}?type=${type}`, body);
   const data = await res.json().catch(() => ({})) as { path?: string; error?: string };
   if (!res.ok) throw new Error(data.error ?? `Request failed (HTTP ${res.status})`);
   return data;
@@ -67,11 +64,7 @@ export type SaveTextFileResult =
 export async function saveTextFile(filePath: string, text: string, base: string): Promise<SaveTextFileResult> {
   let res: Response;
   try {
-    res = await fetch(`/api/files/${encodeFilePathForApi(filePath)}?type=write`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, base }),
-    });
+    res = await postJson(`/api/files/${encodeFilePathForApi(filePath)}?type=write`, { text, base });
   } catch (error) {
     return { ok: false, conflict: false, error: error instanceof Error ? error.message : String(error) };
   }

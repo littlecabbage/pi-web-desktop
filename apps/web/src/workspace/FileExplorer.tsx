@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, apiPath } from "@pi-web-desktop/component-sdk/client";
 import { createContext, forwardRef, useContext, useState, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { getFileIcon, FolderIcon } from "@pi-web-desktop/ui/FileIcons";
 import { CopyIcon, DownloadIcon, FolderOpenIcon, FolderPlusIcon, MentionIcon, MentionPathIcon, MoreIcon, PencilIcon, TrashIcon } from "@pi-web-desktop/ui/SidebarIcons";
@@ -1640,7 +1641,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       },
       onDownload: change ? undefined : (target) => {
         const link = document.createElement("a");
-        link.href = `/api/files/${encodeFilePathForApi(target.fullPath)}?type=download`;
+        link.href = apiPath(`/api/files/${encodeFilePathForApi(target.fullPath)}?type=download`);
         link.download = target.name;
         link.click();
       },

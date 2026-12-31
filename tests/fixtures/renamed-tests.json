@@ -1,0 +1,9 @@
+{
+  "apps/web/src/app/completion.test.mjs": {
+    "Home gives the sidebar no selected session while the workspace stays mounted": "a covered session remains mounted without consuming unread events"
+  },
+  "apps/web/src/app/notification-navigation.test.mjs": {
+    "only the explicit worker navigation message dismisses an open Home": "only the explicit worker navigation message dismisses an open view",
+    "a window notification click dismisses Home before selecting its session": "a window notification click dismisses the view before selecting its session"
+  }
+}

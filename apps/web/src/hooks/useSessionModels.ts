@@ -1,5 +1,6 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
-import { agentStatusUrl, sendAgentCommand } from "@/lib/agent-client";
+import { agentStatusUrl, sendAgentCommand } from "../client/agent-client";
 import { missingCwdFromBody } from "@/lib/missing-cwd";
 import { clampThinkingLevel } from "@/lib/thinking-levels";
 import type { NoticeType } from "@/lib/notice-queue";

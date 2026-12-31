@@ -1,3 +1,4 @@
+import { openEvents } from "@pi-web-desktop/component-sdk/client";
 import { pageId, trackEventSource } from "./page-debug";
 import type { TerminalEvent } from "./terminal-manager";
 
@@ -24,7 +25,7 @@ const RETRY_MS = 2_000;
  * output is lost or drawn twice, and a terminal already attached is not told it reconnected.
  */
 export function createTerminalStream(
-  openSource: (url: string) => SourceLike = (url) => trackEventSource("terminal", new EventSource(url), "terminals"),
+  openSource: (url: string) => SourceLike = (url) => trackEventSource("terminal", openEvents(url), "terminals"),
   online: () => boolean = () => navigator.onLine,
 ) {
   const entries = new Map<string, Entry>();

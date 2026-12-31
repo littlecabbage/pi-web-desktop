@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { keepListedSessions } from "@/lib/listed-sessions";
 import { noteRunningPoll } from "@/lib/page-debug";

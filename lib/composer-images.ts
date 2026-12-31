@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { TextContent, UserMessage } from "@/lib/types";
 import type { ChatDraftImage } from "@/lib/draft-store";
 import { MAX_ATTACHED_IMAGES, isBase64ImageWithinLimits } from "@/lib/image-attachments";

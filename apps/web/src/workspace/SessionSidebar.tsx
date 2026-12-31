@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { MessageKey } from "@/lib/i18n/types";
 import { useEffect, useImperativeHandle, useLayoutEffect, useState, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type Ref, type RefObject, type UIEvent as ReactUIEvent } from "react";
 import type { SessionInfo } from "@/lib/types";

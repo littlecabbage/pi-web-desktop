@@ -10,7 +10,7 @@ import { dirname } from "path";
 import { isDeepStrictEqual } from "util";
 import { desktopEnv } from "../bin/desktop-env.js";
 import { validateAgentImages } from "./image-attachments";
-import { EXTENSION_REPORTED_CODE } from "./agent-client";
+import { EXTENSION_REPORTED_CODE } from "@pi-web-desktop/contracts/agent";
 import { cwdMissingError } from "./missing-cwd";
 import { refusal } from "./errors";
 import { writeUnflushedSession } from "@pi-web-desktop/pi-runtime/sessions/write";

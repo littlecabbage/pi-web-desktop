@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, openEvents, apiPath } from "@pi-web-desktop/component-sdk/client";
 import { memo, useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, type MouseEvent } from "react";
 import type { SyntaxHighlighterProps } from "react-syntax-highlighter";
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
@@ -356,14 +357,14 @@ export function lightweightSourceRows(sourceLines: string[], targetLines: FileLi
 let previewLoads = 0;
 function usePreviewUrl(filePath: string, type: "read" | "preview", sourceSessionId: string | null | undefined, bust: number): string {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new `bust` asks for a new load
-  return useMemo(() => getFileApiUrl(filePath, type, sourceSessionId, { v: ++previewLoads }), [filePath, type, sourceSessionId, bust]);
+  return useMemo(() => apiPath(getFileApiUrl(filePath, type, sourceSessionId, { v: ++previewLoads })), [filePath, type, sourceSessionId, bust]);
 }
 
 function DownloadLink({ filePath, sourceSessionId }: { filePath: string; sourceSessionId?: string | null }) {
   const { t } = useI18n();
   return (
     <a
-      href={getFileApiUrl(filePath, "download", sourceSessionId)}
+      href={apiPath(getFileApiUrl(filePath, "download", sourceSessionId))}
       download={getFileName(filePath)}
       title={t("i18n.downloadFile")}
       aria-label={t("i18n.downloadFile")}
@@ -1454,7 +1455,7 @@ function TextFileViewer({
       void fetchGitDiff(filePath);
     };
 
-    const es = trackEventSource("file-watch", new EventSource(getFileApiUrl(filePath, "watch", sourceSessionId)), filePath);
+    const es = trackEventSource("file-watch", openEvents(getFileApiUrl(filePath, "watch", sourceSessionId)), filePath);
     esRef.current = es;
     const stopSupervising = superviseWatch(es);
 
@@ -1566,7 +1567,7 @@ function TextFileViewer({
       .then(async (r) => {
         const body = await r.json().catch(() => null) as { url?: unknown } | null;
         if (!r.ok || typeof body?.url !== "string") throw new Error(`HTTP ${r.status}`);
-        setHtmlFrame({ path: filePath, url: body.url, version: htmlVersion });
+        setHtmlFrame({ path: filePath, url: apiPath(body.url), version: htmlVersion });
       })
       .catch(() => {
         if (!controller.signal.aborted) setHtmlFrame({ path: filePath, fallback: true });
@@ -1862,7 +1863,7 @@ function TextFileViewer({
           ? resolveLocalFileHref(src, markdownDirectory, cwd ?? markdownDirectory)
           : null;
         const imageSrc = imagePath
-          ? getFileApiUrl(imagePath, "read", sourceSessionId)
+          ? apiPath(getFileApiUrl(imagePath, "read", sourceSessionId))
           : src;
         // Dynamic local paths are served directly by the file API.
         // eslint-disable-next-line @next/next/no-img-element
@@ -2262,7 +2263,7 @@ function TextFileViewer({
           <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>
             <span>{t("files.binaryNoPreview")}</span>
             <a
-              href={getFileApiUrl(filePath, "download", sourceSessionId)}
+              href={apiPath(getFileApiUrl(filePath, "download", sourceSessionId))}
               download={getFileName(filePath)}
               className="file-viewer-mode-button"
               style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text)", textDecoration: "none" }}

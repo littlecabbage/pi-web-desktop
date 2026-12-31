@@ -1,3 +1,4 @@
+import { apiPath } from "@pi-web-desktop/component-sdk/client";
 import { buildAtMentionsText } from "./file-fuzzy";
 import { encodeFilePathForApi } from "./file-paths";
 
@@ -81,7 +82,7 @@ export function uploadFiles(
     const xhr = new XMLHttpRequest();
     xhr.open(
       "POST",
-      `/api/files/${encodeFilePathForApi(targetDirectory)}?type=upload&conflict=${strategy}`,
+      apiPath(`/api/files/${encodeFilePathForApi(targetDirectory)}?type=upload&conflict=${strategy}`),
     );
     xhr.upload.onprogress = (event) => {
       if (onProgress && event.lengthComputable && event.total > 0) {

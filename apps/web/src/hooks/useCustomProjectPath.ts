@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useRef, useState } from "react";
 import { errorMessage } from "@/lib/errors";
 import type { NewSessionTarget } from "@/lib/new-session-context";

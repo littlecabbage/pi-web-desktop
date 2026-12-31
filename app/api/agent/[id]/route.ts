@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { agentSessions } from "@/lib/agent-sessions";
 import { cwdMissingBody, missingCwdFromBody } from "@/lib/missing-cwd";
-import { EXTENSION_REPORTED_CODE } from "@/lib/agent-client";
+import { EXTENSION_REPORTED_CODE } from "@pi-web-desktop/contracts/agent";
 import { errorMessage, httpErrorStatus, refusal } from "@/lib/errors";
 
 // POST /api/agent/[id] - Send a command to an existing session

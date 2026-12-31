@@ -11,6 +11,7 @@
  * there.
  */
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { pushNotificationKinds, type NotificationPreferences } from "./notification-preferences";
 
 // The last subscription sent from this page and what it said; the same request is not sent again.

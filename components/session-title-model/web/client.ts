@@ -1,7 +1,7 @@
+import { apiFetch as fetch, readJsonBody } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useMemo } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { createStoredChoice } from "@/hooks/useStoredChoice";
-import { readJsonBody } from "@/lib/fetch-json";
 import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
 import { titleRequestOptions } from "../model";

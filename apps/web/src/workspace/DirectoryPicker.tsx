@@ -1,10 +1,10 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { type CSSProperties, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBackToClose } from "@/hooks/useBackToClose";
 import { useI18n } from "@/hooks/useI18n";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 interface DirectoryEntry {

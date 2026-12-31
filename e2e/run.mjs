@@ -890,7 +890,12 @@ try {
       });
       // Context loading is real; avoid starting an agent just to persist the test branch.
       const agentRoute = `**/api/agent/${LONG}`;
-      await page.route(agentRoute, (route) => route.fulfill({ json: {} }));
+      await page.route(agentRoute, (route) => {
+        const request = route.request();
+        if (request.method() !== "POST") return route.fulfill({ json: {} });
+        const data = request.postDataJSON().type === "get_tools" ? [] : {};
+        return route.fulfill({ json: { success: true, data } });
+      });
       try {
         // The cached view restores the paged-in window without a page read; drop
         // it, as its expiry or eviction would, so the remount pages history again.

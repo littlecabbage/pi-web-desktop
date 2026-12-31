@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AboutSettings } from "./about/AboutSettings";
 import { MigrationSettings } from "../storage/migration/MigrationSettings";
@@ -10,7 +11,7 @@ import { dropPageEntries } from "@/lib/back-entries";
 import { useI18n } from "@/hooks/useI18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useEnterSendMode, setEnterSendMode } from "@/hooks/useEnterSendMode";
-import { sendAgentCommand } from "@/lib/agent-client";
+import { sendAgentCommand } from "../client/agent-client";
 import type { ProjectTrustStatus, ToolSettingsResponse } from "@/lib/api-types";
 import { SETTINGS_BUILTIN_TOOLS } from "@/lib/tool-presets";
 import { NOTICE_SETTING_KEYS, type NoticeSettingKey, type NoticeSettings } from "@/lib/transcript-notices";
@@ -38,7 +39,6 @@ import { HttpProxyForm } from "./HttpProxyForm";
 import { SettingsSectionIcon } from "./SettingsSectionIcon";
 import { PersonalizationSettings } from "./PersonalizationSettings";
 import { personalizationLabels } from "./personalization-labels";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 interface Props {

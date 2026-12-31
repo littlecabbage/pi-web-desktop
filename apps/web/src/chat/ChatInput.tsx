@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { MessageKey } from "@/lib/i18n/types";
 import { ComposerActions } from "../component-host/ComposerActions";
 import React, {

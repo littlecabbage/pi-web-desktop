@@ -15,7 +15,21 @@ const pathOf = file => relative(root, file).split(sep).join("/");
 function imports(file) {
   const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
   const values = [];
+  const browserTransport = pathOf(file) === "packages/component-sdk/src/client.ts";
+  const pageProbe = pathOf(file) === "lib/page-part.ts"; // HEAD of the active document after a chunk error.
+  const client = source.statements.find(node => ts.isImportDeclaration(node)
+    && node.moduleSpecifier.text === "@pi-web-desktop/component-sdk/client");
+  const importsFetch = client?.importClause?.namedBindings?.elements?.some(item =>
+    item.propertyName?.text === "apiFetch" && item.name.text === "fetch");
   function visit(node) {
+    if (!browserTransport && ts.isNewExpression(node)) {
+      assert.notEqual(node.expression.getText(source), "EventSource", pathOf(file) + " must use openEvents");
+    }
+    if (!browserTransport && !pageProbe && ts.isCallExpression(node)) {
+      if (["fetch", "globalThis.fetch", "window.fetch"].includes(node.expression.getText(source))) {
+        assert.ok(importsFetch, pathOf(file) + " must use the browser client");
+      }
+    }
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const clause = node.importClause ?? node.exportClause;
       if (node.isTypeOnly || clause?.isTypeOnly) return;

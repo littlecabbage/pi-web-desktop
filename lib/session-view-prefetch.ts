@@ -3,6 +3,7 @@
 // mounts with its messages instead of a "Loading session..." frame. The old
 // session stays on screen while the read runs, at most SELECT_WAIT_MS.
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { peekSessionViewSnapshot, setSessionViewSnapshot, type SessionViewSnapshot } from "./session-view-cache";
 import type { AgentMessage } from "./types";
 

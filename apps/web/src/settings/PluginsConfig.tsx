@@ -1,7 +1,8 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { sendAgentCommand } from "@/lib/agent-client";
+import { sendAgentCommand } from "../client/agent-client";
 import type {
   PluginPackageInfo,
   PluginStandaloneExtensionInfo,
@@ -49,7 +50,6 @@ import {
 } from "@pi-web-desktop/ui/SettingsUi";
 import { itemsToSwitch, projectTrustReloadKey, scopeLabel } from "./settings-ui-helpers";
 import type { Translate } from "@/lib/i18n/types";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 type PluginScope = PluginPackageInfo["scope"];

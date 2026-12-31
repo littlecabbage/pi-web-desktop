@@ -1,9 +1,9 @@
 "use client";
 
+import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { HttpProxySettingsResponse } from "@/lib/api-types";
-import { readJsonOrThrow } from "@/lib/fetch-json";
 import { ConfigButton, ConfigDetailActions, ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
 
 const ERROR_KEYS = {

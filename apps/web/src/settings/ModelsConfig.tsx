@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, openEvents, readJsonBody, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import type { MessageKey } from "@/lib/i18n/types";
 import { isEnvironmentVariableLabel, LLAMA_CPP_PROVIDER_ID } from "@/lib/provider-listing";
 import { useState, useEffect, useCallback, useId, useMemo, useRef, type ButtonHTMLAttributes, type DragEvent } from "react";
@@ -84,7 +85,6 @@ import { OAuthPastePanel, oauthInfoLink } from "./OAuthPastePanel";
 import { localizeOAuthText } from "@/lib/oauth-login-text";
 import { ProviderIcon } from "../chat/ProviderIcon";
 import { ProviderUsageSummary } from "../chat/ProviderUsageSummary";
-import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -1526,7 +1526,7 @@ function OAuthDetail({ provider, onRefresh, enabledModels, contextSettings }: {
     setLoginNotes([]);
     setInputValue("");
 
-    const es = new EventSource(`/api/auth/login/${encodeURIComponent(provider.id)}`);
+    const es = openEvents(`/api/auth/login/${encodeURIComponent(provider.id)}`);
     eventSourceRef.current = es;
 
     es.onmessage = (e) => {

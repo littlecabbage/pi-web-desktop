@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { SessionInfo } from "./types";
 
 // The page's session list, for the composer's `#` picker. The sidebar keeps it

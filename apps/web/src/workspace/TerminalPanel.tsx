@@ -9,7 +9,7 @@ import { setTerminalTheme, useTerminalTheme } from "@/hooks/useTerminalTheme";
 import { subscribeFontPreferences } from "@/hooks/useFontPreferences";
 import { shortenPath } from "@/lib/display-path";
 import { readFontWeight } from "@/lib/font-preferences";
-import { createTerminalWriter, terminalRequest } from "@/lib/terminal-client";
+import { createTerminalWriter, terminalRequest } from "../client/terminal-client";
 import { terminalStream } from "@/lib/terminal-stream";
 import { applyTerminalModifiers, terminalExtraKeySequence, type TerminalExtraKey } from "@/lib/terminal-extra-keys";
 import { TERMINAL_XTERM_THEMES } from "@/lib/terminal-theme";

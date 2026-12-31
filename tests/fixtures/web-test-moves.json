@@ -163,5 +163,7 @@
   "features/home/notification-navigation.test.mjs": "apps/web/src/app/notification-navigation.test.mjs",
   "features/migration/browser.test.mjs": "apps/web/src/storage/migration/browser.test.mjs",
   "features/migration/isolation.test.mjs": "apps/web/src/storage/migration/isolation.test.mjs",
-  "features/about/AboutSettings.test.mjs": "apps/web/src/settings/about/AboutSettings.test.mjs"
+  "features/about/AboutSettings.test.mjs": "apps/web/src/settings/about/AboutSettings.test.mjs",
+  "lib/agent-client.test.mjs": "apps/web/src/client/agent-client.test.mjs",
+  "lib/fetch-json.test.mjs": "packages/component-sdk/src/fetch-json.test.mjs"
 }

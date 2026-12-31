@@ -1,3 +1,4 @@
+import { postJson, readNdjson } from "@pi-web-desktop/component-sdk/client";
 import { getBuiltinSlashCommand } from "@/lib/composer-slash-commands";
 import { isRecord } from "@/lib/is-record";
 import type { Failure, RewriteRequest } from "../contract";
@@ -35,46 +36,24 @@ function errorEvent(code: unknown): { type: "error"; code: Failure } {
 // Only a complete terminal event can authorize a replacement. Never use partial deltas as a fallback.
 export async function rewrite(input: RewriteRequest, signal: AbortSignal, preview: (text: string) => void) {
   try {
-    if (signal.aborted) return errorEvent("failed");
-    const res = await fetch("/api/prompt-optimization", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal,
-    });
+    const res = await postJson("/api/prompt-optimization", input, signal);
     if (!res.ok) return errorEvent((await res.json()).code);
     if (!res.body || !res.headers.get("content-type")?.startsWith("application/x-ndjson")) return errorEvent("failed");
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    let buffer = "";
     let partial = "";
     let finalText: string | undefined;
-    try {
-      while (!signal.aborted) {
-        const { done, value } = await reader.read();
-        if (signal.aborted) return errorEvent("failed");
-        if (done) {
-          buffer += decoder.decode();
-          if (finalText && !buffer.trim()) return { type: "done", text: finalText } as const;
-          break;
-        }
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop()!;
-        for (const line of lines) {
-          const event: unknown = JSON.parse(line);
-          if (finalText || !isRecord(event)) return errorEvent("failed");
-          if (event.type === "error") return errorEvent(event.code);
-          if (typeof event.text !== "string") return errorEvent("failed");
-          if (event.type === "done" && event.text.trim()) {
-            finalText = event.text;
-            continue;
-          }
-          if (event.type !== "delta") return errorEvent("failed");
-          partial += event.text;
-        }
-        if (lines.length && !finalText) preview(partial);
+    for await (const event of readNdjson(res.body, signal)) {
+      if (finalText || !isRecord(event)) return errorEvent("failed");
+      if (event.type === "error") return errorEvent(event.code);
+      if (typeof event.text !== "string") return errorEvent("failed");
+      if (event.type === "done" && event.text.trim()) {
+        finalText = event.text;
+        continue;
       }
-    } finally {
-      void reader.cancel().catch(() => {});
+      if (event.type !== "delta") return errorEvent("failed");
+      partial += event.text;
+      preview(partial);
     }
+    if (finalText && !signal.aborted) return { type: "done", text: finalText } as const;
   } catch { /* Keep network and provider error details out of the UI. */ }
   return errorEvent("failed");
 }

@@ -1,3 +1,4 @@
+import { apiFetch as fetch, openEvents } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { encodeFilePathForApi } from "@/lib/file-paths";
 import { FILE_WATCH_HEARTBEAT_MS, fileVersion, fileVersionChanged } from "@/lib/file-version";
@@ -157,7 +158,7 @@ export function useFileWatch({ filePath, sourceSessionId, enabled, onNewContent,
         });
     };
 
-    const es = trackEventSource("file-watch", new EventSource(getFileApiUrl(filePath, "watch", sourceSessionId)), filePath);
+    const es = trackEventSource("file-watch", openEvents(getFileApiUrl(filePath, "watch", sourceSessionId)), filePath);
     esRef.current = es;
     const stopSupervising = superviseWatch(es);
 

@@ -5,7 +5,7 @@ import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { POST } = await jiti.import("./[id]/route.ts");
 const { GET } = await jiti.import("./[id]/events/route.ts");
-const { sendAgentCommand, isPromptRejectedError } = await jiti.import("../../../lib/agent-client.ts");
+const { sendAgentCommand, isPromptRejectedError } = await jiti.import("../../../apps/web/src/client/agent-client.ts");
 const id = "active-fixture";
 const params = Promise.resolve({ id });
 

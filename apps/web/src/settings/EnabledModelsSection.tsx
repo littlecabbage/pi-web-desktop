@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch, readJsonBody, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import type { MessageKey } from "@/lib/i18n/types";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
@@ -13,7 +14,6 @@ import {
 } from "./enabled-models-helpers";
 import { ConfigButton, ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
 import { ModelContextWindow, type ModelContextSettings } from "../chat/ModelContextWindow";
-import { readJsonBody, readJsonOrThrow } from "@/lib/fetch-json";
 import { errorMessage } from "@/lib/errors";
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { ChatWindow } from "./ChatWindow";
 import type { ChatInputHandle } from "./ChatInput";

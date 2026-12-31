@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { onboardingProviders, recordModelAvailability, showsModelOnboarding, type AuthProvidersResponse, type OnboardingProvider } from "@/lib/model-onboarding";

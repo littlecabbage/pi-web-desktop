@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useState } from "react";
 
 type Settled<T> = { url: string; data: T } | { url: string; failed: true };

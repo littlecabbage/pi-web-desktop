@@ -1,13 +1,6 @@
-// Client-side helper for POST /api/agent/[id].
-//
-// Every /api/agent/[id] route returns one of:
-//   { success: true, data: <result> }
-//   { error: string }              (non-2xx)
-//
-// Call sites previously repeated the same 5-line fetch block 13× in
-// apps/web/src/hooks/useAgentSession.ts. This helper collapses that down to one line.
-
-import { missingCwdFromBody } from "./missing-cwd";
+import { postJson } from "@pi-web-desktop/component-sdk/client";
+import type { AgentReply } from "@pi-web-desktop/contracts/agent";
+import { missingCwdFromBody } from "../../../../lib/missing-cwd";
 
 export class AgentCommandError extends Error {
   constructor(
@@ -28,7 +21,7 @@ export class AgentCommandError extends Error {
  * `extension_error` event (a `user_bash` handler that threw): the page shows that event's
  * notice, so the refusal adds none.
  */
-export const EXTENSION_REPORTED_CODE = "extension_reported";
+export { EXTENSION_REPORTED_CODE } from "@pi-web-desktop/contracts/agent";
 
 export function isPromptRejectedError(error: unknown): error is AgentCommandError {
   return error instanceof AgentCommandError
@@ -51,27 +44,23 @@ export async function sendAgentCommand<T = unknown>(
   command: Record<string, unknown>,
   options?: { signal?: AbortSignal },
 ): Promise<T> {
-  const res = await fetch(`/api/agent/${encodeURIComponent(sessionId)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(command),
-    signal: options?.signal,
-  });
-  const body = (await res.json().catch(() => ({}))) as {
-    success?: boolean;
-    data?: T;
-    error?: string;
-    code?: string;
-    accepted?: boolean;
-  };
-  if (!res.ok || body.error) {
-    throw new AgentCommandError(
-      body.error ?? `HTTP ${res.status}`,
-      res.status,
-      body.code,
-      body.accepted,
-      missingCwdFromBody(body) ?? undefined,
-    );
+  const res = await postJson(`/api/agent/${encodeURIComponent(sessionId)}`, command, options?.signal);
+  let body: AgentReply<T> | null;
+  try {
+    body = await res.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    body = null;
   }
-  return body.data as T;
+  if (res.ok && body?.success === true) return body.data as T;
+  // A proxy can drop an acknowledgement or return an HTML 200. An unknown outcome
+  // must reach reconciliation, never automatic replay or a fabricated success.
+  const failure = body && !body.success ? body : undefined;
+  throw new AgentCommandError(
+    typeof failure?.error === "string" ? failure.error : `HTTP ${res.status}`,
+    res.status,
+    typeof failure?.code === "string" ? failure.code : undefined,
+    typeof failure?.accepted === "boolean" ? failure.accepted : undefined,
+    missingCwdFromBody(failure) ?? undefined,
+  );
 }

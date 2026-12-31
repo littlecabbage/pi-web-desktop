@@ -1,3 +1,4 @@
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type {
   CodemodeInlineBudgetSetting,
   CodemodeMode,

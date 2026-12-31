@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agent": "./src/agent.ts",
     "./components": "./src/components.ts",
     "./model-choice": "./src/model-choice.ts",
     "./frontmatter": "./src/frontmatter.ts",

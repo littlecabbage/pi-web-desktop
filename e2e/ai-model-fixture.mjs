@@ -14,6 +14,9 @@ export function modelFixture(report) {
     queue.push({ text, gate });
     return gate.resolve;
   }
+  function callTool(name, args) {
+    queue.push({ tool: { name, arguments: JSON.stringify(args) } });
+  }
   const provider = createServer(async (req, res) => {
     let body = "";
     for await (const part of req) body += part;
@@ -25,6 +28,12 @@ export function modelFixture(report) {
     const send = (delta, finish_reason = null) => res.write("data: " + JSON.stringify({
       id: "fixture", model: "local", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }],
     }) + "\n\n");
+    if (next.tool) {
+      send({ role: "assistant", tool_calls: [{ index: 0, id: "tool_fixture", type: "function", function: next.tool }] });
+      send({}, "tool_calls");
+      res.end("data: [DONE]\n\n");
+      return;
+    }
     send({ role: "assistant", content: next.text });
     await next.gate.promise;
     if (res.destroyed) return;
@@ -32,7 +41,7 @@ export function modelFixture(report) {
     res.end("data: [DONE]\n\n");
   });
 
-  return { provider, queue, reply };
+  return { provider, queue, reply, callTool };
 }
 
 export async function connectModel(provider, home) {
@@ -51,4 +60,22 @@ export function chooseModel(page) {
       localStorage.setItem("pi-web-desktop:" + key, JSON.stringify(model));
     }
   }, model);
+}
+
+// The display-only fixture also supports string content. A real provider turn
+// requires the SDK assistant's structured content and usage envelope.
+export function prepareConversation(home) {
+  const journal = join(home, "agent/sessions/demo/2026-08-23T00-00-00-000Z_platform.jsonl");
+  const entries = readFileSync(journal, "utf8").trim().split("\n").map(line => JSON.parse(line));
+  for (const { message, timestamp } of entries) {
+    if (!message) continue;
+    message.timestamp = Date.parse(timestamp);
+    if (message.role !== "assistant") continue;
+    message.content = [{ type: "text", text: message.content }];
+    message.api = "openai-completions";
+    message.stopReason = "stop";
+    const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    message.usage = { ...tokens, totalTokens: 0, cost: { ...tokens, total: 0 } };
+  }
+  writeFileSync(journal, entries.map(entry => JSON.stringify(entry)).join("\n") + "\n");
 }

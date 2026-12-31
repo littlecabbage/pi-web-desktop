@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useState } from "react";
 
 const NO_CARDS: ReadonlySet<string> = new Set();
