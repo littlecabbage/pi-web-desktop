@@ -11,7 +11,7 @@ import { healthLabel } from "./ConnectionCheck";
 import type { Health } from "./health";
 import { Dialog } from "./Dialog";
 import { MachineIcon, Glyph, StatusMark } from "./MachineIcon";
-import type { Machine } from "./machines";
+import { desktopTunnel, type Machine } from "./machines";
 import styles from "./machines.module.css";
 
 interface RailProps {
@@ -102,7 +102,12 @@ export function MachineSidebar({ children, width, onHome, onManage }: {
   if (!railWidth) return children;
 
   const railProps = {
-    machines, copy, results, onOpen: (machine: Machine) => setActive(machine.address),
+    machines, copy, results,
+    onOpen: ({ address }: Machine) => {
+      const open = desktopTunnel(address);
+      if (open) open(address);
+      else setActive(address);
+    },
   };
 
   return (

@@ -33,6 +33,15 @@ export function machineOrigin(input: string): string | null {
   }
 }
 
+// Only the native app's local main frame can open a tunnel window.
+// Browser sessions and non-loopback machines retain their iframe behavior.
+type DesktopShell = Pick<Window, "location"> & { openPiTunnel?: (address: string) => void };
+export function desktopTunnel(address: string | null, shell: DesktopShell = window) {
+  if (!shell.openPiTunnel || !address || address === shell.location.origin || machineOrigin(address) !== address) return;
+  const { hostname } = new URL(address);
+  if (hostname === "localhost" || hostname === "[::1]" || /^127(?:\.\d+){3}$/.test(hostname)) return shell.openPiTunnel;
+}
+
 // Only suggest a clean origin. Never repeat a pasted login, token or path
 // in the hint, or send a request until the corrected value is tested.
 export function suggestedOrigin(input: string): string | null {
