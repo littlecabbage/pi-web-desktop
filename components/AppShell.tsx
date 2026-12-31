@@ -3027,9 +3027,15 @@ export function AppShell() {
             <>
               <button className={styles.session} type="button" aria-pressed={!fileActive}
                 onClick={() => setWorkspaceFileId(null)}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 4h16v12H9l-5 4z" />
-                </svg>
+                {fileActive ? (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 4h16v12H9l-5 4z" />
+                  </svg>
+                )}
                 {translate("files.sessionTab")}
               </button>
               <div className={styles.tabs}>
@@ -3451,6 +3457,7 @@ export function AppShell() {
               key={sessionKey}
               workspaceFile={isMobile ? undefined : fileViewers}
               fileActive={fileActive}
+              activeFileName={fileActive ? activeFileTab?.label : undefined}
               terminalOpen={terminalVisible}
               onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
                 closeHome();

@@ -181,6 +181,7 @@ interface Props {
   onSoundToggle?: () => void;
   onToggleTerminal?: () => void;
   terminalOpen?: boolean;
+  activeFileName?: string;
   onAudioUnlock?: () => void;
   draftKey?: string;
   sessionId?: string;
@@ -478,7 +479,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   slashCommands, slashCommandsLoading, onLoadSlashCommands, onGetArgumentCompletions,
   extensionUiOpen = false, extensionUiWaiting = false, awaitsAnswer = false,
   onBuiltinCommand,
-  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false,
+  soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, activeFileName,
   onPromptWithStreamingBehavior,
   draftKey, sessionId, onOptimizationSettings,
   cwd,
@@ -2611,6 +2612,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
                 : isStreaming && (onSteer || onFollowUp)
                 ? t("chat.steerPlaceholder")
                 : isStreaming ? t("chat.agentPlaceholder")
+                : activeFileName ? t("chat.filePlaceholder", { name: activeFileName })
                 : t("chat.messagePlaceholder")
             }
             rows={1}

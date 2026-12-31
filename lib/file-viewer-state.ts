@@ -1,4 +1,4 @@
-export type FileViewerDisplayMode = "source" | "preview" | "diff";
+export type FileViewerDisplayMode = "source" | "preview" | "split" | "diff";
 
 export interface FileViewerState {
   displayMode: FileViewerDisplayMode;

@@ -3815,6 +3815,36 @@ span.token.table {
   mask: url("/icons/workspace/pi-small.svg") center no-repeat;
 }
 
+.file-viewer-split {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.file-viewer-split-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.file-viewer-split-pane.is-source {
+  border-inline-end: 1px solid var(--border);
+}
+
+@media (max-width: 780px) {
+  .file-viewer-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .file-viewer-split-pane.is-source {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 .chat-input-card {
   border: 1px solid var(--composer-border);
   background: var(--composer-bg);
