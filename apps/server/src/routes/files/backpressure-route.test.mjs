@@ -3,15 +3,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { NextRequest } from "next/server.js";
 import { createJiti } from "jiti";
 
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-web-backpressure-")));
 process.env.PI_CODING_AGENT_DIR = path.join(root, "agent");
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, moduleCache: false });
-const { GET } = await jiti.import("./[...path]/route.ts");
-const { allowFileRoot } = await jiti.import("../../../lib/allowed-roots.ts");
+const { GET } = await jiti.import("./content.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
 allowFileRoot(root);
 
 test("a download is read from disk only as fast as the client takes it", async () => {
@@ -24,7 +23,7 @@ test("a download is read from disk only as fast as the client takes it", async (
   fs.createReadStream = (...args) => (stream = original.apply(fs, args));
   let response;
   try {
-    response = await GET(new NextRequest("http://localhost/api/files/x?type=download"), {
+    response = await GET(new Request("http://localhost/api/files/x?type=download"), {
       params: Promise.resolve({ path: file.split(path.sep).filter(Boolean) }),
     });
   } finally {
@@ -42,7 +41,7 @@ test("a client that keeps reading still receives the whole file", async () => {
   const file = path.join(root, "whole.bin");
   const bytes = Buffer.alloc(5 * 1024 * 1024 + 123, 7);
   fs.writeFileSync(file, bytes);
-  const response = await GET(new NextRequest("http://localhost/api/files/x?type=download"), {
+  const response = await GET(new Request("http://localhost/api/files/x?type=download"), {
     params: Promise.resolve({ path: file.split(path.sep).filter(Boolean) }),
   });
   const body = Buffer.from(await response.arrayBuffer());

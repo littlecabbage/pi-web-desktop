@@ -17,9 +17,8 @@ test.after(() => {
 });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
-const { POST } = await jiti.import("./[...path]/route.ts");
-const { encodeFilePathForApi } = await jiti.import("../../../lib/file-paths.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { POST } = await jiti.import("./content.ts");
+const { encodeFilePathForApi } = await jiti.import("../../../../../lib/file-paths.ts");
 
 function fixture() {
   const directory = fs.mkdtempSync(path.join(base, "files-"));
@@ -34,7 +33,7 @@ async function upload(directory, strategy = "overwrite", names = ["important.txt
   const form = new FormData();
   for (const name of names) form.append("files", new File([contents], name));
   for (const uploadPath of paths) form.append("paths", uploadPath);
-  return POST(new NextRequest(`http://localhost/api/files/${encoded}?type=upload&conflict=${strategy}`, {
+  return POST(new Request(`http://localhost/api/files/${encoded}?type=upload&conflict=${strategy}`, {
     method: "POST", headers: { host: "localhost" }, body: form,
   }), { params: Promise.resolve({ path: encoded.split("/").map(decodeURIComponent) }) });
 }
@@ -162,7 +161,7 @@ test("overwrite refuses directories and directory links without touching their t
 
 async function check(directory, paths) {
   const encoded = encodeFilePathForApi(directory);
-  return POST(new NextRequest(`http://localhost/api/files/${encoded}?type=upload-check`, {
+  return POST(new Request(`http://localhost/api/files/${encoded}?type=upload-check`, {
     method: "POST", headers: { host: "localhost", "content-type": "application/json" }, body: JSON.stringify({ paths }),
   }), { params: Promise.resolve({ path: encoded.split("/").map(decodeURIComponent) }) });
 }
@@ -250,7 +249,7 @@ test("on a case-insensitive disk, overwriting never lets one file of the upload 
   const form = new FormData();
   form.append("files", new File(["first"], "important.txt"));
   form.append("files", new File(["second"], "IMPORTANT.txt"));
-  const response = await POST(new NextRequest(`http://localhost/api/files/${encoded}?type=upload&conflict=overwrite`, {
+  const response = await POST(new Request(`http://localhost/api/files/${encoded}?type=upload&conflict=overwrite`, {
     method: "POST", headers: { host: "localhost" }, body: form,
   }), { params: Promise.resolve({ path: encoded.split("/").map(decodeURIComponent) }) });
   assert.equal(response.status, 207);

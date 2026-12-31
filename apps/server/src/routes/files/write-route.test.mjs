@@ -18,9 +18,8 @@ test.after(() => {
 });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
-const { GET, POST } = await jiti.import("./[...path]/route.ts");
-const { encodeFilePathForApi } = await jiti.import("../../../lib/file-paths.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { GET, POST } = await jiti.import("./content.ts");
+const { encodeFilePathForApi } = await jiti.import("../../../../../lib/file-paths.ts");
 
 const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
 
@@ -37,7 +36,7 @@ function params(encoded) {
 
 async function read(target) {
   const encoded = encodeFilePathForApi(target);
-  const response = await GET(new NextRequest(`http://localhost/api/files/${encoded}?type=read`, {
+  const response = await GET(new Request(`http://localhost/api/files/${encoded}?type=read`, {
     headers: { host: "localhost" },
   }), params(encoded));
   return response.json();
@@ -45,7 +44,7 @@ async function read(target) {
 
 async function write(target, body) {
   const encoded = encodeFilePathForApi(target);
-  const response = await POST(new NextRequest(`http://localhost/api/files/${encoded}?type=write`, {
+  const response = await POST(new Request(`http://localhost/api/files/${encoded}?type=write`, {
     method: "POST",
     headers: { host: "localhost", "content-type": "application/json" },
     body: JSON.stringify(body),

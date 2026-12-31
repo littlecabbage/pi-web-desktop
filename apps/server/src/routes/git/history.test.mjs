@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { createJiti } from "jiti";
 import { readGitLog } from "@pi-web-desktop/core/git/log";
-import { createHistory, git } from "../../../../core/test/git-repository.mjs";
+import { createHistory, git } from "../../../../../core/test/git-repository.mjs";
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), "pi-web-git-log-route-")));
 const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -18,10 +18,9 @@ test.after(() => {
 });
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { NextRequest } = await jiti.import("next/server");
-const { GET } = await jiti.import("./route.ts");
-const { allowFileRoot } = await jiti.import("../../../../lib/file-access.ts");
-const { readOnlyGitEnvironment } = await jiti.import("../../../../lib/git-environment.ts");
+const { GET } = await jiti.import("./history.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
+const { readOnlyGitEnvironment } = await jiti.import("../../../../../lib/git-environment.ts");
 const allowed = join(base, "allowed");
 mkdirSync(allowed);
 allowFileRoot(allowed);
@@ -34,7 +33,7 @@ async function compare(cwd, limit) {
   const url = new URL("http://localhost/api/git/log");
   if (cwd !== undefined) url.searchParams.set("cwd", cwd);
   if (limit !== undefined) url.searchParams.set("limit", limit);
-  const response = await GET(new NextRequest(url));
+  const response = await GET(new Request(url));
   assert.equal(response.headers.get("content-type"), "application/json");
   assert.deepEqual({ status: response.status, body: await response.json() }, direct);
   return direct;

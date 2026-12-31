@@ -4,7 +4,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { NextRequest } from "next/server.js";
 import { createJiti } from "jiti";
 
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-web-files-route-")));
@@ -21,8 +20,8 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { GET } = await jiti.import("./[...path]/route.ts");
-const { allowFileRoot } = await jiti.import("../../../lib/allowed-roots.ts");
+const { GET } = await jiti.import("./content.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
 allowFileRoot(root);
 
 function write(filePath, content = "") {
@@ -33,7 +32,7 @@ function write(filePath, content = "") {
 function request(filePath, type) {
   const segments = filePath.replace(/\\/g, "/").split("/").filter(Boolean);
   return GET(
-    new NextRequest(`http://localhost/api/files/x?type=${type}`),
+    new Request(`http://localhost/api/files/x?type=${type}`),
     { params: Promise.resolve({ path: segments }) },
   );
 }

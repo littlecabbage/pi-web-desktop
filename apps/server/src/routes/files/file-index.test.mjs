@@ -26,9 +26,8 @@ test.after(() => {
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() }, interopDefault: true, moduleCache: false,
 });
-const { GET } = await jiti.import("./route.ts");
-const { allowFileRoot } = await jiti.import("../../../lib/file-access.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { GET } = await jiti.import("./file-index.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
 
 function git(cwd, ...args) {
   return execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8", stdio: "pipe" });
@@ -37,7 +36,7 @@ function git(cwd, ...args) {
 async function list(cwd) {
   const url = new URL("http://localhost/api/file-index");
   url.searchParams.set("cwd", cwd);
-  return (await (await GET(new NextRequest(url))).json()).files;
+  return (await (await GET(new Request(url))).json()).files;
 }
 
 test("the @ index lists a file in a merge conflict once", async () => {

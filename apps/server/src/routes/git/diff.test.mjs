@@ -25,9 +25,8 @@ test.after(() => {
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() }, interopDefault: true, moduleCache: false,
 });
-const { GET } = await jiti.import("./route.ts");
-const { allowFileRoot } = await jiti.import("../../../../lib/file-access.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { GET } = await jiti.import("./diff.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
 
 function git(cwd, ...args) {
   return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
@@ -44,7 +43,7 @@ function request(cwd, filePath) {
   const url = new URL("http://localhost/api/git/diff");
   url.searchParams.set("cwd", cwd);
   url.searchParams.set("path", filePath);
-  return GET(new NextRequest(url));
+  return GET(new Request(url));
 }
 
 function directoryLink(target, link) {
@@ -63,10 +62,10 @@ test("preserves trailing spaces in Git file and directory paths", { skip: proces
   assert.equal(result.supported, true);
   assert.ok(result.patch.includes("+space-suffixed file"));
 
-  const { GET: getStatus } = await jiti.import("../status/route.ts");
+  const { GET: getStatus } = await jiti.import("./status.ts");
   const url = new URL("http://localhost/api/git/status");
   url.searchParams.set("cwd", root);
-  const statusResponse = await getStatus(new NextRequest(url));
+  const statusResponse = await getStatus(new Request(url));
   assert.equal(statusResponse.status, 200);
   const status = await statusResponse.json();
   assert.ok(status.files.some((file) => file.filePath === filePath));

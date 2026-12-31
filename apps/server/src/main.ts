@@ -4,7 +4,9 @@ import { parseLaunchOptions, isLoopbackHostname } from "../../../bin/pi-web-opti
 import { discardLegacyPasswords } from "../../../bin/desktop-env.js";
 import { createApp } from "./create-app.ts";
 import { createHttpServer } from "./http/server.ts";
-import { history } from "./routes/git/history.ts";
+import { gitRoutes } from "./routes/git/index.ts";
+import { fileRoutes } from "./routes/files/index.ts";
+import { projectRoutes } from "./routes/projects/index.ts";
 
 async function main() {
   discardLegacyPasswords();
@@ -20,7 +22,7 @@ async function main() {
   }
   process.env.PI_WEB_DESKTOP_HOSTNAME = hostname;
   const host = hostname.replace(/^\[(.*)\]$/, "$1");
-  const server = createHttpServer(createApp([history]));
+  const server = createHttpServer(createApp([...fileRoutes, ...projectRoutes, ...gitRoutes]));
   server.listen(Number(port), host);
   await once(server, "listening");
   serviceLifecycle().onShutdown(() => new Promise<void>(resolve => {

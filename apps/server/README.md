@@ -15,9 +15,10 @@ default bind is 127.0.0.1 on port 30141. Use a separate HOME and PI_CODING_AGENT
 when comparing the service with an existing installation. The API has no login.
 A non-loopback deployment requires external access control.
 
-The pilot mounts `GET /api/git/log`. It uses the same session grants and read-only
-Git environment as the installed CLI. Missing API paths return JSON errors. No
-request is forwarded to another service.
+The service mounts the file, project, preview and Git routes. Both it and the
+Next entry import the same handlers from `src/routes/<group>/`. A group's
+`index.ts` declares the routes, with tests next to each handler. Missing API
+paths return JSON errors. No request is forwarded to another service.
 
 ## Route handlers
 
@@ -44,3 +45,19 @@ loads the existing page and switches only the history read to the candidate.
 The SSE probe runs the same terminal event handler in a separate process and
 checks listener cleanup. It opens no shell. Results, logs, and graph screenshots
 go to `test-results/p4-2/`. The Git cancellation check uses a POSIX named pipe.
+
+For the file and project comparison, run the following on a POSIX system with
+Git, ps and lsof. Pass `--smoke` as the last argument to debug the fixtures
+without the full-size uploads or performance thresholds.
+
+```sh
+node --experimental-strip-types --test tests/contracts/p4-3-http.test.mjs 'apps/server/src/routes/**/*.test.mjs'
+node --experimental-strip-types tests/contracts/p4-3-compare.mjs "$installed_next_cli" "$service_dir"
+```
+
+The comparison records the two services' contracts and timing samples in
+`test-results/p4-3/`. Each operation alternates the two services after one
+warm-up. It measures an acknowledged 4 KiB save with a watch event, a fresh
+32-file index, a cached project index, and the first bytes of an 8 MiB file.
+The upload comparison samples the process tree of each server while receiving
+a 100 MiB file. The client sends generated chunks and runs outside those trees.

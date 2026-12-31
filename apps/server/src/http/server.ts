@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeStream } from "node:stream/web";
 import { pipeline } from "node:stream/promises";
+import { peerAddresses } from "./peer.ts";
 import type { Handler } from "../create-app.ts";
 
 function toRequest(input: IncomingMessage, signal: AbortSignal): Request | undefined {
@@ -18,7 +19,9 @@ function toRequest(input: IncomingMessage, signal: AbortSignal): Request | undef
       strategy: { highWaterMark: input.readableHighWaterMark, size: chunk => chunk.byteLength },
     }) as ReadableStream<Uint8Array>;
   }
-  return new Request("http://" + headersDistinct.host[0] + url, init);
+  const request = new Request("http://" + headersDistinct.host[0] + url, init);
+  peerAddresses.set(request, input.socket.remoteAddress ?? "");
+  return request;
 }
 
 async function send(response: Response, output: ServerResponse, signal: AbortSignal) {

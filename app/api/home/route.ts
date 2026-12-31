@@ -1,6 +1,1 @@
-import { NextResponse } from "next/server";
-import { homedir } from "os";
-
-export async function GET() {
-  return NextResponse.json({ home: homedir() });
-}
+export { GET } from "../../../apps/server/src/routes/projects/home";

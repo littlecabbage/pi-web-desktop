@@ -6,7 +6,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { GET, POST } = await jiti.import("./route.ts");
+const { GET, POST } = await jiti.import("./browse.ts");
 
 test("the directory picker creates and lists names without granting file access", async t => {
   const base = realpathSync(mkdtempSync(join(tmpdir(), "pi-browse-")));
@@ -21,12 +21,12 @@ test("the directory picker creates and lists names without granting file access"
   const agent = join(base, "agent");
   mkdirSync(agent);
   process.env.PI_CODING_AGENT_DIR = agent;
-  const { getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../../../lib/file-access.ts");
+  const { getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../../../../lib/file-access.ts");
   const name = "folder [中文]";
   const url = new URL("http://localhost/api/cwd/browse");
   const get = path => {
     url.searchParams.set("path", path);
-    return GET({ nextUrl: url });
+    return GET(new Request(url));
   };
   const create = name => POST(new Request(url, {
     method: "POST", headers: { host: "localhost", "content-type": "application/json" },

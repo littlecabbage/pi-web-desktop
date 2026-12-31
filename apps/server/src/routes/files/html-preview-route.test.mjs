@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { NextRequest } from "next/server.js";
 import { createJiti } from "jiti";
 
 const original = { agentDir: process.env.PI_CODING_AGENT_DIR };
@@ -16,11 +15,10 @@ test.after(() => {
 });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, moduleCache: false });
-const files = await jiti.import("../files/[...path]/route.ts");
-const preview = await jiti.import("./[token]/[...path]/route.ts");
-const { proxy } = await jiti.import("../../../proxy.ts");
-const { allowFileRoot } = await jiti.import("../../../lib/allowed-roots.ts");
-const { HTML_PREVIEW_SANDBOX } = await jiti.import("../../../lib/html-preview-sandbox.ts");
+const files = await jiti.import("./content.ts");
+const preview = await jiti.import("./html-preview.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
+const { HTML_PREVIEW_SANDBOX } = await jiti.import("../../../../../lib/html-preview-sandbox.ts");
 
 const project = path.join(base, "project");
 fs.mkdirSync(path.join(project, "site"), { recursive: true });
@@ -36,7 +34,7 @@ function segments(file) {
 }
 
 async function grantUrl(file) {
-  const response = await files.GET(new NextRequest("http://localhost/api/files/x?type=html-preview"), {
+  const response = await files.GET(new Request("http://localhost/api/files/x?type=html-preview"), {
     params: Promise.resolve({ path: segments(file) }),
   });
   return { status: response.status, body: await response.json() };
@@ -44,7 +42,7 @@ async function grantUrl(file) {
 
 function serve(url, init) {
   const [, , , token, ...rest] = new URL(url, "http://localhost").pathname.split("/");
-  return preview.GET(new NextRequest(new URL(url, "http://localhost"), init), {
+  return preview.GET(new Request(new URL(url, "http://localhost"), init), {
     params: Promise.resolve({ token, path: rest.map(decodeURIComponent) }),
   });
 }
@@ -96,16 +94,19 @@ test("unknown tokens, dot files and missing files are not found", async () => {
   }
 });
 
-test("the proxy lets the sandboxed page's own requests through, Host check included", () => {
-  const frameRequest = (url, init = {}) => new NextRequest(url, {
+test("the proxy lets the sandboxed page's own requests through, Host check included", async () => {
+  const { createApp } = await jiti.import("../../create-app.ts");
+  const { route } = await jiti.import("../../http/routes.ts");
+  const proxy = createApp([route("/api/html-preview/[token]/[...path]", { GET: () => new Response() })]);
+  const frameRequest = (url, init = {}) => new Request(url, {
     ...init,
     headers: { host: new URL(url).host, "sec-fetch-site": "cross-site", origin: "null", ...init.headers },
   });
   // Cross-site, as the frame's module scripts and fetches arrive.
-  assert.equal(proxy(frameRequest("http://localhost/api/html-preview/t/app.js")).status, 200);
-  assert.equal(proxy(frameRequest("http://evil.example/api/html-preview/t/app.js")).status, 403);
+  assert.equal((await proxy(frameRequest("http://localhost/api/html-preview/t/app.js"))).status, 200);
+  assert.equal((await proxy(frameRequest("http://evil.example/api/html-preview/t/app.js"))).status, 403);
   // Only reads: anything else, and any other route, goes through the usual checks.
-  assert.equal(proxy(frameRequest("http://localhost/api/html-preview/t/x", { method: "POST" })).status, 403);
-  assert.equal(proxy(frameRequest("http://localhost/api/files/x?type=read")).status, 403);
-  assert.equal(proxy(frameRequest("http://localhost/api/html-previewx/t")).status, 403);
+  assert.equal((await proxy(frameRequest("http://localhost/api/html-preview/t/x", { method: "POST" }))).status, 403);
+  assert.equal((await proxy(frameRequest("http://localhost/api/files/x?type=read"))).status, 403);
+  assert.equal((await proxy(frameRequest("http://localhost/api/html-previewx/t"))).status, 403);
 });

@@ -17,9 +17,8 @@ test.after(() => {
 });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
-const { POST } = await jiti.import("./[...path]/route.ts");
-const { encodeFilePathForApi } = await jiti.import("../../../lib/file-paths.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { POST } = await jiti.import("./content.ts");
+const { encodeFilePathForApi } = await jiti.import("../../../../../lib/file-paths.ts");
 
 function fixture(...extraRoots) {
   const root = fs.mkdtempSync(path.join(base, "project-"));
@@ -35,7 +34,7 @@ function fixture(...extraRoots) {
 
 async function call(target, type, body = {}) {
   const encoded = encodeFilePathForApi(target);
-  const response = await POST(new NextRequest(`http://localhost/api/files/${encoded}?type=${type}`, {
+  const response = await POST(new Request(`http://localhost/api/files/${encoded}?type=${type}`, {
     method: "POST",
     headers: { host: "localhost", "content-type": "application/json" },
     body: JSON.stringify(body),

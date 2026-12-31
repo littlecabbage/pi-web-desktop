@@ -13,7 +13,7 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { POST } = await jiti.import("./route.ts");
+const { POST } = await jiti.import("./open-in-explorer.ts");
 
 test.after(() => rm(agentDir, { recursive: true, force: true }));
 
@@ -53,4 +53,21 @@ test("a reveal is checked against the allowed roots as an open is", async (t) =>
   }));
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "access-denied" });
+});
+
+test("a loopback Host does not make a remote relay local", async () => {
+  for (const forwarding of [
+    { "x-forwarded-for": "192.0.2.1, 127.0.0.1" },
+    { "x-forwarded-host": "example.invalid" },
+    { "x-real-ip": "192.0.2.1" },
+    { forwarded: "for=192.0.2.1" },
+  ]) {
+    const reply = await POST(new Request("http://localhost/api/open-in-explorer", {
+      method: "POST",
+      headers: { "content-type": "application/json", host: "localhost", ...forwarding },
+      body: "{}",
+    }));
+    assert.equal(reply.status, 403);
+    assert.deepEqual(await reply.json(), { error: "remote" });
+  }
 });

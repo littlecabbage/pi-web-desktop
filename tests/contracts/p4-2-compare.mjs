@@ -1,13 +1,12 @@
 // node tests/contracts/p4-2-compare.mjs <installed Next CLI> <built and installed apps/server/dist>
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from "node:fs";
 import { cpus, loadavg, platform, release, tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
-import { createInterface } from "node:readline";
+import { withService } from "./standalone-server.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { createHistory, git } from "../../core/test/git-repository.mjs";
@@ -67,36 +66,9 @@ async function withCandidate(run) {
     assert.ok([403, 500].includes(response.status));
     assert.ok(response.body.error);
     report.permissionsUnavailable = response.status;
-  });
+  }, log);
   if (process.platform !== "win32") env.PATH = homes[1] + delimiter + env.PATH;
-  return withService(live, candidate, env, run);
-}
-
-async function withService(script, cwd, env, run) {
-  const child = spawn(process.execPath, [script, "-p", "0"], { env, cwd, stdio: ["ignore", "pipe", "pipe"] });
-  const exited = once(child, "close");
-  child.stdout.pipe(log, { end: false });
-  child.stderr.pipe(log, { end: false });
-  const guard = setTimeout(() => child.kill(), 30000);
-  try {
-    for await (const line of createInterface({ input: child.stdout })) {
-      if (!line.startsWith("{")) continue;
-      const { pid, address, port } = JSON.parse(line);
-      assert.equal(pid, child.pid);
-      assert.equal(address, "127.0.0.1");
-      clearTimeout(guard);
-      return await run("http://" + address + ":" + port);
-    }
-    throw new Error("No candidate startup address");
-  } finally {
-    clearTimeout(guard);
-    child.kill();
-    const force = setTimeout(() => child.kill("SIGKILL"), 10000);
-    const [code, signal] = await exited;
-    clearTimeout(force);
-    assert.equal(signal, null, "Candidate did not stop cleanly");
-    assert.equal(code, 0);
-  }
+  return withService(live, candidate, env, run, log);
 }
 
 function pathFor(cwd, limit) {
@@ -245,7 +217,7 @@ async function compareStream(baselineUrl) {
       await delay(25);
     }
     return { ...result, probeListeners: 1, remainingListeners: 0 };
-  });
+  }, log);
 }
 
 async function compareGraph(urls) {

@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { NextRequest } from "next/server.js";
 import { createJiti } from "jiti";
 
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "pi-web-watch-route-")));
@@ -15,11 +14,11 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { GET } = await jiti.import("./[...path]/route.ts");
-const { allowFileRoot } = await jiti.import("../../../lib/allowed-roots.ts");
+const { GET } = await jiti.import("./content.ts");
+const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
 // Another copy of the module, as the debug route's bundle holds one.
-const { countFileWatches } = await jiti.import("../../../lib/file-watch-registry.ts");
-const { listPageStreams } = await jiti.import("../../../lib/page-stream-registry.ts");
+const { countFileWatches } = await jiti.import("../../../../../lib/file-watch-registry.ts");
+const { listPageStreams } = await jiti.import("../../../../../lib/page-stream-registry.ts");
 allowFileRoot(root);
 
 const decoder = new TextDecoder();
@@ -27,7 +26,7 @@ const decoder = new TextDecoder();
 async function openWatch(filePath, signal) {
   const segments = filePath.replace(/\\/g, "/").split("/").filter(Boolean);
   const response = await GET(
-    new NextRequest("http://localhost/api/files/x?type=watch&holder=files-page", signal ? { signal } : undefined),
+    new Request("http://localhost/api/files/x?type=watch&holder=files-page", signal ? { signal } : undefined),
     { params: Promise.resolve({ path: segments }) },
   );
   assert.equal(response.status, 200);
@@ -93,7 +92,7 @@ test("a watch whose watcher fails is let go once, before the stream ends", async
 
 test("a watch sends a ping event each heartbeat until the client goes", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { FILE_WATCH_HEARTBEAT_MS } = await jiti.import("../../../lib/file-version.ts");
+  const { FILE_WATCH_HEARTBEAT_MS } = await jiti.import("../../../../../lib/file-version.ts");
   const file = path.join(root, "heartbeat.txt");
   fs.writeFileSync(file, "one");
   const client = new AbortController();

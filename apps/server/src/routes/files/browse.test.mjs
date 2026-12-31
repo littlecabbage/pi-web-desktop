@@ -28,14 +28,13 @@ test.after(() => fs.rmSync(base, { recursive: true, force: true }));
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() }, interopDefault: true, moduleCache: false,
 });
-const { GET } = await jiti.import("./route.ts");
-const { NextRequest } = await jiti.import("next/server");
+const { GET } = await jiti.import("./browse.ts");
 
 async function browse(cwd, rawPath) {
   const url = new URL("http://localhost/api/file-index/browse");
   url.searchParams.set("cwd", cwd);
   if (rawPath !== undefined) url.searchParams.set("path", rawPath);
-  const response = await GET(new NextRequest(url));
+  const response = await GET(new Request(url));
   return { status: response.status, body: await response.json() };
 }
 

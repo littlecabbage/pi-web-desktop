@@ -29,8 +29,8 @@ test.after(() => {
 const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() }, interopDefault: true, moduleCache: false,
 });
-const { DELETE, GET, POST } = await jiti.import("./route.ts");
-const { allowFileRoot, getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../../lib/file-access.ts");
+const { DELETE, GET, POST } = await jiti.import("./worktrees.ts");
+const { allowFileRoot, getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../../../../lib/file-access.ts");
 
 function git(cwd, ...args) {
   return execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8", stdio: "pipe" });
