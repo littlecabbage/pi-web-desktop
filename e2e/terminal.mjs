@@ -251,15 +251,15 @@ try {
       fontConnections.length = 0;
       page.on("request", trackFontConnections);
       await openAppearanceSettings();
+      // Hidden xterm is still "ready" before its ResizeObserver refits the PTY.
+      const refitted = page.waitForResponse((response) =>
+        new URL(response.url()).pathname === `/api/terminal/${id}` && response.request().method() === "POST" &&
+        response.request().postDataJSON().type === "resize" && response.request().postDataJSON().cols < columnsBefore && response.ok());
       await page.getByRole("slider", { name: "Chat & terminal font size", exact: true }).fill("18");
       await page.keyboard.press("Escape");
       if (viewport.width <= 640) {
         await page.locator(".sidebar-overlay-backdrop").click({ position: { x: viewport.width - 5, y: 100 } });
       }
-      // Hidden xterm is still "ready" before its ResizeObserver refits the PTY.
-      const refitted = desktop && page.waitForResponse((response) =>
-        new URL(response.url()).pathname === `/api/terminal/${id}` && response.request().method() === "POST" &&
-        response.request().postDataJSON().type === "resize" && response.ok());
       await showPanel();
       await ready();
       await refitted;
