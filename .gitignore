@@ -24,7 +24,10 @@
 # misc
 .DS_Store
 *.pem
-/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/pstack/
 /skills-lock.json
 
 # debug
