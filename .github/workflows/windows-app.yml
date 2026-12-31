@@ -94,3 +94,43 @@ jobs:
           if ((& "$out\payload\node\node.exe" -p "process.arch") -ne '${{ matrix.arch }}') { throw 'Bundled Node architecture mismatch' }
       - name: Exercise the actual WebView2 machine sidebar against a restricted forwarded origin
         run: node packaging/windows/forwarded.mjs
+
+  native-package:
+    needs: windows
+    if: always() && !cancelled() && (needs.windows.result == 'success' || inputs.source)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: pi-web-desktop-windows-${{ matrix.arch }}
+          path: packaging/windows/out
+          run-id: ${{ inputs.source || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify architecture and record hashes before running both unmodified distributions
+        shell: pwsh
+        run: |
+          $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+          if ($arch -ne '${{ matrix.arch }}') { throw "Unexpected OS architecture $arch" }
+          Get-FileHash -Path packaging/windows/out/* -Algorithm SHA256 | Format-List
+          # Adapt only the disposable test script for the native runner and its one archive.
+          $path='packaging/windows/smoke.ps1'
+          $test=(Get-Content -Raw $path).Replace("'arm64', 'x64'", "'${{ matrix.arch }}'").Replace('x64', '${{ matrix.arch }}')
+          Set-Content -Path $path -Value $test -Encoding ascii
+      - name: Verify portable and installed single instance, locks, restart, upgrade and removal
+        shell: powershell
+        run: ./packaging/windows/smoke.ps1
