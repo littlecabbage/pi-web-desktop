@@ -55,6 +55,8 @@
   --bg-subtle: rgba(0,0,0,0.03);
   --chat-content-max-width: 740px;
   --chat-content-font-size: 15px;
+  --ui-font-size: 14px;
+  --ui-font-size-offset: 0px;
 }
 
 [data-theme="light"] {
@@ -581,7 +583,7 @@ html, body {
   color: var(--text);
   font-family: var(--font-ui);
   font-weight: var(--font-ui-weight);
-  font-size: 14px;
+  font-size: var(--ui-font-size, 14px);
   overscroll-behavior: none;
 }
 

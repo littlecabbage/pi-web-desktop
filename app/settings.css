@@ -1801,7 +1801,7 @@
     width: 100%;
     height: auto;
     padding-inline: 10px;
-    font-size: 13px;
+    font-size: calc(13px + var(--ui-font-size-offset, 0px));
     border-radius: 7px;
   }
 
@@ -1823,9 +1823,9 @@
 
   .settings-dialog-main .settings-general { padding-inline: 34px; }
   .settings-dialog-main .settings-general > * { max-width: none; }
-  .settings-general .settings-general-heading { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+  .settings-general .settings-general-heading { color: var(--text-muted); font-size: calc(12px + var(--ui-font-size-offset, 0px)); font-weight: 500; }
   .settings-general .settings-chat-options:has(> .settings-chat-switch-option) { gap: 0; }
-  .settings-general .settings-chat-switch-option { min-height: 54px; font-size: 13px; font-weight: 500; }
+  .settings-general .settings-chat-switch-option { min-height: 54px; font-size: calc(13px + var(--ui-font-size-offset, 0px)); font-weight: 500; }
   .settings-chat-switch-option + .settings-chat-switch-option { border-top: 1px solid var(--border); }
   .settings-general .settings-send-mode-options { background: var(--bg-selected); border: 0; border-radius: 8px; }
   .settings-general .settings-send-mode-option:has(input:checked) {

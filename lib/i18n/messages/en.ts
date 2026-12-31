@@ -20,6 +20,8 @@ export const enMessages = {
   "about.upstream": "Based on {project}",
   "settings.appearance": "Appearance",
   "settings.chatContentWidth": "Chat content width",
+  "settings.uiFontSize": "Interface font size",
+  "settings.resetUiFontSize": "Reset interface font size",
   "settings.chatContentFontSize": "Chat & terminal font size",
   "settings.typography": "Fonts & layout",
   "settings.uiFontFamily": "Interface font",

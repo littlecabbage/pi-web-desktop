@@ -20,6 +20,8 @@ export const arLocale: LocalePlugin = {
     "about.upstream": "مبني على {project}",
     "settings.appearance": "المظهر",
     "settings.chatContentWidth": "عرض محتوى المحادثة",
+    "settings.uiFontSize": "حجم خط الواجهة",
+    "settings.resetUiFontSize": "إعادة تعيين حجم خط الواجهة",
     "settings.chatContentFontSize": "حجم خط المحادثة والطرفية",
     "settings.typography": "الخطوط والتخطيط",
     "settings.uiFontFamily": "خط الواجهة",

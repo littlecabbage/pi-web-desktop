@@ -42,6 +42,7 @@ import { SessionChatPanel } from "./SessionChatPanel";
 import { newTerminalTab, nextTerminalNumber, restoreTerminalTabs, terminalTabLabel, TERMINAL_TABS_KEY, type TerminalTab } from "./terminal-tab-state";
 import { appendSideTab, restoreSideTabs, sideTabsKey } from "./side-tab-state";
 import { useTheme } from "@/hooks/useTheme";
+import { useChatAppearance } from "@/hooks/useChatAppearance";
 import { useFontPreferences } from "@/hooks/useFontPreferences";
 import { useI18n } from "@/hooks/useI18n";
 import { useBackToClose } from "@/hooks/useBackToClose";
@@ -155,7 +156,8 @@ export function AppShell() {
   const closeHome = home.close;
   // Keep the system-theme subscription mounted for the lifetime of the app.
   useTheme();
-  // Restore fonts even when Settings and the chat composer have not been opened.
+  // Restore UI/chat sizes and fonts even when Settings and the chat composer have not been opened.
+  useChatAppearance();
   useFontPreferences();
   const { locale, t: translate } = useI18n();
   const isMobile = useIsMobile();

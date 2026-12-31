@@ -20,6 +20,8 @@ export const zhCNLocale: LocalePlugin = {
     "about.upstream": "基于 {project}",
     "settings.appearance": "外观",
     "settings.chatContentWidth": "聊天内容宽度",
+    "settings.uiFontSize": "系统界面字体大小",
+    "settings.resetUiFontSize": "重置系统界面字体大小",
     "settings.chatContentFontSize": "聊天和终端字体大小",
     "settings.typography": "字体与排版",
     "settings.uiFontFamily": "界面字体",

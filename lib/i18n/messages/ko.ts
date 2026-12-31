@@ -20,6 +20,8 @@ export const koLocale: LocalePlugin = {
     "about.upstream": "{project} 기반",
     "settings.appearance": "테마",
     "settings.chatContentWidth": "채팅 영역 너비",
+    "settings.uiFontSize": "인터페이스 글꼴 크기",
+    "settings.resetUiFontSize": "인터페이스 글꼴 크기 초기화",
     "settings.chatContentFontSize": "채팅 및 터미널 글꼴 크기",
     "settings.typography": "글꼴 및 레이아웃",
     "settings.uiFontFamily": "인터페이스 글꼴",

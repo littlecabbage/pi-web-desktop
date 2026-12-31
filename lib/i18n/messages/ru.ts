@@ -20,6 +20,8 @@ export const ruLocale: LocalePlugin = {
     "about.upstream": "На основе {project}",
     "settings.appearance": "Оформление",
     "settings.chatContentWidth": "Ширина области чата",
+    "settings.uiFontSize": "Размер шрифта интерфейса",
+    "settings.resetUiFontSize": "Сбросить размер шрифта интерфейса",
     "settings.chatContentFontSize": "Размер шрифта чата и терминала",
     "settings.typography": "Шрифты и вёрстка",
     "settings.uiFontFamily": "Шрифт интерфейса",
