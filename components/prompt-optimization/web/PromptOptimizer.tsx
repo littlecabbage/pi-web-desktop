@@ -1,38 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ComposerActionProps } from "@pi-web-desktop/component-sdk/web";
 import { createPortal } from "react-dom";
 import { useI18n } from "@/hooks/useI18n";
 import { disposition, isCommand, rewrite } from "./client";
 import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
-import { maxDraftLength, timeoutMs, type RewriteMode } from "./contract";
+import { maxDraftLength, timeoutMs, type RewriteMode } from "../contract";
 import { labels } from "./labels";
 import { parsePreference, readPreference, usePreference } from "./preference";
 import styles from "./optimizer.module.css";
 
-interface Props {
-  draft: string;
-  draftKey?: string;
-  cwd: string;
-  sessionId?: string;
-  chatOnly: boolean;
-  model?: { provider: string; modelId: string } | null;
-  modelSwitching?: boolean;
-  commands?: { name: string }[];
-  commandsLoading?: boolean;
-  images: readonly unknown[];
-  references: readonly unknown[];
-  blocked: boolean;
-  host: HTMLDivElement;
-  mobile: boolean;
-  composing: RefObject<boolean>;
-  textarea: RefObject<HTMLTextAreaElement | null>;
-  replace: (text: string) => void;
-  openSettings?: (section: "personalization") => void;
-}
-
 type Panel =
   | { kind: "menu" }
   | { kind: "message"; message: string; error?: boolean }
-  | { kind: "undo"; original: string; applied: string }
+  | { kind: "undo"; original: string; applied: string; revision: number }
   | { kind: "running"; mode: RewriteMode; text: string }
   | { kind: "review"; mode: RewriteMode; text: string };
 
@@ -41,9 +21,9 @@ function name(model: ModelRef | null | "invalid", fallback: string) {
 }
 
 export default function PromptOptimizer({
-  draft, draftKey, cwd, sessionId, chatOnly, model, modelSwitching, commands, commandsLoading, images, references,
-  blocked, host, mobile, composing, textarea, replace, openSettings,
-}: Props) {
+  draft, draftKey, cwd, sessionId, chatOnly, model, modelSwitching, commands, commandsLoading, attachments,
+  blocked, host, mobile, revision, signal, isCurrent, isEditor, focus, replace, openSettings,
+}: ComposerActionProps & { signal: AbortSignal }) {
   const { locale, t } = useI18n();
   const copy = labels[locale];
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -67,30 +47,20 @@ export default function PromptOptimizer({
 
   useLayoutEffect(() => {
     cancel();
+    signal.addEventListener("abort", cancel);
     return () => {
+      signal.removeEventListener("abort", cancel);
       request.current?.abort();
       request.current = null;
     };
   }, [cancel, draftKey, cwd, sessionId, chatOnly, model?.provider, model?.modelId, modelSwitching,
-    raw.quick, raw.deep, images, references, disabled]);
+    raw.quick, raw.deep, attachments, disabled, signal]);
 
-  // An input event invalidates the request even if the next edit restores the original text.
   useLayoutEffect(() => {
-    const field = textarea.current;
-    field?.addEventListener("input", cancel);
-    field?.addEventListener("compositionstart", cancel);
-    return () => {
-      field?.removeEventListener("input", cancel);
-      field?.removeEventListener("compositionstart", cancel);
-    };
-  }, [textarea, cancel]);
-
-  const previousDraft = useRef(draft);
-  useLayoutEffect(() => {
-    // Programmatic draft changes, including sending and recalling a queued message.
-    if (previousDraft.current !== draft && panel && !(panel.kind === "undo" && draft === panel.applied)) cancel();
-    previousDraft.current = draft;
-  }, [draft, panel, cancel]);
+    request.current?.abort();
+    request.current = null;
+    setPanel((active) => active?.kind === "undo" && active.applied === draft && active.revision === revision ? active : null);
+  }, [draft, revision]);
 
   const kind = panel?.kind;
   useEffect(() => {
@@ -102,12 +72,12 @@ export default function PromptOptimizer({
       if (kind === "menu" && !inside(e.target)) cancel();
     }
     function escape(e: KeyboardEvent) {
-      if (e.key !== "Escape" || e.isComposing || composing.current || e.defaultPrevented) return;
-      if (!inside(e.target) && e.target !== textarea.current && e.target !== document.body) return;
+      if (e.key !== "Escape" || e.isComposing || !isCurrent() || e.defaultPrevented) return;
+      if (!inside(e.target) && !isEditor(e.target) && e.target !== document.body) return;
       e.preventDefault();
       e.stopPropagation();
       cancel();
-      textarea.current?.focus();
+      focus();
     }
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape, true);
@@ -115,16 +85,17 @@ export default function PromptOptimizer({
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape, true);
     };
-  }, [kind, textarea, composing, cancel]);
+  }, [kind, isCurrent, isEditor, focus, cancel]);
 
   function apply(text: string) {
-    if (textarea.current?.value !== draft || composing.current) return cancel();
-    replace(text);
-    setPanel({ kind: "undo", original: draft, applied: text });
+    if (signal.aborted) return cancel();
+    const next = replace(text);
+    if (next === null) return cancel();
+    setPanel({ kind: "undo", original: draft, applied: text, revision: next });
   }
 
   async function start(mode: RewriteMode) {
-    if (request.current || !canStart(mode) || composing.current || textarea.current?.value !== draft) return;
+    if (request.current || !canStart(mode) || signal.aborted || !isCurrent()) return;
     const fail = (message: string) => setPanel({ kind: "message", message, error: true });
     const selected = choice(mode);
     if (!selected) return fail(t("chat.selectModel"));
@@ -134,7 +105,7 @@ export default function PromptOptimizer({
     const controller = new AbortController();
     request.current = controller;
     const stillCurrent = () => request.current === controller && !controller.signal.aborted
-      && textarea.current?.value === draft && !composing.current;
+      && !signal.aborted && isCurrent();
     const timer = window.setTimeout(() => {
       if (request.current !== controller) return;
       cancel();
@@ -165,7 +136,7 @@ export default function PromptOptimizer({
   if (hidden) return null;
   const busy = kind === "running" || kind === "review";
   const settings = openSettings && (
-    <button type="button" onClick={() => { cancel(); openSettings("personalization"); }}>{copy.settings}</button>
+    <button type="button" onClick={() => { cancel(); openSettings(); }}>{copy.settings}</button>
   );
   const toggle = () => kind === "menu" ? cancel() : setPanel({ kind: "menu" });
   const title = mobile ? copy.title : copy.quick + " · " + caption("quick");
@@ -205,7 +176,7 @@ export default function PromptOptimizer({
           </span>
           {panel.kind === "message" && panel.error && settings}
           {panel.kind === "undo" && <button type="button" onClick={() => {
-            if (textarea.current?.value === panel.applied && !composing.current) replace(panel.original);
+            if (!signal.aborted && revision === panel.revision && draft === panel.applied) replace(panel.original);
             cancel();
           }}>{t("sidebar.undo")}</button>}
           <button type="button" onClick={cancel}>{preview ? t("i18n.cancel") : t("i18n.close")}</button>

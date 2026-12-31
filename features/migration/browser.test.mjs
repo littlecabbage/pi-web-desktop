@@ -8,7 +8,8 @@ const { DRAFT_PREFIX, HOME_KEY, STORAGE_PREFIX, readHome, scopedStorage, migrate
 const { NIGHTLY_STORAGE_PREFIX: nightly, NIGHTLY_BROWSER_FORMAT } = await jiti.import("./legacy.ts");
 const { MACHINE_KEY, MAX_MACHINES, migrateMachines } = await jiti.import("@web/storage/stored-machines");
 const { TITLE_KEY, readTitleChoice } = await jiti.import("@web/storage/title-choice");
-const { parsePreference, readPreference, savePreference } = await jiti.import("../prompt-optimization/preference.ts");
+const { storedModel } = await jiti.import("@web/storage/stored-model");
+const { parsePreference, readPreference, savePreference } = storedModel(mode => "pi-web:prompt-optimization:v1:" + mode);
 const machine = { address: "https://example.test", name: "Lab", mode: "tab", icon: "server" };
 const model = { provider: "example", id: "small" };
 const draft = (text, at = 1) => JSON.stringify({ text, at });

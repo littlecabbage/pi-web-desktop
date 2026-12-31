@@ -3,6 +3,13 @@ import type { ServerComponentEntry } from "@pi-web-desktop/component-sdk/server"
 
 export const serverComponents: readonly ServerComponentEntry[] = [
   {
+    id: "prompt-optimization",
+    protocol: 1,
+    capabilities: ["panel","endpoint"],
+    endpoint: "rewrite-draft",
+    loadEndpoint: async () => (await import("../../components/prompt-optimization/server/index.ts")).default,
+  },
+  {
     id: "remote-machines",
     protocol: 1,
     capabilities: ["panel","tunnel"],

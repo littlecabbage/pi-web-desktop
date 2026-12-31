@@ -33,7 +33,10 @@ export function createServerHost(entries: readonly ServerComponentEntry[], direc
 }
 
 // Resolve the agent directory and load preferences only on the first component request.
-let host: ReturnType<typeof createServerHost> | undefined;
+// Next can bundle each route separately. Settings and in-flight streams
+// must share the same grants and revocations in this process.
+const key = Symbol.for("pi-web-desktop:component-host");
+const shared = globalThis as typeof globalThis & { [key]?: ReturnType<typeof createServerHost> };
 export function componentHost() {
-  return host ??= createServerHost(serverComponents, defaultAgentDir());
+  return shared[key] ??= createServerHost(serverComponents, defaultAgentDir());
 }

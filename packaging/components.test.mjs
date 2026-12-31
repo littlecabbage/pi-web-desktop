@@ -81,3 +81,14 @@ test("duplicate ids, conflicting entries and invalid packages never suppress unr
   assert.deepEqual(webComponents.map(c => c.id), ["valid"]);
   assert.deepEqual(serverComponents.map(c => c.id), ["valid"]);
 });
+
+test("two bundles cannot claim the same dedicated endpoint", t => {
+  const root = workspace(t);
+  const config = { capabilities: ["panel", "endpoint"], endpoint: "one-name", server: "server.mjs" };
+  for (const name of ["first", "second"]) {
+    writeFileSync(join(add(root, name, config), config.server), "export default async () => new Response();");
+  }
+  const warnings = [];
+  assert.deepEqual(assembleComponents(root, message => warnings.push(message)), []);
+  assert.equal(warnings.filter(message => message.includes("duplicate component endpoint")).length, 2);
+});

@@ -19,7 +19,38 @@ export interface ComponentSettingsPage {
   Section: ComponentType<{ active: boolean; onDirtyChange(dirty: boolean): void }>;
 }
 
+export interface ComposerActionProps {
+  readonly draft: string;
+  readonly revision: number;
+  readonly draftKey?: string;
+  readonly cwd: string;
+  readonly sessionId?: string;
+  readonly chatOnly: boolean;
+  readonly model?: { provider: string; modelId: string } | null;
+  readonly modelSwitching?: boolean;
+  readonly commands?: readonly { name: string }[];
+  readonly commandsLoading?: boolean;
+  readonly attachments: { readonly images: number; readonly references: number };
+  readonly blocked: boolean;
+  readonly host: HTMLElement;
+  readonly mobile: boolean;
+  isCurrent(): boolean;
+  isEditor(target: EventTarget | null): boolean;
+  focus(): void;
+  /** Applies to this snapshot only. Returns the next revision, or null if stale. */
+  replace(text: string): number | null;
+  openSettings?(): void;
+}
+
+export interface PersonalizationProps {
+  options: { provider: string; providerName?: string; modelId: string; name: string }[];
+  loading: boolean;
+  failed: boolean;
+}
+
 export interface ComponentContributions {
+  ComposerAction?: ComponentType<ComposerActionProps>;
+  Personalization?: { order: number; Section: ComponentType<PersonalizationProps> };
   Panel?: ComponentType;
   Sidebar?: ComponentType<{ onLocal(): void }>;
   GeneralSetting?: ComponentType;

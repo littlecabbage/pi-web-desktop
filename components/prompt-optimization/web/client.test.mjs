@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
+const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { parsePreference, readPreference, savePreference } = await jiti.import("./preference.ts");
 const { disposition, isCommand, rewrite } = await jiti.import("./client.ts");
 
@@ -68,4 +68,24 @@ test("UTF-8 splits, missing terminal events and untrusted errors cannot apply a 
   for (const tail of ["", "invalid\n", '{"type":"done","text":""}\n', '{"type":"error","code":"secret"}\n']) {
     assert.deepEqual(await run(delta + tail), { type: "error", code: "failed" });
   }
+});
+
+test("a done event needs a clean EOF and cancellation must not start another request", async (t) => {
+  const controller = new AbortController();
+  const calls = t.mock.method(globalThis, "fetch", async () => {
+    const stream = new ReadableStream({
+      start(output) {
+        output.enqueue(new TextEncoder().encode('{"type":"done","text":"draft"}\n'));
+      },
+      pull(output) {
+        output.error(new Error("connection closed"));
+      },
+    });
+    return new Response(stream, { headers: { "Content-Type": "application/x-ndjson" } });
+  });
+  const run = () => rewrite({}, controller.signal, () => {});
+  assert.deepEqual(await run(), { type: "error", code: "failed" });
+  controller.abort();
+  assert.deepEqual(await run(), { type: "error", code: "failed" });
+  assert.equal(calls.mock.callCount(), 1);
 });

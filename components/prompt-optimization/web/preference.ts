@@ -1,33 +1,21 @@
 import { useSyncExternalStore } from "react";
 import { getBrowserStorage } from "@/lib/browser-storage";
-import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
-import type { Mode } from "./contract";
+import { storedModel } from "@web/storage/stored-model";
+import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
+import type { Mode } from "../contract";
 
 const key = (mode: Mode) => "pi-web:prompt-optimization:v1:" + mode;
 const changed = "pi-web:prompt-optimization-change";
 
-// Keep a damaged or unreadable choice distinct from intentionally following the chat.
-export function readPreference(mode: Mode, storage = getBrowserStorage()) {
-  try {
-    return storage ? storage.getItem(key(mode)) : "";
-  } catch {
-    return "";
-  }
-}
+const preference = storedModel(key);
+export const parsePreference = preference.parsePreference;
 
-export function parsePreference(raw: string | null): ModelRef | null | "invalid" {
-  if (raw === null) return null;
-  return parseModelRef(raw) ?? "invalid";
+export function readPreference(mode: Mode, storage = getBrowserStorage()) {
+  return preference.readPreference(mode, storage);
 }
 
 export function savePreference(mode: Mode, model: ModelRef | null, storage = getBrowserStorage()) {
-  if (!storage) return false;
-  try {
-    if (model) storage.setItem(key(mode), JSON.stringify(model));
-    else storage.removeItem(key(mode));
-  } catch {
-    return false;
-  }
+  if (!preference.savePreference(mode, model, storage)) return false;
   if (typeof window !== "undefined") window.dispatchEvent(new Event(changed));
   return true;
 }

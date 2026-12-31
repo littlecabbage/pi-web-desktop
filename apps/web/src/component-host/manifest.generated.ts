@@ -3,6 +3,12 @@ import type { WebComponentEntry } from "@pi-web-desktop/component-sdk/web";
 
 export const webComponents: readonly WebComponentEntry[] = [
   {
+    id: "prompt-optimization",
+    protocol: 1,
+    capabilities: ["panel","endpoint"],
+    load: async () => (await import("../../../../components/prompt-optimization/web/index.tsx")).default,
+  },
+  {
     id: "remote-machines",
     protocol: 1,
     capabilities: ["panel","tunnel"],

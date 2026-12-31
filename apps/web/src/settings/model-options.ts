@@ -2,11 +2,7 @@ import type { ModelSelectorOption } from "@web/chat/ModelSelector";
 import type { EnabledModelsView } from "@/lib/enabled-models";
 import type { ModelsData } from "@/lib/models-cache";
 
-export interface ModelOptions {
-  options: ModelSelectorOption[];
-  loading: boolean;
-  failed: boolean;
-}
+export type { PersonalizationProps as ModelOptions } from "@pi-web-desktop/component-sdk/web";
 
 // Projects can register extra providers. Without a project only the global list is available.
 export function modelOptions(data: ModelsData | EnabledModelsView | null): ModelSelectorOption[] {

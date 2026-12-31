@@ -24,7 +24,7 @@ import { checkChatAppearance } from "./chat-appearance.mjs";
 import { checkChatBidi } from "./chat-bidi.mjs";
 import { checkComposerFastTyping, checkComposerFocus, checkComposerPageKeys } from "./composer-focus.mjs";
 import { checkDesktopFileWorkspace } from "../features/file-workspace/desktop.e2e.mjs";
-import { checkPromptOptimization } from "../features/prompt-optimization/composer.e2e.mjs";
+import { checkPromptOptimization } from "./prompt-optimization.mjs";
 import { checkCodeBackground } from "./code-background.mjs";
 import { checkFoldsFromAnywhere } from "./fold-in-place.mjs";
 import { checkMinimapPreviewOpensAtReadingTurn } from "./minimap-preview.mjs";

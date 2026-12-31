@@ -144,5 +144,7 @@
   "features/machines/machine-label.test.mjs": "components/remote-machines/web/machine-label.test.mjs",
   "features/machines/machines.test.mjs": "components/remote-machines/web/machines.test.mjs",
   "features/machines/useMachineDetails.test.mjs": "components/remote-machines/web/useMachineDetails.test.mjs",
-  "features/machines/useMachineOrder.test.mjs": "components/remote-machines/web/useMachineOrder.test.mjs"
+  "features/machines/useMachineOrder.test.mjs": "components/remote-machines/web/useMachineOrder.test.mjs",
+  "features/prompt-optimization/client.test.mjs": "components/prompt-optimization/web/client.test.mjs",
+  "features/prompt-optimization/server.test.mjs": "components/prompt-optimization/server/server.test.mjs"
 }

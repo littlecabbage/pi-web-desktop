@@ -1,0 +1,8 @@
+{
+  "id": "prompt-optimization",
+  "protocol": 1,
+  "capabilities": ["panel", "endpoint"],
+  "endpoint": "rewrite-draft",
+  "web": "web/index.tsx",
+  "server": "server/index.ts"
+}

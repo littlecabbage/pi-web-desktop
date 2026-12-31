@@ -1,6 +1,6 @@
 import { getBuiltinSlashCommand } from "@/lib/composer-slash-commands";
 import { isRecord } from "@/lib/is-record";
-import type { Failure, RewriteRequest } from "./contract";
+import type { Failure, RewriteRequest } from "../contract";
 
 type Commands = ReadonlyArray<{ name: string }> | undefined;
 
@@ -35,6 +35,7 @@ function errorEvent(code: unknown): { type: "error"; code: Failure } {
 // Only a complete terminal event can authorize a replacement. Never use partial deltas as a fallback.
 export async function rewrite(input: RewriteRequest, signal: AbortSignal, preview: (text: string) => void) {
   try {
+    if (signal.aborted) return errorEvent("failed");
     const res = await fetch("/api/prompt-optimization", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal,
     });
@@ -48,6 +49,7 @@ export async function rewrite(input: RewriteRequest, signal: AbortSignal, previe
     try {
       while (!signal.aborted) {
         const { done, value } = await reader.read();
+        if (signal.aborted) return errorEvent("failed");
         if (done) {
           buffer += decoder.decode();
           if (finalText && !buffer.trim()) return { type: "done", text: finalText } as const;

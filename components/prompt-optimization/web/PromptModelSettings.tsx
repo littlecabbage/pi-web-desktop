@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { ModelChoiceField } from "@web/settings/ModelChoiceField";
 import type { ModelOptions } from "@web/settings/model-options";
-import { modes, type Mode } from "./contract";
+import { modes, type Mode } from "../contract";
 import { labels } from "./labels";
 import { parsePreference, savePreference, usePreference } from "./preference";
 

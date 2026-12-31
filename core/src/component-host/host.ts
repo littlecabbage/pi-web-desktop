@@ -69,12 +69,25 @@ export function createComponentHost(entries: readonly ServerEntry[], options: Ho
     return list();
   }
 
-  function authorize(request: unknown, capability: "call" | "tunnel") {
+  function authorize(request: unknown, capability: "call" | "tunnel" | "endpoint") {
     const { entry, body } = target(request);
     if (disabled.has(entry.id) || body.capability !== capability || !entry.capabilities.includes(capability)) {
       throw new ComponentError(403, "Component call is not allowed");
     }
     return { entry, body };
+  }
+
+  function grantSignal(id: string) {
+    const grant = grants.get(id) ?? new AbortController();
+    grants.set(id, grant);
+    return grant.signal;
+  }
+
+  // Unlike a JSON call, an HTTP stream can still be producing data after its
+  // handler has returned. Keep the grant attached until cancellation or EOF.
+  function endpointSignal(request: unknown, caller: AbortSignal) {
+    const { entry } = authorize(request, "endpoint");
+    return AbortSignal.any([grantSignal(entry.id), caller, options.signal]);
   }
 
   async function call(request: unknown, requestSignal: AbortSignal): Promise<unknown> {
@@ -84,10 +97,8 @@ export function createComponentHost(entries: readonly ServerEntry[], options: Ho
 
     // A re-enabled component gets a fresh grant. Its predecessor cannot finish a pending import
     // and invoke the new component, even when the importer ignores cancellation.
-    const grant = grants.get(entry.id) ?? new AbortController();
-    grants.set(entry.id, grant);
     const deadline = new AbortController();
-    const signal = AbortSignal.any([grant.signal, requestSignal, options.signal, deadline.signal]);
+    const signal = AbortSignal.any([grantSignal(entry.id), requestSignal, options.signal, deadline.signal]);
     const timer = setTimeout(() => deadline.abort(), options.timeoutMs ?? 30_000);
     try {
       signal.throwIfAborted();
@@ -111,5 +122,5 @@ export function createComponentHost(entries: readonly ServerEntry[], options: Ho
     }
   }
 
-  return { list, update, call, authorize };
+  return { list, update, call, authorize, endpointSignal };
 }

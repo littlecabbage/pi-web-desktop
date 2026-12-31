@@ -6,8 +6,18 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
-const { POST } = await jiti.import("../../app/api/prompt-optimization/route.ts");
-const { timeoutMs } = await jiti.import("./contract.ts");
+// Route tests must never consult or persist real component preferences.
+const { createServerHost } = await jiti.import("../../../lib/component-host/server.ts");
+const { serverComponents } = await jiti.import("../../../lib/component-host/manifest.generated.ts");
+const hostKey = Symbol.for("pi-web-desktop:component-host");
+const hostDir = await mkdtemp(join(tmpdir(), "pi-rewrite-host-"));
+globalThis[hostKey] = createServerHost(serverComponents, hostDir);
+test.after(async () => {
+  delete globalThis[hostKey];
+  await rm(hostDir, { recursive: true, force: true });
+});
+const { POST } = await jiti.import("../../../app/api/prompt-optimization/route.ts");
+const { timeoutMs } = await jiti.import("../contract.ts");
 const selection = { provider: "test", id: "small" };
 const request = { mode: "quick", draft: "请分析，不要改代码", sessionId: "session", model: selection, cwd: "/project" };
 
@@ -155,4 +165,29 @@ test("closing a preview aborts the provider, and deadlines also bound stalled se
   assert.equal((await events(await post(input))).at(-1).code, "timeout");
   live.waitUntilReady = () => new Promise(() => {});
   assert.equal((await post(input)).status, 504);
+});
+
+test("disable aborts existing streaming requests and denies new ones until re-enabled", async t => {
+  const { input, runtime, calls } = await fixture(t);
+  const { componentHost } = await jiti.import("../../../lib/component-host/server.ts");
+  const change = enabled => componentHost().update({ id: "prompt-optimization", protocol: 1, enabled });
+  let active;
+  runtime.streamSimple = async function* (_model, _context, { signal }) {
+    calls.push(input);
+    active = signal;
+    yield { type: "text_delta", delta: "partial" };
+    await new Promise(resolve => signal.addEventListener("abort", resolve, { once: true }));
+  };
+  const response = await post(input);
+  const stream = response.body.getReader();
+  assert.match(new TextDecoder().decode((await stream.read()).value), /partial/);
+  try {
+    change(false);
+    assert.ok(active.aborted);
+    assert.ok((await stream.read()).done);
+    assert.equal((await post(input)).status, 403);
+    assert.equal(calls.length, 1);
+  } finally {
+    change(true);
+  }
 });

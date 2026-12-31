@@ -25,6 +25,8 @@ function discover(root, warn) {
   const candidates = [];
   const seen = new Set();
   const duplicates = new Set();
+  const endpoints = new Set();
+  const conflicts = new Set();
   for (const name of readdirSync(directory).sort()) {
     const folder = join(directory, name);
     if (!isComponentId(name) || !lstatSync(folder).isDirectory() || !existsSync(join(folder, "component.json"))) continue;
@@ -34,6 +36,10 @@ function discover(root, warn) {
       const server = manifest.server && entryFile(folder, manifest.server);
       if (seen.has(manifest.id)) duplicates.add(manifest.id);
       seen.add(manifest.id);
+      if (manifest.endpoint) {
+        if (endpoints.has(manifest.endpoint)) conflicts.add(manifest.endpoint);
+        endpoints.add(manifest.endpoint);
+      }
       candidates.push({ name, manifest, web, server });
     } catch (error) {
       warn(name + ": " + error.message);
@@ -42,6 +48,10 @@ function discover(root, warn) {
   return candidates.filter(({ name, manifest }) => {
     if (duplicates.has(manifest.id)) {
       warn(name + ": duplicate component id " + manifest.id);
+      return false;
+    }
+    if (conflicts.has(manifest.endpoint)) {
+      warn(name + ": duplicate component endpoint " + manifest.endpoint);
       return false;
     }
     if (manifest.id !== name) {
@@ -67,7 +77,10 @@ function generate(root, entries, side, file) {
       "    capabilities: " + JSON.stringify(capabilities) + ",");
     if (entry[side]) {
       const path = relative(dirname(output), entry[side]).split(sep).join("/");
-      lines.push("    load: async () => (await import(" + JSON.stringify(path) + ")).default,");
+      const endpoint = side === "server" && entry.manifest.endpoint;
+      if (endpoint) lines.push("    endpoint: " + JSON.stringify(endpoint) + ",");
+      const key = endpoint ? "loadEndpoint" : "load";
+      lines.push("    " + key + ": async () => (await import(" + JSON.stringify(path) + ")).default,");
     }
     lines.push("  },");
   }

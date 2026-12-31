@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 // Exercise both composer layouts without sending a draft to a real provider.
 export async function checkPromptOptimization(page, { base, project }) {
   const endpoint = `${base}/api/prompt-optimization`;
+  const catalog = await fetch(base + "/api/components");
+  if (catalog.ok && !(await catalog.json()).components.some(item => item.id === "prompt-optimization" && item.enabled)) {
+    const response = await fetch(endpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    assert.ok([403, 404].includes(response.status), "Disabled rewrite endpoint must be unavailable");
+    return;
+  }
   const requests = [];
   const original = "could you check the build";
   const revised = "Please check the build.";

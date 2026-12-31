@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { Agent, AgentMessage, ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { Agent, AgentMessage } from "@earendil-works/pi-agent-core";
 import {
-  getSupportedThinkingLevels,
   normalizeContext,
   type Api,
   type AssistantMessage,
@@ -11,7 +10,7 @@ import {
 } from "@earendil-works/pi-ai";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 import { isHiddenCustomMessage } from "./message-display";
-import { oneShotCacheRetention } from "./one-shot-request";
+import { oneShotCacheRetention, oneShotThinkingLevel } from "./one-shot-request";
 
 const TITLE_TIMEOUT_MS = 90_000;
 // The title's own text. Only a request without thinking is capped: see
@@ -68,20 +67,7 @@ export interface TitleRequest {
   options: SimpleStreamOptions;
 }
 
-/**
- * Naming is a short classification task, so thinking only adds latency and
- * tokens: use the cheapest level the model actually supports. Gemini rejects
- * "minimal" and its SDK emits that level when thinking is disabled, so it
- * skips to the next supported level instead.
- */
-export function resolveTitleThinkingLevel(model: Model<Api>): ThinkingLevel {
-  if (!model.reasoning) return "off";
-  // getSupportedThinkingLevels lists levels in ascending cost order.
-  const supported = getSupportedThinkingLevels(model);
-  const rejectsMinimal = model.api === "google-generative-ai" || /gemini/i.test(model.id);
-  const usable = rejectsMinimal ? supported.filter((level) => level !== "off" && level !== "minimal") : supported;
-  return usable[0] ?? supported[0] ?? "off";
-}
+export { oneShotThinkingLevel as resolveTitleThinkingLevel } from "./one-shot-request";
 
 /**
  * One-shot stream options for a title request. Same idea as compact's
@@ -96,7 +82,7 @@ export function resolveTitleThinkingLevel(model: Model<Api>): ThinkingLevel {
  * thinking and no title comes back (#2145).
  */
 export function buildTitleRequest(source: Agent, transcript: string, model = source.state.model): TitleRequest {
-  const thinkingLevel = resolveTitleThinkingLevel(model);
+  const thinkingLevel = oneShotThinkingLevel(model);
   return {
     model,
     context: {

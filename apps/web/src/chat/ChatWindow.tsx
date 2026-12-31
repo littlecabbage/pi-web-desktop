@@ -1176,7 +1176,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
       onAudioUnlock={unlockAudio}
       draftKey={session?.id ?? newSessionDraftKey ?? undefined}
       sessionId={session?.id ?? sessionIdRef.current ?? undefined}
-      onOptimizationSettings={onOpenSettings}
+      onActionSettings={onOpenSettings}
       cwd={session?.cwd ?? newSessionCwd}
       onAttachFiles={onAttachFiles}
     />

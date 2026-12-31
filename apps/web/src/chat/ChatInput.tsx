@@ -1,10 +1,10 @@
 "use client";
 
 import type { MessageKey } from "@/lib/i18n/types";
-// Loading this on the first keystroke can suspend the controlled textarea.
-import PromptOptimizer from "@/features/prompt-optimization/PromptOptimizer";
+import { ComposerActions } from "../component-host/ComposerActions";
 import React, {
   memo,
+  useMemo,
   useRef,
   useState,
   useCallback,
@@ -185,7 +185,7 @@ interface Props {
   onAudioUnlock?: () => void;
   draftKey?: string;
   sessionId?: string;
-  onOptimizationSettings?: (section: "personalization") => void;
+  onActionSettings?: (section: "personalization") => void;
   /** Session working directory — enables the @ file autocomplete menu */
   cwd?: string | null;
   /** Files picked with the attach button, handled like files dropped onto the chat. Without it the button takes images only. */
@@ -481,7 +481,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
   onBuiltinCommand,
   soundEnabled, onSoundToggle, onAudioUnlock, onToggleTerminal, terminalOpen = false, activeFileName,
   onPromptWithStreamingBehavior,
-  draftKey, sessionId, onOptimizationSettings,
+  draftKey, sessionId, onActionSettings,
   cwd,
   onAttachFiles,
   compact = false,
@@ -1711,12 +1711,24 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
     [isMobile, enterSendMode, isStreaming, onSteer, onFollowUp, onAbort, onScrollTranscript, extensionUiOpen, extensionUiWaiting, argumentCompletions, argumentCompletionIndex, applyArgumentCompletion, onGetArgumentCompletions, slashCommands, invalidateArgumentCompletion, slashMenuOpen, slashQuery, displayedSlashCommands, slashActiveIndex, applySlashCommand, sendQueued, handleSend, getNextSlashIndex, atMenuOpen, atQuery, atMatches, atActiveIndex, applyAtCompletion, hashMenuOpen, hashQuery, hashMatches, hashActiveIndex, applyHashCompletion, historyMenuOpen, inputHistory, historyActiveIndex, applyHistoryInput, value, closeSlashMenu, closeAtMenu, closeHashMenu, setSlashActiveIndex, setAtActiveIndex, setHashActiveIndex]
   );
 
+  // An edit followed by undo still invalidates an outstanding replacement.
+  const currentRevision = useRef(0);
+  const [revision, setRevision] = useState(0);
+  const invalidateSnapshot = useCallback(() => setRevision(++currentRevision.current), []);
+  const attachments = useMemo(() => ({
+    images: attachedImages.length, references: attachedReferences.length,
+  }), [attachedImages, attachedReferences]);
+  const isCurrent = () => revision === currentRevision.current && !isComposingRef.current
+    && textareaRef.current?.value === value && draftKeyRef.current === draftKey
+    && attachedImagesRef.current === attachedImages && attachedReferencesRef.current === attachedReferences;
+
   const handleInput = useCallback(() => {
+    invalidateSnapshot();
     pendingPasteRef.current = null;
     const ta = textareaRef.current;
     if (!ta) return;
     autoGrowTextarea(ta);
-  }, []);
+  }, [invalidateSnapshot]);
 
   const handlePaste = useCallback((e: React.ClipboardEvent<HTMLTextAreaElement>) => pasteIntoComposer(e, {
     compact,
@@ -2591,10 +2603,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             onKeyDown={handleKeyDown}
             onCompositionStart={() => {
               isComposingRef.current = true;
+              invalidateSnapshot();
               invalidateArgumentCompletion();
             }}
             onCompositionEnd={(e) => {
               isComposingRef.current = false;
+              invalidateSnapshot();
               argumentCompletionSuppressedRef.current = null;
               lastCompositionEndAtRef.current = Date.now();
               const el = e.currentTarget;
@@ -2662,14 +2676,20 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
             </button>
           )}
           {!compact && composerHost && cwd && value.trim() && (
-            <PromptOptimizer
+            <ComposerActions revision={revision}
               host={composerHost} draft={value} draftKey={draftKey} cwd={cwd} sessionId={sessionId}
               model={model} modelSwitching={modelSwitching} chatOnly={toolPreset === "none"}
-              commands={slashCommands} commandsLoading={slashCommandsLoading} images={attachedImages} references={attachedReferences}
-              blocked={builtinCommandPending || extensionUiOpen || extensionUiWaiting || awaitsAnswer || !!missingCwd
+              commands={slashCommands} commandsLoading={slashCommandsLoading} attachments={attachments}
+              blocked={isComposingRef.current || builtinCommandPending || extensionUiOpen || extensionUiWaiting || awaitsAnswer || !!missingCwd
                 || historyMenuOpen || argumentCompletionVisible || slashMenuOpen || atMenuOpen || hashMenuOpen}
-              mobile={isMobile} composing={isComposingRef} textarea={textareaRef}
-              replace={inputHandle.setText} openSettings={onOptimizationSettings}
+              mobile={isMobile} isCurrent={isCurrent} isEditor={(target) => target === textareaRef.current}
+              focus={() => textareaRef.current?.focus()}
+              replace={(text) => {
+                if (!isCurrent()) return null;
+                inputHandle.setText(text);
+                return currentRevision.current;
+              }}
+              openSettings={onActionSettings && (() => onActionSettings("personalization"))}
             />
           )}
           {isStreaming && !bashMode ? (

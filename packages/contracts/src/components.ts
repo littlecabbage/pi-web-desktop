@@ -1,7 +1,7 @@
 import { isRecord } from "./is-record.ts";
 
 export const COMPONENT_PROTOCOL = 1;
-export type ComponentCapability = "panel" | "call" | "tunnel";
+export type ComponentCapability = "panel" | "call" | "tunnel" | "endpoint";
 
 export interface ComponentDescriptor {
   readonly id: string;
@@ -10,6 +10,7 @@ export interface ComponentDescriptor {
 }
 
 export interface ComponentManifest extends ComponentDescriptor {
+  readonly endpoint?: string;
   readonly web: string;
   readonly server?: string;
 }
@@ -47,14 +48,18 @@ function isEntry(value: unknown): value is string {
 export function parseComponentManifest(value: unknown): ComponentManifest {
   if (!isRecord(value) || !isComponentId(value.id)) throw new Error("Invalid component id");
   if (value.protocol !== COMPONENT_PROTOCOL) throw new Error("Unsupported component protocol");
-  const { id, protocol, capabilities, web, server } = value;
+  const { id, protocol, capabilities, web, server, endpoint } = value;
   if (!Array.isArray(capabilities) || !capabilities.includes("panel") ||
-      capabilities.some(cap => cap !== "panel" && cap !== "call" && cap !== "tunnel") ||
+      capabilities.some(cap => cap !== "panel" && cap !== "call" && cap !== "tunnel" && cap !== "endpoint") ||
       new Set(capabilities).size !== capabilities.length) {
     throw new Error("Invalid component capabilities");
   }
   if (!isEntry(web) || (server !== undefined && !isEntry(server))) throw new Error("Invalid component entry");
   if (web === server) throw new Error("Conflicting component entries");
-  if (capabilities.includes("call") !== (server !== undefined)) throw new Error("Server entry and call capability must agree");
-  return { id, protocol, capabilities, web, ...(server === undefined ? {} : { server }) };
+  const dedicated = capabilities.includes("endpoint");
+  if (dedicated ? !isComponentId(endpoint) || capabilities.includes("call") : endpoint !== undefined) {
+    throw new Error("Invalid component endpoint");
+  }
+  if ((dedicated || capabilities.includes("call")) !== (server !== undefined)) throw new Error("Invalid server capability");
+  return { id, protocol, capabilities, web, ...(typeof endpoint === "string" && { endpoint }), ...(server === undefined ? {} : { server }) };
 }
