@@ -10,15 +10,19 @@ import type { FileViewerDisplayMode } from "./file-viewer-state";
 
 export const SOURCE_HIGHLIGHT_MAX_LINES = 1_000;
 
+export const FILE_CODE_FONT_SIZE = 13;
+export const FILE_CODE_LINE_HEIGHT_PX = 20;
+export const FILE_CODE_LINE_HEIGHT = FILE_CODE_LINE_HEIGHT_PX / FILE_CODE_FONT_SIZE;
+
 export const FILE_CODE_STYLE: CSSProperties = {
   fontFamily: "var(--font-mono)",
   fontWeight: "var(--font-mono-weight)",
-  fontSize: 13,
-  lineHeight: 24 / 13,
+  fontSize: FILE_CODE_FONT_SIZE,
+  lineHeight: FILE_CODE_LINE_HEIGHT,
 };
 
-// `lineHeight` is FILE_CODE_STYLE's 13px * (24 / 13) = 24px, so both columns
-// share one line box; a code-font change must move it with fontSize.
+// `lineHeight` matches FILE_CODE_STYLE's 13px * (20 / 13) = 20px, so both
+// columns share one line box; a code-font change must move it with fontSize.
 export const FILE_LINE_NUMBER_STYLE: CSSProperties = {
   width: 48,
   minWidth: 48,
@@ -32,7 +36,7 @@ export const FILE_LINE_NUMBER_STYLE: CSSProperties = {
   fontSize: 12,
   fontStyle: "normal",
   fontVariantNumeric: "tabular-nums",
-  lineHeight: "24px",
+  lineHeight: `${FILE_CODE_LINE_HEIGHT_PX}px`,
   userSelect: "none",
   flexShrink: 0,
   verticalAlign: "top",

@@ -4,8 +4,7 @@ import { memo, useEffect, useLayoutEffect, useState, useRef, useCallback, useMem
 import type { SyntaxHighlighterProps } from "react-syntax-highlighter";
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
 import renderSyntaxNode from "react-syntax-highlighter/dist/esm/create-element";
-import vs from "react-syntax-highlighter/dist/esm/styles/prism/vs";
-import vscDarkPlus from "react-syntax-highlighter/dist/esm/styles/prism/vsc-dark-plus";
+import { fileViewerPrismTheme } from "@/lib/prism-theme";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useTheme } from "@/hooks/useTheme";
 import { usePrismLanguage } from "@/hooks/usePrismLanguages";
@@ -131,19 +130,6 @@ const DISPLAY_MODE_KEYS: Record<DisplayMode, MessageKey> = {
   split: "files.viewSplit",
   diff: "files.viewDiff",
 };
-
-// Prism's light theme colors <pre> with backgroundColor, its dark theme with
-// the background shorthand. The source view sets backgroundColor itself and the
-// dark theme's shorthand is dropped, as CodeBlock does: a theme switch then never
-// makes React remove one beside the other (it warned, and the view lost its
-// background).
-const fileViewerDarkTheme = {
-  ...vscDarkPlus,
-  'pre[class*="language-"]': {
-    ...vscDarkPlus['pre[class*="language-"]'],
-  },
-};
-delete fileViewerDarkTheme['pre[class*="language-"]'].background;
 
 type SourceCodeRendererProps = Parameters<NonNullable<SyntaxHighlighterProps["renderer"]>>[0] & {
   wrapLines: boolean;
@@ -289,7 +275,7 @@ export function highlightedSourceView({ content, language, prismReady, isDark, w
     <SyntaxHighlighter
       className={wrapLines ? "file-source-view is-wrapped" : "file-source-view"}
       language={language === "text" || !prismReady ? "plaintext" : language}
-      style={isDark ? fileViewerDarkTheme : vs}
+      style={fileViewerPrismTheme(isDark)}
       showLineNumbers
       lineNumberStyle={{
         ...FILE_PINNED_LINE_NUMBER_STYLE,

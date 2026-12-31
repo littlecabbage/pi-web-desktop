@@ -46,22 +46,43 @@ test("a file occupies the transcript area while the running chat and its draft s
   assert.match(file, /<div inert=""[^>]*scrollbar-gutter:stable[^>]*visibility:hidden/);
 });
 
-test("the terminal toggle follows sound, reflects its state and stays out of panel chats", () => {
+test("the terminal toggle reflects its state, skips sound inside the desktop composer, and stays out of panel chats", () => {
   for (const open of [false, true]) {
     const html = render({ terminalOpen: open });
     const buttons = [...html.matchAll(/<button\b[^>]*title="([^"]+)"[^>]*>/g)];
-    const sound = buttons.findIndex((b) => b[1] === "Disable completion sound");
-    assert.notEqual(sound, -1);
-    assert.equal(buttons[sound + 1][1], open ? "Hide terminal" : "Open workspace terminal");
-    assert.ok(buttons[sound + 1][0].includes('aria-expanded="' + open + '"'));
+    assert.equal(buttons.findIndex((b) => b[1] === "Disable completion sound"), -1);
+    const terminal = buttons.find((b) => b[1] === (open ? "Hide terminal" : "Open workspace terminal"));
+    assert.ok(terminal, "terminal toggle renders");
+    assert.ok(terminal[0].includes('aria-expanded="' + open + '"'));
     assert.match(html, /<\/svg>Terminal<\/button>/);
   }
   assert.doesNotMatch(render({ panel: true }), /Open workspace terminal/);
   assert.doesNotMatch(render({ onToggleTerminal: undefined }), /Open workspace terminal/);
 });
 
+test("sound toggle sits at the end of the bottom-left bar and composer stats omit cost", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const appShell = await readFile(new URL("../../components/AppShell.tsx", import.meta.url), "utf8");
+  const composerStats = appShell.slice(appShell.indexOf("const renderComposerSessionStats"), appShell.indexOf("const renderBottomBarActions"));
+  assert.doesNotMatch(composerStats, /costText|formatCostShort|session\.cost/);
+  const bottomActions = appShell.slice(appShell.indexOf("const renderBottomBarActions"), appShell.indexOf("const renderMinimapToggle"));
+  assert.match(bottomActions, /iconBtn\("debug"[\s\S]*?iconBtn\("sound"/);
+});
+
 test("a selected file remains readable while the conversation loads", () => {
   const html = render({ fileActive: true, session: { ...session, id: "loading" } });
   assert.match(html, /<article>README.md<\/article>/);
   assert.doesNotMatch(html, /<textarea/);
+});
+
+test("workspace bar uses a clean session tab and segmented layout switcher beside theme switch", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const appShell = await readFile(new URL("../../components/AppShell.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(appShell, /M19 12H5M12 19l-7-7 7-7/);
+  assert.doesNotMatch(appShell, /data-file-scope/);
+  assert.match(appShell, /data-workspace-layout/);
+  assert.match(appShell, /files\.singleView/);
+  assert.match(appShell, /files\.splitSession/);
+  assert.match(appShell, /data-session-split=\{splitActive \? "true" : undefined\}/);
+  assert.match(appShell, /data-workspace-layout=""[\s\S]*?<\/div>\s*\)\}\s*\{workspaceBar && <ThemeSwitch \/>\}/);
 });

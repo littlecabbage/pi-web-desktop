@@ -540,6 +540,8 @@ export const arLocale: LocalePlugin = {
     "files.sessionTab": "الجلسة",
     "files.independent": "عرض مستقل",
     "files.followSession": "ربط بالجلسة",
+    "files.singleView": "عرض مفرد",
+    "files.splitSession": "عرض منقسم",
     "files.noneOpen": "لا يوجد ملف مفتوح",
     "files.tabChanges": "Changes",
     "files.tabGraph": "Graph",

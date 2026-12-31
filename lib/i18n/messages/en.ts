@@ -540,6 +540,8 @@ export const enMessages = {
   "files.sessionTab": "Session",
   "files.independent": "Independent",
   "files.followSession": "Follow session",
+  "files.singleView": "Single pane",
+  "files.splitSession": "Split view",
   "files.noneOpen": "No file open",
   "files.tabChanges": "Changes",
   "files.tabGraph": "Graph",

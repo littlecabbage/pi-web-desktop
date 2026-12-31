@@ -540,6 +540,8 @@ export const koLocale: LocalePlugin = {
     "files.sessionTab": "세션",
     "files.independent": "독립적으로 보기",
     "files.followSession": "세션에 연결",
+    "files.singleView": "단일 보기",
+    "files.splitSession": "분할 보기",
     "files.noneOpen": "열린 파일 없음",
     "files.tabChanges": "Changes",
     "files.tabGraph": "Graph",

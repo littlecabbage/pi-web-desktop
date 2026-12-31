@@ -77,24 +77,63 @@
   }
 }
 
-.header .session, .header .scope {
+.header .session {
   height: 30px;
   padding-inline: 10px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 7px;
+  white-space: nowrap;
 }
 
-.header .session[aria-pressed="false"],
-.header .scope {
-  background: var(--tool-bg);
-  border-color: var(--border);
+.header .session[aria-pressed="false"] {
+  background: transparent;
+  color: var(--text-muted);
 }
 
-.header .scope { color: var(--text); }
-.header .scope select { background: transparent; }
-.header .session[aria-pressed="true"] { background: var(--bg-selected); box-shadow: none; }
-.header .scope:hover, .header .session:hover { background: var(--bg-hover); }
+.header .session[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.header .session:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.layoutSwitch {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  background: var(--bg-selected);
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.layoutSwitch > button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.layoutSwitch > button:hover {
+  color: var(--text);
+}
+
+.layoutSwitch > button[aria-pressed="true"] {
+  background: var(--elevated);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
 .header .tabs:has(:global([role="tab"])) { min-width: 100px; }
 
 .tabs {
@@ -196,32 +235,37 @@
 
 @media (min-width: 960px) {
   .workspace :global(.file-source-view) {
-    --file-source-font-size: calc(12px + var(--chat-font-size-offset, 1px));
-    padding: 20px 36px 28px !important;
-    font-size: var(--file-source-font-size) !important;
-    line-height: 1.846 !important;
+    padding: 16px 28px 28px !important;
+    font-size: var(--file-code-font-size) !important;
+    line-height: var(--file-code-line-height) !important;
   }
-  .workspace :global(.file-source-line) { padding-block: 2px; }
   .workspace :global(.file-source-line:not(.is-link-target) > :first-child) {
     width: 50px !important;
     min-width: 50px !important;
-    padding: 0 20px 0 0 !important;
+    padding: 0 18px 0 0 !important;
     background: var(--bg) !important;
     border-color: transparent !important;
-    font-size: calc(11px + var(--chat-font-size-offset, 1px)) !important;
-    line-height: calc(var(--file-source-font-size) * 1.846) !important;
+    font-size: calc(var(--file-code-font-size) - 1px) !important;
+    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
   }
   .workspace :global(.file-source-line.is-link-target > :first-child) {
     width: 50px !important;
     min-width: 50px !important;
-    padding: 0 20px 0 0 !important;
-    font-size: calc(11px + var(--chat-font-size-offset, 1px)) !important;
-    line-height: calc(var(--file-source-font-size) * 1.846) !important;
+    padding: 0 18px 0 0 !important;
+    font-size: calc(var(--file-code-font-size) - 1px) !important;
+    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
+  }
+  .workspace :global(.file-diff-view) {
+    font-size: var(--file-code-font-size) !important;
+    line-height: var(--file-code-line-height) !important;
+  }
+  .workspace :global(.file-diff-line > :first-child) {
+    font-size: calc(var(--file-code-font-size) - 1px) !important;
+    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
   }
 }
 
 .session,
-.scope,
 .dockBar > button {
   display: flex;
   align-items: center;
@@ -239,30 +283,59 @@
   cursor: pointer;
 }
 
-.scope {
-  padding-inline: 12px;
-  border-left: 1px solid var(--border);
-  border-right: none;
-}
-
-.scope select {
-  background: var(--bg-panel);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  max-width: 150px;
-  border: none;
-}
-
-.session:hover, .scope:hover, .dockBar > button:hover {
+.session:hover, .dockBar > button:hover {
   color: var(--text);
   background: var(--bg-hover);
 }
 
 .session[aria-pressed="true"] {
-  box-shadow: inset 0 2px var(--accent);
   background: var(--bg);
   color: var(--text);
+}
+
+.splitContainer {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chatPane {
+  flex: 1 1 100%;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.splitContainer[data-session-split="true"] .chatPane {
+  flex: 1 1 50%;
+  border-right: 1px solid var(--border);
+}
+
+.filePane {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.filePaneEmpty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--text-dim);
+  font-size: calc(13px + var(--ui-font-size-offset, 0px));
+  text-align: center;
 }
 
 .dock:not([hidden]) {

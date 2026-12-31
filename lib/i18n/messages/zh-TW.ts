@@ -540,6 +540,8 @@ export const zhTWLocale: LocalePlugin = {
     "files.sessionTab": "工作階段",
     "files.independent": "獨立檢視",
     "files.followSession": "綁定工作階段",
+    "files.singleView": "單欄檢視",
+    "files.splitSession": "分欄檢視",
     "files.noneOpen": "沒有開啟的檔案",
     "files.tabChanges": "Changes",
     "files.tabGraph": "Graph",

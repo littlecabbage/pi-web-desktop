@@ -540,6 +540,8 @@ export const ruLocale: LocalePlugin = {
     "files.sessionTab": "Сеанс",
     "files.independent": "Независимо",
     "files.followSession": "Привязать к сеансу",
+    "files.singleView": "Одна панель",
+    "files.splitSession": "Разделённый вид",
     "files.noneOpen": "Нет открытого файла",
     "files.tabChanges": "Changes",
     "files.tabGraph": "Graph",

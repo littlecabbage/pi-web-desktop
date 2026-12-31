@@ -348,7 +348,15 @@ export function AppShell() {
   const [filesHost, setFilesHost] = useState<HTMLDivElement | null>(null);
   const [filesOpen, setFilesOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= SPLIT_PANEL_MIN_WIDTH);
   const [workspaceFileId, setWorkspaceFileId] = useState<string | null>(null);
-  const [followSession, setFollowSession] = useState(false);
+  const followSession = false;
+  const [sessionSplit, setSessionSplit] = useState(false);
+  useEffect(() => {
+    try {
+      setSessionSplit(localStorage.getItem("pi-web:session-split") === "true");
+    } catch {
+      // Browser storage is best-effort.
+    }
+  }, []);
   const [dockRight, setDockRight] = useState(false);
   const [dockId, setDockId] = useState<string | null>(null);
   const dockVisible = !isMobile && !home.open && dockId !== null;
@@ -938,25 +946,6 @@ export function AppShell() {
       if (currentKey) setRightPanelOpen(next.open);
     }
   }, [activeFileTabId, fileTabs, isMobile, rightPanelOpen, viewerId]);
-
-  // A new chat receives its permanent id without a remount. In that case
-  // adopt the new key in place, so the first send never empties its tabs.
-  const ownerKey = selectedSession ? `session:${selectedSession.id}` : `draft:${newSessionDraftId}`;
-  const ownerRef = useRef({ key: ownerKey, sessionKey });
-  useLayoutEffect(() => {
-    const previous = ownerRef.current;
-    ownerRef.current = { key: ownerKey, sessionKey };
-    if (!followSession || previous.key === ownerKey) return;
-    if (previous.key.startsWith("draft:") && previous.sessionKey === sessionKey && selectedSession) return;
-    swapFiles(previous.key, ownerKey);
-  }, [followSession, ownerKey, selectedSession, sessionKey, swapFiles]);
-
-  const selectFileScope = (bound: boolean) => {
-    const project = activeProjectKeyRef.current ?? activeCwd;
-    if (!project || bound === followSession) return;
-    swapFiles(bound ? project : ownerKey, bound ? ownerKey : project, true);
-    setFollowSession(bound);
-  };
 
   const changeFileWorkspace = useCallback((currentKey: string | null, nextKey: string) => {
     if (currentKey === nextKey) return;
@@ -2111,10 +2100,10 @@ export function AppShell() {
 
   const revealChat = useCallback(() => {
     closeHome();
-    // A sidebar pick in project mode returns to the transcript, leaving the
-    // documents in the strip. Bound sessions restore their own active file.
-    if (!followSession) setWorkspaceFileId(null);
-  }, [closeHome, followSession]);
+    // In split mode the file stays pinned on the right while switching sessions;
+    // in single-pane mode return to the transcript and keep tabs in the strip.
+    if (!sessionSplit) setWorkspaceFileId(null);
+  }, [closeHome, sessionSplit]);
   const homeActions = useHomeWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
   const openHome = () => {
     noteSessionNavigation();
@@ -2898,8 +2887,6 @@ export function AppShell() {
   const renderComposerSessionStats = () => {
     if (!showChat || (!sessionStats && !contextUsage)) return null;
     const tokens = sessionStats?.tokens;
-    const cost = sessionStats?.cost ?? 0;
-    const costText = formatCostShort(cost);
 
     let contextColor = "var(--text-muted)";
     let contextText: string | null = null;
@@ -2911,7 +2898,7 @@ export function AppShell() {
         ? `${percent.toFixed(0)}% / ${formatCompactCount(contextUsage.contextWindow)}`
         : `? / ${formatCompactCount(contextUsage.contextWindow)}`;
     }
-    if (!costText && !contextText) return null;
+    if (!contextText) return null;
 
     const tooltipParts: string[] = [];
     if (tokens) {
@@ -2919,7 +2906,6 @@ export function AppShell() {
       tooltipParts.push(`${translate("session.output")}: ${tokens.output.toLocaleString(locale)}`);
       tooltipParts.push(`${translate("session.cacheRead")}: ${tokens.cacheRead.toLocaleString(locale)}`);
       tooltipParts.push(`${translate("session.cacheWrite")}: ${tokens.cacheWrite.toLocaleString(locale)}`);
-      if (cost > 0) tooltipParts.push(`${translate("session.cost")}: $${cost.toFixed(4)}`);
     }
     if (contextUsage?.contextWindow) {
       const percent = contextUsage.percent;
@@ -2944,17 +2930,12 @@ export function AppShell() {
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        {costText && (
-          <span style={{ color: "var(--text)", fontWeight: 500 }}>{costText}</span>
-        )}
-        {contextText && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: contextColor }}>
-            <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M1 9 L1 5 Q1 1 5 1 Q9 1 9 5 L9 9" /><line x1="1" y1="9" x2="9" y2="9" />
-            </svg>
-            {contextText}
-          </span>
-        )}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: contextColor }}>
+          <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 9 L1 5 Q1 1 5 1 Q9 1 9 5 L9 9" /><line x1="1" y1="9" x2="9" y2="9" />
+          </svg>
+          {contextText}
+        </span>
       </button>
     );
   };
@@ -3143,6 +3124,26 @@ export function AppShell() {
           </svg>
         ),
       }),
+      iconBtn("sound", {
+        onClick: onSoundToggle,
+        title: soundEnabled ? translate("chat.disableSound") : translate("chat.enableSound"),
+        ariaLabel: soundEnabled ? translate("chat.disableSound") : translate("chat.enableSound"),
+        pressed: soundEnabled,
+        activeColor: soundEnabled ? undefined : "var(--text-dim)",
+        children: soundEnabled ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.55 }} aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        ),
+      }),
     ];
 
     return items.flatMap((item, index) => (
@@ -3256,6 +3257,20 @@ export function AppShell() {
   const showFiles = (view: "files" | "changes" | "graph") => sidebarControlRef.current?.openDesktopFiles(view);
   const workspaceBar = !isMobile && !home.open && showChat;
   const fileActive = workspaceBar && Boolean(activeFileTab);
+  const splitActive = workspaceBar && sessionSplit;
+  const chatFileCovered = fileActive && !splitActive;
+  const setWorkspaceSplit = (next: boolean) => {
+    if (next === sessionSplit) return;
+    setSessionSplit(next);
+    try {
+      localStorage.setItem("pi-web:session-split", String(next));
+    } catch {
+      // Keep the current page usable when storage is unavailable.
+    }
+    if (next && !workspaceFileId && workspaceTabs.length > 0) {
+      setWorkspaceFileId(workspaceTabs[0].id);
+    }
+  };
   return (
     <OpenSessionContext.Provider value={openSessionInPage}>
     <MachineProvider>
@@ -3352,17 +3367,14 @@ export function AppShell() {
           </button>
           {workspaceBar && (
             <>
-              <button className={styles.session} type="button" aria-pressed={!fileActive}
-                onClick={() => setWorkspaceFileId(null)}>
-                {fileActive ? (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                  </svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M4 4h16v12H9l-5 4z" />
-                  </svg>
-                )}
+              <button className={styles.session} type="button" aria-pressed={splitActive || !fileActive}
+                onClick={() => {
+                  if (splitActive) chatInputRef.current?.focus();
+                  else setWorkspaceFileId(null);
+                }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 4h16v12H9l-5 4z" />
+                </svg>
                 {translate("files.sessionTab")}
               </button>
               <div className={styles.tabs}>
@@ -3394,18 +3406,6 @@ export function AppShell() {
                     </span>
                   )}
               </div>
-              <label className={styles.scope}>
-                <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true">
-                  <path d="M9 7H7a5 5 0 0 0 0 10h2m6-10h2a5 5 0 0 1 0 10h-2" />
-                  <path d={followSession ? "M8 12h8" : "M10 4l4 16"} />
-                </svg>
-                <select data-file-scope="" value={followSession ? "session" : "project"}
-                  aria-label={translate("files.followSession")}
-                  onChange={(event) => selectFileScope(event.target.value === "session")}>
-                  <option value="project">{translate("files.independent")}</option>
-                  <option value="session">{translate("files.followSession")}</option>
-                </select>
-              </label>
             </>
           )}
           {home.open && <HomeToolbar onSearch={() => homeSearchRef.current?.()}
@@ -3492,9 +3492,26 @@ export function AppShell() {
             </div>
           )}
           {!isMobile && (
-            !home.open && !fileActive && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
+            !home.open && !chatFileCovered && <div className="top-bar-actions" style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", alignItems: "stretch" }}>
               {renderProjectTrustWarning(false)}
               {renderTopBarSessionTitle()}
+            </div>
+          )}
+          {workspaceBar && (
+            <div className={styles.layoutSwitch} role="group" data-workspace-layout="" aria-label={translate("files.splitSession")}>
+              <button type="button" aria-pressed={!sessionSplit} title={translate("files.singleView")} aria-label={translate("files.singleView")}
+                onClick={() => setWorkspaceSplit(false)}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                </svg>
+              </button>
+              <button type="button" aria-pressed={sessionSplit} title={translate("files.splitSession")} aria-label={translate("files.splitSession")}
+                onClick={() => setWorkspaceSplit(true)}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                </svg>
+              </button>
             </div>
           )}
           {workspaceBar && <ThemeSwitch />}
@@ -3507,8 +3524,8 @@ export function AppShell() {
               onLeafChange={handleBranchLeafChange}
               locked={branchSwitchLocked}
               inline
-              placement={!isMobile && !home.open && !fileActive && showChat ? "bottom" : "top"}
-              containerRef={!isMobile && !home.open && !fileActive && showChat ? bottomBarRef : topBarRef}
+              placement={!isMobile && !home.open && !chatFileCovered && showChat ? "bottom" : "top"}
+              containerRef={!isMobile && !home.open && !chatFileCovered && showChat ? bottomBarRef : topBarRef}
               open={!home.open && activeTopPanel === "branches"}
               hasSession={showChat}
             />
@@ -3777,7 +3794,7 @@ export function AppShell() {
           )}
 
         </div>
-        {!home.open && !fileActive && agentStripMembers && activeSessionFamily && selectedSession && (
+        {!home.open && !chatFileCovered && agentStripMembers && activeSessionFamily && selectedSession && (
           // Hidden, not removed, under the open switcher: a press outside closes that on pointerdown,
           // and a strip coming back into the layout then moved the chat away from under the press.
           <div ref={agentStripRef} style={{ visibility: activeTopPanel === "agents" ? "hidden" : undefined }}>
@@ -3807,12 +3824,14 @@ export function AppShell() {
               if (!sidebarOpen) handleSidebarToggle();
             }}
             onReturn={closeHome}>
+          <div className={styles.splitContainer} data-session-split={splitActive ? "true" : undefined}>
+          <div className={styles.chatPane}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
-              workspaceFile={isMobile ? undefined : fileViewers}
-              fileActive={fileActive}
-              activeFileName={fileActive ? activeFileTab?.label : undefined}
+              workspaceFile={isMobile || splitActive ? undefined : fileViewers}
+              fileActive={chatFileCovered}
+              activeFileName={chatFileCovered ? activeFileTab?.label : undefined}
               terminalOpen={terminalVisible}
               onToggleTerminal={isMobile || !chatCwd ? undefined : () => {
                 closeHome();
@@ -3846,8 +3865,8 @@ export function AppShell() {
               onToolbarFeed={handleToolbarFeed}
               onLongLivedUiFeed={setLongLivedUiFeed}
               onSessionStatsPanelOpen={openSessionStatsPanel}
-              sessionStatsSlot={!isMobile && !home.open && !fileActive && showChat ? renderComposerSessionStats() : undefined}
-              bottomBarLeading={!isMobile && !home.open && !fileActive && showChat ? renderBottomBarActions() : undefined}
+              sessionStatsSlot={!isMobile && !home.open && !chatFileCovered && showChat ? renderComposerSessionStats() : undefined}
+              bottomBarLeading={!isMobile && !home.open && !chatFileCovered && showChat ? renderBottomBarActions() : undefined}
               bottomBarRef={bottomBarRef}
               onOpenSettings={openSettingsSection}
               onOpenFile={handleOpenLinkedFile}
@@ -3925,6 +3944,17 @@ export function AppShell() {
               </div>
             )
           ) : null}
+          </div>
+          {splitActive && (
+            <div className={styles.filePane}>
+              {activeFileTab ? fileViewers : (
+                <div className={styles.filePaneEmpty}>
+                  <span>{translate("files.noneOpen")}</span>
+                </div>
+              )}
+            </div>
+          )}
+          </div>
           </HomeSurface>
         </div>
       </div>

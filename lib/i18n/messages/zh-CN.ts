@@ -540,6 +540,8 @@ export const zhCNLocale: LocalePlugin = {
     "files.sessionTab": "会话",
     "files.independent": "独立查看",
     "files.followSession": "绑定会话",
+    "files.singleView": "单栏视图",
+    "files.splitSession": "分栏视图",
     "files.noneOpen": "没有打开的文件",
     "files.tabChanges": "Changes",
     "files.tabGraph": "Graph",
