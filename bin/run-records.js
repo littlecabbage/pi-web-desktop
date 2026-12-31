@@ -92,8 +92,8 @@ function recordPath(dir, pid) {
 function writeRunRecord(dir, record) {
   fs.mkdirSync(dir, { recursive: true });
   const file = recordPath(dir, record.pid);
-  const temp = `${file}.tmp`;
-  fs.writeFileSync(temp, `${JSON.stringify(record, null, 2)}\n`);
+  const temp = `${file}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(temp, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   fs.renameSync(temp, file);
 }
 
@@ -201,6 +201,7 @@ function selectRunRecord(records, port) {
 }
 
 function formatRunRecord(record) {
+  if (record.serverPid) return `  ${record.url}  pid ${record.pid}  server pid ${record.serverPid}  ${record.owner}  v${record.version}  started ${record.startedAt}`;
   const pid = record.orphaned ? `Next.js pid ${record.stopPid} (launcher gone)` : `pid ${record.pid}`;
   return `  ${record.url}  ${pid}  v${record.version}  started ${record.startedAt}`;
 }

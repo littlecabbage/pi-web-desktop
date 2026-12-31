@@ -10,7 +10,7 @@ const shutdownTimeoutMs = 5_000;
 // stderr and go on (a GUI manager that quit, a closed `| tee`). Node ignores
 // SIGPIPE, so every later write fails with EPIPE (EIO for a terminal that is
 // gone) as an 'error' event on the stream. Unhandled, the first one ended the
-// launcher mid-relay, before it could stop Next.js, and the server ran on with
+// launcher mid-relay, before it could stop the server, which then ran on with
 // nobody left to stop it (#1856). Output with nowhere to go is no reason to
 // stop serving, so it is dropped.
 function ignoreClosedOutput(streams = [process.stdout, process.stderr]) {
@@ -47,7 +47,7 @@ function wireChildProcessLifecycle(
   function handleError(error) {
     const failedToSpawn = child.pid === undefined;
     log(
-      `[pi-web-desktop] ${failedToSpawn ? "could not run the Next.js process" : "Next.js process error"}: ${error.message}`,
+      `[pi-web-desktop] ${failedToSpawn ? "could not run the server process" : "server process error"}: ${error.message}`,
     );
 
     if (failedToSpawn) {
@@ -81,7 +81,7 @@ function wireChildProcessLifecycle(
     // the window closing with no stated reason.
     if (!shuttingDown) {
       log(
-        `[pi-web-desktop] Next.js exited unexpectedly (${signal ? `signal ${signal}` : `code ${code}`})`,
+        `[pi-web-desktop] server exited unexpectedly (${signal ? `signal ${signal}` : `code ${code}`})`,
       );
     }
 

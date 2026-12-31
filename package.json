@@ -18,7 +18,8 @@
     "packages/ui",
     "packages/component-sdk",
     "apps/server",
-    "apps/web"
+    "apps/web",
+    "apps/cli"
   ],
   "publishConfig": {
     "access": "public"
@@ -61,6 +62,8 @@
     "dev:lan": "next dev -H 0.0.0.0 -p 30141",
     "build:server": "node apps/server/build.mjs",
     "build:web": "npm run components:assemble && npm run build -w @pi-web-desktop/web",
+    "build:cli": "node apps/cli/build.mjs",
+    "package:cli": "node packaging/assemble-cli.mjs",
     "build": "next build --webpack",
     "start": "node bin/rotate-preview-secrets.js && next start -H 127.0.0.1 -p 30141",
     "start:lan": "node bin/rotate-preview-secrets.js && next start -H 0.0.0.0 -p 30141",

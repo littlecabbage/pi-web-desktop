@@ -11,6 +11,7 @@ COPY packages/component-sdk/package.json ./packages/component-sdk/
 COPY runtime/pi/package.json ./runtime/pi/
 COPY apps/server/package.json ./apps/server/
 COPY apps/web/package.json ./apps/web/
+COPY apps/cli/package.json ./apps/cli/
 # No dependency runs install scripts. node-pty loads its prebuilt linux-x64 and linux-arm64
 # binaries without them, and the root postinstall only fixes macOS binaries.
 RUN npm ci --ignore-scripts

@@ -1,11 +1,11 @@
 "use strict";
 
-function getNextNodeArgs(nextBin, nextArgs, arch = process.arch) {
+function getServerNodeArgs(serverBin, serverArgs, arch = process.arch) {
   if (arch === "riscv64") {
-    return ["--no-wasm-lazy-compilation", nextBin, ...nextArgs];
+    return ["--no-wasm-lazy-compilation", serverBin, ...serverArgs];
   }
 
-  return [nextBin, ...nextArgs];
+  return [serverBin, ...serverArgs];
 }
 
-module.exports = { getNextNodeArgs };
+module.exports = { getServerNodeArgs };

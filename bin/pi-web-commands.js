@@ -74,8 +74,9 @@ async function runCommand(options, {
   isOurs = records.isRecordProcess,
   log = console.log,
   error = console.error,
+  list = () => records.listRunRecords(runDir, { isAnswering, isOurs }),
+  stop = stopServer,
 } = {}) {
-  const list = () => records.listRunRecords(runDir, { isAnswering, isOurs });
   switch (options.command) {
     case "version":
       log(getPackageVersion(pkgDir));
@@ -95,7 +96,7 @@ async function runCommand(options, {
         return 1;
       }
       if (options.command === "stop") {
-        const code = await stopServer(selected.record, { log, error });
+        const code = await stop(selected.record, { log, error });
         if (code === 0) records.removeRunRecord(runDir, selected.record.pid);
         return code;
       }
@@ -155,7 +156,7 @@ async function checkStartPort({ port, hostname, openBrowser }, {
   }
   // A Pi Web Desktop that was going down may have let go of the port since.
   if (!(await inUse(port, hostname))) return null;
-  error(`Port ${port} is in use by another program. Start Pi Web Desktop on another one with --port <port>.`);
+  error(`Port ${port} is in use by another program. Choose --port <port> or free this port to retain browser storage.`);
   return 1;
 }
 

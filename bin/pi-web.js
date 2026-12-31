@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { existsSync } = require("node:fs");
+const { join } = require("node:path");
 const { getUnsupportedNodeVersionMessage, isNodeVersionSupported } = require("./node-version");
 
 if (!isNodeVersionSupported(process.versions.node)) {
@@ -9,159 +11,16 @@ if (!isNodeVersionSupported(process.versions.node)) {
   process.exit(1);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { spawn } = require("child_process");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const path = require("path");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const fs = require("fs");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { getHelpText, isLoopbackHostname, parseCommandLine } = require("./pi-web-options");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { getNextNodeArgs } = require("./pi-web-node-args");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { ignoreClosedOutput, wireChildProcessLifecycle } = require("./process-lifecycle");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { preparePreviewSecrets } = require("./rotate-preview-secrets");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { openWhenServing } = require("./browser-opener");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { createRunRecordTracker, getOpenUrl, getRunDir } = require("./run-records");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { checkStartPort, getPackageVersion, runCommand } = require("./pi-web-commands");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { formatReachableAddresses } = require("./network-addresses");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { childEnv } = require("./desktop-env");
-
-let launchOptions;
-try {
-  launchOptions = parseCommandLine();
-} catch (error) {
-  fs.writeSync(
-    process.stderr.fd,
-    `${error instanceof Error ? error.message : String(error)}\n`,
-  );
-  process.exit(1);
-}
-
-if (launchOptions.help) {
-  fs.writeSync(process.stdout.fd, getHelpText());
-  process.exit(0);
-}
-
-if (launchOptions.command === "start") {
-  ignoreClosedOutput();
-  if (launchOptions.hostnameWarning) console.warn(launchOptions.hostnameWarning);
-  // A check that fails leaves the port to Next.js, as before it existed.
-  checkStartPort(launchOptions).catch(() => null).then((code) => {
-    if (code === null) startServer(launchOptions);
-    else exitWhenIdle(code);
+const cli = join(__dirname, "../apps/cli/dist/main.mjs");
+if (existsSync(cli)) {
+  require(cli).main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
   });
+} else if (existsSync(join(__dirname, "next-cli.js"))) {
+  // Transitional checkout only. The standalone distribution excludes this file.
+  require("./next-cli.js");
 } else {
-  runCommand(launchOptions).then(
-    exitWhenIdle,
-    (error) => {
-      console.error(error instanceof Error ? error.message : String(error));
-      exitWhenIdle(1);
-    },
-  );
-}
-
-// Leave once the event loop drains instead of calling process.exit() right
-// after a fetch(): on Windows, Node.js 23 up to 24.19 / 26.6 can then abort
-// with a libuv assertion (UV_HANDLE_CLOSING, win/async.c) while background
-// work from the fetch is still winding down (#1174, nodejs/node#56645). The
-// unref'd timer only fires if something still holds the loop open.
-function exitWhenIdle(code) {
-  process.exitCode = code;
-  setTimeout(() => process.exit(code), 2_000).unref();
-}
-
-function startServer({ port, hostname, openBrowser }) {
-  const installed = path.join(__dirname, "..");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Read the project selected by the Windows preload.
-  const pkgDir = (process.platform === "win32" && require("./windows-runtime").projectDir) || installed;
-  const nextDir = path.join(installed, ".next");
-
-  // Resolve next's CLI entry directly to avoid relying on .bin symlinks (which
-  // may not exist when installed via npx).
-  let nextBin;
-  try {
-    nextBin = require.resolve("next/dist/bin/next", { paths: [pkgDir] });
-  } catch {
-    // Fallback: locate next package root and derive the bin path manually.
-    try {
-      const nextPkg = require.resolve("next/package.json", { paths: [pkgDir] });
-      nextBin = path.join(path.dirname(nextPkg), "dist", "bin", "next");
-    } catch {
-      nextBin = path.join(pkgDir, "node_modules", "next", "dist", "bin", "next");
-    }
-  }
-
-  if (!fs.existsSync(nextDir)) {
-    console.error("Build artifacts not found. Please report this issue.");
-    process.exit(1);
-  }
-
-  // Fail closed even on loopback. Next caches these files at startup.
-  if (!preparePreviewSecrets(nextDir, path.join(pkgDir, ".next"))) return;
-
-  if (!isLoopbackHostname(hostname)) {
-    console.warn(
-      `Warning: Pi Web Desktop is listening on ${hostname} without authentication. Anyone who can reach it can access files and run commands. Restrict access to trusted devices.`,
-    );
-  }
-
-  const nextArgs = ["start", "-p", port];
-  nextArgs.push("-H", hostname);
-
-  // Always run next's JS entry with node directly — avoids .bin symlink issues
-  // and path-with-spaces problems on Windows when shell: true is used.
-  // Nothing is sent over the IPC channel: the OS closes it however this
-  // launcher ends, SIGKILL included, and the server then shuts itself down
-  // instead of running on with nobody to stop it (lib/server-process.ts).
-  // windowsHide: a launcher without a console (pm2, a Scheduled Task) would
-  // otherwise give the server a visible console window of its own, and closing
-  // it kills the server. Started from a terminal, the server still shares it.
-  const child = spawn(process.execPath, getNextNodeArgs(nextBin, nextArgs), {
-    cwd: pkgDir,
-    stdio: ["inherit", "pipe", "inherit", "ipc"],
-    env: { ...childEnv(), PI_WEB_DESKTOP_HOSTNAME: hostname, PI_WEB_DESKTOP_LAUNCHER_IPC: "1" },
-    windowsHide: true,
-  });
-  wireChildProcessLifecycle(child);
-
-  // Port 0 lets the OS pick a port we never learn, so such a server gets no record.
-  const runRecord = createRunRecordTracker({
-    dir: getRunDir,
-    record: {
-      pid: process.pid,
-      nextPid: child.pid,
-      port: Number(port),
-      hostname,
-      url: getOpenUrl(hostname, port),
-      version: getPackageVersion(pkgDir),
-      startedAt: new Date().toISOString(),
-    },
-  });
-
-  let serverReady = false;
-  const url = getOpenUrl(hostname, port);
-  // Next.js repeats the `-H` value in its own "Network:" line, which a wildcard
-  // bind makes unusable; name the interfaces and their addresses instead.
-  const reachable = formatReachableAddresses(hostname, port);
-
-  child.stdout.on("data", (chunk) => {
-    const text = chunk.toString();
-    process.stdout.write(text);
-    if (!serverReady && text.includes("Ready")) {
-      serverReady = true;
-      if (reachable) process.stdout.write(`${reachable}\n`);
-      // The record needs no wait: status, stop and open list a record only
-      // once its URL answers. The browser waits for the first page.
-      if (port !== "0") runRecord.markReady();
-      if (openBrowser) openWhenServing({ hostname, port, url });
-    }
-  });
+  console.error("Pi Web Desktop CLI build is missing. Reinstall the package.");
+  process.exitCode = 1;
 }
