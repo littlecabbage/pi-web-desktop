@@ -93,31 +93,6 @@
   outline: none;
 }
 
-.config-split-view {
-  display: flex;
-  flex: 1;
-  flex-direction: row;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.config-sidebar {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  width: 240px;
-  min-height: 0;
-  border-right: 1px solid var(--border);
-  background: var(--bg-panel);
-}
-
-.config-sidebar-list {
-  flex: 1;
-  min-height: 0;
-  padding: 8px 6px;
-  overflow-y: auto;
-}
-
 .config-sidebar-group {
   margin-bottom: 6px;
 }
@@ -177,46 +152,6 @@
 
 .config-sidebar-group-error {
   color: var(--danger);
-}
-
-.config-sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 5px;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  text-align: left;
-}
-
-.config-sidebar-item:not(:disabled):hover,
-.config-sidebar-item:not(:disabled):focus-visible {
-  background: var(--bg-hover);
-}
-
-.config-sidebar-item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.config-sidebar-item[aria-current="page"] {
-  background: var(--bg-selected);
-  font-weight: 600;
-}
-
-.config-sidebar-item:disabled {
-  cursor: default;
-  opacity: 0.5;
 }
 
 .models-sidebar-indented-item {
@@ -711,17 +646,6 @@
   color: var(--text-dim);
 }
 
-.config-detail {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  padding: 20px;
-  overflow-y: auto;
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .config-detail-stack {
   display: flex;
   flex-direction: column;
@@ -821,17 +745,6 @@
   line-height: 1.35;
 }
 
-.config-empty-state {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  min-height: 160px;
-  color: var(--text-dim);
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: center;
-}
-
 .config-detail-path {
   flex: 1;
   min-width: 0;
@@ -841,20 +754,6 @@
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.config-scope-tag {
-  flex-shrink: 0;
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: rgba(120, 120, 120, 0.12);
-  color: var(--text-dim);
-  font-size: 10px;
-}
-
-.config-scope-tag.is-project {
-  background: rgba(99, 102, 241, 0.12);
-  color: rgba(99, 102, 241, 0.8);
 }
 
 .config-scope-switch-field {
@@ -1035,31 +934,6 @@
   flex-shrink: 0;
 }
 
-
-.config-add-source-input {
-  width: 100%;
-  height: 36px;
-  padding: 0 11px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-panel);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  outline: none;
-}
-
-/* The paste box of Settings › MCP: a whole config fits, and it grows by hand, never sideways. */
-.config-add-source-input.is-multiline {
-  height: auto;
-  min-height: 96px;
-  max-height: 40vh;
-  padding: 8px 11px;
-  line-height: 1.5;
-  resize: vertical;
-  white-space: pre;
-  overflow: auto;
-}
 
 .config-add-source-examples {
   display: flex;
@@ -1247,24 +1121,6 @@
   line-height: 1;
 }
 
-.config-footer {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 9px 14px;
-  border-top: 1px solid var(--border);
-}
-
-.config-footer-status {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-dim);
-  font-size: 11px;
-}
-
 .config-footer-status-summary.is-warning {
   color: var(--warning);
 }
@@ -1289,98 +1145,11 @@
   white-space: pre-wrap;
 }
 
-.config-footer-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.config-footer-actions .config-button-default {
+.config-footer-actions [data-slot="button"][data-config-size="default"] {
   min-width: 96px;
 }
 
-.config-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-width: 1px;
-  border-style: solid;
-  border-radius: 5px;
-  cursor: pointer;
-  font-family: inherit;
-  letter-spacing: 0;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.config-button-default {
-  height: 32px;
-  padding: 0 14px;
-  font-size: 12px;
-}
-
-.config-button-small {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 11px;
-}
-
-.config-button-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 600;
-}
-
-.config-button-secondary {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.config-button-danger {
-  border-color: rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.06);
-  color: var(--danger);
-}
-
-.config-button-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.config-button-primary:not(:disabled):hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
-.config-button-secondary:not(:disabled):hover,
-.config-button-ghost:not(:disabled):hover {
-  border-color: var(--border);
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.config-button-danger:not(:disabled):hover {
-  border-color: rgba(239, 68, 68, 0.5);
-  background: rgba(239, 68, 68, 0.12);
-}
-
-.config-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.config-button:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.config-button-primary.is-success {
+[data-slot="button"][data-config-variant="primary"].is-success {
   border-color: var(--success);
   background: #16a34a;
   animation: saved-pop 0.45s ease;
@@ -1392,147 +1161,8 @@
   animation: saved-check-draw 0.35s ease forwards;
 }
 
-.config-button.is-pushed-right {
+[data-slot="button"].is-pushed-right {
   margin-left: auto;
-}
-
-.config-switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 32px;
-  height: 18px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg-selected);
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.config-switch[aria-checked="true"] {
-  border-color: var(--brand);
-  background: var(--brand);
-}
-
-.config-switch:not(:disabled):hover {
-  border-color: var(--text-muted);
-}
-
-.config-switch[aria-checked="true"]:not(:disabled):hover {
-  border-color: var(--brand);
-  background: var(--brand);
-  filter: brightness(1.08);
-}
-
-.config-switch::before {
-  content: "";
-  position: absolute;
-  inset: -5px -3px;
-}
-
-.config-switch:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.config-switch.is-loading:disabled {
-  cursor: wait;
-}
-
-.config-switch-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  transition: transform 0.15s, background 0.15s;
-}
-
-.config-switch[aria-checked="true"] .config-switch-knob {
-  transform: translateX(14px);
-  background: #ffffff;
-}
-
-:is([data-theme="dark"], [data-theme="contrast-dark"], [data-theme="zenburn"]) .config-switch[aria-checked="true"] .config-switch-knob {
-  background: var(--accent-contrast);
-}
-
-.config-switch.is-small {
-  width: 24px;
-  height: 14px;
-  border-radius: 7px;
-}
-
-.config-switch.is-small .config-switch-knob {
-  width: 8px;
-  height: 8px;
-}
-
-.config-switch.is-small[aria-checked="true"] .config-switch-knob {
-  transform: translateX(10px);
-}
-
-.config-switch:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.config-list-action {
-  flex-shrink: 0;
-  padding: 8px 6px;
-  border-top: 1px solid var(--border);
-}
-
-.config-list-action-button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  width: 100%;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.config-list-action-button:not(:disabled):hover,
-.config-list-action-button:not(:disabled):focus-visible {
-  background: var(--bg-hover);
-  color: var(--text-muted);
-  outline: none;
-}
-
-.config-list-action-button[aria-current="page"] {
-  background: var(--bg-selected);
-  color: var(--accent);
-}
-
-.config-list-action-button:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
-
-.config-status-dot {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-dim);
-}
-
-.config-status-dot.is-active {
-  background: var(--accent);
-}
-
-.config-status-dot.is-inactive {
-  opacity: 0.7;
 }
 
 .settings-dialog-backdrop {
@@ -1927,8 +1557,7 @@
   background: color-mix(in srgb, var(--brand) 7%, var(--bg));
 }
 
-.settings-mode-card:has(input:focus-visible),
-.settings-focus-card:has(input:focus-visible) {
+.settings-mode-card:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1993,145 +1622,6 @@
   color: var(--text);
   font-size: calc(12px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
-}
-
-.settings-focus-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 720px) {
-  .settings-focus-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.settings-focus-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-panel);
-  color: var(--text);
-  cursor: pointer;
-  text-align: center;
-  transition: border-color 140ms ease, transform 140ms ease;
-}
-
-.settings-focus-card:hover {
-  border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
-}
-
-.settings-focus-card[data-selected="true"] {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 18%, transparent);
-}
-
-.settings-focus-preview {
-  position: relative;
-  display: grid;
-  grid-template-columns: 14px 1fr;
-  grid-template-rows: 10px 8px 6px 12px;
-  align-items: center;
-  gap: 4px 5px;
-  padding: 7px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-}
-
-.settings-focus-brand {
-  grid-column: 1;
-  grid-row: 1;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--brand);
-}
-
-.settings-focus-bubble {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  width: 66%;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--user-bg);
-  border: 1px solid var(--user-border, var(--border));
-}
-
-.settings-focus-line {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: 82%;
-  height: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-muted) 36%, transparent);
-}
-
-.settings-focus-line.is-short {
-  grid-row: 3;
-  width: 54%;
-  background: color-mix(in srgb, var(--text-dim) 28%, transparent);
-}
-
-.settings-focus-cta {
-  grid-column: 2;
-  grid-row: 4;
-  justify-self: end;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--brand);
-}
-
-.settings-focus-check {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--brand);
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 24%);
-}
-
-.settings-focus-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.settings-focus-name {
-  overflow: hidden;
-  color: var(--text);
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-focus-sub {
-  overflow: hidden;
-  color: var(--text-dim);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-extra-themes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
 }
 
 .settings-extra-themes .settings-theme-option {

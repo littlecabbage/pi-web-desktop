@@ -4,18 +4,14 @@ import test from "node:test";
 import { createContext, Script } from "node:vm";
 import ts from "typescript";
 
-// The hook and the store it is built on (useStoredChoice.ts), compiled to run
-// in a sandbox whose only other import is React.
-const compile = (file) => new Script(`(function (exports, require) {\n${ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+const KEY = "test:choice";
+const source = readFileSync(new URL("./useStoredChoice.ts", import.meta.url), "utf8");
+const { outputText } = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
-}).outputText}\n})`);
-const script = compile("./useFilesPlacement.ts");
-const storeScript = compile("./useStoredChoice.ts");
-const KEY = "pi-web:sidebar-files-placement";
+});
+const script = new Script(outputText);
 
-// A fresh module per fixture: the store caches the choice at module level. The
-// stand-in useSyncExternalStore subscribes once, as a mounted component does,
-// and renders the server snapshot where there is no window.
+// Isolate the browser storage and subscribe once per mounted consumer.
 function fixture({ initial = {}, blocked = false, server = false } = {}) {
   const stored = new Map(Object.entries(initial));
   const events = new Map();
@@ -32,7 +28,13 @@ function fixture({ initial = {}, blocked = false, server = false } = {}) {
       return getSnapshot();
     },
   };
+  const exports = {};
   const context = createContext({
+    exports,
+    require(id) {
+      assert.equal(id, "react");
+      return react;
+    },
     ...(!server && {
       window: {
         localStorage: storage,
@@ -41,19 +43,9 @@ function fixture({ initial = {}, blocked = false, server = false } = {}) {
       },
     }),
   });
-  const require = (id) => {
-    if (id === "react") return react;
-    if (id === "./useStoredChoice") return run(storeScript);
-    throw new Error(`Unexpected import ${id}`);
-  };
-  const run = (moduleScript) => {
-    const moduleExports = {};
-    moduleScript.runInContext(context)(moduleExports, require);
-    return moduleExports;
-  };
-  const exports = run(script);
+  script.runInContext(context);
   return {
-    ...exports,
+    ...exports.createStoredChoice(KEY, (raw) => raw === "dark" ? "dark" : "light", "light"),
     stored,
     events,
     get notifications() { return notifications; },
@@ -61,45 +53,45 @@ function fixture({ initial = {}, blocked = false, server = false } = {}) {
   };
 }
 
-test("only a saved \"tab\" moves the files out from under the sessions", () => {
-  const store = fixture();
-  for (const [raw, expected] of [[null, "below"], ["below", "below"], ["tab", "tab"], ["Tab", "below"], ["", "below"]]) {
-    assert.equal(store.parseFilesPlacement(raw), expected, String(raw));
+test("missing or invalid choices are parsed without rewriting storage", () => {
+  for (const initial of [{}, { [KEY]: "unknown" }]) {
+    const store = fixture({ initial });
+    assert.equal(store.get(), "light");
+    assert.equal(store.use(), "light");
+    assert.deepEqual(Object.fromEntries(store.stored), initial);
   }
-  assert.equal(store.FILES_PLACEMENT_STORAGE_KEY, KEY);
-  assert.equal(store.FILES_PLACEMENT_DEFAULT, "below");
 });
 
 test("the server renders the default without touching browser APIs", () => {
-  const store = fixture({ server: true, initial: { [KEY]: "tab" } });
-  assert.equal(store.useFilesPlacement(), "below");
+  const store = fixture({ server: true, initial: { [KEY]: "dark" } });
+  assert.equal(store.use(), "light");
 });
 
 test("a saved choice is restored, and a new one is saved and announced", () => {
-  const store = fixture({ initial: { [KEY]: "tab" } });
-  assert.equal(store.useFilesPlacement(), "tab");
-  store.setFilesPlacement("below");
-  assert.equal(store.useFilesPlacement(), "below");
-  assert.equal(store.stored.get(KEY), "below");
+  const store = fixture({ initial: { [KEY]: "dark" } });
+  assert.equal(store.use(), "dark");
+  store.set("light");
+  assert.equal(store.use(), "light");
+  assert.equal(store.stored.get(KEY), "light");
   assert.equal(store.notifications, 1);
-  store.setFilesPlacement("below");
+  store.set("light");
   assert.equal(store.notifications, 1, "the same choice again changes nothing");
 });
 
 test("another tab's choice for this key, or a cleared storage, is followed", () => {
   const store = fixture();
-  assert.equal(store.useFilesPlacement(), "below");
+  assert.equal(store.use(), "light");
   const onStorage = store.events.get("storage");
-  store.stored.set(KEY, "tab");
-  onStorage({ key: "pi-web:sidebar-tab" });
-  assert.equal(store.useFilesPlacement(), "below", "another key is not this choice");
+  store.stored.set(KEY, "dark");
+  onStorage({ key: "test:other" });
+  assert.equal(store.use(), "light", "another key is not this choice");
   assert.equal(store.notifications, 0);
   onStorage({ key: KEY });
-  assert.equal(store.useFilesPlacement(), "tab");
+  assert.equal(store.use(), "dark");
   assert.equal(store.notifications, 1);
   store.stored.clear();
   onStorage({ key: null });
-  assert.equal(store.useFilesPlacement(), "below");
+  assert.equal(store.use(), "light");
   assert.equal(store.notifications, 2);
   store.unmount();
   assert.equal(store.events.size, 0, "the last consumer stops listening");
@@ -107,24 +99,24 @@ test("another tab's choice for this key, or a cleared storage, is followed", () 
 
 test("a choice made while nobody listened is read again by the next consumer", () => {
   const store = fixture();
-  assert.equal(store.useFilesPlacement(), "below");
+  assert.equal(store.use(), "light");
   store.unmount();
-  store.stored.set(KEY, "tab");
-  assert.equal(store.useFilesPlacement(), "tab");
+  store.stored.set(KEY, "dark");
+  assert.equal(store.use(), "dark");
 });
 
 test("blocked storage leaves the default, and a choice still applies for the page", () => {
   const store = fixture({ blocked: true });
-  assert.equal(store.useFilesPlacement(), "below");
-  store.setFilesPlacement("tab");
-  assert.equal(store.useFilesPlacement(), "tab");
+  assert.equal(store.use(), "light");
+  store.set("dark");
+  assert.equal(store.use(), "dark");
   assert.equal(store.notifications, 1);
 });
 
 test("a choice that could not be saved still applies when the last consumer unmounts and another mounts", () => {
   const store = fixture({ blocked: true });
-  assert.equal(store.useFilesPlacement(), "below");
-  store.setFilesPlacement("tab");
+  assert.equal(store.use(), "light");
+  store.set("dark");
   store.unmount();
-  assert.equal(store.useFilesPlacement(), "tab", "the page keeps the choice, as it did before the store was shared");
+  assert.equal(store.use(), "dark");
 });

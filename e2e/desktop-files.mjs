@@ -2,6 +2,42 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { isHomeEnabled } from "./landing-view.mjs";
 
+async function checkFileActions(page, files) {
+  const actions = files.getByRole("group", { name: "File actions", exact: true });
+  const upload = actions.getByRole("button", { name: "Upload to project root", exact: true });
+  const uploadMenu = page.getByRole("menu", { name: "Upload to project root", exact: true });
+  const more = actions.getByRole("button", { name: "More actions", exact: true });
+  const menu = page.getByRole("menu", { name: "File actions", exact: true });
+  const refresh = menu.getByRole("menuitem", { name: "Refresh file list" });
+  const ignored = menu.getByRole("menuitemcheckbox", { name: "Show ignored files" });
+  const focused = (control) => control.and(page.locator(":focus")).waitFor();
+  await upload.press("ArrowDown");
+  await focused(uploadMenu.getByRole("menuitem", { name: "Upload files", exact: true }));
+  await page.keyboard.press("ArrowDown");
+  await focused(uploadMenu.getByRole("menuitem", { name: "Upload folder", exact: true }));
+  await page.keyboard.press("Escape");
+  await uploadMenu.waitFor({ state: "detached" });
+  await focused(upload);
+  await more.press("ArrowDown");
+  await focused(refresh);
+  await page.keyboard.press("ArrowDown");
+  await focused(ignored);
+  const before = await ignored.isChecked();
+  await page.keyboard.press("Enter");
+  await menu.waitFor({ state: "detached" });
+  await focused(more);
+  await more.click();
+  assert.equal(await ignored.isChecked(), !before);
+  await ignored.click();
+  await menu.waitFor({ state: "detached" });
+  await more.press("ArrowDown");
+  await focused(refresh);
+  assert.equal(await ignored.isChecked(), before);
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached" });
+  await focused(more);
+}
+
 // Both sessions share a project and its tabs. Only split mode pins the viewer on a session switch.
 export async function checkDesktopFileWorkspace(page, { project, baseURL, sessionA, sessionB }) {
   const bar = page.locator("[data-workspace-bar]");
@@ -39,6 +75,42 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   await files.or(button("Show file panel")).first().waitFor();
   if (await button("Show file panel").isVisible()) await button("Show file panel").click();
   await file("preview.html").waitFor();
+  await page.waitForFunction(() => ["session-sidebar", "file-panel"].every((id) =>
+    document.getElementById(id)?.getAnimations().every((animation) => animation.playState !== "running")));
+
+  const rowMetrics = (label) => label.evaluate((el) => ({
+    height: el.closest('[data-row-key], [role="treeitem"]').getBoundingClientRect().height,
+    fontSize: getComputedStyle(el).fontSize,
+  }));
+  assert.deepEqual(await rowMetrics(file("preview.html")), await rowMetrics(row(sessionA).locator(".session-tree-title")),
+    "file and session rows share a height and label size");
+  const background = (panel) => panel.evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.equal(await background(files.locator("#session-sidebar-panel-files")), await background(page.locator("[data-panel-open]")),
+    "the file panel uses the workspace background");
+  const centerY = (control) => control.evaluate((el) => {
+    const { y, height } = el.getBoundingClientRect();
+    return y + height / 2;
+  });
+  const sessionY = await centerY(bar.getByRole("button", { name: "Session", exact: true }));
+  const filesY = await centerY(files.getByRole("button", { name: "Files", exact: true }));
+  assert.ok(Math.abs(sessionY - filesY) <= 1, "Session and Files controls line up across the header");
+
+  const frame = await page.evaluate(() => {
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const left = rect(".workspace-sidebar");
+    const middle = rect("[data-panel-open]");
+    const right = rect("#file-panel");
+    return {
+      gaps: [middle.left - left.right, right.left - middle.right],
+      top: [left.top, middle.top, right.top],
+      bottom: [left.bottom, middle.bottom, right.bottom],
+      headers: [rect("[data-workspace-bar]").height, rect("#session-sidebar-panel-files > :first-child").height],
+    };
+  });
+  assert.deepEqual(frame.gaps, [8, 8]);
+  assert.deepEqual(frame.headers, [34, 34]);
+  for (const edge of [frame.top, frame.bottom]) assert.ok(Math.max(...edge) - Math.min(...edge) <= 1);
+  await checkFileActions(page, files);
 
   const initialDraft = await composer.inputValue();
   await composer.fill("Keep this draft while reading");
@@ -75,10 +147,28 @@ export async function checkDesktopFileWorkspace(page, { project, baseURL, sessio
   await viewer.waitFor();
   const [chat, side] = await Promise.all([composer.boundingBox(), viewer.boundingBox()]);
   assert.ok(chat && side && chat.x + chat.width <= side.x + 1, "the open file sits beside the chat");
+  const sessionButton = bar.getByRole("button", { name: "Session", exact: true });
+  const fileButton = bar.getByRole("tab", { name: "preview.html", exact: true });
+  const checkFocus = async (chatFocused) => {
+    assert.equal(await sessionButton.getAttribute("aria-pressed"), String(chatFocused));
+    assert.equal(await fileButton.getAttribute("aria-selected"), String(!chatFocused));
+  };
+  await checkFocus(false);
   await tab("Session").click();
+  await checkFocus(true);
   await viewer.waitFor();
   assert.equal(await composer.evaluate(input => document.activeElement === input), true);
-  await tab("preview.html").waitFor();
+  await tab("preview.html").click();
+  await checkFocus(false);
+  const more = viewer.locator(".file-viewer-toolbar").getByRole("button", { name: "More actions", exact: true });
+  await more.click();
+  const fileMenu = page.getByRole("menu", { name: "File actions", exact: true });
+  await fileMenu.getByText(/preview\.html$/).first().waitFor();
+  await fileMenu.getByRole("menuitem", { name: "Download file", exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await fileMenu.waitFor({ state: "hidden" });
+  await composer.focus();
+  await checkFocus(true);
   await button("Hide sidebar").click();
   await button("Show sidebar").waitFor();
   await file("preview.css").click();

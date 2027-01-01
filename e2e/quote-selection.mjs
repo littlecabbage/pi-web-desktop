@@ -97,6 +97,9 @@ export async function checkQuoteFilePreview({ browser, base, project, sessionId 
       const popover = page.getByRole("toolbar", { name: "Selected text actions" });
       await popover.waitFor();
       assert.equal(await popover.getByRole("button", { name: "Ask in side chat" }).count(), 1);
+      assert.ok(await popover.getByRole("button").evaluateAll(buttons =>
+        buttons.every(button => button.scrollWidth <= button.clientWidth)
+      ), "The text actions must fit without clipping in the quote toolbar");
       await popover.getByRole("button", { name: "Quote", exact: true }).click();
       await popover.waitFor({ state: "detached" });
       await page.keyboard.type("Why?");

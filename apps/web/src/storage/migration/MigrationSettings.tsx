@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ConfigButton, ConfigDetailActions } from "@pi-web-desktop/ui/SettingsUi";
+import { ConfigDetailActions } from "@pi-web-desktop/ui/SettingsUi";
+import { Button } from "@pi-web-desktop/ui/ui";
 import { useI18n } from "@/hooks/useI18n";
 import { canImportComponentData } from "@web/component-host/ComponentHost";
 import { MACHINE_KEY } from "@web/storage/stored-machines";
@@ -57,8 +58,8 @@ export function MigrationSettings() {
       <h3 className="settings-general-heading">{labels.heading}</h3>
       <p className="settings-general-description">{labels.description}</p>
       <ConfigDetailActions>
-        <ConfigButton disabled={busy} onClick={download}>{labels.download}</ConfigButton>
-        <ConfigButton disabled={busy} onClick={() => input.current?.click()}>{labels.upload}</ConfigButton>
+        <Button variant="secondary" disabled={busy} onClick={download}>{labels.download}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>{labels.upload}</Button>
         <input hidden type="file" accept="application/json,.json" ref={input} onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";

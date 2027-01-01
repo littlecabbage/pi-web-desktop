@@ -15,9 +15,9 @@ import {
   UI_FONT_SIZE_MIN,
   useChatAppearance,
 } from "@/hooks/useChatAppearance";
-import { FOCUS_THEME_FAMILIES, resolveThemeForMode } from "@/lib/theme";
 import { FontSettings } from "./FontSettings";
-import { ConfigButton, ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
+import { ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
+import { Button } from "@pi-web-desktop/ui/ui";
 
 const MODE_OPTIONS = [
   { id: "light", label: "settings.themeLight" },
@@ -27,7 +27,7 @@ const MODE_OPTIONS = [
 
 export function AppearanceSettings() {
   const { t } = useI18n();
-  const { theme, preference, isDark, setThemePreference } = useTheme();
+  const { preference, isDark, setThemePreference } = useTheme();
   const {
     width: chatContentWidth,
     setWidth: setChatContentWidth,
@@ -44,11 +44,7 @@ export function AppearanceSettings() {
   const activeMode: "light" | "dark" | "auto" = preference === "auto" ? "auto" : isDark ? "dark" : "light";
 
   const selectMode = (mode: "light" | "dark" | "auto") => {
-    if (mode === "auto") {
-      setThemePreference("auto");
-      return;
-    }
-    setThemePreference(resolveThemeForMode(theme, mode));
+    setThemePreference(mode);
   };
 
   return (
@@ -82,51 +78,6 @@ export function AppearanceSettings() {
                   )}
                 </span>
                 <span className="settings-mode-label">{t(option.label)}</span>
-              </label>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="settings-general-section">
-        <h3 className="settings-general-heading">{t("settings.focusThemes")}</h3>
-        <div role="radiogroup" aria-label={t("settings.focusThemes")} className="settings-focus-grid">
-          {FOCUS_THEME_FAMILIES.map((family) => {
-            const targetTheme = isDark ? family.dark : family.light;
-            const selected = theme === family.light || theme === family.dark;
-            return (
-              <label
-                key={family.id}
-                className="settings-focus-card"
-                data-selected={selected || undefined}
-                data-theme={targetTheme}
-              >
-                <input
-                  type="radio"
-                  name="focus-theme"
-                  value={targetTheme}
-                  checked={selected}
-                  onChange={() => setThemePreference(targetTheme)}
-                  className="sr-only"
-                />
-                <span className="settings-focus-preview" aria-hidden="true">
-                  <span className="settings-focus-brand" />
-                  <span className="settings-focus-bubble" />
-                  <span className="settings-focus-line" />
-                  <span className="settings-focus-line is-short" />
-                  <span className="settings-focus-cta" />
-                  {selected && (
-                    <span className="settings-focus-check">
-                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M2.5 6.2 5 8.7 9.5 3.5" />
-                      </svg>
-                    </span>
-                  )}
-                </span>
-                <span className="settings-focus-meta">
-                  <span className="settings-focus-name">{t(family.label)}</span>
-                  <span className="settings-focus-sub">{family.subtitle}</span>
-                </span>
               </label>
             );
           })}
@@ -182,9 +133,9 @@ export function AppearanceSettings() {
             <div className="settings-chat-range-header">
               <label htmlFor="settings-ui-font-size">{t("settings.uiFontSize")}</label>
               <output htmlFor="settings-ui-font-size">{uiFontSize}px</output>
-              <ConfigButton
+              <Button
                 variant="ghost"
-                size="small"
+                size="icon"
                 className="settings-chat-reset"
                 title={t("settings.resetUiFontSize")}
                 aria-label={t("settings.resetUiFontSize")}
@@ -194,7 +145,7 @@ export function AppearanceSettings() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
                 </svg>
-              </ConfigButton>
+              </Button>
             </div>
             <input
               id="settings-ui-font-size"
@@ -210,9 +161,9 @@ export function AppearanceSettings() {
             <div className="settings-chat-range-header">
               <label htmlFor="settings-chat-content-font-size">{t("settings.chatContentFontSize")}</label>
               <output htmlFor="settings-chat-content-font-size">{fontSize}px</output>
-              <ConfigButton
+              <Button
                 variant="ghost"
-                size="small"
+                size="icon"
                 className="settings-chat-reset"
                 title={t("settings.resetChatContentFontSize")}
                 aria-label={t("settings.resetChatContentFontSize")}
@@ -222,7 +173,7 @@ export function AppearanceSettings() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
                 </svg>
-              </ConfigButton>
+              </Button>
             </div>
             <input
               id="settings-chat-content-font-size"
@@ -238,9 +189,9 @@ export function AppearanceSettings() {
             <div className="settings-chat-range-header">
               <label htmlFor="settings-chat-content-width">{t("settings.chatContentWidth")}</label>
               <output htmlFor="settings-chat-content-width">{chatContentWidth}px</output>
-              <ConfigButton
+              <Button
                 variant="ghost"
-                size="small"
+                size="icon"
                 className="settings-chat-reset"
                 title={t("settings.resetChatContentWidth")}
                 aria-label={t("settings.resetChatContentWidth")}
@@ -250,7 +201,7 @@ export function AppearanceSettings() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
                 </svg>
-              </ConfigButton>
+              </Button>
             </div>
             <input
               id="settings-chat-content-width"

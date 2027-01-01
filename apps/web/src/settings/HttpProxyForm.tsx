@@ -4,7 +4,8 @@ import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sd
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import type { HttpProxySettingsResponse } from "@/lib/api-types";
-import { ConfigButton, ConfigDetailActions, ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
+import { ConfigDetailActions, ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
+import { Button, Input } from "@pi-web-desktop/ui/ui";
 
 const ERROR_KEYS = {
   load: "settings.httpProxyLoadFailed",
@@ -102,9 +103,9 @@ export function HttpProxyForm({ label }: { label: string }) {
           <h3 className="settings-general-heading">{label}</h3>
           <ConfigDetailActions>
             {checked && changed && (
-              <ConfigButton type="submit" size="small" disabled={saving}>
+              <Button type="submit" size="sm" disabled={saving}>
                 {t("i18n.save")}
-              </ConfigButton>
+              </Button>
             )}
             <ConfigSwitch
               checked={checked}
@@ -117,9 +118,9 @@ export function HttpProxyForm({ label }: { label: string }) {
           </ConfigDetailActions>
         </div>
         {checked && (
-          <input
+          <Input
             ref={inputRef}
-            className="config-add-source-input"
+            className="font-mono"
             type="text"
             inputMode="url"
             placeholder="http://127.0.0.1:7890"

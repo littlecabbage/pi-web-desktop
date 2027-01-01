@@ -3,7 +3,7 @@
 import { useI18n } from "@/hooks/useI18n";
 import { useFontPreferences } from "@/hooks/useFontPreferences";
 import { FONT_FAMILY_MAX_LENGTH, FONT_WEIGHT_DEFAULT, FONT_WEIGHT_OPTIONS } from "@/lib/font-preferences";
-import { ConfigButton } from "@pi-web-desktop/ui/SettingsUi";
+import { Button, Input } from "@pi-web-desktop/ui/ui";
 
 const FONT_FIELDS = [
   { kind: "ui", label: "settings.uiFontFamily", placeholder: "settings.uiFontPlaceholder", reset: "settings.resetUiFont", weightLabel: "settings.uiFontWeight" },
@@ -27,7 +27,7 @@ export function FontSettings() {
       <div key={kind} className="settings-chat-option settings-chat-range-option settings-font-row">
         <div className="settings-chat-range-header settings-font-header">
           <label htmlFor={`settings-font-${kind}`}>{t(label)}</label>
-          <input
+          <Input
             id={`settings-font-${kind}`}
             className={`settings-font-input${kind === "mono" ? " is-mono" : ""}`}
             type="text"
@@ -42,9 +42,9 @@ export function FontSettings() {
             onChange={(event) => fonts.setFontPreference(kind, event.target.value)}
           />
           <output htmlFor={`settings-font-${kind}-weight`} title={`${t(weightLabel)}: ${weight}`}>{t(FONT_WEIGHT_OPTIONS[weightIndex].label)}</output>
-          <ConfigButton
+          <Button
             variant="ghost"
-            size="small"
+            size="icon"
             className="settings-chat-reset"
             title={t(reset)}
             aria-label={t(reset)}
@@ -54,7 +54,7 @@ export function FontSettings() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" />
             </svg>
-          </ConfigButton>
+          </Button>
         </div>
         <input
           id={`settings-font-${kind}-weight`}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { transformWithOxc } from "vite";
 import config from "./vite.config.ts";
@@ -17,6 +17,48 @@ test("mermaid and its parser are transpiled for old Safari", async () => {
     const { code } = await transformWithOxc(source, file.pathname, { target: config.build.target });
     assert.doesNotMatch(code, /static\s*\{/, name + " still contains a static class block");
   }
+});
+
+test("Base UI primitives transpile cleanly for Safari 16.2 without lookbehind regexes", async () => {
+  const baseModules = [
+    "@base-ui/react/dialog",
+    "@base-ui/react/switch",
+    "@base-ui/react/popover",
+    "@base-ui/react/menu",
+    "@base-ui/react/tabs",
+    "@base-ui/react/tooltip",
+    "@base-ui/react/toggle",
+    "@base-ui/react/toggle-group",
+    "@base-ui/react/progress",
+    "@base-ui/react/separator",
+  ];
+  for (const name of baseModules) {
+    const file = new URL(import.meta.resolve(name));
+    const source = readFileSync(file, "utf8");
+    const { code } = await transformWithOxc(source, file.pathname, { target: config.build.target });
+    assert.doesNotMatch(code, /static\s*\{/, `${name} contains an untranspiled static class block`);
+    assert.doesNotMatch(code, /\(\?<[=!]/, `${name} contains a RegExp lookbehind unsupported on Safari < 16.4`);
+  }
+});
+
+test("UI stylesheets avoid CSS features unsupported on Safari 16.2", () => {
+  const UNSUPPORTED_SAFARI_16_2 = [
+    { pattern: /@starting-style\b/, label: "@starting-style (Safari 17.5+)" },
+    { pattern: /\blight-dark\s*\(/, label: "light-dark() (Safari 17.5+)" },
+    { pattern: /\bfield-sizing\s*:/, label: "field-sizing (unsupported on Safari 16.2)" },
+    { pattern: /\boklch\s*\(\s*from\b/, label: "relative oklch(from ...) syntax (Safari 16.4+)" },
+  ];
+  const offenders = [];
+  for (const dir of ["apps/web/src/styles", "packages/ui/src"]) {
+    for (const entry of readdirSync(new URL(`../../${dir}/`, import.meta.url), { recursive: true })) {
+      if (!entry.endsWith(".css")) continue;
+      const content = readFileSync(new URL(`../../${dir}/${entry}`, import.meta.url), "utf8");
+      for (const { pattern, label } of UNSUPPORTED_SAFARI_16_2) {
+        if (pattern.test(content)) offenders.push(`${dir}/${entry}: ${label}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, []);
 });
 
 test("the static React build keeps the same browser versions and embeds both version labels", () => {

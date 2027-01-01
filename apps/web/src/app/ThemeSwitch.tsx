@@ -1,19 +1,26 @@
 "use client";
 
+import { cn, SingleToggleGroup, Toggle } from "@pi-web-desktop/ui/ui";
 import { useI18n } from "@/hooks/useI18n";
 import { useTheme } from "@/hooks/useTheme";
-import { resolveThemeForMode } from "@/lib/theme";
 import styles from "./ThemeSwitch.module.css";
 
-export function ThemeSwitch({ className = "" }: { className?: string }) {
-  const { theme, isDark, setThemePreference } = useTheme();
+export function ThemeSwitch({ className }: { className?: string }) {
+  const { isDark, setThemePreference } = useTheme();
   const { t } = useI18n();
   return (
-    <div className={styles.switcher + " " + className}>
-      <button type="button" aria-pressed={!isDark} title={t("settings.themeLight")} aria-label={t("settings.themeLight")}
-        onClick={() => isDark && setThemePreference(resolveThemeForMode(theme, "light"))} />
-      <button type="button" aria-pressed={isDark} title={t("settings.themeDark")} aria-label={t("settings.themeDark")}
-        onClick={() => !isDark && setThemePreference(resolveThemeForMode(theme, "dark"))} />
-    </div>
+    <SingleToggleGroup<"light" | "dark">
+      className={cn("workspace-segments workspace-icons", className)}
+      aria-label={t("settings.appearance")}
+      value={isDark ? "dark" : "light"}
+      onValueChange={setThemePreference}
+    >
+      <Toggle value="light" className="workspace-segment" title={t("settings.themeLight")} aria-label={t("settings.themeLight")}>
+        <span className={styles.sun} aria-hidden="true" />
+      </Toggle>
+      <Toggle value="dark" className="workspace-segment" title={t("settings.themeDark")} aria-label={t("settings.themeDark")}>
+        <span className={styles.moon} aria-hidden="true" />
+      </Toggle>
+    </SingleToggleGroup>
   );
 }

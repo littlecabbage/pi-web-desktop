@@ -134,7 +134,6 @@ const preferences = new Map([
   ["sidebar-tab", ["sessions", "files"]],
   ["sidebar-list-mode", ["projects", "recent"]],
   ["sidebar-pins-collapsed", ["true", "false"]],
-  ["sidebar-files-collapsed", ["true", "false"]],
   ["sidebar-files-show-ignored", ["true", "false"]],
   ["sidebar-changes-view-mode", ["list", "tree"]],
 ]);

@@ -5,10 +5,8 @@ import { useI18n } from "@/hooks/useI18n";
 import { APP_NAME } from "@/lib/brand";
 
 /**
- * The sidebar's brand with the files below the sessions (its toolbar row,
- * apps/web/src/workspace/SessionSidebar.tsx; the tabs layout has its tabs there), with
- * the old sidebar's easter egg: a click scrambles the name into the versions
- * (the app's, a "p", pi's) in the accent; they scramble back after
+ * Desktop sidebar brand. A click scrambles the name into the app and pi
+ * versions in the accent color. They scramble back after
  * VERSION_SHOWN_MS, or at once on a second click.
  */
 

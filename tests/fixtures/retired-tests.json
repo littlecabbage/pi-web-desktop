@@ -65,5 +65,74 @@
       "the Windows preload waits for job assignment before launching any service",
       "Windows verifies the actual listener PID and home before reporting a shared port"
     ]
+  },
+  "hooks/useFilesPlacement.test.mjs": {
+    "reason": "The desktop rail and mobile tabs no longer offer a placement preference. The shared preference store still handles invalid values.",
+    "retired": [
+      "only a saved \"tab\" moves the files out from under the sessions"
+    ],
+    "required": [
+      "missing or invalid choices are parsed without rewriting storage",
+      "a saved choice is restored, and a new one is saved and announced"
+    ]
+  },
+  "hooks/useResizablePanel.test.mjs": {
+    "reason": "Only the two column widths are adjustable. Both restore, resize and reset independently.",
+    "retired": [
+      "without persistClamp a short window shows less, saves nothing and grows back",
+      "without persistClamp keys and a reset are the user's choice and are saved",
+      "without persistClamp a drag saves where it ends, and a resize during it leaves it alone",
+      "without persistClamp a click on the separator saves nothing"
+    ],
+    "required": [
+      "reload restores the tab width before the browser default",
+      "arrow keys follow the panel edge and Home, End and Enter resize or reset it",
+      "dragging either panel saves its width on release and double-click resets it",
+      "a click on the separator does not replace the browser default"
+    ]
+  },
+  "hooks/useSidebarMotion.test.mjs": {
+    "reason": "Only the archive view animates in the sidebar.",
+    "retired": [
+      "the files section: still, today's states; folding, the body shown and inert; unfolding, shown at once"
+    ],
+    "required": [
+      "the archive view: still, today's states; entering over an inert tree; leaving inert over the tree"
+    ]
+  },
+  "components/SessionSidebar.tabs.test.mjs": {
+    "reason": "The mobile drawer renders without a placement hook fixture.",
+    "retired": [
+      "the fixture stands in for the whole hook module"
+    ],
+    "required": [
+      "the Files tab offers the project picker before a folder is selected",
+      "the tabs layout renders its tabs, no brand and no files section header",
+      "the files tab's keys: the folder's four, then the tree's two views, always the same"
+    ]
+  },
+  "components/SessionSidebar.test.mjs": {
+    "reason": "The desktop file rail replaces the resizable section under sessions. Mobile tabs still honor saved choices.",
+    "retired": [
+      "without a separate desktop rail the sidebar defaults to showing both sections",
+      "below the sessions the section's header row holds the files' keys in the files tab's order, the search last",
+      "below the sessions the picker is one row under the header row, lined up with it and with the session rows",
+      "the files show the composer bar's picker in one row below the sessions, asking for a project until it has one"
+    ],
+    "required": [
+      "the desktop rail reserves the left sidebar for sessions while its files host mounts",
+      "the desktop right rail shows Files, Changes, and Graph tabs with count when present",
+      "legacy file preferences cannot hide sessions on desktop or override the saved mobile tab"
+    ]
+  },
+  "lib/sidebar-prefs.test.mjs": {
+    "reason": "The old file fold is no longer user-selectable. Saved tabs and legacy keys must survive.",
+    "retired": [
+      "saves and restores the files section's collapse, apart from the tab"
+    ],
+    "required": [
+      "saves and restores the sidebar tab",
+      "falls back to defaults when browser storage is unavailable"
+    ]
   }
 }

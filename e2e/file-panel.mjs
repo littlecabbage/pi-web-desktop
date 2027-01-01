@@ -72,7 +72,32 @@ export async function checkFilePanel(page, filePath) {
     named: "property value", parentDenied: true, origin: "null",
   }, "the preview's first script can use both isolated storage objects without accessing its parent");
   await frame.evaluate(() => localStorage.setItem("ephemeral", "preview only"));
-  await panel.getByRole("button", { name: "Source", exact: true }).click();
+  // A narrow viewer in a desktop workspace has the same controls as a phone.
+  const toolbar = panel.locator(".file-viewer-toolbar:visible");
+  const maxWidth = await toolbar.evaluate((el) => {
+    const prior = el.style.maxWidth;
+    el.style.maxWidth = "320px";
+    return prior;
+  });
+  try {
+    assert.ok(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    const more = toolbar.getByRole("button", { name: "More actions", exact: true });
+    await more.click();
+    const download = page.getByRole("menuitem", { name: "Download file", exact: true });
+    await download.waitFor();
+    assert.match(await download.getAttribute("href"), /[?&]type=download/);
+    assert.ok(await download.getAttribute("download"));
+    await page.keyboard.press("Escape");
+    await download.waitFor({ state: "hidden" });
+  } finally {
+    await toolbar.evaluate((el, previous) => { el.style.maxWidth = previous; }, maxWidth);
+  }
+  const preview = toolbar.getByRole("button", { name: "Preview", exact: true });
+  await preview.click();
+  assert.equal(await preview.getAttribute("aria-pressed"), "true", "reselecting a view keeps it open");
+  await preview.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  await toolbar.getByRole("button", { name: "Source", exact: true, pressed: true }).waitFor();
   const source = await panel.locator(".file-viewer-content:visible").innerText();
   assert.ok(source.includes('localStorage.setItem("number", 42)'));
   assert.ok(!source.includes("data-pi-web-polyfill"), "the source view must remain unchanged");

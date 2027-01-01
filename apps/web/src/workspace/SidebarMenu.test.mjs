@@ -12,7 +12,7 @@ const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const {
   SidebarMenu,
   SidebarMenuSurface,
-  placeSidebarMenu,
+  sidebarMenuPosition,
   findSidebarMenuShortcut,
   menuFocusReturnTarget,
   menuBodyFocusTarget,
@@ -81,7 +81,6 @@ test("desktop menu markup: menu roles, check marks, shortcuts, notes and disable
 
   const main = html.match(/<button[^>]*aria-checked="true"[^>]*>.*?<\/button>/)?.[0] ?? "";
   assert.match(main, /role="menuitemradio"/);
-  assert.match(main, /class="sidebar-menu-item is-choice is-checked"/);
   assert.match(main, /<span class="sidebar-menu-label is-mono">main<\/span>/);
   assert.match(main, /<span class="sidebar-menu-note">main<\/span>/);
   assert.match(main, /<path d="M20 6 9 17l-5-5"><\/path>/, "a checked choice shows the check mark");
@@ -114,7 +113,7 @@ test("the mobile sheet has its own backdrop, a title, the items and a Cancel but
   assert.match(html, /<div class="sidebar-sheet" role="dialog" aria-modal="true" aria-label="Session actions">/);
   assert.match(html, /<div class="sidebar-sheet-title">A very long session title<\/div>/);
   assert.match(html, /<div class="sidebar-sheet-body" role="menu" aria-label="Session actions">/);
-  assert.match(html, /<button type="button" class="sidebar-sheet-cancel">Cancel<\/button><\/div><\/div>$/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*sidebar-sheet-cancel[^"]*">Cancel<\/button><\/div><\/div>$/);
   assert.doesNotMatch(html, /style="width/, "the sheet is full width");
 
   const form = surface({ sheet: true, children: h("input", { "aria-label": "Branch" }) });
@@ -122,7 +121,7 @@ test("the mobile sheet has its own backdrop, a title, the items and a Cancel but
   assert.doesNotMatch(form, /data-sidebar-menu-autofocus/, "the body's first control takes focus");
   // A question whose other answer discards something starts on the sheet's Cancel.
   const question = surface({ sheet: true, focusCancel: true, children: h("button", { type: "button" }, "Force") });
-  assert.match(question, /<div class="sidebar-sheet-body"><button type="button">Force<\/button><\/div><button type="button" class="sidebar-sheet-cancel" data-sidebar-menu-autofocus="">Cancel<\/button>/);
+  assert.match(question, /<div class="sidebar-sheet-body"><button type="button">Force<\/button><\/div><button type="button" data-slot="button" class="[^"]*sidebar-sheet-cancel[^"]*" data-sidebar-menu-autofocus="">Cancel<\/button>/);
 });
 
 test("conditional bodies that are all off are no body: the items show", () => {
@@ -139,31 +138,33 @@ test("conditional bodies that are all off are no body: the items show", () => {
   assert.match(surface({ children: [false, h("form", { key: "form" })] }), /^<div class="sidebar-menu" role="dialog"[^>]*><form><\/form><\/div>$/);
 });
 
-test("desktop placement: at a point, flipping like a native context menu, then clamped", () => {
-  const viewport = { left: 0, top: 0, width: 1000, height: 800 };
-  const size = { width: 200, height: 180 };
-  assert.deepEqual(placeSidebarMenu({ kind: "point", x: 100, y: 120 }, size, viewport), { left: 100, top: 120 });
-  assert.deepEqual(placeSidebarMenu({ kind: "point", x: 900, y: 700 }, size, viewport), { left: 700, top: 520 });
-  // No room on either side: clamped 8px inside the viewport.
-  assert.deepEqual(placeSidebarMenu({ kind: "point", x: 150, y: 100 }, size, { left: 0, top: 0, width: 300, height: 250 }), { left: 92, top: 62 });
-  // The visual viewport may be scrolled or zoomed inside the layout viewport.
-  assert.deepEqual(placeSidebarMenu({ kind: "point", x: 0, y: 0 }, size, { left: 40, top: 300, width: 400, height: 400 }), { left: 48, top: 308 });
+test("a right-click is a zero-size fixed anchor that can flip on either axis", () => {
+  const menu = sidebarMenuPosition({ kind: "point", x: 900, y: 700 });
+  assert.deepEqual(menu.anchor.getBoundingClientRect(), {
+    x: 900, y: 700, left: 900, top: 700, right: 900, bottom: 700, width: 0, height: 0,
+  });
+  assert.equal(menu.positionMethod, "fixed");
+  assert.equal(menu.align, "start");
+  assert.equal(menu.sideOffset, 0);
+  assert.equal(menu.collisionPadding, 8);
+  assert.equal(menu.collisionAvoidance.side, "flip");
+  assert.equal(menu.collisionAvoidance.align, "flip");
 });
 
-test("desktop placement: below a button, aligned by edge, flipping above when it does not fit", () => {
-  const viewport = { left: 0, top: 0, width: 1000, height: 800 };
-  const size = { width: 208, height: 150 };
-  const rect = { left: 220, top: 100, right: 242, bottom: 122 };
-  assert.deepEqual(placeSidebarMenu({ kind: "rect", rect, align: "start" }, size, viewport), { left: 220, top: 126 });
-  assert.deepEqual(placeSidebarMenu({ kind: "rect", rect, align: "end" }, size, viewport), { left: 34, top: 126 });
-  const low = { left: 220, top: 700, right: 242, bottom: 722 };
-  assert.deepEqual(placeSidebarMenu({ kind: "rect", rect: low, align: "end" }, size, viewport), { left: 34, top: 546 });
-  // A button near the left edge with end alignment is clamped to the margin.
-  const edge = { left: 10, top: 100, right: 32, bottom: 122 };
-  assert.deepEqual(placeSidebarMenu({ kind: "rect", rect: edge, align: "end" }, size, viewport), { left: 8, top: 126 });
-  // Too tall for either side: stays below, clamped to the bottom margin.
-  const tall = { width: 208, height: 700 };
-  assert.deepEqual(placeSidebarMenu({ kind: "rect", rect, align: "start" }, tall, viewport), { left: 220, top: 92 });
+test("a button keeps its opening rect and alignment, including after its row disappears", () => {
+  for (const align of ["start", "end"]) {
+    const rect = { left: 220, top: 100, right: 242, bottom: 122 };
+    const menu = sidebarMenuPosition({ kind: "rect", rect, align });
+    rect.top = 0;
+    assert.deepEqual(menu.anchor.getBoundingClientRect(), {
+      x: 220, y: 100, left: 220, top: 100, right: 242, bottom: 122, width: 22, height: 22,
+    });
+    assert.equal(menu.align, align);
+    assert.equal(menu.side, "bottom");
+    assert.equal(menu.sideOffset, 4);
+    assert.equal(menu.collisionAvoidance.side, "flip");
+    assert.equal(menu.collisionAvoidance.align, "shift");
+  }
 });
 
 test("shortcut letters find enabled items, case-insensitively", () => {
@@ -264,7 +265,7 @@ test("a filter shows once a menu has enough choices, and narrows only the choice
   assert.deepEqual(ids("nothing"), ["separator", "open-folder"]);
 });
 
-test("a classic menu: main's dropdown look, paths cut at their left, a footer and a row of its own", () => {
+test("a files menu: paths cut at their left, a footer and a row of its own", () => {
   const classicItems = [
     { type: "item", id: "app", label: "~/work/app", mono: true, path: true, title: "/home/me/work/app", checked: true, onSelect: noop },
     { type: "custom", id: "feature", content: h("div", { className: "question" }, h("button", { type: "button", "data-sidebar-menu-item": "" }, "Force")) },
@@ -277,7 +278,7 @@ test("a classic menu: main's dropdown look, paths cut at their left, a footer an
   // A path is cut at its left, the text kept left to right.
   assert.match(html, /<span class="sidebar-menu-label is-mono is-path"><span>~\/work\/app<\/span><\/span>/);
   // A custom entry shows as given, in its place.
-  assert.match(html, /<div class="sidebar-menu-custom" role="none"><div class="question"><button type="button" data-sidebar-menu-item="">Force<\/button><\/div><\/div>/);
+  assert.match(html, /<div role="none"><div class="question"><button type="button" data-sidebar-menu-item="">Force<\/button><\/div><\/div>/);
   // Without a footer a classic menu is a plain menu; a sheet never takes the look.
   assert.match(surface({ classic: true }), /^<div class="sidebar-menu is-classic" role="menu"/);
   assert.doesNotMatch(surface({ classic: true, sheet: true }), /is-classic/);
@@ -289,7 +290,7 @@ test("a classic menu: main's dropdown look, paths cut at their left, a footer an
 test("filter markup: a field above the list, the empty label, focus only on a desktop", () => {
   // A menu holds only items: the field and the empty label stand before it, in a dialog.
   const html = surface({ items: projectMenu, filter, filterQuery: "" });
-  assert.match(html, /^<div class="sidebar-menu" role="dialog" aria-label="Session actions" style="width:208px"><div class="sidebar-menu-filter"><input class="sidebar-menu-filter-input" placeholder="Filter projects…" aria-label="Filter projects…" [^>]*data-sidebar-menu-filter="" data-sidebar-menu-autofocus="" value=""\/><\/div><div role="status"><\/div><div role="menu" aria-label="Session actions"><button/);
+  assert.match(html, /^<div class="sidebar-menu" role="dialog" aria-label="Session actions" style="width:208px"><div class="sidebar-menu-filter"><input data-slot="input" class="[^"]*sidebar-menu-filter-input[^"]*" placeholder="Filter projects…" aria-label="Filter projects…" [^>]*data-sidebar-menu-filter="" data-sidebar-menu-autofocus="" value=""\/><\/div><div role="status"><\/div><div role="menu" aria-label="Session actions"><button/);
   assert.equal((html.match(/role="menu"/g) ?? []).length, 1);
   assert.equal((html.match(/role="menuitemradio"/g) ?? []).length, 8);
   const narrowed = surface({ items: projectMenu, filter, filterQuery: "pi-web" });
@@ -349,7 +350,7 @@ test("an item's secondary action is its own menu item at the row's end; a badge 
     { type: "item", id: "app", label: "app", checked: true, note: "Workspace", badge: h("span", { className: "badge" }, "2"), onSelect: noop },
   ];
   const html = surface({ items: removeItems });
-  assert.match(html, /<div class="sidebar-menu-row is-choice" role="none"><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" title="\/work\/app-worktrees\/feature-x" data-sidebar-menu-item="" class="sidebar-menu-item is-choice">[\s\S]*?<\/button><button type="button" role="menuitem" aria-label="Remove worktree checkout \/work\/app-worktrees\/feature-x" tabindex="-1" title="Remove worktree checkout \/work\/app-worktrees\/feature-x" data-sidebar-menu-item="" class="sidebar-menu-secondary is-danger"><svg/);
+  assert.match(html, /<div class="sidebar-menu-row" role="none"><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" title="\/work\/app-worktrees\/feature-x" data-sidebar-menu-item="" class="sidebar-menu-item">[\s\S]*?<\/button><button type="button" role="menuitem" aria-label="Remove worktree checkout \/work\/app-worktrees\/feature-x" tabindex="-1" title="Remove worktree checkout \/work\/app-worktrees\/feature-x" data-sidebar-menu-item="" class="sidebar-menu-secondary is-danger"><svg/);
   assert.match(html, /aria-label="Remove busy" aria-disabled="true" tabindex="-1"[^>]*class="sidebar-menu-secondary"/);
   // Arrow keys reach both: each is a data-sidebar-menu-item.
   assert.equal((html.match(/data-sidebar-menu-item=""/g) ?? []).length, 5);

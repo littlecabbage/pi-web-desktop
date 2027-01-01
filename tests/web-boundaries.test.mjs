@@ -58,7 +58,15 @@ test("web code and lazy panels remain browser-safe and only the web app owns App
       assert.ok(!isBuiltin(name) && !/^(@tauri-apps\/|@pi-web-desktop\/(core|pi-runtime)|server-only)/.test(name), edge);
       // This leaf is a standalone JSON parser for partially streamed tool inputs.
       if (name.startsWith("@earendil-works/")) assert.equal(name, "@earendil-works/pi-ai/utils/json-parse", edge);
-      if (file.startsWith(ui)) assert.ok(name === "react" || name.startsWith("."), edge);
+      if (file.startsWith(ui)) {
+        const uiAllowed = name === "react"
+          || name.startsWith(".")
+          || name.startsWith("@base-ui/react/")
+          || name === "clsx"
+          || name === "tailwind-merge"
+          || name === "class-variance-authority";
+        assert.ok(uiAllowed, edge);
+      }
       if (!/^(\.|@\/|@web\/|@pi-web-desktop\/)/.test(name) || /\.(css|svg|png)$/.test(name)) continue;
       const target = ts.resolveModuleName(name, path, options, ts.sys).resolvedModule;
       assert.ok(target, edge);

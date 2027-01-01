@@ -218,10 +218,10 @@ test("an empty file, a missing one, and an unchecked listing", () => {
 
 test("while the listing loads it says so, and Trust waits for it", () => {
   const html = render(h(ProjectTrustDialog, { cwd: "/repo", busy: false, error: null, onCancel() {}, onConfirm() {} }));
-  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="project-trust-title" aria-describedby="project-trust-description" tabindex="-1" class="project-trust-dialog motion-open-dialog"/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="project-trust-title" aria-describedby="project-trust-description" tabindex="-1" data-slot="dialog-popup" class="[^"]*project-trust-dialog[^"]*"/);
   assert.match(html, /<p id="project-trust-mcp-status" role="status" class="project-trust-mcp-status">Reading \.pi\/mcp\.json…<\/p>/);
-  assert.match(html, /<button type="button" class="project-trust-button is-primary" disabled="" aria-describedby="project-trust-mcp-status">Trust project<\/button>/);
-  assert.match(html, /<button type="button" class="project-trust-button">Cancel<\/button>/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-trust-button is-primary[^"]*" disabled="" aria-describedby="project-trust-mcp-status">Trust project<\/button>/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-trust-button[^"]*">Cancel<\/button>/);
   assert.match(html, /<code class="project-trust-path">\/repo<\/code>/);
   // Padding and layout live in CSS, so the safe-area rules and the scrolling body apply.
   assert.doesNotMatch(html, /style="/);
@@ -252,14 +252,14 @@ test("a folder trusted meanwhile, or no longer needing trust, is not offered Tru
   const trusted = view({ listing: loaded({ status: { ...untrusted, trusted: true, decision: true, decisionPath: "/", inherited: true } }) });
   assert.match(trusted, /<p id="project-trust-notice" role="status" class="project-trust-notice">This project is already trusted\.<\/p>/);
   assert.doesNotMatch(trusted, /Trust project/);
-  assert.match(trusted, /<button type="button" class="project-trust-button">Close<\/button>/);
+  assert.match(trusted, /<button type="button" data-slot="button" class="[^"]*project-trust-button[^"]*">Close<\/button>/);
 
   const fresh = view({ listing: loaded({ status: { requiresTrust: false, trusted: true, decision: null, inherited: false } }) });
   assert.match(fresh, /This project has no resources that need trust anymore\./);
   assert.doesNotMatch(fresh, /Trust project/);
 
   const open = view({});
-  assert.match(open, /<button type="button" class="project-trust-button is-primary">Trust project<\/button>/);
+  assert.match(open, /<button type="button" data-slot="button" class="[^"]*project-trust-button is-primary[^"]*">Trust project<\/button>/);
   assert.doesNotMatch(open, /project-trust-notice/);
 });
 
@@ -272,7 +272,7 @@ test("a trust store that cannot be read is said so, above the servers still list
     text(html),
     /Pi Web Desktop cannot read the trust store \(trust\.json\), or another program has it locked\. Lock file is already being held MCP servers in \.pi\/mcp\.json .* repo stdio node/,
   );
-  assert.match(html, /class="project-trust-button is-primary">Trust project<\/button>/);
+  assert.match(html, /project-trust-button is-primary[^"]*">Trust project<\/button>/);
 });
 
 test("a GET answer becomes a listing: the status beside it, or only the listing when the trust store failed", () => {

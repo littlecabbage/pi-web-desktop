@@ -73,17 +73,16 @@ Coverage:
 - Interface/chat and monospace font lists and weights apply live, survive
   refresh, sync between tabs and reset independently without changing width or
   font size. Headings and Markdown emphasis retain their weights.
-- On a desktop the sidebar shows the files below the sessions; Settings ›
-  General › File browser brings back the Sessions | Files tabs and returns,
-  without remounting the file tree (its file search keeps its query).
-- The Files height and both panel widths survive a reload independently in
-  each browser tab. A fresh tab starts with the last sizes the user chose.
+- Desktop sessions and files have independent rails. Hiding either one
+  preserves the file tree and its search query. Phones use Sessions and Files tabs.
+- Both panel widths survive a reload independently in each browser tab.
+  A fresh tab starts with the last widths the user chose.
 - Tab and Shift+Tab go through the buttons a sidebar row shows on hover or
   keyboard focus (a project header's, a session's) and skip the file rows'; a
   mouse click leaves them hidden.
 - The saved layout is in the first frame that shows the sidebar: the list's
-  mode, the folded files, the sidebar's width, the panel with its terminal
-  (`sidebar.mjs`, 1400px).
+  mode, both widths and the terminal dock. A saved fold or height from an
+  older version leaves the file rail visible (`sidebar.mjs`, 1400px).
 - Unknown sessions and paths outside the fixture project are rejected.
 - Settings › Appearance & theme (`themes.mjs`, a desktop and two phone
   widths, each in its own context): each mode and family applies its palette, class and

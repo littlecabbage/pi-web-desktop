@@ -57,14 +57,14 @@ function pane(props = {}) {
 
 /** The Add button's opening tag and label. */
 function addButton(html) {
-  const match = decode(html).match(/<button type="button"([^>]*)class="config-button config-button-primary[^"]*"([^>]*)>([^<]*)<\/button>/);
+  const match = decode(html).match(/<button type="button"([^>]*)data-config-variant="primary"([^>]*)>([^<]*)<\/button>/);
   assert.ok(match, "the pane has its Add button");
   return { tag: `${match[1]} ${match[2]}`, label: match[3] };
 }
 
 test("the paste box is a textarea that never takes focus by itself on a phone, and Add waits for a paste", () => {
   const html = decode(pane());
-  assert.match(html, /<textarea id="mcp-add-source" aria-label="Server to add" class="config-add-source-input is-multiline"/);
+  assert.match(html, /<textarea[^>]*data-slot="textarea"[^>]*id="mcp-add-source"[^>]*aria-label="Server to add"/);
   assert.doesNotMatch(html, /autofocus|autoFocus/i, "focus is decided on mount, by pointer, never in the markup");
   // The catalogs to browse, in order, at the right of the title.
   assert.deepEqual(
@@ -117,7 +117,7 @@ test("before Add the pane shows what would be written: the target as written, na
   assert.doesNotMatch(decode(html), /config-add-source-examples/);
   assert.doesNotMatch(preview, /Working directory/);
   assert.equal(addButton(html).label, "Add");
-  assert.doesNotMatch(addButton(html).tag, /disabled/);
+  assert.doesNotMatch(addButton(html).tag, /disabled=""/);
 
   const raw = text(pane({ draft: { text: paste, rawPi: true } }));
   assert.match(raw, /In env and header values, \$NAME reads a variable on the computer running Pi Web Desktop/);
@@ -213,7 +213,7 @@ test("a password field takes a host variable instead, and the name field says wh
   assert.match(text(html), /Stored as Bearer \$\{GH_TOKEN\}: pi reads the variable each time it connects/);
   // The preview then says the header sends that variable.
   assert.match(text(html), /Host variables Sends environment variables of the computer running Pi Web Desktop to this server on every connection: GH_TOKEN in header Authorization/);
-  assert.doesNotMatch(addButton(html).tag, /disabled/);
+  assert.doesNotMatch(addButton(html).tag, /disabled=""/);
 
   html = pane({ data: overview(undefined, { servers: [{ name: "gh", scope: "global" }] }), draft: { text: paste, references: { "input.pat": "GH_TOKEN" } } });
   assert.match(text(html), /\.pi\/agent\/mcp\.json already has a server named gh\./);
@@ -244,7 +244,7 @@ test("a pasted secret read from a variable says how it is stored, and a name pi 
   assert.match(html, /aria-label="Variable for headers\.Authorization"[^>]*value="API_TOKEN"\/>/);
   assert.match(text(html), /Stored as Bearer \$\{API_TOKEN\}: pi reads the variable each time it connects/);
   assert.equal(addButton(html).label, "Add and trust this folder");
-  assert.doesNotMatch(addButton(html).tag, /disabled/);
+  assert.doesNotMatch(addButton(html).tag, /disabled=""/);
 
   html = decode(pane({ draft: { text: secret, secretReferences: { "headers.Authorization": "api-token" } } }));
   const problem = html.match(/aria-invalid="true" aria-describedby="([^"]+)"/);
@@ -327,7 +327,7 @@ test("Settings › MCP opens the add pane from the sidebar, keeps the draft, and
     onCodemodeChange: noop,
     onClose: noop,
   })));
-  assert.match(decode(html), /<button type="button" aria-current="page" class="config-list-action-button">[\s\S]*?Add MCP<\/button>/);
+  assert.match(decode(html), /<button type="button" aria-current="page" class="config-list-action-button[^"]*">[\s\S]*?Add MCP<\/button>/);
   // The name first, under the paste box, with the note on where it came from; then the preview, which
   // leaves out what is not set: no working directory and no env names, rather than "None".
   assert.match(text(html), /Server to add npx -y @acme\/lint-mcp Name Named lint after its address or command\. Preview Read as a command line Transport stdio Command npx -y @acme\/lint-mcp Add /);
@@ -359,7 +359,7 @@ test("Settings › MCP opens the add pane from the sidebar, keeps the draft, and
   const notice = addedView();
   // Short on a phone: the project file from the panel's folder, and that folder as the button named it.
   assert.match(text(notice), /Added docs to \.\/\.pi\/mcp\.json, and trusted this folder\. It asks for a sign-in\./);
-  assert.match(decode(notice), /<div role="status" class="config-notice has-action">[\s\S]*?<button type="button" class="config-button config-button-primary config-button-small">Sign in<\/button>/);
+  assert.match(decode(notice), /<div role="status" class="config-notice has-action">[\s\S]*?<button type="button"[^>]*data-config-variant="primary" data-config-size="small"[^>]*>Sign in<\/button>/);
   // Outside the home folder too, where `~` shortens nothing (the e2e run's folder). The detail
   // pane's File row still shows the whole path.
   const far = "/private/tmp/work/some/long/folder/project";

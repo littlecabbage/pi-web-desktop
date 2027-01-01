@@ -5,10 +5,10 @@ import { RECENT_SECTIONS, type RecentSection, type SidebarListMode } from "./ses
  * Per-browser sidebar preferences: the active tab (sessions or files), the
  * user's explicit project group expand/collapse choices, the archive view's
  * folded projects, whether the pinned section is collapsed, the session list's
- * mode (by project or recent) and the recent list's folded date sections, whether the files section below the sessions is
- * collapsed, whether the files tab or section lists ignored files, whether the
- * Git changes panel shows a flat list or a folder tree, and the folders the
- * worktree listing last found outside git.
+ * mode (by project or recent) and the recent list's folded date sections,
+ * whether the file browser lists ignored files, whether the Git changes panel
+ * shows a flat list or a folder tree, and the folders the worktree listing
+ * last found outside git.
  * Best-effort localStorage, like the other sidebar memories: privacy mode or
  * quota errors fall back to defaults.
  */
@@ -27,7 +27,6 @@ const PINNED_COLLAPSED_STORAGE_KEY = "pi-web:sidebar-pins-collapsed";
 const LIST_MODE_STORAGE_KEY = "pi-web:sidebar-list-mode";
 const RECENT_COLLAPSED_STORAGE_KEY = "pi-web:sidebar-recent-collapsed";
 const SHOW_IGNORED_FILES_STORAGE_KEY = "pi-web:sidebar-files-show-ignored";
-const FILES_COLLAPSED_STORAGE_KEY = "pi-web:sidebar-files-collapsed";
 const CHANGES_VIEW_MODE_STORAGE_KEY = "pi-web:sidebar-changes-view-mode";
 const NON_GIT_CWDS_STORAGE_KEY = "pi-web:sidebar-non-git-cwds";
 /**
@@ -224,7 +223,7 @@ export function saveRecentCollapsed(sections: readonly RecentSection[], storage:
   }
 }
 
-/** The files tab's (or section's) ignored-files switch; off unless the browser saved it on. */
+/** The file browser's ignored-files switch; off unless the browser saved it on. */
 export function loadShowIgnoredFiles(storage: StorageLike | null = getBrowserStorage()): boolean {
   if (!storage) return false;
   try {
@@ -245,32 +244,6 @@ export function saveShowIgnoredFiles(
     // Persistence is best-effort.
   }
 }
-
-/**
- * The files section below the sessions folded to its header row; open unless
- * the browser saved it folded. The tabs layout ignores it.
- */
-export function loadFilesCollapsed(storage: StorageLike | null = getBrowserStorage()): boolean {
-  if (!storage) return false;
-  try {
-    return storage.getItem(FILES_COLLAPSED_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-export function saveFilesCollapsed(
-  collapsed: boolean,
-  storage: StorageLike | null = getBrowserStorage(),
-): void {
-  if (!storage) return;
-  try {
-    storage.setItem(FILES_COLLAPSED_STORAGE_KEY, String(collapsed));
-  } catch {
-    // Persistence is best-effort.
-  }
-}
-
 
 /** Flat list unless the browser saved tree mode for the Git changes panel. */
 export function loadChangesViewMode(storage: StorageLike | null = getBrowserStorage()): ChangesViewMode {

@@ -35,8 +35,8 @@ test("a toast shows its message, its actions and a labelled dismiss button", () 
   });
   assert.match(html, /^<div class="sidebar-toast-region" role="status" aria-live="polite"><div class="sidebar-toast">/);
   assert.match(html, /<span class="sidebar-toast-message" dir="auto" title="Archived “Fix the flaky test”">Archived “Fix the flaky test”<\/span>/);
-  assert.match(html, /<button type="button" class="sidebar-toast-action">Undo<\/button><button type="button" class="sidebar-toast-action">View<\/button>/);
-  assert.match(html, /<button type="button" class="sidebar-toast-dismiss" aria-label="Dismiss" title="Dismiss"><svg[^>]*aria-hidden="true"/);
+  assert.match(html, /<button type="button" data-slot="button"[^>]*sidebar-toast-action[^>]*>Undo<\/button><button type="button" data-slot="button"[^>]*sidebar-toast-action[^>]*>View<\/button>/);
+  assert.match(html, /<button type="button" data-slot="button"[^>]*sidebar-toast-dismiss[^>]*aria-label="Dismiss" title="Dismiss"><svg[^>]*aria-hidden="true"/);
 });
 
 test("a toast without actions shows only its message and the dismiss button", () => {

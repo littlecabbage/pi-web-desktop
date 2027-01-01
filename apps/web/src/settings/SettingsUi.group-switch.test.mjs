@@ -32,8 +32,9 @@ test("a group switch is on only while every row of the group is", () => {
 test("the group switch shares the heading row and uses the regular switch", () => {
   const html = renderSwitch(1, 2);
   assert.match(html, /^<div class="config-sidebar-group-label"><span class="config-sidebar-group-label-text">global<\/span><span class="config-sidebar-group-switch">/);
-  assert.match(html, /class="config-switch"/);
-  assert.doesNotMatch(html, /class="config-switch is-small"/);
+  assert.match(html, /role="switch"/);
+  assert.match(html, /data-slot="switch"/);
+  assert.doesNotMatch(html, /w-\[24px\]/);
   assert.match(html, /aria-label="Switch the group"/);
 });
 

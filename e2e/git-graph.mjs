@@ -174,6 +174,34 @@ async function disable(page) {
   await graph(page).waitFor({ state: "detached" });
 }
 
+async function checkGraphSizing(page) {
+  const heights = await graph(page).evaluate((section) => {
+    const root = document.documentElement;
+    const offset = root.style.getPropertyValue("--ui-font-size-offset");
+    const width = section.style.width;
+    try {
+      section.style.width = "240px";
+      return [-2, 0, 4].map((size) => {
+        root.style.setProperty("--ui-font-size-offset", size + "px");
+        const buttons = [...section.querySelectorAll("button")];
+        const cells = buttons.map((row) => row.querySelector("svg").getBoundingClientRect());
+        if (buttons.some((row) => row.scrollWidth > row.clientWidth || row.scrollHeight > row.clientHeight)) {
+          throw new Error("A graph row overflowed the narrow rail");
+        }
+        if (cells.some((cell, i) => i && Math.abs(cell.top - cells[i - 1].bottom) > 0.5)) {
+          throw new Error("Git lanes no longer meet between rows");
+        }
+        return cells[0].height;
+      });
+    } finally {
+      root.style.setProperty("--ui-font-size-offset", offset);
+      section.style.width = width;
+    }
+  });
+  assert.ok(heights[2] > heights[1] && heights[1] > heights[0], "lanes follow UI font size");
+  report.checks.push("continuous-lanes-at-12-14-18px");
+}
+
 async function verifyFiles(instance) {
   const { page, base, file, project, history } = instance;
   const input = page.locator(".chat-input-textarea:visible");
@@ -191,12 +219,14 @@ async function verifyFiles(instance) {
   await status.waitFor();
   if (!absent) {
     await openGraph(instance);
+    await checkGraphSizing(page);
     const head = graph(page).getByRole("button").filter({ hasText: "Merge topic" });
     await head.hover();
     const tip = page.getByRole("tooltip");
     await tip.getByText("test@example.invalid", { exact: true }).waitFor();
     const hash = git(project, "rev-parse", "HEAD");
     await tip.getByText(hash, { exact: true }).waitFor();
+    assert.equal(await head.getAttribute("aria-describedby"), await tip.getAttribute("id"));
     // Intercept the write so that the test leaves the system clipboard intact.
     await page.evaluate(() => {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copied = text; } } });
@@ -208,6 +238,13 @@ async function verifyFiles(instance) {
     await capture(page, "before-disable");
     await page.keyboard.press("Escape");
     await tip.waitFor({ state: "detached" });
+    const next = graph(page).getByRole("button").nth(1);
+    await page.keyboard.press("Tab");
+    await tip.waitFor();
+    assert.equal(await next.getAttribute("aria-describedby"), await tip.getAttribute("id"));
+    await page.keyboard.press("Escape");
+    await tip.waitFor({ state: "detached" });
+    assert.equal(await next.evaluate(node => node === document.activeElement), true);
     await disable(page);
     report.checks.push("disable");
   }

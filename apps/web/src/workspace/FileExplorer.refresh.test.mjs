@@ -3,7 +3,8 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
-const { listingOnRefresh, gitStatusMessage } = await jiti.import("./FileExplorer.tsx");
+const { listingOnRefresh } = await jiti.import("./FileExplorer.tsx");
+const { gitStatusMessage } = await jiti.import("./GitChangesPanel.tsx");
 
 const folder = (state) => ({ open: true, loaded: false, loading: false, failed: false, ...state });
 

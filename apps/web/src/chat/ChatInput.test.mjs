@@ -711,11 +711,12 @@ test("shows and locks the optimistic model while a switch is pending", () => {
     ),
   );
 
-  assert.match(html, /title="Switching model"/);
-  assert.match(html, /aria-busy="true"/);
-  assert.match(html, /disabled=""/);
-  assert.match(html, />DeepSeek V4 Flash</);
-  assert.match(html, /animation:spin 0\.8s linear infinite/);
+  const trigger = html.match(/<button\b[^>]*title="Switching model"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  assert.ok(trigger, "the switching model has its own trigger");
+  assert.match(trigger, /aria-busy="true"/);
+  assert.match(trigger, / disabled=""/);
+  assert.match(trigger, />DeepSeek V4 Flash</);
+  assert.match(trigger, /<svg[^>]*\banimate-spin\b/);
 });
 
 test("the live model selector can reapply its current model without changing draft-field selection behavior", () => {
@@ -777,7 +778,7 @@ test("renders the shared field model selector as a disabled gray control", () =>
 
   assert.match(html, /aria-label="Model override"/);
   assert.match(html, /disabled=""/);
-  assert.match(html, /background:var\(--bg-panel\)/);
+  assert.match(html, /<button[^>]*class="[^"]*\bbg-bg-panel\b[^"]*"/);
   assert.match(html, />Parent default</);
 });
 

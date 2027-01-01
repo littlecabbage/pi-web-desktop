@@ -2,6 +2,11 @@
 
 import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useRef } from "react";
 import type { ButtonHTMLAttributes, ClipboardEvent, CSSProperties, HTMLAttributes, ReactNode, Ref } from "react";
+import { Badge } from "./ui/badge.tsx";
+import { Button } from "./ui/button.tsx";
+import { Input, Textarea } from "./ui/input.tsx";
+import { Switch } from "./ui/switch.tsx";
+import { cn } from "./lib/cn.ts";
 
 type ConfigButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 type ConfigButtonSize = "small" | "default";
@@ -123,7 +128,7 @@ export function ConfigSplitView({ children }: { children: ReactNode }) {
   const navigation = useContext(ConfigDetailNavigationContext);
   return (
     <div
-      className="config-split-view"
+      className="config-split-view flex min-h-0 flex-1 flex-row overflow-hidden"
       data-pane={navigation ? (navigation.detailOpen ? "detail" : "list") : undefined}
     >
       {children}
@@ -132,11 +137,11 @@ export function ConfigSplitView({ children }: { children: ReactNode }) {
 }
 
 export function ConfigSidebar({ children }: { children: ReactNode }) {
-  return <aside className="config-sidebar">{children}</aside>;
+  return <aside className="config-sidebar flex min-h-0 w-[240px] shrink-0 flex-col border-r border-border bg-secondary">{children}</aside>;
 }
 
 export function ConfigSidebarList({ children }: { children: ReactNode }) {
-  return <div className="config-sidebar-list">{children}</div>;
+  return <div className="config-sidebar-list min-h-0 flex-1 overflow-y-auto px-1.5 py-2">{children}</div>;
 }
 
 /** A sidebar group heading; `aside` sits at its right edge. */
@@ -226,7 +231,10 @@ export function ConfigSidebarItem({
         if (!event.defaultPrevented) openDetail();
       }}
       aria-current={active ? "page" : undefined}
-      className={["config-sidebar-item", className].filter(Boolean).join(" ")}
+      className={cn(
+        "config-sidebar-item flex h-[30px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-[5px] border-0 bg-transparent px-2 text-left text-xs font-normal text-foreground outline-none hover:not-disabled:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent-surface aria-[current=page]:font-semibold disabled:cursor-default disabled:opacity-50",
+        className,
+      )}
     >
       {children}
     </button>
@@ -341,9 +349,18 @@ export function ConfigDetailGridRow({
 /** Where a row lives (`global`, `project`, …); a project scope is tinted. */
 export function ConfigScopeTag({ scope, children }: { scope: string; children: ReactNode }) {
   return (
-    <span className={`config-scope-tag${scope === "project" ? " is-project" : ""}`}>
+    <Badge
+      variant={scope === "project" ? "outline" : "secondary"}
+      data-scope={scope}
+      className={cn(
+        "shrink-0 rounded-[3px] px-1.5 py-[1px] text-[10px] font-normal",
+        scope === "project"
+          ? "border-primary/30 bg-primary/10 text-primary"
+          : "border-transparent bg-muted text-text-dim",
+      )}
+    >
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -608,12 +625,12 @@ export function ConfigAddSourcePanel({
 
       <ConfigField label={inputLabel}>
         {multiline ? (
-          <textarea
+          <Textarea
             id={inputId}
             ref={textareaRef}
             value={value}
             aria-label={inputLabel}
-            className="config-add-source-input is-multiline"
+            className="min-h-[96px] max-h-[40vh] resize-y overflow-auto bg-bg-panel px-[11px] py-2 font-mono text-xs leading-normal whitespace-pre"
             placeholder={placeholder}
             rows={5}
             spellCheck={false}
@@ -631,12 +648,12 @@ export function ConfigAddSourcePanel({
             }}
           />
         ) : (
-          <input
+          <Input
             id={inputId}
             ref={inputRef}
             value={value}
             aria-label={inputLabel}
-            className="config-add-source-input"
+            className="h-9 bg-bg-panel px-[11px] font-mono text-xs"
             placeholder={placeholder}
             onChange={(event) => onValueChange(event.target.value)}
             onPaste={onPaste}
@@ -733,12 +750,12 @@ export function ConfigTrustNotice({
 }
 
 export function ConfigEmptyState({ children }: { children: ReactNode }) {
-  return <div className="config-empty-state">{children}</div>;
+  return <div className="config-empty-state grid min-h-[160px] flex-1 place-items-center text-center text-xs leading-normal text-text-dim">{children}</div>;
 }
 
 export function ConfigDetail({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div className="config-detail" style={style}>
+    <div className="config-detail min-h-0 min-w-0 flex-1 overflow-y-auto p-5 text-xs leading-normal" style={style}>
       {children}
     </div>
   );
@@ -746,9 +763,9 @@ export function ConfigDetail({ children, style }: { children: ReactNode; style?:
 
 export function ConfigFooter({ status, children }: { status?: ReactNode; children?: ReactNode }) {
   return (
-    <footer className="config-footer">
-      <div className="config-footer-status">{status}</div>
-      <div className="config-footer-actions">{children}</div>
+    <footer className="config-footer flex min-h-[52px] shrink-0 items-center gap-2 border-t border-border px-3.5 py-[9px]">
+      <div className="config-footer-status min-w-0 flex-1 overflow-hidden text-[11px] text-text-dim">{status}</div>
+      <div className="config-footer-actions flex shrink-0 items-center justify-end gap-2">{children}</div>
     </footer>
   );
 }
@@ -781,6 +798,18 @@ export function ConfigFooterStatus({
   );
 }
 
+const CONFIG_BUTTON_VARIANT_MAP = {
+  primary: "default",
+  secondary: "secondary",
+  danger: "destructive",
+  ghost: "ghost",
+} as const;
+
+const CONFIG_BUTTON_SIZE_MAP = {
+  default: "default",
+  small: "sm",
+} as const;
+
 /** A button; `ref` reaches it (a prop since React 19), so a panel can move focus to it. */
 export function ConfigButton({
   variant = "secondary",
@@ -790,18 +819,16 @@ export function ConfigButton({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ConfigButtonVariant; size?: ConfigButtonSize; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={CONFIG_BUTTON_VARIANT_MAP[variant]}
+      size={CONFIG_BUTTON_SIZE_MAP[size]}
+      data-config-variant={variant}
+      data-config-size={size}
+      className={className}
       {...props}
-      className={[
-        "config-button",
-        `config-button-${variant}`,
-        `config-button-${size}`,
-        className,
-      ].filter(Boolean).join(" ")}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -825,20 +852,20 @@ export function ConfigSwitch({
 }) {
   const inactive = disabled || loading;
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
+      disabled={inactive}
       aria-busy={loading || undefined}
       aria-label={label}
       aria-describedby={describedBy}
       title={label}
-      disabled={inactive}
-      className={`config-switch${size === "small" ? " is-small" : ""}${loading ? " is-loading" : ""}`}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="config-switch-knob" aria-hidden="true" />
-    </button>
+      onCheckedChange={(nextChecked) => onChange(nextChecked)}
+      className={cn(
+        "relative before:absolute before:-inset-x-[3px] before:-inset-y-[5px] before:content-['']",
+        size === "small" && "h-[14px] w-[24px] [&_[data-slot=switch-thumb]]:h-2 [&_[data-slot=switch-thumb]]:w-2 [&_[data-slot=switch-thumb]]:data-[checked]:translate-x-[10px]",
+        loading && "disabled:cursor-wait",
+      )}
+    />
   );
 }
 
@@ -847,7 +874,7 @@ export function ConfigListAction({ active = false, children, className, onClick,
   const { openDetail } = useConfigDetailNavigation();
   const buttonRef = useReportDetailTitle(active, ref);
   return (
-    <div className="config-list-action">
+    <div className="config-list-action shrink-0 border-t border-border px-1.5 py-2">
       <button
         type="button"
         {...props}
@@ -857,7 +884,10 @@ export function ConfigListAction({ active = false, children, className, onClick,
           if (!event.defaultPrevented) openDetail();
         }}
         aria-current={active ? "page" : undefined}
-        className={["config-list-action-button", className].filter(Boolean).join(" ")}
+        className={cn(
+          "config-list-action-button flex h-[30px] min-h-[30px] w-full cursor-pointer items-center justify-start gap-1.5 rounded-[5px] border-0 bg-transparent px-2 text-xs text-text-dim outline-none hover:not-disabled:bg-muted hover:not-disabled:text-muted-foreground focus-visible:bg-muted focus-visible:text-muted-foreground aria-[current=page]:bg-accent-surface aria-[current=page]:text-primary disabled:cursor-default disabled:opacity-50",
+          className,
+        )}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -872,7 +902,11 @@ export function ConfigStatusDot({ active, color }: { active?: boolean; color?: s
   return (
     <span
       aria-hidden="true"
-      className={`config-status-dot${active ? " is-active" : active === false ? " is-inactive" : ""}`}
+      className={cn(
+        "config-status-dot h-[7px] w-[7px] shrink-0 rounded-full bg-text-dim",
+        active && "is-active bg-primary",
+        active === false && "is-inactive opacity-70",
+      )}
       style={color ? { backgroundColor: color } : undefined}
     />
   );

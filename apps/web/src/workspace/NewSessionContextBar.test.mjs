@@ -10,6 +10,7 @@ const { I18nProvider } = await jiti.import("@/hooks/useI18n");
 const { NewSessionContextBar } = await jiti.import("./NewSessionContextBar.tsx");
 const source = await readFile(new URL("./NewSessionContextBar.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../styles/globals.css", import.meta.url), "utf8");
+const pickerSource = await readFile(new URL("./ProjectWorktreePicker.tsx", import.meta.url), "utf8");
 const contextSource = await readFile(new URL("../../../../lib/new-session-context.ts", import.meta.url), "utf8");
 
 const h = React.createElement;
@@ -48,11 +49,11 @@ test("the bar shows the project's name and the worktree's branch as two menu but
   assert.equal((html.match(/New session location/g) ?? []).length, 1);
   // The project: a 12px folder icon, its name in code type, a chevron; the
   // full path is the tooltip (and the menu's rows), never the button's text.
-  assert.match(html, /<button type="button" class="project-picker-button is-project" title="\/work\/app" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12"[^>]*class="project-picker-icon" aria-hidden="true"><path d="M3 8a2[^"]*"><\/path><\/svg><span class="project-picker-name"><span class="project-picker-leaf">app<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down" aria-hidden="true">/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-picker-button is-project" title="\/work\/app" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12"[^>]*class="project-picker-icon" aria-hidden="true"><path d="M3 8a2[^"]*"><\/path><\/svg><span class="project-picker-name"><span class="project-picker-leaf">app<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down" aria-hidden="true">/);
   assert.doesNotMatch(html, /project-picker-path"><span>\/work\/app</);
   // The worktree: the branch icon (the accent for a linked checkout), the
   // branch cut at its left, a chevron; no "main" note and no count.
-  assert.match(html, /<button type="button" class="project-picker-button" title="Worktree: \/work\/app-worktrees\/feature" aria-haspopup="menu" aria-expanded="false"><svg width="11" height="11"[^>]*class="project-picker-icon is-linked"[\s\S]*?<\/svg><span class="project-picker-path"><span>feature\/x<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down"[\s\S]*?<\/svg><\/button><\/div><\/div>$/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-picker-button" title="Worktree: \/work\/app-worktrees\/feature" aria-haspopup="menu" aria-expanded="false"><svg width="11" height="11"[^>]*class="project-picker-icon is-linked"[\s\S]*?<\/svg><span class="project-picker-path"><span>feature\/x<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down"[\s\S]*?<\/svg><\/button><\/div><\/div>$/);
   const main = render({ context: { ...context, currentWorktreePath: "/work/app" } });
   assert.match(main, /class="project-picker-icon" aria-hidden="true">[\s\S]*?<span class="project-picker-path"><span>main<\/span><\/span><svg width="9"/);
   assert.doesNotMatch(main, /project-picker-note|is-linked/);
@@ -87,13 +88,16 @@ test("the worktree button needs a worktree list: a non-git folder or a subdirect
   );
 });
 
-test("client code stays parseable by Safari 16.2 and its CSS flat", () => {
-  for (const file of [source, contextSource]) {
+test("the new-session bar and shared project picker support Safari 16.2 and align the folder icon", () => {
+  for (const file of [source, contextSource, pickerSource]) {
     assert.doesNotMatch(file, /\(\?<[=!]/, "no RegExp lookbehind");
   }
-  const header = css.slice(css.indexOf(".new-session-hero-inner {"), css.indexOf("/* The project and worktree picker (ProjectWorktreePicker)"));
-  const rules = css.slice(css.indexOf(".new-session-hero-inner {"), css.indexOf(".file-viewer-icon-button {"));
-  assert.ok(header.length > 0 && rules.length > header.length);
+  const start = css.indexOf(".new-session-hero-inner {");
+  const picker = css.indexOf(".project-picker {", start);
+  const end = css.indexOf(".directory-picker-path:focus-visible {", picker);
+  assert.ok(start >= 0 && picker > start && end > picker);
+  const header = css.slice(start, picker);
+  const rules = css.slice(start, end);
   // An @media or @container block is not nesting; Safari 16.2 reads both.
   assert.doesNotMatch(rules.replace(/@(?:media|container)[^{]*\{/g, ""), /\{[^}]*\{|&/, "no nested rules");
   // The link's box: padding offset by equal negative margins, so hover and

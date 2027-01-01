@@ -7,30 +7,30 @@
   animation: spin 0.9s linear infinite;
 }
 
-/* Desktop menu: portaled to body and placed by apps/web/src/workspace/SidebarMenu.tsx (left/top inline). */
-.sidebar-menu {
-  position: fixed;
-  top: 0;
-  left: 0;
+/* The Base UI positioner owns placement. Only the surface animates. */
+.sidebar-menu-positioner {
   z-index: 400;
+}
+
+.sidebar-menu {
   box-sizing: border-box;
-  max-width: calc(100vw - 16px);
-  /* A long project list scrolls under its filter instead of covering the page. */
-  max-height: min(calc(var(--app-viewport-height, 100dvh) - 16px), 480px);
+  max-width: min(calc(100vw - 16px), var(--available-width, 100vw));
+  /* The list scrolls beneath its sticky filter, even above a low trigger. */
+  max-height: min(calc(var(--app-viewport-height, 100dvh) - 16px), var(--available-height, 480px), 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-radius: 10px;
+  background: var(--elevated);
   color: var(--text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.10);
-  font-size: 12px;
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%));
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
   animation: motion-open-down var(--motion-open) var(--motion-ease);
 }
 
-.sidebar-menu:focus {
-  outline: none;
+:where(.sidebar-menu-positioner[data-side="top"]) .sidebar-menu {
+  animation-name: motion-open-up;
 }
 
 .sidebar-menu-item {
@@ -42,11 +42,10 @@
   padding: 0 8px;
   box-sizing: border-box;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
@@ -72,7 +71,7 @@
 
 .sidebar-menu-item.is-danger:not([aria-disabled="true"]):hover,
 .sidebar-menu-item.is-danger:focus-visible {
-  background: rgba(239, 68, 68, 0.08);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .sidebar-menu-icon {
@@ -99,24 +98,23 @@
 
 .sidebar-menu-label.is-mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
 }
 
 .sidebar-menu-note {
   flex-shrink: 0;
   max-width: 45%;
   overflow: hidden;
-  color: var(--text-dim);
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: var(--workspace-meta-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sidebar-menu-shortcut {
   flex-shrink: 0;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--workspace-meta-size);
 }
 
 .sidebar-menu-separator {
@@ -128,8 +126,8 @@
 .sidebar-menu-header {
   padding: 6px 8px 4px;
   overflow: hidden;
-  color: var(--text-dim);
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: var(--workspace-meta-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -155,9 +153,9 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-dim);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -173,7 +171,7 @@
 
 .sidebar-menu-secondary.is-danger:not([aria-disabled="true"]):hover,
 .sidebar-menu-secondary.is-danger:focus-visible {
-  background: rgba(239, 68, 68, 0.08);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
   color: var(--danger);
 }
 
@@ -192,33 +190,17 @@
   margin: -4px -4px 4px;
   padding: 4px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--elevated);
 }
 
 .sidebar-menu-filter-input {
-  display: block;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  outline: none;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
   user-select: text;
   -webkit-user-select: text;
 }
 
-.sidebar-menu-filter-input:focus {
-  border-color: var(--accent);
-}
-
 .sidebar-menu-empty {
   padding: 6px 8px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -232,124 +214,13 @@
   unicode-bidi: plaintext;
 }
 
-/* The files tab's project and worktree menus on a desktop (`classic`,
-   apps/web/src/workspace/ProjectWorktreePicker.tsx): main's dropdowns under their box.
-   Rows divided by lines, 11px, paths and branches in code type, a 10px check
-   (accent) where the icon goes, the folder actions after a double line. */
-.sidebar-menu.is-classic {
-  padding: 0;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-item {
-  gap: 7px;
-  height: auto;
-  padding: 8px 10px;
-  border-radius: 0;
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.35;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-item.is-choice,
-.sidebar-menu.is-classic .sidebar-menu-row.is-choice {
-  border-bottom: 1px solid var(--border);
-}
-
-.sidebar-menu.is-classic .sidebar-menu-row.is-choice > .sidebar-menu-item {
-  border-bottom: 0;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-item.is-checked {
-  color: var(--text);
-}
-
-.sidebar-menu.is-classic .sidebar-menu-icon {
-  flex-basis: 10px;
-  width: 10px;
-  height: 10px;
-  color: inherit;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-item.is-checked .sidebar-menu-icon {
-  color: var(--accent);
-}
-
-.sidebar-menu.is-classic .sidebar-menu-icon svg {
-  width: 10px;
-  height: 10px;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-label.is-mono {
-  font-size: 11px;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-note {
-  font-size: 10px;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-separator {
-  margin: 0;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-secondary {
-  width: 34px;
-  height: 28px;
-  margin-right: 4px;
-}
-
-.sidebar-menu.is-classic .sidebar-menu-filter {
-  top: 0;
-  margin: 0;
-  padding: 6px 8px;
-}
-
+/* File paths and branch names share the regular menu's item geometry. */
 .sidebar-menu.is-classic .sidebar-menu-filter-input {
-  height: auto;
-  padding: 5px 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
 }
 
-.sidebar-menu.is-classic .sidebar-menu-empty {
-  padding: 8px 10px;
-  font-size: 11px;
-}
-
-/* "New worktree…" under the list, and what went wrong. */
-.sidebar-menu.is-classic .sidebar-worktree-form {
-  padding: 6px 8px;
-}
-
-.sidebar-menu.is-classic .sidebar-worktree-input {
-  height: auto;
-  padding: 5px 8px;
-  font-size: 11px;
-}
-
-.sidebar-menu.is-classic .sidebar-worktree-form-buttons {
-  gap: 5px;
-  margin-top: 5px;
-}
-
-.sidebar-menu.is-classic .sidebar-worktree-create,
-.sidebar-menu.is-classic .sidebar-worktree-cancel {
-  height: auto;
-  padding: 4px 0;
-  border-radius: 5px;
-  font-size: 11px;
-}
-
-.sidebar-menu.is-classic .sidebar-worktree-cancel {
-  background: var(--bg-hover);
-}
-
-.sidebar-menu.is-classic .sidebar-worktree-error {
-  margin-top: 5px;
-}
-
-.sidebar-menu.is-classic > .sidebar-worktree-error {
-  margin: 0;
-  padding: 5px 10px 8px;
+.sidebar-menu > .sidebar-worktree-error {
+  padding: 0 8px 4px;
 }
 
 /* A dirty checkout's question in its own row. */
@@ -359,7 +230,7 @@
   gap: 6px;
   padding: 7px 10px;
   border-bottom: 1px solid var(--border);
-  background: rgba(239, 68, 68, 0.06);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .sidebar-worktree-confirm-text {
@@ -435,10 +306,6 @@
   box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.12);
   font-size: 15px;
   animation: sidebar-sheet-in 0.12s ease-out;
-}
-
-.sidebar-sheet:focus {
-  outline: none;
 }
 
 /* The keyboard covers the home indicator, so the sheet drops that inset meanwhile. */
@@ -518,6 +385,7 @@ html[data-keyboard-open] .sidebar-sheet {
 .sidebar-sheet .sidebar-menu-filter {
   margin: -4px 0 4px;
   padding: 8px 16px;
+  background: var(--bg);
 }
 
 .sidebar-sheet .sidebar-menu-filter-input {
@@ -528,31 +396,6 @@ html[data-keyboard-open] .sidebar-sheet {
 .sidebar-sheet .sidebar-menu-empty {
   padding: 12px 16px;
   font-size: 15px;
-}
-
-.sidebar-sheet-cancel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 48px;
-  padding: 0 16px;
-  border: 0;
-  border-top: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.sidebar-sheet-cancel:hover {
-  background: var(--bg-hover);
-}
-
-.sidebar-sheet-cancel:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 /* Undo toast: in place at the bottom of the sidebar root (position: relative). */
@@ -623,59 +466,9 @@ html[data-keyboard-open] .sidebar-sheet {
   display: contents;
 }
 
-.sidebar-toast-action {
-  flex: none;
-  height: 26px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sidebar-toast-action:hover {
-  background: var(--bg-hover);
-}
-
-.sidebar-toast-dismiss {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-
-.sidebar-toast-dismiss:hover {
-  background: var(--bg-hover);
-  color: var(--text-muted);
-}
-
-.sidebar-toast-action:focus-visible,
-.sidebar-toast-dismiss:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
 @media (pointer: coarse) {
   .sidebar-menu-item {
     height: 40px;
-  }
-
-  /* A classic menu on a touch screen wider than a phone. */
-  .sidebar-menu.is-classic .sidebar-menu-item {
-    min-height: 36px;
   }
 
   .sidebar-menu-secondary {
@@ -714,19 +507,6 @@ html[data-keyboard-open] .sidebar-sheet {
 }
 
 .sidebar-worktree-input {
-  display: block;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  outline: none;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -737,48 +517,26 @@ html[data-keyboard-open] .sidebar-sheet {
   margin-top: 6px;
 }
 
-.sidebar-worktree-create,
-.sidebar-worktree-force,
-.sidebar-worktree-cancel {
+/* Force-removing a checkout discards its changes. */
+.sidebar-worktree-force {
   flex: 1;
   height: 26px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--danger);
   border-radius: 6px;
-  background: var(--bg);
-  color: var(--text-muted);
+  background: var(--destructive-bg);
+  color: var(--destructive-fg);
   font: inherit;
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.sidebar-worktree-cancel:hover {
-  background: var(--bg-hover);
-}
-
-.sidebar-worktree-create {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 600;
-}
-
-/* Force-removing a checkout discards its changes. */
-.sidebar-worktree-force {
-  border-color: var(--danger);
-  background: #ef4444;
-  color: #fff;
-  font-weight: 600;
-}
-
-.sidebar-worktree-create:disabled,
 .sidebar-worktree-force:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }
 
-.sidebar-worktree-create:focus-visible,
-.sidebar-worktree-force:focus-visible,
-.sidebar-worktree-cancel:focus-visible {
+.sidebar-worktree-force:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -805,8 +563,7 @@ html[data-keyboard-open] .sidebar-sheet {
 
 .sidebar-sheet .sidebar-worktree-input,
 .sidebar-sheet .sidebar-worktree-create,
-.sidebar-sheet .sidebar-worktree-force,
-.sidebar-sheet .sidebar-worktree-cancel {
+.sidebar-sheet .sidebar-worktree-force {
   height: 40px;
   font-size: 14px;
 }
@@ -834,43 +591,6 @@ html[data-keyboard-open] .sidebar-sheet {
   display: flex;
   gap: 6px;
   margin-top: 8px;
-}
-
-.sidebar-menu-question-confirm,
-.sidebar-menu-question-cancel {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.sidebar-menu-question-cancel:hover {
-  background: var(--bg-hover);
-}
-
-/* Deleting cannot be undone: the red of a row's delete confirmation. */
-.sidebar-menu-question-confirm {
-  border-color: var(--danger);
-  background: #ef4444;
-  color: #fff;
-  font-weight: 600;
-}
-
-.sidebar-menu-question-confirm:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.sidebar-menu-question-confirm:focus-visible,
-.sidebar-menu-question-cancel:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 
 .sidebar-sheet .sidebar-menu-question {

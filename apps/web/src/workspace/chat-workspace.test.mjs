@@ -80,9 +80,9 @@ test("workspace bar uses a clean session tab and segmented layout switcher besid
   const appShell = await readFile(new URL("../app/AppShell.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(appShell, /M19 12H5M12 19l-7-7 7-7/);
   assert.doesNotMatch(appShell, /data-file-scope/);
-  assert.match(appShell, /data-workspace-layout/);
+  assert.match(appShell, /<SingleToggleGroup[^\n]*\s+className="workspace-segments workspace-icons" data-workspace-layout/);
   assert.match(appShell, /files\.singleView/);
   assert.match(appShell, /files\.splitSession/);
   assert.match(appShell, /data-session-split=\{splitActive \? "true" : undefined\}/);
-  assert.match(appShell, /data-workspace-layout=""[\s\S]*?<\/div>\s*\)\}\s*\{workspaceBar && <ThemeSwitch \/>\}/);
+  assert.match(appShell, /<\/SingleToggleGroup>\s*\)\}\s*\{workspaceBar && <ThemeSwitch \/>\}/);
 });

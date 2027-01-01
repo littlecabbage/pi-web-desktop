@@ -113,7 +113,7 @@ test("without a project only the global file is listed, under the Code mode row"
   assert.ok(!shown.includes(messages["skills.scope.project"]), "no Project group without a project");
   assert.match(decode(html), /class="config-sidebar-group-label-text">global</);
   // Code mode comes first, so the 190px phone sidebar always shows it.
-  const sidebar = decode(html).slice(decode(html).indexOf('class="config-sidebar-list"'));
+  const sidebar = decode(html).slice(decode(html).indexOf('class="config-sidebar-list'));
   assert.ok(sidebar.indexOf("Code mode: Automatic") < sidebar.indexOf("github: On"));
   assert.match(row(html, "Code mode"), /aria-label="Code mode: Automatic"/);
   assert.match(row(html, "github"), /aria-label="github: On"/);
@@ -135,10 +135,11 @@ test("with a project, its group comes first and every row names its state", () =
   const markup = decode(html);
   assert.ok(markup.indexOf(">project<") < markup.indexOf(">global<"));
   // Each heading holds its n/m count and the group switch, on only while every server is.
-  assert.match(markup, /<span class="config-sidebar-group-count">1\/2<\/span><button type="button" role="switch" aria-checked="false" aria-label="Turn on every global server"/);
+  assert.match(markup, /<span class="config-sidebar-group-count">1\/2<\/span><button[^>]*role="switch"[^>]*aria-checked="false"[^>]*aria-label="Turn on every global server"/);
   // The untrusted project's switch waits for trust, pointing at the notice that says so.
   const projectSwitch = markup.match(/<span class="config-sidebar-group-count">2\/2<\/span>(<button[^>]*>)/)?.[1];
-  assert.match(projectSwitch, /aria-checked="true" aria-label="Turn off every project server" aria-describedby="([^"]+)"[^>]*disabled=""/);
+  assert.match(projectSwitch, /aria-checked="true"[^>]*aria-label="Turn off every project server"[^>]*aria-describedby="([^"]+)"/);
+  assert.match(projectSwitch, /disabled=""/);
   const noticeId = projectSwitch.match(/aria-describedby="([^"]+)"/)[1];
   assert.match(markup, new RegExp(`<div id="${noticeId}" role="status" class="config-notice">This project is not trusted`));
   // The project is not trusted, so its entry does not connect and the global one is not replaced.
@@ -347,7 +348,7 @@ test("a dangling project link needs no trust, so only the footer speaks of it", 
 });
 
 test("an untrusted project's notice offers Trust only where the trust dialog would", () => {
-  const trustButton = /<button type="button" class="config-button config-button-secondary config-button-small">Trust project…<\/button>/;
+  const trustButton = /<button type="button"[^>]*data-config-variant="secondary" data-config-size="small"[^>]*>Trust project…<\/button>/;
   const projectServer = server({ name: "p", scope: "project", sourcePath: projectFile.path, transport: "stdio", command: "node" });
   const withTrust = (project, files = [globalFile, projectFile], props = {}) => decode(view({
     cwd: "/Users/me/repo",
@@ -392,13 +393,13 @@ test("the notices above the list sit together in their own box, right before the
     load: { state: "loaded", data: overview({ servers: [httpServer], hostInactive: { owner: "/ext/other-mcp.ts", cwd: "/Users/me/repo", updatedAt: 1 } }) },
     undo: { scope: "global", name: "lint", path: globalFile.path, token: "t", expiresInMs: 60_000, undoing: false },
   }));
-  const notices = html.match(/<div class="mcp-config-notices">([\s\S]*?)<\/div><div class="config-split-view">/);
+  const notices = html.match(/<div class="mcp-config-notices">([\s\S]*?)<\/div><div class="config-split-view[^"]*">/);
   assert.ok(notices, "the notices sit in one box right before the split view");
   assert.equal((notices[1].match(/role="status" class="config-notice/g) ?? []).length, 2);
 });
 
 test("a selected row renders with the ref attached as a plain button: the ref is not an attribute", () => {
-  assert.match(view({ selected: "codemode" }), /<button type="button" aria-label="Code mode: [^"]+" aria-current="page" class="config-sidebar-item">/);
+  assert.match(view({ selected: "codemode" }), /<button type="button" aria-label="Code mode: [^"]+" aria-current="page" class="config-sidebar-item[^"]*">/);
 });
 
 test("loading, a failed load and an empty listing each say so", () => {
@@ -417,7 +418,7 @@ test("loading, a failed load and an empty listing each say so", () => {
   assert.match(empty, /global No servers/);
   assert.doesNotMatch(empty, /0 of 0/);
   assert.match(text(view({ selected: "global\0gone" })), /Select a server or Code mode\./);
-  assert.match(decode(view({ refreshing: true })), /<button type="button" disabled="" class="config-button config-button-secondary config-button-default">Refresh<\/button>/);
+  assert.match(decode(view({ refreshing: true })), /<button type="button"[^>]*data-config-variant="secondary" data-config-size="default"[^>]*disabled=""[^>]*>Refresh<\/button>/);
 });
 
 /** The Code mode switch's buttons, by label, with whether each is pressed and disabled. */
@@ -817,8 +818,8 @@ function detailControls(html) {
   assert.ok(actions, "the detail header holds Remove and the switch");
   const [, buttons, noteId, note] = actions;
   return {
-    remove: buttons.match(/<button[^>]*class="config-button config-button-danger[^"]*"[^>]*>([^<]*)<\/button>/),
-    toggle: buttons.match(/<button type="button" role="switch"[^>]*>/)?.[0],
+    remove: buttons.match(/<button[^>]*data-config-variant="danger"[^>]*>([^<]*)<\/button>/),
+    toggle: buttons.match(/<button[^>]*role="switch"[^>]*>/)?.[0],
     noteId,
     note,
   };
@@ -842,13 +843,13 @@ function writeView(props = {}) {
 test("a server's detail switches it and removes it, with no note while both work", () => {
   const { remove, toggle, note } = detailControls(writeView());
   assert.equal(remove[1], "Remove");
-  assert.doesNotMatch(remove[0], /disabled/);
-  assert.match(toggle, /aria-checked="true" aria-label="Turn docs off"/);
-  assert.doesNotMatch(toggle, /disabled|aria-describedby/);
+  assert.doesNotMatch(remove[0], /disabled=""/);
+  assert.match(toggle, /aria-checked="true"[^>]*aria-label="Turn docs off"/);
+  assert.doesNotMatch(toggle, /disabled=""|aria-describedby/);
   assert.equal(note, undefined, "nothing to say while the controls simply work");
   // A server that is off offers to turn it on.
   const off = detailControls(writeView({ data: { servers: [server({ name: "docs", enabled: false, transport: "http", url: "https://docs/mcp" })] } }));
-  assert.match(off.toggle, /aria-checked="false" aria-label="Turn docs on"/);
+  assert.match(off.toggle, /aria-checked="false"[^>]*aria-label="Turn docs on"/);
 });
 
 test("why a server cannot be changed is visible text its controls point at, said once", () => {
@@ -865,7 +866,7 @@ test("why a server cannot be changed is visible text its controls point at, said
   assert.match(untrustedProject.toggle, new RegExp(`aria-describedby="${trustId}"`));
   assert.match(untrustedProject.remove[0], new RegExp(`disabled="" aria-describedby="${trustId}"`));
   // ...while the global servers beside it can still be changed.
-  assert.doesNotMatch(detailControls(writeView({ data: { project: { cwd: "/Users/me/repo", trust: untrusted } } })).toggle, /disabled/);
+  assert.doesNotMatch(detailControls(writeView({ data: { project: { cwd: "/Users/me/repo", trust: untrusted } } })).toggle, /disabled=""/);
   // An unreadable trust store blocks the project the same way, its own reason said above the list.
   const unreadable = writeView({ data: { project: { cwd: "/Users/me/repo", trustError: "locked" } }, view: { selected: "project\0repo" } });
   assert.equal(detailControls(unreadable).note, undefined);
@@ -884,14 +885,15 @@ test("why a server cannot be changed is visible text its controls point at, said
   assert.match(decode(offHtml), new RegExp(`<div id="${bannerId}" role="status" class="config-notice">MCP is off`));
   // -builtin:mcp leaves the files writable: a project can turn MCP back on.
   const builtin = writeView({ data: { mcp: { available: false, reason: "builtin-disabled", error: "x", settingsPath: "/s.json" } } });
-  assert.doesNotMatch(detailControls(builtin).toggle, /disabled/);
+  assert.doesNotMatch(detailControls(builtin).toggle, /disabled=""/);
   assert.doesNotMatch(text(builtin), /cannot be changed here/);
 
   // An entry that references PI_WEB_PASSWORD is never turned on, but can be removed.
   const password = detailControls(writeView({ view: { selected: "global\0pw" } }));
   assert.equal(password.note, "It references PI_WEB_DESKTOP_PASSWORD or PI_WEB_PASSWORD, so Pi Web Desktop does not turn it on.");
-  assert.match(password.toggle, /aria-checked="false"[^>]*disabled=""/);
-  assert.doesNotMatch(password.remove[0], /disabled/);
+  assert.match(password.toggle, /aria-checked="false"/);
+  assert.match(password.toggle, /disabled=""/);
+  assert.doesNotMatch(password.remove[0], /disabled=""/);
 });
 
 test("while a change is on its way every control waits, and the one in use says so", () => {
@@ -900,8 +902,8 @@ test("while a change is on its way every control waits, and the one in use says 
   assert.equal(controls.remove[1], "Removing…");
   assert.match(controls.remove[0], /disabled=""/);
   assert.match(controls.toggle, /disabled=""/);
-  assert.match(decode(removing), /<button type="button" disabled="" class="config-button config-button-secondary config-button-default">Refresh<\/button>/);
-  for (const match of decode(removing).matchAll(/<button type="button" role="switch"[^>]*>/g)) assert.match(match[0], /disabled=""/);
+  assert.match(decode(removing), /<button type="button"[^>]*data-config-variant="secondary" data-config-size="default"[^>]*disabled=""[^>]*>Refresh<\/button>/);
+  for (const match of decode(removing).matchAll(/<button[^>]*role="switch"[^>]*>/g)) assert.match(match[0], /disabled=""/);
 
   const switching = detailControls(writeView({ view: { busy: "switch:global\0docs" } }));
   assert.match(switching.toggle, /aria-busy="true"/);
@@ -909,7 +911,7 @@ test("while a change is on its way every control waits, and the one in use says 
   // A load on its way holds the controls too, so a click acts on the listing shown.
   assert.match(detailControls(writeView({ view: { refreshing: true } })).toggle, /disabled=""/);
   // The group switch shows its own wait (on: the one server off references PI_WEB_PASSWORD).
-  assert.match(decode(writeView({ view: { busy: "group:global" } })), /<span class="config-sidebar-group-count">1\/2<\/span><button type="button" role="switch" aria-checked="true" aria-busy="true"/);
+  assert.match(decode(writeView({ view: { busy: "group:global" } })), /<span class="config-sidebar-group-count">1\/2<\/span><button[^>]*role="switch"[^>]*aria-checked="true"[^>]*aria-busy="true"/);
 });
 
 test("a failed change is said in the server's pane with its reason, and a timeout as possibly landed", () => {
@@ -943,8 +945,8 @@ test("the group switch names what it left undone under the heading", () => {
 test("a removal offers Undo until the route lets it go, and says why an undo failed", () => {
   const notice = (undo) => decode(writeView({ view: { undo: { token: "t", scope: "global", name: "lint", path: "/Users/me/.pi/agent/mcp.json", expiresInMs: 60_000, undoing: false, ...undo } } }))
     .match(/<div role="status" class="config-notice[^"]*">([\s\S]*?)<\/div>/)?.[1];
-  assert.match(notice({}), /^<span class="config-notice-text">Removed lint from ~\/\.pi\/agent\/mcp\.json\.<\/span><button type="button" class="config-button config-button-secondary config-button-small">Undo<\/button>$/);
-  assert.match(notice({ undoing: true }), /<button type="button" disabled="" [^>]*>Undoing…<\/button>/);
+  assert.match(notice({}), /^<span class="config-notice-text">Removed lint from ~\/\.pi\/agent\/mcp\.json\.<\/span><button type="button"[^>]*data-config-variant="secondary" data-config-size="small"[^>]*>Undo<\/button>$/);
+  assert.match(notice({ undoing: true }), /<button type="button"[^>]*disabled=""[^>]*>Undoing…<\/button>/);
   // A name added again since keeps Undo for when it is gone; an undo that is no longer possible drops it.
   assert.match(notice({ error: { error: "x", reason: "undo-name-taken", name: "lint" } }),
     /Removed lint from ~\/\.pi\/agent\/mcp\.json\. Could not undo: The file defines a server of the same name again, so the removal was not undone\.<\/span><button[^>]*>Undo</);
@@ -962,19 +964,19 @@ test("a group holding a server the switch never turns on can still be switched o
   // docs is on and pw, the only server off, references PI_WEB_PASSWORD: the switch reads on and
   // offers to turn the group off. Reading "every row on" kept it off for good, and each click
   // asked to turn on again and sent nothing.
-  assert.match(groupSwitch(writeView(), "1/2"), /aria-checked="true" aria-label="Turn off every global server"/);
+  assert.match(groupSwitch(writeView(), "1/2"), /aria-checked="true"[^>]*aria-label="Turn off every global server"/);
   // The count still says what the file says.
   const pwOff = server({ name: "pw", transport: "http", url: "https://pw/mcp", enabled: false, webPasswordField: { kind: "header", name: "Authorization" } });
   assert.match(
     groupSwitch(writeView({ data: { servers: [server({ name: "docs", enabled: false, transport: "http", url: "https://docs/mcp" }), pwOff] } }), "0/2"),
-    /aria-checked="false" aria-label="Turn on every global server"/,
+    /aria-checked="false"[^>]*aria-label="Turn on every global server"/,
   );
   // The shared switch's click asks for the opposite of what it shows.
   const asked = [];
   const heading = ConfigSidebarGroupSwitch({ enabled: 1, total: 2, checked: true, label: "x", onChange: (next) => asked.push(next) });
   const toggle = heading.props.children[1];
   assert.equal(toggle.props.checked, true);
-  toggle.type(toggle.props).props.onClick();
+  toggle.type(toggle.props).props.onCheckedChange(false);
   assert.deepEqual(asked, [false]);
   // Without `checked` it keeps the Skills and Plugins rule.
   assert.equal(ConfigSidebarGroupSwitch({ enabled: 1, total: 2, label: "x", onChange() {} }).props.children[1].props.checked, false);
@@ -985,8 +987,9 @@ test("an entry that is not an object can be removed but not switched, and says s
   const html = writeView({ data: { servers: [junk, server({ name: "docs", transport: "http", url: "https://docs/mcp" })] }, view: { selected: "global\0junk" } });
   const controls = detailControls(html);
   assert.equal(controls.note, "This entry is not an object, so it cannot be turned on or off. Remove it, or fix it in the file.");
-  assert.match(controls.toggle, new RegExp(`aria-describedby="${controls.noteId}"[^>]*disabled=""`));
-  assert.doesNotMatch(controls.remove[0], /disabled/);
+  assert.match(controls.toggle, new RegExp(`aria-describedby="${controls.noteId}"`));
+  assert.match(controls.toggle, /disabled=""/);
+  assert.doesNotMatch(controls.remove[0], /disabled=""/);
   // It reads as on in the count, but does not hold the group switch off.
   assert.match(groupSwitch(html, "2/2"), /aria-checked="true"/);
 });
@@ -999,7 +1002,7 @@ test("a Code mode save and a server change never overlap", () => {
   assert.match(controls.toggle, /disabled=""/);
   assert.match(controls.remove[0], /disabled=""/);
   assert.match(groupSwitch(saving, "1/2"), /disabled=""/);
-  assert.match(decode(saving), /<button type="button" disabled="" class="config-button config-button-secondary config-button-default">Refresh<\/button>/);
+  assert.match(decode(saving), /<button type="button"[^>]*data-config-variant="secondary" data-config-size="default"[^>]*disabled=""[^>]*>Refresh<\/button>/);
   // While a server change runs, neither Code mode option can be chosen.
   const info = { sandbox: { state: "available" }, builtinDisabled: false, preference: "automatic" };
   assert.deepEqual(codemodeOptions(codemodeView(info, { view: { busy: "switch:global\0docs" } })).map(({ disabled }) => disabled), [true, true]);
@@ -1009,7 +1012,7 @@ test("a Code mode save and a server change never overlap", () => {
 test("under -builtin:mcp a change is saved, and the note says no session connects it", () => {
   const builtin = detailControls(writeView({ data: { mcp: { available: false, reason: "builtin-disabled", error: "x", settingsPath: "/s.json" } } }));
   assert.equal(builtin.note, "Changes are saved to the file, but no session connects these servers while builtin:mcp is off.");
-  assert.doesNotMatch(builtin.toggle, /disabled/);
+  assert.doesNotMatch(builtin.toggle, /disabled=""/);
   // MCP on: no note.
   assert.equal(detailControls(writeView()).note, undefined);
 });
@@ -1076,8 +1079,8 @@ test("an untested server offers Test in its header, beside Remove", () => {
   const html = testView();
   const { text: shown, button } = statusRow(html);
   assert.equal(button.label, "Test connection");
-  assert.doesNotMatch(button.attributes, /disabled|aria-describedby/);
-  assert.match(decode(html), /<div class="config-detail-actions"><button type="button" class="config-button config-button-secondary config-button-small">Test connection<\/button><button[^>]*class="config-button config-button-danger/);
+  assert.doesNotMatch(button.attributes, /disabled=""|aria-describedby/);
+  assert.match(decode(html), /<div class="config-detail-actions"><button type="button"[^>]*data-config-variant="secondary" data-config-size="small"[^>]*>Test connection<\/button><button[^>]*data-config-variant="danger"/);
   assert.equal(shown, "Not tested yet.");
   assert.equal(statusRow(html).label, "On");
   // A server that runs a shell command on every connection is labelled: its tests run one at a time.
@@ -1105,7 +1108,7 @@ test("a connected test shows what it listed, and the row reads connected", () =>
   const markup = decode(html);
   // The dot and the accessible name follow the test; connected needs no badge, as on needs none.
   assert.match(row(html, "docs"), /aria-label="docs: Connected when tested"/);
-  assert.match(markup, /<button type="button" aria-label="docs: Connected when tested"[^>]*><span aria-hidden="true" class="config-status-dot is-active"><\/span><span class="config-sidebar-text is-grow">docs<\/span><\/button>/);
+  assert.match(markup, /<button type="button" aria-label="docs: Connected when tested"[^>]*><span aria-hidden="true" class="config-status-dot[^"]*is-active[^"]*"><\/span><span class="config-sidebar-text is-grow">docs<\/span><\/button>/);
   const { label, value, text: shown } = statusRow(html);
   // The state is said once: what the test found follows it without its own "Connected".
   assert.equal(label, "Connected when tested");
@@ -1202,7 +1205,7 @@ test("Test is disabled where the route would refuse it, and points at the visibl
   assert.doesNotMatch(text(decode(password)), /so Pi Web Desktop does not connect it/);
   // -builtin:mcp leaves it as an explicit action.
   const builtin = statusRow(testView({}, { data: { mcp: { available: false, reason: "builtin-disabled", error: "x", settingsPath: "/s.json" } } }));
-  assert.doesNotMatch(builtin.button.attributes, /disabled/);
+  assert.doesNotMatch(builtin.button.attributes, /disabled=""/);
 });
 
 test("while a test runs its button says so, and every other control keeps working", () => {
@@ -1213,11 +1216,11 @@ test("while a test runs its button says so, and every other control keeps workin
   assert.match(button.attributes, /disabled="" aria-busy="true"/);
   // A test writes no file: the switch, Remove and Refresh do not wait for it.
   const controls = detailControls(html);
-  assert.doesNotMatch(controls.toggle, /disabled/);
-  assert.doesNotMatch(controls.remove[0], /disabled/);
-  assert.match(decode(html), /<button type="button" class="config-button config-button-secondary config-button-default">Refresh<\/button>/);
+  assert.doesNotMatch(controls.toggle, /disabled=""/);
+  assert.doesNotMatch(controls.remove[0], /disabled=""/);
+  assert.match(decode(html), /<button type="button"[^>]*data-config-variant="secondary" data-config-size="default"[^>]*>Refresh<\/button>/);
   // ...and a change on its way does not hold Test either.
-  assert.doesNotMatch(statusRow(testView({}, { view: { busy: "switch:global\0docs" } })).button.attributes, /disabled/);
+  assert.doesNotMatch(statusRow(testView({}, { view: { busy: "switch:global\0docs" } })).button.attributes, /disabled=""/);
 });
 
 test("a test request that failed says why in a test's words, and keeps the last result", () => {
@@ -1377,7 +1380,7 @@ test("an OAuth server's pane signs in from its Sign-in row, under the Status row
   const html = testView({ usesOAuth: true, signedIn: false, status: testedStatus("needs-auth") });
   assert.match(text(decode(html)), /Status Needs sign-in The server asked for an OAuth sign-in\./);
   const { value, text: shown } = signInRow(html);
-  assert.match(value, /<button type="button" class="config-button config-button-primary config-button-small">Sign in<\/button>/);
+  assert.match(value, /<button type="button"[^>]*data-config-variant="primary" data-config-size="small"[^>]*>Sign in<\/button>/);
   assert.match(shown, /Not signed in\./);
 
   // The panel's sign-in for the selected server is the one the row shows.
@@ -1398,7 +1401,7 @@ test("an OAuth server's pane signs in from its Sign-in row, under the Status row
     selected: mcpServerKey({ scope: "project", name: "docs" }),
   });
   const blocked = signInRow(blockedHtml);
-  const id = blocked.value.match(/<button type="button" disabled="" aria-describedby="([^"]+)" class="config-button config-button-primary config-button-small">Sign in<\/button>/)?.[1];
+  const id = blocked.value.match(/<button type="button"[^>]*data-config-variant="primary" data-config-size="small"[^>]*disabled=""[^>]*aria-describedby="([^"]+)"[^>]*>Sign in<\/button>/)?.[1];
   assert.equal(id, noticeIdOf(blockedHtml, "This project is not trusted"), "Sign in is disabled and points at the reason");
   assert.doesNotMatch(blocked.text, /does not sign in/);
 });

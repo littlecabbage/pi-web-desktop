@@ -138,6 +138,23 @@ export async function checkRowButtonFocus({ browser, base, session }) {
     const file = page.locator(".file-tree-row").first();
     const more = file.locator(".file-tree-more-action");
     assert.equal(await page.locator(".file-tree-row button").evaluateAll((list) => list.filter((button) => button.tabIndex >= 0).length), 0, "file rows add no Tab stops");
+    const tree = page.locator('.file-tree [role="tree"]').first();
+    await tree.focus();
+    await page.keyboard.press("Home");
+    assert.equal(await file.evaluate((row) => row === document.activeElement), true);
+    await page.keyboard.press("ArrowDown");
+    const second = tree.getByRole("treeitem").nth(1);
+    assert.equal(await second.evaluate((row) => row === document.activeElement), true);
+    await page.keyboard.press("Shift+F10");
+    const actions = page.getByRole("menu", { name: "File actions", exact: true });
+    await actions.waitFor();
+    await page.keyboard.press("Escape");
+    await actions.waitFor({ state: "detached" });
+    assert.equal(await second.evaluate((row) => row === document.activeElement), true, "a keyboard menu restores the focused file");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await file.evaluate((row) => row === document.activeElement), true);
+    await page.keyboard.press("Tab");
+    assert.equal(await tree.evaluate((root) => root.contains(document.activeElement)), false, "Tab leaves the tree in one step");
     await file.hover();
     await more.click();
     await page.getByRole("menu", { name: "File actions", exact: true }).waitFor();
@@ -173,6 +190,8 @@ export async function checkSavedLayout({ browser, base, project, session }) {
       const id = "1".repeat(32);
       localStorage.setItem("pi-web-desktop:sidebar-list-mode", "recent");
       localStorage.setItem("pi-web-desktop:sidebar-files-collapsed", "true");
+      localStorage.setItem("pi-web:sidebar-files-placement", "below");
+      sessionStorage.setItem("pi-web:sidebar-files-height", "260");
       localStorage.setItem("pi-sidebar-width", "400");
       localStorage.setItem("pi-right-panel-width", "340");
       sessionStorage.setItem("pi-web:terminal-tabs", JSON.stringify({ tabs: [{ id, cwd, n: 1 }], activeId: id, open: true }));
@@ -198,7 +217,9 @@ export async function checkSavedLayout({ browser, base, project, session }) {
     await page.locator("[data-row-key^='recent:']").first().waitFor();
     assert.deepEqual(await page.evaluate(() => window.__firstFrame), { width: 400, files: 340, terminal: "bottom" });
     assert.equal(await page.evaluate(() => window.__projectRows), false, "the list by date never shows as projects first");
-    await page.locator("[data-desktop-files]").waitFor();
+    await page.locator("[data-desktop-files] #session-sidebar-panel-files").waitFor();
+    assert.equal(await page.locator("#session-sidebar #session-sidebar-panel-files").count(), 0);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("pi-web:sidebar-files-height")), "260");
     await page.locator('[data-terminal-dock="bottom"]').waitFor();
     console.log("PASS: the saved layout is there from the first frame");
   } finally {
@@ -234,7 +255,8 @@ export async function checkFilesPlacement(page) {
   await page.locator("#session-sidebar").getByRole("button", { name: "Hide sidebar", exact: true }).click();
   await page.locator("#session-sidebar.sidebar-settled").waitFor({ state: "attached" });
   assert.equal(await fileQuery.isVisible(), true, "the file search remains usable with the session list closed");
-  await files.getByRole("button", { name: "Hide file panel", exact: true }).click();
+  assert.equal(await files.getByRole("button", { name: "Hide file panel", exact: true }).count(), 0);
+  await bar.getByRole("button", { name: "Hide file panel", exact: true }).click();
   await rail.waitFor({ state: "hidden" });
   await showSidebarFiles(page);
   assert.equal(await tree.evaluate((element) => element.isConnected), true, "the same file tree reopens");

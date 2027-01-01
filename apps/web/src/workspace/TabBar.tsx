@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { getFileIcon } from "@pi-web-desktop/ui/FileIcons";
+import { Button, cn } from "@pi-web-desktop/ui/ui";
 import { useHorizontalStrip } from "@/hooks/useHorizontalStrip";
 import { useI18n } from "@/hooks/useI18n";
 import type { FileLineRange } from "@/lib/file-links";
@@ -34,7 +35,6 @@ interface Props {
 
 export function TabBar({ tabs, activeTabId, onSelectTab, onCloseTab, onReorderTab }: Props) {
   const { t } = useI18n();
-  const [hoveredClose, setHoveredClose] = useState<string | null>(null);
   // The strip has no scrollbar (globals.css): a vertical wheel scrolls it
   // sideways, and an opened or selected tab is brought into view.
   const listRef = useHorizontalStrip<HTMLDivElement>('[role="tab"][aria-selected="true"]', `${tabs.length}\n${activeTabId}`);
@@ -45,18 +45,7 @@ export function TabBar({ tabs, activeTabId, onSelectTab, onCloseTab, onReorderTa
     <div
       ref={listRef}
       role="tablist"
-      className="tabbar-scroll"
-      style={{
-        // The scrollbar is hidden (globals.css): it would take its height out
-        // of the bar (--top-bar-height), squeezing the tabs or clipping their tops (#1225).
-        display: "flex",
-        alignItems: "stretch",
-        background: "var(--bg-panel)",
-        overflowX: "auto",
-        overflowY: "hidden",
-        flexShrink: 0,
-        height: "var(--top-bar-height)",
-      }}
+      className="tabbar-scroll flex h-[var(--top-bar-height)] shrink-0 items-stretch overflow-x-auto overflow-y-hidden bg-secondary"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTabId;
@@ -120,27 +109,13 @@ export function TabBar({ tabs, activeTabId, onSelectTab, onCloseTab, onReorderTa
               e.stopPropagation();
               if (!tab.closing) onCloseTab(tab.id);
             }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              paddingLeft: 12,
-              paddingRight: 6,
-              borderRight: "1px solid var(--border)",
-              background: isActive ? "var(--bg)" : "var(--bg-panel)",
-              cursor: "pointer",
-              fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-              lineHeight: "16px",
-              color: isActive ? "var(--text)" : "var(--text-muted)",
-              whiteSpace: "nowrap",
-              maxWidth: 180,
-              minWidth: 80,
-              flexShrink: 0,
-              userSelect: "none",
-              boxShadow: dropTarget?.id === tab.id ? `inset ${dropTarget.after ? "-2px" : "2px"} 0 var(--accent)` : undefined,
-            }}
+            className={cn(
+              "flex min-w-[80px] max-w-[180px] shrink-0 cursor-pointer items-center gap-1.5 border-r border-border pr-1.5 pl-3 text-[calc(12px+var(--ui-font-size-offset,0px))] leading-4 whitespace-nowrap select-none",
+              isActive ? "bg-background text-foreground" : "bg-secondary text-muted-foreground hover:text-foreground",
+            )}
+            style={dropTarget?.id === tab.id ? { boxShadow: `inset ${dropTarget.after ? "-2px" : "2px"} 0 var(--accent)` } : undefined}
           >
-            <span style={{ flexShrink: 0, opacity: isActive ? 1 : 0.7, display: "flex", alignItems: "center" }}>
+            <span className={cn("flex shrink-0 items-center", isActive ? "opacity-100" : "opacity-70")}>
               {tab.kind === "terminal" ? (
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
@@ -157,46 +132,31 @@ export function TabBar({ tabs, activeTabId, onSelectTab, onCloseTab, onReorderTa
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7z" />
                 </svg>
-              ) : getFileIcon(tab.label, 13)}
+              ) : getFileIcon(tab.label, 14)}
             </span>
             <span
               dir="auto"
-              style={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                flex: 1,
-                fontWeight: isActive ? 500 : 400,
-              }}
+              className={cn("flex-1 truncate", isActive ? "font-medium" : "font-normal")}
               title={tab.filePath}
             >
               {tab.label}
             </span>
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               draggable={false}
               onDragStart={(event) => event.stopPropagation()}
               disabled={tab.closing}
               onClick={(e) => { e.stopPropagation(); onCloseTab(tab.id); }}
-              onMouseEnter={() => setHoveredClose(tab.id)}
-              onMouseLeave={() => setHoveredClose(null)}
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center",
-                width: 24, height: 24,
-                background: hoveredClose === tab.id ? "var(--bg-hover)" : "transparent",
-                border: "none",
-                borderRadius: 4,
-                color: hoveredClose === tab.id ? "var(--text)" : "var(--text-dim)",
-                cursor: "pointer",
-                padding: 0,
-                flexShrink: 0,
-              }}
-               title={t(tab.kind === "terminal" ? "terminal.close" : "i18n.close")}
-               aria-label={`${t(tab.kind === "terminal" ? "terminal.close" : "i18n.close")} ${tab.label}`}
+              className="h-6 w-6 shrink-0 rounded-[4px] text-text-dim hover:bg-muted hover:text-foreground"
+              title={t(tab.kind === "terminal" ? "terminal.close" : "i18n.close")}
+              aria-label={`${t(tab.kind === "terminal" ? "terminal.close" : "i18n.close")} ${tab.label}`}
             >
               <svg width="11" height="11" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 <line x1="2" y1="2" x2="8" y2="8" />
                 <line x1="8" y1="2" x2="2" y2="8" />
               </svg>
-            </button>
+            </Button>
           </div>
         );
       })}

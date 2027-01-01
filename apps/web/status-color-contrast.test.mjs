@@ -121,8 +121,41 @@ for (const theme of [...LIGHT_THEMES, ...DARK_THEMES]) {
       const ratio = contrast(resolve(text), fill);
       assert.ok(ratio >= 4.5, `--${text} on --bg-selected-row: ${ratio.toFixed(2)}:1`);
     }
-    const panel = resolve("bg-panel");
-    assert.ok(contrast(fill, panel) > contrast(resolve("bg-hover"), panel), "the selected row must stand out more than a hovered one");
+    const panel = resolve("sidebar");
+    assert.ok(contrast(resolve("sidebar-hover"), panel) > 1.04, "sidebar hover must be visible");
+    assert.ok(contrast(fill, panel) > contrast(resolve("sidebar-hover"), panel), "the selected row must stand out more than a hovered one");
+  });
+}
+
+// shadcn/ui semantic pairs bridged to the multi-theme palette must meet WCAG AA in every theme.
+const SHADCN_PAIRS = [
+  ["text", "bg", "foreground on background"],
+  ["text-muted", "bg", "muted-foreground on background"],
+  ["text", "elevated", "card/popover foreground on card/popover"],
+  ["text-muted", "elevated", "muted-foreground on card/popover"],
+  ["text", "bg-panel", "secondary-foreground on secondary"],
+  ["text", "bg-selected", "accent-surface-foreground on accent-surface"],
+  ["accent-contrast", "accent", "primary-foreground on primary"],
+  ["destructive-fg", "destructive-bg", "destructive-foreground on destructive"],
+];
+
+for (const surface of ["sidebar", "sidebar-hover", "sidebar-selected"]) {
+  for (const status of ["modified", "added", "deleted", "renamed", "untracked", "conflict"]) {
+    SHADCN_PAIRS.push([`git-${status}`, surface, `Git ${status} on ${surface}`]);
+  }
+}
+
+for (const theme of [...LIGHT_THEMES, ...DARK_THEMES]) {
+  test(`${theme}: shadcn semantic token pairs meet WCAG AA`, () => {
+    const variables = themeVariables(theme);
+    const resolve = (name) => {
+      const reference = /^var\(--([\w-]+)\)$/.exec(variables[name]);
+      return reference ? resolve(reference[1]) : parseColor(variables[name]).rgb;
+    };
+    for (const [fg, bg, label] of SHADCN_PAIRS) {
+      const ratio = contrast(resolve(fg), resolve(bg));
+      assert.ok(ratio >= 4.5, `${label} (--${fg} on --${bg}): ${ratio.toFixed(2)}:1`);
+    }
   });
 }
 

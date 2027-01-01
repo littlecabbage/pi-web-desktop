@@ -24,31 +24,65 @@
   --color-warning: var(--warning);
   --color-success: var(--success);
   --font-mono-font: var(--font-mono);
+
+  /* shadcn/ui semantic tokens bridged to existing multi-theme palette */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--elevated);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--elevated);
+  --color-popover-foreground: var(--text);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-accent: var(--sidebar-hover);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-selected: var(--sidebar-selected);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--accent);
+  --color-info: var(--info);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-contrast);
+  --color-secondary: var(--bg-panel);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg-hover);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent-surface: var(--bg-selected);
+  --color-accent-surface-foreground: var(--text);
+  --color-destructive: var(--destructive-bg);
+  --color-destructive-foreground: var(--destructive-fg);
+  --color-input: var(--composer-border);
+  --color-ring: var(--accent);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 }
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
   --bg: #ffffff;
-  --bg-panel: #f3f3f5;
-  --bg-hover: #f0f0f2;
-  --bg-selected: #eaeaee;
+  --bg-panel: #f4f4f5;
+  --info: #1d4ed8;
+  --bg-hover: #f4f4f5;
+  --bg-selected: #e4e4e7;
   --bg-selected-row: var(--bg-selected);
-  --border: #e4e4e8;
+  --border: #e4e4e7;
   --text: #09090b;
   --text-muted: #52525b;
-  --text-dim: #666670;
-  --accent: #141417;
-  --accent-hover: #34343b;
-  --accent-contrast: #ffffff;
-  --user-bg: #eaeaee;
+  --text-dim: #63636e;
+  --accent: #18181b;
+  --accent-hover: #27272a;
+  --accent-contrast: #fafafa;
+  --user-bg: #f4f4f5;
   --assistant-bg: #ffffff;
-  --tool-bg: #fafafb;
-  --code-bg: #f7f7f8;
+  --tool-bg: #fafafa;
+  --code-bg: #f4f4f5;
   --composer-bg: #ffffff;
-  --composer-border: #dcdce2;
+  --composer-border: #e4e4e7;
   --elevated: #ffffff;
-  --brand: #141417;
+  --brand: #18181b;
   --bg-subtle: rgba(0,0,0,0.03);
   --chat-content-max-width: 740px;
   --chat-content-font-size: 15px;
@@ -61,18 +95,20 @@
 }
 
 /* Status colors for text and borders: errors, warnings, successes. Each reads at
-   WCAG AA (4.5:1) on every theme's background and panel. Light themes take the
-   darker set; html.dark (every dark theme) the lighter one. Filled backgrounds
-   behind white text keep their own colors. */
+   WCAG AA (4.5:1) on light and dark surfaces. */
 :root {
   --danger: #b71c1c;
   --warning: #9a4a00;
   --success: #166534;
+  --destructive-bg: #b71c1c;
+  --destructive-fg: #ffffff;
 }
 html.dark {
   --danger: #ff8a8a;
   --warning: #fbbf24;
   --success: #4ade80;
+  --destructive-bg: #dc2626;
+  --destructive-fg: #ffffff;
 }
 
 html.dark {
@@ -89,333 +125,151 @@ html.dark {
 html.dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #131316;
-  --bg-panel: #0b0b0d;
-  --bg-hover: #1b1b20;
-  --bg-selected: #222228;
-  --border: #24242b;
-  --text: #f4f4f6;
+  --bg: #09090b;
+  --bg-panel: #111113;
+  --info: #93c5fd;
+  --bg-hover: #1c1c1f;
+  --bg-selected: #27272a;
+  --border: #27272a;
+  --text: #fafafa;
   --text-muted: #a1a1aa;
   --text-dim: #9898a2;
-  --accent: #f4f4f6;
-  --accent-hover: #dedee5;
-  --accent-contrast: #141417;
-  --user-bg: #222228;
+  --accent: #fafafa;
+  --accent-hover: #e4e4e7;
+  --accent-contrast: #18181b;
+  --user-bg: #27272a;
   --user-border: var(--user-bg);
-  --assistant-bg: #131316;
-  --tool-bg: #17171b;
-  --code-bg: #0e0e11;
-  --composer-bg: #1a1a1f;
-  --composer-border: #2e2e37;
-  --elevated: #2b2b33;
-  --brand: #f4f4f6;
+  --assistant-bg: #09090b;
+  --tool-bg: #18181b;
+  --code-bg: #111113;
+  --composer-bg: #18181b;
+  --composer-border: #27272a;
+  --elevated: #18181b;
+  --brand: #fafafa;
   --bg-subtle: rgba(255,255,255,0.04);
 }
 
-[data-theme="mist"] {
-  color-scheme: light;
-  --bg: #fafcfb;
-  --bg-panel: #ebf1ee;
-  --bg-hover: #e8efec;
-  --bg-selected: #e1ece6;
-  --bg-selected-row: #e0f0e9;
-  --border: #dae5df;
-  --text: #121f1a;
-  --text-muted: #495e54;
-  --text-dim: #52685f;
-  --accent: #1e6b52;
-  --accent-hover: #174f46;
-  --accent-contrast: #ffffff;
-  --user-bg: #e0f0e9;
-  --user-border: #c2dfd2;
-  --assistant-bg: #fafcfb;
-  --tool-bg: #f2f7f4;
-  --code-bg: #f1f6f3;
-  --composer-bg: #ffffff;
-  --composer-border: #bdd4c8;
-  --elevated: #ffffff;
-  --brand: #1e6b52;
-  --bg-subtle: rgba(24,65,50,0.04);
+/* The frame uses bg-panel. All three workspace panes share the canvas. */
+:root, [data-theme="light"], [data-theme="dark"] {
+  --sidebar: var(--bg);
+  --sidebar-hover: var(--bg-hover);
+  --sidebar-selected: var(--bg-selected-row);
+  --git-modified: var(--warning);
+  --git-added: var(--success);
+  --git-deleted: var(--danger);
+  --git-renamed: var(--info);
+  --git-untracked: var(--success);
+  --git-conflict: var(--danger);
+  --workspace-control-size: calc(12px + var(--ui-font-size-offset, 0px));
+  --workspace-row-inset: 6px;
+  --workspace-row-radius: var(--radius-md);
+  --workspace-row-size: calc(13px + var(--ui-font-size-offset, 0px));
+  --workspace-meta-size: calc(11px + var(--ui-font-size-offset, 0px));
 }
 
-[data-theme="rose"] {
-  color-scheme: light;
-  --bg: #fcf7f8;
-  --bg-panel: #f3edef;
-  --bg-hover: #eee3e7;
-  --bg-selected: #e8dce1;
-  --bg-selected-row: #e6d9de;
-  --border: #cdb5bf;
-  --text: #34282e;
-  --text-muted: #65505a;
-  --text-dim: #705b65;
-  --accent: #914360;
-  --accent-hover: #76324d;
-  --accent-contrast: #ffffff;
-  --user-bg: #f3e4eb;
-  --assistant-bg: #fcf7f8;
-  --tool-bg: #f7eef2;
-  --bg-subtle: rgba(89,39,62,0.04);
+.workspace-segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  height: var(--workspace-tab-height);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
 }
 
-html[data-theme="pine"],
-[data-theme="pine"] {
-  color-scheme: dark;
-  --bg: #111815;
-  --bg-panel: #0a100d;
-  --bg-hover: #19241f;
-  --bg-selected: #1f2e27;
-  --border: #213029;
-  --text: #eaf2ee;
-  --text-muted: #97ada3;
-  --text-dim: #8ea69b;
-  --accent: #86d4b6;
-  --accent-hover: #a5e6cc;
-  --accent-contrast: #111815;
-  --user-bg: #192e25;
-  --user-border: #294d3e;
-  --assistant-bg: #111815;
-  --tool-bg: #151f1b;
-  --code-bg: #0d1310;
-  --composer-bg: #18241f;
-  --composer-border: #2b4a3d;
-  --elevated: #283a32;
-  --brand: #268564;
-  --bg-subtle: rgba(210,236,219,0.04);
+.workspace-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--workspace-tab-height) - 6px);
+  padding-inline: 8px;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--workspace-control-size);
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-[data-theme="sand"] {
-  color-scheme: light;
-  --bg: #fdfbf7;
-  --bg-panel: #f2ede6;
-  --bg-hover: #f0ebe3;
-  --bg-selected: #eae3d9;
-  --bg-selected-row: #f6e9e2;
-  --border: #e6dfd5;
-  --text: #1e1b18;
-  --text-muted: #5e574e;
-  --text-dim: #676056;
-  --accent: #9c4226;
-  --accent-hover: #81371e;
-  --accent-contrast: #ffffff;
-  --user-bg: #f6e9e2;
-  --user-border: #e8cfc2;
-  --assistant-bg: #fdfbf7;
-  --tool-bg: #f7f3ec;
-  --code-bg: #f6f2eb;
-  --composer-bg: #ffffff;
-  --composer-border: #dec8ba;
-  --elevated: #ffffff;
-  --brand: #c45d3a;
-  --bg-subtle: rgba(92,70,30,0.04);
+.workspace-icons {
+  flex: none;
 }
 
-[data-theme="fjord"] {
-  color-scheme: light;
-  --bg: #fafdff;
-  --bg-panel: #e9f0f3;
-  --bg-hover: #e8eff2;
-  --bg-selected: #dfeaee;
-  --bg-selected-row: #dff0f5;
-  --border: #d9e4e9;
-  --text: #111d22;
-  --text-muted: #495d66;
-  --text-dim: #526570;
-  --accent: #146779;
-  --accent-hover: #0e5163;
-  --accent-contrast: #ffffff;
-  --user-bg: #dff0f5;
-  --user-border: #bfe0ea;
-  --assistant-bg: #fafdff;
-  --tool-bg: #f2f7f9;
-  --code-bg: #f1f6f8;
-  --composer-bg: #ffffff;
-  --composer-border: #bcd4dc;
-  --elevated: #ffffff;
-  --brand: #146c82;
-  --bg-subtle: rgba(20,85,105,0.04);
+.workspace-icons .workspace-segment {
+  width: var(--workspace-tab-height);
+  padding: 0;
 }
 
-html[data-theme="slate"],
-[data-theme="slate"] {
-  color-scheme: dark;
-  --bg: #10181d;
-  --bg-panel: #091014;
-  --bg-hover: #19262e;
-  --bg-selected: #1e2e37;
-  --border: #203039;
-  --text: #e9f2f5;
-  --text-muted: #94abb5;
-  --text-dim: #8faab6;
-  --accent: #82ccdf;
-  --accent-hover: #bbe7f2;
-  --accent-contrast: #10181d;
-  --user-bg: #162c35;
-  --user-border: #254a59;
-  --assistant-bg: #10181d;
-  --tool-bg: #141f25;
-  --code-bg: #0c1317;
-  --composer-bg: #17242b;
-  --composer-border: #284957;
-  --elevated: #263a45;
-  --brand: #1e7e96;
-  --bg-subtle: rgba(200,215,245,0.04);
+.workspace-segment:hover {
+  color: var(--text);
 }
 
-html[data-theme="dusk"],
-[data-theme="dusk"] {
-  color-scheme: dark;
-  --bg: #12121c;
-  --bg-panel: #0b0b12;
-  --bg-hover: #1e1d2c;
-  --bg-selected: #232334;
-  --border: #252538;
-  --text: #efeff7;
-  --text-muted: #9e9eb8;
-  --text-dim: #a09fb6;
-  --accent: #b6b3ff;
-  --accent-hover: #d1ceff;
-  --accent-contrast: #12121c;
-  --user-bg: #22203c;
-  --user-border: #383566;
-  --assistant-bg: #12121c;
-  --tool-bg: #171723;
-  --code-bg: #0e0e16;
-  --composer-bg: #1a1a28;
-  --composer-border: #393760;
-  --elevated: #2d2d42;
-  --brand: #6e6ade;
-  --bg-subtle: rgba(225,210,245,0.04);
+.workspace-segment[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--elevated);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 
-[data-theme="lilac"] {
-  color-scheme: light;
-  --bg: #fcfcff;
-  --bg-panel: #ededf5;
-  --bg-hover: #ebebf4;
-  --bg-selected: #e4e4f1;
-  --bg-selected-row: #eae9fb;
-  --border: #dfdfec;
-  --text: #151522;
-  --text-muted: #535368;
-  --text-dim: #626278;
-  --accent: #4b4bb9;
-  --accent-hover: #3838a3;
-  --accent-contrast: #ffffff;
-  --user-bg: #eae9fb;
-  --user-border: #d2d0f5;
-  --assistant-bg: #fcfcff;
-  --tool-bg: #f5f5fb;
-  --code-bg: #f4f4fa;
-  --composer-bg: #ffffff;
-  --composer-border: #c9c8e8;
-  --elevated: #ffffff;
-  --brand: #5b5bd6;
-  --bg-subtle: rgba(60,30,110,0.04);
+.workspace-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--workspace-tab-height);
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--workspace-control-size);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-html[data-theme="ember"],
-[data-theme="ember"] {
-  color-scheme: dark;
-  --bg: #191715;
-  --bg-panel: #12100e;
-  --bg-hover: #241f1a;
-  --bg-selected: #2b2621;
-  --border: #2d2823;
-  --text: #f3efea;
-  --text-muted: #aba398;
-  --text-dim: #ab9c90;
-  --accent: #eea68e;
-  --accent-hover: #f8c2ae;
-  --accent-contrast: #191715;
-  --user-bg: #30211b;
-  --user-border: #4d3328;
-  --assistant-bg: #191715;
-  --tool-bg: #1f1c19;
-  --code-bg: #141210;
-  --composer-bg: #221f1b;
-  --composer-border: #47362c;
-  --elevated: #352f29;
-  --brand: #c86443;
-  --bg-subtle: rgba(245,220,190,0.04);
+.workspace-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
-[data-theme="rose"],
-[data-theme="contrast-light"],
-html[data-theme="contrast-dark"],
-html[data-theme="zenburn"] {
-  --code-bg: var(--tool-bg);
-  --composer-bg: var(--bg);
-  --composer-border: var(--border);
-  --elevated: var(--bg);
-  --brand: var(--accent);
+.workspace-tab[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--text);
 }
 
-/* High contrast: every text token reaches WCAG AAA (7:1) on every surface. */
-[data-theme="contrast-light"] {
-  color-scheme: light;
-  --bg: #ffffff;
-  --bg-panel: #f3f3f3;
-  --bg-hover: #e6e6e6;
-  --bg-selected: #d9d9d9;
-  --bg-selected-row: var(--bg-selected);
-  --border: #5c5c5c;
-  --text: #000000;
-  --text-muted: #1f1f1f;
-  --text-dim: #2e2e2e;
-  --accent: #0034a0;
-  --accent-hover: #002678;
-  --accent-contrast: #ffffff;
-  --user-bg: #eaf0ff;
-  --assistant-bg: #ffffff;
-  --tool-bg: #f7f7f7;
-  --bg-subtle: rgba(0,0,0,0.05);
+.workspace-segment:focus-visible,
+.workspace-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
-html[data-theme="contrast-dark"],
-[data-theme="contrast-dark"] {
-  color-scheme: dark;
-  --bg: #000000;
-  --bg-panel: #0f0f0f;
-  --bg-hover: #1f1f1f;
-  --bg-selected: #2e2e2e;
-  --border: #a3a3a3;
-  --text: #ffffff;
-  --text-muted: #ebebeb;
-  --text-dim: #d6d6d6;
-  --accent: #ffd60a;
-  --accent-hover: #ffe566;
-  --accent-contrast: #000000;
-  --user-bg: #1a1a1a;
-  --assistant-bg: #000000;
-  --tool-bg: #0d0d0d;
-  --bg-subtle: rgba(255,255,255,0.06);
+.workspace-nav-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--row-height);
+  box-sizing: border-box;
+  border-radius: var(--workspace-row-radius);
+  font-size: var(--workspace-row-size);
+  color: var(--text-muted);
+  line-height: 18px;
 }
 
-/* Zenburn's own colors (Jani Nurminen's low-contrast scheme); dim text lifted for WCAG AA. */
-html[data-theme="zenburn"],
-[data-theme="zenburn"] {
-  color-scheme: dark;
-  --bg: #3f3f3f;
-  --bg-panel: #383838;
-  --bg-hover: #474747;
-  --bg-selected: #4f4f4f;
-  --border: #6f6f6f;
-  --text: #dcdccc;
-  --text-muted: #cfcfbf;
-  --text-dim: #c6c6b6;
-  --accent: #f0dfaf;
-  --accent-hover: #f8eccb;
-  --accent-contrast: #3f3f3f;
-  --user-bg: #4a4a42;
-  --assistant-bg: #3f3f3f;
-  --tool-bg: #3a3a3a;
-  --bg-subtle: rgba(220,220,204,0.04);
-  /* Its red+2, green+3 and orange: the dark themes' red falls under AA on a removed
-     diff line here, on a background lighter than theirs. */
-  --danger: #ecb3b3;
-  --success: #afd8af;
-  --warning: #dfaf8f;
+.workspace-nav-row:hover {
+  background: var(--sidebar-hover);
+}
+
+.workspace-nav-row[aria-current="true"] {
+  background: var(--sidebar-selected);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.workspace-nav-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* WebKit reports dvh/innerHeight without the status-bar strip for installed
@@ -843,9 +697,7 @@ html.dark {
 .terminal-status-dot.is-exited,
 .terminal-status-dot.is-error { background: #f87171; }
 
-/* The header's size, spacing and 24px buttons match the file viewer's
-   toolbar (.file-viewer-toolbar, .file-viewer-icon-button): both head a
-   right-panel tab. Only the colors follow the terminal's own theme. */
+/* The terminal's compact toolbar follows its own theme. */
 .terminal-panel-header button {
   display: inline-flex;
   align-items: center;
@@ -1294,7 +1146,7 @@ button.extension-widget-trigger:focus-visible {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  min-height: 36px;
+  min-height: var(--workspace-footer-height);
   padding-inline: 8px 12px;
 }
 
@@ -1308,7 +1160,7 @@ button.extension-widget-trigger:focus-visible {
   align-items: center;
   justify-content: space-between;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--workspace-footer-height);
   padding-inline: 8px 12px;
 }
 
@@ -1466,30 +1318,27 @@ button.extension-widget-trigger:focus-visible {
   }
 }
 
-/* Touch controls use a 44px row with square icon buttons.
-
-   The sidebar's lists have two row sizes, each a row height and the button
-   drawn in it. Regular: session rows, every header of the session list, the
-   files section's header row. Compact: the file tree, the changes list,
-   "show more". A row button's hit box is its drawn size plus 2px on every
-   side (the whole row on a desktop); on touch the buttons are a finger's
-   32px in either size, only the rows differ. The session list's heights
-   are these numbers in JS too (ROW_SIZES, lib/session-tree.ts), switched
-   by the same query (useTouchRows, apps/web/src/hooks/useIsMobile.ts). */
+/* The session virtualizer mirrors both heights in lib/session-tree.ts.
+   Files and Changes use the regular row, including its action hit area. */
 :root {
   --top-bar-height: 36px;
+  --workspace-panel-gap: 8px;
+  --workspace-panel-radius: 12px;
+  --workspace-header-height: 34px;
+  --workspace-footer-height: 36px;
+  --workspace-tab-height: 28px;
   --row-height: 32px;
   --row-button: 24px;
   --row-height-compact: 24px;
-  --row-button-compact: 20px;
 }
 @media (max-width: 640px), (pointer: coarse) {
   :root {
     --top-bar-height: 44px;
+    --workspace-header-height: 44px;
+    --workspace-tab-height: 38px;
     --row-height: 44px;
     --row-button: 32px;
     --row-height-compact: 36px;
-    --row-button-compact: 32px;
   }
 }
 
@@ -2330,92 +2179,8 @@ pre, code {
   }
 }
 
-/* File viewer toolbar */
-.file-viewer-toolbar {
-  min-width: 0;
-  min-height: 35px;
-}
-
-.file-viewer-path {
-  flex: 1 1 auto;
-  min-width: 48px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-viewer-meta {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-viewer-live-indicator {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: 0 0 7px;
-}
-
-.file-viewer-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.file-viewer-actions {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  gap: 4px;
-  flex-shrink: 0;
-  order: -1;
-}
-
-.file-viewer-mode-switch {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 3px;
-  box-sizing: border-box;
-  overflow: hidden;
-  border: 0;
-  border-radius: 9px;
-  background: var(--bg-selected);
-}
-
-.file-viewer-mode-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
-  font-weight: 400;
-  line-height: 16px;
-  letter-spacing: 0;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.file-viewer-mode-button[aria-pressed="true"] {
-  background: var(--elevated);
-  color: var(--text);
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-}
-
-.file-viewer-mode-button:hover:not([aria-pressed="true"]) {
-  color: var(--text);
+.file-viewer-shell {
+  container: file-viewer / inline-size;
 }
 
 /* The lines a file link pointed at (`app.ts:42`, `:10-20`). The gutter's own
@@ -2474,39 +2239,6 @@ pre, code {
   .file-text-editor {
     font-size: 16px;
   }
-}
-
-.file-editor-notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-panel);
-  color: var(--warning);
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.file-editor-notice .file-viewer-mode-switch {
-  margin-left: auto;
-}
-
-.file-editor-notice .file-viewer-mode-button {
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.file-viewer-load-more {
-  position: absolute;
-  z-index: 2;
-  right: 12px;
-  bottom: 12px;
-  max-width: calc(100% - 24px);
-  background: var(--bg-panel);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--text) 18%, transparent);
-  pointer-events: auto;
 }
 
 /* Below about 370px the labels of a message's actions push its timestamp onto a
@@ -3048,12 +2780,8 @@ pre, code {
   }
 }
 
-/* The project and worktree picker (ProjectWorktreePicker). The files' (the
-   tab's stacked boxes, the row below the sessions), as the sidebar drew it
-   on main: two grey boxes in the header buttons' material, 11px, the
-   project's whole path and the worktree's branch in code type, cut at their
-   left; no icon and no chevron on the project: its path is the box. Above a
-   fresh composer (inline): names as text on the page, see below. */
+/* The desktop file rail and composer share compact controls. Only the
+   mobile files tab stacks the full project path above its worktree. */
 .project-picker {
   display: flex;
   align-items: center;
@@ -3067,10 +2795,8 @@ pre, code {
 
 /* Each box as wide as what it shows. */
 .project-picker-button {
-  display: inline-flex;
   flex: 0 1 auto;
-  align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
   min-width: 0;
   height: 29px;
   padding: 0 10px;
@@ -3080,10 +2806,9 @@ pre, code {
   color: var(--text-muted);
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
-/* Above a fresh composer (inline): no box until hovered or open, 12px, the
+/* Desktop file rail and composer: no box until hovered or open, 12px, the
    folder icon, the project's name and a chevron; the branch icon (the accent
    for a linked checkout), the branch and a chevron. The names are what tell
    projects apart there; the full path is the tooltip and the menu's rows.
@@ -3093,29 +2818,34 @@ pre, code {
    shares of the row: a lone button squeezed to a share of itself would end
    up 0px wide). "First" takes a factor of a million: at 1000 the other
    still lost a fraction of a pixel, enough for its ellipsis. */
+.project-picker.is-row,
 .project-picker.is-inline {
   gap: 2px;
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-control-size);
 }
 
+.project-picker.is-row .project-picker-button,
 .project-picker.is-inline .project-picker-button {
   gap: 4px;
-  height: 26px;
+  height: var(--workspace-tab-height);
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
 }
 
+.project-picker.is-row .project-picker-button.is-project,
 .project-picker.is-inline .project-picker-button.is-project {
   min-width: 56px;
 }
 
+.project-picker.is-row .project-picker-button:not(.is-project),
 .project-picker.is-inline .project-picker-button:not(.is-project) {
   min-width: 72px;
   flex-shrink: 1000000;
 }
 
+.project-picker.is-row .project-picker-button:not(.is-inactive):is(:hover, [aria-expanded="true"]),
 .project-picker.is-inline .project-picker-button:hover,
 .project-picker.is-inline .project-picker-button[aria-expanded="true"] {
   background: var(--bg-hover);
@@ -3151,6 +2881,7 @@ pre, code {
   text-overflow: ellipsis;
 }
 
+.project-picker.is-row .project-picker-path,
 .project-picker.is-inline .project-picker-path {
   max-width: 32ch;
 }
@@ -3286,31 +3017,17 @@ pre, code {
   flex: 1 1 0;
 }
 
-/* The files below the sessions: the two boxes side by side in one row, a
-   little lower. The worktree box is as wide as its branch and notes, up to
-   55% of the row (the row is the head's whole width: a share of it, unlike
-   the bar's); the project box takes the rest, its path cut at its left. */
+/* The rail has a definite width. A lone project uses it all. */
 .project-picker.is-row {
   flex: none;
-  flex-direction: row;
 }
 
-.project-picker.is-row .project-picker-button {
-  height: 26px;
-}
-
-.project-picker.is-row .project-picker-button.is-project {
-  flex: 1 1 0;
+.project-picker.is-row .project-picker-button:only-child {
+  flex-grow: 1;
 }
 
 .project-picker.is-row .project-picker-button:not(.is-project) {
-  flex: 0 1 auto;
   max-width: 55%;
-}
-
-.project-picker.is-row .project-picker-label,
-.project-picker.is-row .project-picker-path {
-  flex: 1 1 0;
 }
 
 @media (pointer: coarse) {
@@ -3319,67 +3036,15 @@ pre, code {
   }
 }
 
-.file-viewer-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  box-sizing: border-box;
-  flex: 0 0 28px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--tool-bg);
-  color: var(--text-muted);
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.file-viewer-icon-button:hover {
-  background: var(--bg-hover) !important;
-  color: var(--text);
-}
-
-.file-viewer-icon-button:disabled,
-.file-viewer-icon-button[aria-disabled="true"] {
-  color: var(--text-dim);
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.file-viewer-icon-button:disabled:hover,
-.file-viewer-icon-button[aria-disabled="true"]:hover {
-  background: transparent !important;
-  color: var(--text-dim);
-}
-
-.file-viewer-mode-button:focus-visible,
-.file-viewer-icon-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
 .directory-picker-path:focus-visible {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-@media (max-width: 640px) {
-  .file-viewer-meta {
-    display: none;
-  }
-}
-
 @media (max-width: 380px) {
-  .file-viewer-toolbar,
   .terminal-panel-header {
     gap: 6px !important;
     padding-inline: 8px !important;
-  }
-
-  .file-viewer-mode-button {
-    padding-inline: 6px;
   }
 }
 
@@ -3593,7 +3258,19 @@ span.token.table {
   }
 }
 
-/* Keep the panel border as the idle separator; this element only expands the hit target. */
+.workspace-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Center the drag target on each gap without changing saved panel widths. */
+@media (min-width: 641px) {
+  .sidebar-resize-handle { transform: translateX(calc(var(--workspace-panel-gap) / 2)); }
+  .right-panel-resize-handle { transform: translateX(calc(var(--workspace-panel-gap) / -2)); }
+}
+
 .panel-resize-handle {
   position: relative;
   z-index: 220;
@@ -3655,9 +3332,13 @@ span.token.table {
     border-right: none !important;
   }
   /* keep inner content at fixed width so it doesn't reflow during animation */
-  .sidebar-container > * {
-    width: var(--sidebar-width, 260px);
-    min-width: var(--sidebar-width, 260px);
+  .sidebar-container > .workspace-sidebar {
+    width: calc(var(--sidebar-width, 260px) - var(--workspace-panel-gap));
+    margin: var(--workspace-panel-gap) 0 var(--workspace-panel-gap) var(--workspace-panel-gap);
+    overflow: hidden;
+    background: var(--sidebar);
+    border: 1px solid var(--border);
+    border-radius: var(--workspace-panel-radius);
   }
   .sidebar-container.sidebar-resizing,
   .sidebar-container.sidebar-resizing > * {
@@ -3677,10 +3358,9 @@ span.token.table {
     min-width: 300px;
   }
   .right-panel-container.right-panel-open:not(.right-panel-full-width) {
-    margin: 8px 8px 8px 0;
+    margin: var(--workspace-panel-gap) var(--workspace-panel-gap) var(--workspace-panel-gap) 0;
     border: 1px solid var(--border);
-    border-radius: 0 14px 14px 0;
-    box-shadow: 0 6px 20px -4px rgb(0 0 0 / 4%);
+    border-radius: var(--workspace-panel-radius);
   }
   .right-panel-container.right-panel-closed {
     width: 0;
@@ -3689,8 +3369,8 @@ span.token.table {
   }
   /* keep inner content at fixed width so it doesn't reflow during animation */
   .right-panel-container > * {
-    width: var(--right-panel-width, clamp(360px, 42vw, 640px));
-    min-width: 300px;
+    width: calc(var(--right-panel-width, clamp(360px, 42vw, 640px)) - 2px);
+    min-width: 0;
   }
   .right-panel-container.right-panel-resizing,
   .right-panel-container.right-panel-resizing > * {
@@ -3896,7 +3576,7 @@ span.token.table {
   color: white;
 }
 
-:is([data-theme="dark"], [data-theme="contrast-dark"], [data-theme="zenburn"]) .pi-mark {
+html.dark .pi-mark {
   color: var(--accent-contrast);
 }
 
@@ -3927,7 +3607,7 @@ span.token.table {
   border-inline-end: 1px solid var(--border);
 }
 
-@media (max-width: 780px) {
+@container file-viewer (max-width: 780px) {
   .file-viewer-split {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
@@ -3942,8 +3622,8 @@ span.token.table {
   border: 1px solid var(--composer-border);
   background: var(--composer-bg);
   padding: 13px 12px 10px 17px;
-  border-radius: 18px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 4%);
+  border-radius: var(--workspace-panel-radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
 }
 
 .chat-input-card .chat-composer-row { min-height: 30px; }
@@ -4024,12 +3704,10 @@ html[data-user-tint="off"] {
 
 .chat-input-card:focus-within {
   border-color: color-mix(in srgb, var(--brand) 48%, var(--composer-border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent), 0 8px 24px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 4%);
 }
 
-html[data-composer-glow="off"] .chat-input-card:focus-within {
-  border-color: color-mix(in srgb, var(--text-muted) 30%, var(--composer-border));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 4%);
+html:not([data-composer-glow="off"]) .chat-input-card:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 14%, transparent);
 }
 
 .chat-input-card[data-queued] { border-color: var(--warning); }
@@ -4046,7 +3724,7 @@ html[data-composer-glow="off"] .chat-input-card:focus-within {
   cursor: pointer;
 }
 
-:is([data-theme="dark"], [data-theme="contrast-dark"], [data-theme="zenburn"]) .composer-send {
+html.dark .composer-send {
   color: var(--accent-contrast);
 }
 

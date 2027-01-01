@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CloseIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { Button } from "@pi-web-desktop/ui/ui";
 
 /**
  * The session sidebar's one-line toast: "Archived “…”" with Undo and View, or
@@ -105,10 +106,11 @@ function SidebarToastCard({ toast, dismissLabel, durationMs, onDismissRef }: Toa
           its own puts them on the next one as a group. */}
       <span className="sidebar-toast-buttons">
         {toast.actions.map((action) => (
-          <button
+          <Button
             key={action.id}
-            type="button"
-            className="sidebar-toast-action"
+            variant="ghost"
+            size="xs"
+            className="sidebar-toast-action h-[26px] shrink-0 px-[7px] text-xs font-semibold text-primary"
             onClick={() => {
               // Dismissed first, so a toast the action shows itself (Undo
               // failed) replaces this one instead of being dismissed with it.
@@ -117,17 +119,18 @@ function SidebarToastCard({ toast, dismissLabel, durationMs, onDismissRef }: Toa
             }}
           >
             {action.label}
-          </button>
+          </Button>
         ))}
-        <button
-          type="button"
-          className="sidebar-toast-dismiss"
+        <Button
+          variant="ghost"
+          size="icon"
+          className="sidebar-toast-dismiss h-6 w-6 shrink-0 text-text-dim hover:text-muted-foreground"
           aria-label={dismissLabel}
           title={dismissLabel}
           onClick={() => onDismissRef.current()}
         >
           <CloseIcon size={12} />
-        </button>
+        </Button>
       </span>
     </div>
   );

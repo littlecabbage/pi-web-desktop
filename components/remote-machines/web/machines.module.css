@@ -22,15 +22,17 @@
   min-height: 0;
   flex: 1;
 }
-.rail + :global([data-local-sidebar]) {
-  margin: 0 2px 8px 8px;
-  background: var(--bg);
-  border-radius: 10px;
-  overflow: hidden;
+@media (max-width: 640px) {
+  .rail + :global([data-local-sidebar]) {
+    background: var(--bg);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .rail[data-single="true"] + :global([data-local-sidebar]) {
+    border-radius: 0 0 10px 10px;
+  }
 }
-.rail[data-single="true"] + :global([data-local-sidebar]) {
-  border-radius: 0 0 10px 10px;
-}
+
 .remote .remoteView {
   margin: 0 8px 8px;
   background: var(--bg);
@@ -157,6 +159,30 @@
 .rail[data-single="true"] button[aria-current]::after {
   display: none;
 }
+@media (min-width: 641px) {
+  :global(.workspace-sidebar) .rail {
+    padding: 0;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+  }
+
+  :global(.workspace-sidebar) .rail :is(button, a) {
+    height: calc(var(--workspace-header-height) - 1px);
+    min-height: 0;
+    border-radius: 0;
+  }
+
+  :global(.workspace-sidebar) .rail:not([data-single]) button[aria-current] {
+    background: var(--sidebar-selected);
+    border-radius: var(--radius-md);
+  }
+
+  :global(.workspace-sidebar) .rail button[aria-current]::before,
+  :global(.workspace-sidebar) .rail button[aria-current]::after {
+    display: none;
+  }
+}
+
 .rail .mark {
   width: 8px;
   height: 8px;

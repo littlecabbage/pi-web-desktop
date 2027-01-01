@@ -44,8 +44,8 @@ const linkedNode = {
 test("an expanded link that leaves the project names its target and offers to allow it", () => {
   const html = renderNode(linkedNode);
   assert.match(html, /Links to \/elsewhere\/project, outside this project/);
-  assert.match(html, /<button type="button" title="Browse \/elsewhere\/project until Pi Web Desktop restarts[^"]*"[^>]*>Allow browsing<\/button>/);
-  assert.doesNotMatch(html, />empty</);
+  assert.match(html, /<button type="button"[^>]* title="Browse \/elsewhere\/project until Pi Web Desktop restarts[^"]*"[^>]*>Allow browsing<\/button>/);
+  assert.doesNotMatch(html, />No files found</);
 });
 
 test("a collapsed link that leaves the project is marked on its row", () => {
@@ -57,7 +57,7 @@ test("a collapsed link that leaves the project is marked on its row", () => {
 test("ordinary directories render no link notice", () => {
   const html = renderNode({ ...linkedNode, outsideLinkTarget: undefined, loaded: true });
   assert.doesNotMatch(html, /outside this project|Allow browsing/);
-  assert.match(html, />empty</);
+  assert.match(html, />No files found</);
 });
 
 test("a link that encloses the project or home folder warns and confirms before allowing", () => {

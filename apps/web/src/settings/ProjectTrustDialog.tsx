@@ -28,6 +28,7 @@ import {
 } from "@/lib/mcp-server-display";
 import { openStackedDialog } from "@/lib/stacked-dialog";
 import { errorMessage } from "@/lib/errors";
+import { Button, Dialog, DialogBackdrop, DialogPopup, DialogPortal } from "@pi-web-desktop/ui/ui";
 
 /** How long the dialog waits for the listing before it stops holding Trust back. */
 export const MCP_LISTING_TIMEOUT_MS = 10_000;
@@ -209,22 +210,25 @@ export function ProjectTrustDialogView({
   useBackToClose(!busy, onCancel);
 
   return (
-    <div
-      role="presentation"
-      className="project-trust-backdrop motion-open-backdrop"
-      onClick={(event) => {
-        if (!busy && event.target === event.currentTarget) onCancel();
+    <Dialog
+      open
+      disablePointerDismissal={busy}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
       }}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="project-trust-title"
-        aria-describedby="project-trust-description"
-        tabIndex={-1}
-        className="project-trust-dialog motion-open-dialog"
-      >
+      <DialogPortal>
+        <DialogBackdrop className="project-trust-backdrop z-[1100]" />
+        <DialogPopup
+          ref={dialogRef}
+          aria-labelledby="project-trust-title"
+          aria-describedby="project-trust-description"
+          viewportClassName="z-[1100] p-4"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") event.stopPropagation();
+          }}
+          className="project-trust-dialog"
+        >
         <div className="project-trust-body">
           <svg
             width="20"
@@ -262,17 +266,16 @@ export function ProjectTrustDialogView({
         {/* Outside the scrolling body, so a long server list cannot hide it. */}
         {error && <ProjectTrustError error={error} />}
         <div className="project-trust-footer">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
             className="project-trust-button"
             onClick={onCancel}
             disabled={busy}
           >
             {notice ? t("trust.close") : t("trust.cancel")}
-          </button>
+          </Button>
           {!notice && (
-            <button
-              type="button"
+            <Button
               className="project-trust-button is-primary"
               onClick={onConfirm}
               disabled={busy || loading}
@@ -280,11 +283,12 @@ export function ProjectTrustDialogView({
               aria-describedby={loading ? STATUS_ID : undefined}
             >
               {busy ? t("trust.trusting") : t("trust.trustProject")}
-            </button>
+            </Button>
           )}
         </div>
-      </div>
-    </div>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   );
 }
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { Children, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref, type SyntheticEvent } from "react";
+import { Children, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { useBackToClose } from "@/hooks/useBackToClose";
 import { CheckIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { Button, Input, Popover, PopoverPortal, PopoverPositioner } from "@pi-web-desktop/ui/ui";
 
 /**
  * The session sidebar's popup menu: a row's ⋯ or right-click menu, a project
@@ -126,10 +127,7 @@ export interface SidebarMenuProps {
   returnFocusTo?: HTMLElement | null;
   /** Desktop width in px. */
   width?: number;
-  /**
-   * The files tab's project and worktree menus on a desktop: the look of the
-   * dropdowns they were on main, rows divided by lines, 11px.
-   */
+  /** The files tab's project and worktree menus use a monospace filter for paths. */
   classic?: boolean;
   /** Shown after the items, outside the list (a classic worktree menu's "New worktree…" form). */
   footer?: ReactNode;
@@ -153,47 +151,31 @@ const FILTER_SELECTOR = "[data-sidebar-menu-filter]";
 const AUTOFOCUS_SELECTOR = "[data-sidebar-menu-autofocus]";
 const FOCUSABLE_SELECTOR = "button, input, textarea, select, a[href], [tabindex]";
 
-export interface SidebarMenuViewport {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 /**
- * Where a desktop menu of `size` goes, in viewport coordinates. A point (a
- * right-click) opens the menu at the pointer, to its left or above it when it
- * does not fit, like a native context menu. A button's rect opens it below,
- * lined up with the button's left (`start`) or right (`end`) edge, and above
- * the button when there is no room below but there is above. Whatever is left
- * over is clamped into the viewport, `MENU_MARGIN` from its edges.
+ * The opener can be a virtualized row that disappears while its menu stays
+ * open. Give the positioner the original viewport rect, or a zero-size rect
+ * for a right click. A context menu may flip across the pointer on either axis.
  */
-export function placeSidebarMenu(
-  anchor: SidebarMenuAnchor,
-  size: { width: number; height: number },
-  viewport: SidebarMenuViewport,
-  margin = MENU_MARGIN,
-): { left: number; top: number } {
-  const minLeft = viewport.left + margin;
-  const minTop = viewport.top + margin;
-  const maxRight = viewport.left + viewport.width - margin;
-  const maxBottom = viewport.top + viewport.height - margin;
-  let left: number;
-  let top: number;
-  if (anchor.kind === "point") {
-    left = anchor.x + size.width > maxRight && anchor.x - size.width >= minLeft ? anchor.x - size.width : anchor.x;
-    top = anchor.y + size.height > maxBottom && anchor.y - size.height >= minTop ? anchor.y - size.height : anchor.y;
-  } else {
-    const { rect } = anchor;
-    left = anchor.align === "end" ? rect.right - size.width : rect.left;
-    const below = rect.bottom + ANCHOR_GAP;
-    const above = rect.top - ANCHOR_GAP - size.height;
-    top = below + size.height > maxBottom && above >= minTop ? above : below;
-  }
+export function sidebarMenuPosition(source: SidebarMenuAnchor) {
+  const point = source.kind === "point";
+  const bounds = point
+    ? { left: source.x, top: source.y, right: source.x, bottom: source.y }
+    : source.rect;
+  const { left, top, right, bottom } = bounds;
   return {
-    left: Math.max(minLeft, Math.min(left, maxRight - size.width)),
-    top: Math.max(minTop, Math.min(top, maxBottom - size.height)),
-  };
+    anchor: {
+      getBoundingClientRect: () => ({
+        x: left, y: top, left, top, right, bottom, width: right - left, height: bottom - top,
+      }),
+    },
+    positionMethod: "fixed",
+    side: "bottom",
+    align: point ? "start" : source.align,
+    sideOffset: point ? 0 : ANCHOR_GAP,
+    collisionPadding: MENU_MARGIN,
+    collisionAvoidance: { side: "flip", align: point ? "flip" : "shift", fallbackAxisSide: "none" },
+    sticky: point,
+  } as const;
 }
 
 /**
@@ -404,7 +386,6 @@ function MenuItemButton({ item, onActivate }: { item: ActionItem; onActivate: Si
   const choice = item.checked !== undefined;
   const className = [
     "sidebar-menu-item",
-    choice ? "is-choice" : "",
     item.danger ? "is-danger" : "",
     item.checked ? "is-checked" : "",
   ].filter(Boolean).join(" ");
@@ -442,7 +423,7 @@ function MenuItemButton({ item, onActivate }: { item: ActionItem; onActivate: Si
   const secondary = item.secondary;
   if (!secondary) return button;
   return (
-    <div className={choice ? "sidebar-menu-row is-choice" : "sidebar-menu-row"} role="none">
+    <div className="sidebar-menu-row" role="none">
       {button}
       <button
         type="button"
@@ -491,7 +472,7 @@ export function SidebarMenuSurface({
   const list = shown.map((item) => {
     if (item.type === "separator") return <div key={item.id} className="sidebar-menu-separator" role="separator" />;
     if (item.type === "header") return <div key={item.id} className="sidebar-menu-header" role="presentation">{item.label}</div>;
-    if (item.type === "custom") return <div key={item.id} className="sidebar-menu-custom" role="none">{item.content}</div>;
+    if (item.type === "custom") return <div key={item.id} role="none">{item.content}</div>;
     return <MenuItemButton key={item.id} item={item} onActivate={onActivate} />;
   });
   // A menu holds only its items: the field and what it found stand before
@@ -501,8 +482,8 @@ export function SidebarMenuSurface({
       {/* On a phone the field takes no focus by itself: the keyboard would cover the sheet. */}
       {filtered && (
         <div className="sidebar-menu-filter">
-          <input
-            className="sidebar-menu-filter-input"
+          <Input
+            className="sidebar-menu-filter-input h-7 bg-bg-panel text-xs"
             value={filterQuery}
             placeholder={filter.placeholder}
             aria-label={filter.placeholder}
@@ -548,14 +529,14 @@ export function SidebarMenuSurface({
       <div ref={surfaceRef} className="sidebar-sheet" role="dialog" aria-modal="true" aria-label={ariaLabel}>
         {title ? <div className="sidebar-sheet-title">{title}</div> : null}
         <div className="sidebar-sheet-body" role={menuRole} aria-label={menuRole ? ariaLabel : undefined}>{body}</div>
-        <button
-          type="button"
-          className="sidebar-sheet-cancel"
+        <Button
+          variant="ghost"
+          className="sidebar-sheet-cancel flex h-12 w-full items-center justify-center rounded-none border-t border-border px-4 text-[15px] font-normal text-muted-foreground"
           data-sidebar-menu-autofocus={focusCancel ? "" : undefined}
           onClick={() => onClose("cancel")}
         >
           {cancelLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -585,7 +566,9 @@ export function SidebarMenu({
   const [filterQuery, setFilterQuery] = useState("");
   const filterQueryRef = useRef(filterQuery);
   filterQueryRef.current = filterQuery;
-  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  // A Base UI portal mounts its content after its parent. Run focus effects
+  // when the actual surface has mounted, including when switching to a sheet.
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   // The latest props for listeners attached once per opening.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -593,8 +576,7 @@ export function SidebarMenu({
   itemsRef.current = items;
   const returnFocusToRef = useRef(returnFocusTo ?? null);
   returnFocusToRef.current = returnFocusTo ?? null;
-  const anchorRef = useRef(anchor);
-  anchorRef.current = anchor;
+  const position = useMemo(() => anchor && sidebarMenuPosition(anchor), [anchor]);
 
   useEffect(() => {
     setPortalTarget(document.body);
@@ -604,7 +586,6 @@ export function SidebarMenu({
   // Android's Back closes the sheet, before the drawer under it.
   useBackToClose(visible && sheet, () => onClose("escape"));
   const custom = hasCustomMenuBody(children);
-  const anchorKey = anchor ? JSON.stringify(anchor) : "";
 
   const activate = (item: MenuAction, shiftKey: boolean) => {
     if (item.disabled) return;
@@ -614,38 +595,6 @@ export function SidebarMenu({
   };
   const activateRef = useRef(activate);
   activateRef.current = activate;
-
-  // Desktop placement: measure, then place, before the browser paints.
-  useLayoutEffect(() => {
-    const surface = surfaceRef.current;
-    if (!visible || sheet || !surface) return;
-    const viewport = window.visualViewport;
-    const position = () => {
-      const current = anchorRef.current;
-      if (!current) return;
-      const rect = surface.getBoundingClientRect();
-      const { left, top } = placeSidebarMenu(current, { width: rect.width, height: rect.height }, {
-        left: viewport?.offsetLeft ?? 0,
-        top: viewport?.offsetTop ?? 0,
-        width: viewport?.width ?? window.innerWidth,
-        height: viewport?.height ?? window.innerHeight,
-      });
-      surface.style.left = `${left}px`;
-      surface.style.top = `${top}px`;
-    };
-    position();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(position);
-    observer?.observe(surface);
-    window.addEventListener("resize", position);
-    viewport?.addEventListener("resize", position);
-    viewport?.addEventListener("scroll", position);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", position);
-      viewport?.removeEventListener("resize", position);
-      viewport?.removeEventListener("scroll", position);
-    };
-  }, [visible, sheet, anchorKey, custom]);
 
   useEffect(() => {
     setFilterQuery("");
@@ -657,7 +606,6 @@ export function SidebarMenu({
   // the claim to the new body's own, so a long list's filter does not keep it.
   const openedRef = useRef(false);
   useLayoutEffect(() => {
-    const surface = surfaceRef.current;
     if (!visible || !surface) {
       // Closed: the next run is an opening again.
       openedRef.current = false;
@@ -666,13 +614,12 @@ export function SidebarMenu({
     const opening = !openedRef.current;
     openedRef.current = true;
     (opening ? initialFocusTarget(surface) : menuBodyFocusTarget(surface))?.focus({ preventScroll: true });
-  }, [visible, sheet, custom, focusKey]);
+  }, [visible, surface, sheet, custom, focusKey]);
 
   // On close, focus returns to the opener unless the user put it elsewhere.
   // The opener is taken now, as the menu opens: the parent closes it by
   // dropping its state, `returnFocusTo` included, before this cleanup runs.
   useLayoutEffect(() => {
-    const surface = surfaceRef.current;
     if (!visible || !surface) return;
     const opener = returnFocusToRef.current;
     return () => {
@@ -680,17 +627,16 @@ export function SidebarMenu({
       if (active && active !== document.body && !surface.contains(active)) return;
       menuFocusReturnTarget(opener)?.focus({ preventScroll: true });
     };
-  }, [visible, sheet]);
+  }, [visible, surface, sheet]);
 
   // Keys, in the capture phase on `document`: they reach the menu before any
   // bubble-phase listener, including the window-level Escape that stops a
   // running agent (apps/web/src/hooks/useKeyboardShortcuts.ts), which skips an Escape
   // marked handled.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !surface) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      const surface = surfaceRef.current;
-      if (!surface || event.isComposing || event.keyCode === 229) return;
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -739,28 +685,27 @@ export function SidebarMenu({
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [visible, custom]);
+  }, [visible, surface, custom]);
 
   // A press anywhere else closes a desktop menu and goes on to whatever it was
   // on (another row is selected by the same click). The sheet's backdrop
   // closes the sheet instead.
   useEffect(() => {
-    if (!visible || sheet) return;
+    if (!visible || !surface || sheet) return;
     const onPointerDown = (event: PointerEvent) => {
-      const surface = surfaceRef.current;
       const target = event.target instanceof Node ? event.target : null;
-      if (!surface || (target && surface.contains(target))) return;
+      if (target && surface.contains(target)) return;
       const opener = returnFocusToRef.current;
       if (opener && target && event.button === 0 && opener.contains(target)) swallowNextClickOn(opener);
       onCloseRef.current("outside");
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [visible, sheet]);
+  }, [visible, surface, sheet]);
 
   if (!visible || !portalTarget) return null;
 
-  return createPortal(
+  const content = (
     <SidebarMenuSurface
       sheet={sheet}
       ariaLabel={ariaLabel}
@@ -774,13 +719,26 @@ export function SidebarMenu({
       width={width}
       classic={classic}
       footer={footer}
-      surfaceRef={surfaceRef}
+      surfaceRef={setSurface}
       onActivate={(item, shiftKey) => activateRef.current(item, shiftKey)}
       onClose={(reason) => onCloseRef.current(reason)}
     >
       {children}
-    </SidebarMenuSurface>,
-    portalTarget,
+    </SidebarMenuSurface>
+  );
+  if (sheet) return createPortal(content, portalTarget);
+  if (!position) return null;
+
+  // The menu owns focus and dismissal across its list, filter and form
+  // bodies. Use the popover's positioning layer without a second focus scope.
+  return (
+    <Popover open>
+      <PopoverPortal container={portalTarget}>
+        <PopoverPositioner {...position} className="sidebar-menu-positioner">
+          {content}
+        </PopoverPositioner>
+      </PopoverPortal>
+    </Popover>
   );
 }
 
@@ -816,13 +774,13 @@ export function SidebarMenuQuestion({
       <div className="sidebar-menu-header" title={headingTitle}>{heading}</div>
       {notes.map((note) => <p key={note} className="sidebar-menu-question-text">{note}</p>)}
       <div className="sidebar-menu-question-buttons">
-        <button type="button" className="sidebar-menu-question-confirm" disabled={confirmDisabled} onClick={onConfirm}>
+        <Button variant="destructive-solid" size="sm" className="sidebar-menu-question-confirm flex-1" disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
         {!sheet && (
-          <button type="button" className="sidebar-menu-question-cancel" data-sidebar-menu-autofocus="" onClick={onCancel}>
+          <Button variant="secondary" size="sm" data-sidebar-menu-autofocus="" onClick={onCancel}>
             {cancelLabel}
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -6,7 +6,8 @@ const jiti = createJiti(import.meta.url, {
   jsx: { runtime: "automatic" },
   tsconfigPaths: true,
 });
-const { buildFileMenuItems, changedFileNode } = await jiti.import("./FileExplorer.tsx");
+const { buildFileMenuItems } = await jiti.import("./FileExplorer.tsx");
+const { changedFileNode } = await jiti.import("./GitChangesPanel.tsx");
 const { enLocale } = await jiti.import("@/lib/i18n/messages/en.ts");
 const { translateMessage } = await jiti.import("@/lib/i18n/format.ts");
 const { dropDeletedFileTabs } = await jiti.import("./file-tab-state.ts");

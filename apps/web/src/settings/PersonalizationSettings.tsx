@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@pi-web-desktop/ui/ui";
 import { ComponentBoundary, useComponentSettings } from "../component-host/ComponentHost";
 import { useDebouncedQuery } from "@/hooks/useDebouncedQuery";
 import { useI18n } from "@/hooks/useI18n";
@@ -23,7 +24,7 @@ export function PersonalizationSettings({ cwd }: { cwd: string | null }) {
     <div className="settings-general">
       {models.failed && <p className="settings-general-error" role="alert">
         {personalizationLabels[locale].loadError}{" "}
-        <button type="button" className="config-button config-button-small config-button-secondary" onClick={() => setRetry((n) => n + 1)}>{t("i18n.refresh")}</button>
+        <Button variant="secondary" size="sm" onClick={() => setRetry((n) => n + 1)}>{t("i18n.refresh")}</Button>
       </p>}
       {sections.map(({ id, Section }) => (
         <ComponentBoundary key={id} id={id}><Section {...models} /></ComponentBoundary>

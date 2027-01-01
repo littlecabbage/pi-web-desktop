@@ -50,10 +50,16 @@ test("changing row size leaves the composer's rail and scrollbar padding intact"
   assert.match(shell, /paddingLeft: compact \? 0 : 16,/);
 });
 
-test("files and new sessions keep the desktop column even when the rail is hidden", () => {
-  assert.match(chatWindow, /const desktopRail = isMobile \? undefined : turnRail;/);
-  assert.match(chatWindow, /const rail = isEmptyNew \|\| fileActive \? undefined : desktopRail;/);
-  assert.match(chatWindow, /className="new-session-hero"\s+style=\{\{ paddingLeft: CHAT_COLUMN_PADDING, paddingRight: CHAT_COLUMN_PADDING \+ railWidth \}\}/);
+test("a fresh composer and its heading centre on the whole pane, even with the desktop rail enabled", () => {
+  assert.match(chatWindow, /const transcriptShown = !loading && !error && !isEmptyNew;/);
+  assert.match(chatWindow, /const desktopRail = transcriptShown && !isMobile \? turnRail : undefined;/);
+  assert.match(chatWindow, /if \(!transcriptShown \|\| !root \|\| !container/);
+  assert.match(chatWindow, /className="new-session-hero"\s+style=\{\{ paddingInline: CHAT_COLUMN_PADDING \}\}/);
+});
+
+test("opening a file over an existing transcript hides the rail without shifting the transcript", () => {
+  assert.match(chatWindow, /const rail = fileActive \? undefined : desktopRail;/);
+  assert.match(chatWindow, /visibility: fileActive \|\| pendingScrollRestore \? "hidden" : undefined/);
 });
 
 test("the minimap's rail runs the chat's full height, beside the composer too (#2088)", () => {

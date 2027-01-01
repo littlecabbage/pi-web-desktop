@@ -15,6 +15,7 @@ import { projectNameOf } from "@/lib/session-tree";
 import { ActivitySummary } from "./SessionTree";
 import { SidebarMenu, type SidebarMenuAnchor, type SidebarMenuItem } from "./SidebarMenu";
 import { BranchIcon, ChevronIcon, FolderIcon, FolderPlusIcon, PlusIcon, TrashIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { Button } from "@pi-web-desktop/ui/ui";
 import { WorktreeCreateForm } from "./WorktreeCreateForm";
 import { errorMessage } from "@/lib/errors";
 
@@ -55,14 +56,7 @@ interface MenuState {
 }
 
 interface Props {
-  /**
-   * "inline": the bar above a fresh composer, the project's name and the
-   * worktree's branch as text on the page (no path, no notes).
-   * The files' own: "stacked", full width, one under the other (the files
-   * tab); "row", side by side in one row (the files below the sessions).
-   * Both have the files' boxes (the whole path, the worktree's notes) and
-   * extras: the activity dot, the worktree hint, the menus' minimum width.
-   */
+  /** The composer and desktop rail show short names. The mobile files tab stacks full paths. */
   layout: "inline" | "stacked" | "row";
   context: ProjectWorktreeContext;
   mobile: boolean;
@@ -91,7 +85,7 @@ interface Props {
 }
 
 /** Narrower than this, a files box's menu keeps this width instead of the box's. */
-const STACKED_MENU_MIN_WIDTH = 220;
+const FILES_MENU_MIN_WIDTH = 220;
 
 /** Substitute the home dir prefix with ~ (display only; the boxes cut the path at its left). */
 function displayPath(path: string, homeDir?: string): string {
@@ -102,46 +96,26 @@ function worktreeLabel(worktree: WorktreeChoice): string {
   return worktree.branch ?? projectNameOf(worktree.path);
 }
 
-/**
- * A removal's body: the question for a checkout with changes, else what went
- * wrong. Focus starts on a Cancel, so Enter does not discard the checkout's
- * changes: this one on a desktop, the sheet's own on a phone (`focusCancel`).
- */
-export function WorktreeRemoveForm({
-  heading,
-  dirty,
-  busy,
-  error,
-  showCancel,
-  onForce,
-  onCancel,
-}: {
-  heading: string | null;
+/** Only the mobile sheet replaces its list with a removal question.
+ * The sheet owns the title and focuses its own Cancel button. */
+export function WorktreeRemoveForm({ dirty, busy, error, onForce }: {
   dirty: boolean;
   busy: boolean;
   error: string | null;
-  showCancel: boolean;
   onForce: () => void;
-  onCancel: () => void;
 }) {
   const { t } = useI18n();
   return (
     <div className="sidebar-worktree-form">
-      {heading && <div className="sidebar-menu-header">{heading}</div>}
-      {dirty && <div className="sidebar-worktree-message">{t("sidebar.forceRemoveCheckout")}</div>}
-      {(dirty || showCancel) && (
-        <div className="sidebar-worktree-form-buttons">
-          {dirty && (
+      {dirty && (
+        <>
+          <div className="sidebar-worktree-message">{t("sidebar.forceRemoveCheckout")}</div>
+          <div className="sidebar-worktree-form-buttons">
             <button type="button" className="sidebar-worktree-force" disabled={busy} onClick={onForce}>
               {t("sidebar.force")}
             </button>
-          )}
-          {showCancel && (
-            <button type="button" className="sidebar-worktree-cancel" data-sidebar-menu-autofocus="" onClick={onCancel}>
-              {t("sidebar.cancel")}
-            </button>
-          )}
-        </div>
+          </div>
+        </>
       )}
       {error && <div className="sidebar-worktree-error" role="alert">{error}</div>}
     </div>
@@ -154,7 +128,7 @@ export function WorktreeRemoveForm({
  * reach them); Cancel takes focus, so Enter does not discard the changes,
  * and goes back to the list.
  */
-function WorktreeConfirmRow({ busy, onForce, onCancel }: { busy: boolean; onForce: () => void; onCancel: () => void }) {
+export function WorktreeConfirmRow({ busy, onForce, onCancel }: { busy: boolean; onForce: () => void; onCancel: () => void }) {
   const { t } = useI18n();
   const questionId = useId();
   return (
@@ -191,7 +165,7 @@ function WorktreeConfirmRow({ busy, onForce, onCancel }: { busy: boolean; onForc
 
 /**
  * The project and worktree in use, and the two menus that change them: the
- * files' (stacked in the files tab, a row below the sessions) and the bar's
+ * files' (stacked in the files tab, a row in the desktop rail) and the bar's
  * above a fresh composer (inline). The
  * owner keeps the cwd; the picker only reports what was chosen. Picking the
  * checkout in use does nothing, and so does picking the project in use while
@@ -230,18 +204,16 @@ export function ProjectWorktreePicker({
   // The newest props for an answer that arrives later.
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
-  // The files' picker, either way its boxes are laid out.
-  const stacked = layout !== "inline";
-  const inline = !stacked;
+  const files = layout !== "inline";
+  const showName = layout !== "stacked";
   // The menus on a desktop look as main's dropdowns did: whole paths,
   // "Custom path…", the "New worktree…" form under the list, a dirty
   // checkout's question in its row. A phone keeps the sheet.
   const classic = !mobile;
   const { project, worktrees } = context;
   const current = currentWorktreeOf(context);
-  // Inline, the project's name as the menus name it: its display name, else
-  // its folder's, with the parent folder only where two projects share it.
-  const projectName = inline && project
+  // Disambiguate duplicate project names in the same way as the composer.
+  const projectName = showName && project
     ? describeProjectChoices(projectChoices(context)).find(({ choice }) => choice.key === project.key)
     : undefined;
 
@@ -261,7 +233,7 @@ export function ProjectWorktreePicker({
   const openMenu = (kind: ProjectWorktreeControl, opener: HTMLElement) => {
     const rect = opener.getBoundingClientRect();
     // At least as wide as its box, as main's dropdowns were.
-    const width = Math.max(stacked ? STACKED_MENU_MIN_WIDTH : kind === "project" ? 260 : 240, Math.round(rect.width));
+    const width = Math.max(files ? FILES_MENU_MIN_WIDTH : kind === "project" ? 260 : 240, Math.round(rect.width));
     // In the row the worktree box is the right one, narrower than its menu:
     // the menu grows leftward from its right edge, over the sidebar rather
     // than past it over the chat.
@@ -462,7 +434,6 @@ export function ProjectWorktreePicker({
     if (body?.kind === "create") {
       menuFooter = (
         <WorktreeCreateForm
-          heading={null}
           busy={body.busy}
           error={body.error}
           showCancel
@@ -477,10 +448,9 @@ export function ProjectWorktreePicker({
     menuTitle = newWorktreeTitle;
     menuBody = (
       <WorktreeCreateForm
-        heading={mobile ? null : menuTitle}
         busy={body.busy}
         error={body.error}
-        showCancel={!mobile}
+        showCancel={false}
         onCreate={(branch) => { void createWorktree(branch); }}
         onCancel={closeMenu}
       />
@@ -489,13 +459,10 @@ export function ProjectWorktreePicker({
     menuTitle = t("sidebar.removeWorktreeHeading", { name: worktreeLabel(body.worktree) });
     menuBody = (
       <WorktreeRemoveForm
-        heading={mobile ? null : menuTitle}
         dirty={body.dirty}
         busy={body.busy}
         error={body.error}
-        showCancel={!mobile}
         onForce={() => { void removeWorktree(body.worktree, true); }}
-        onCancel={closeMenu}
       />
     );
   } else if (menu?.kind === "project") {
@@ -510,29 +477,25 @@ export function ProjectWorktreePicker({
     ? { placeholder: t("sidebar.filterProjects"), emptyLabel: t("sidebar.noMatchingProjects"), minChoices: classic ? 9 : undefined }
     : { placeholder: t("sidebar.filterWorktrees"), emptyLabel: t("sidebar.noMatchingWorktrees") };
   // A dot in the files' project box: something runs or waits in another project.
-  const otherActivity = stacked && projectActivity !== undefined && [...projectActivity].some(
+  const otherActivity = files && projectActivity !== undefined && [...projectActivity].some(
     ([key, { running, unread }]) => key !== project?.key && (running > 0 || unread > 0),
   );
 
   return (
     <div className={`project-picker is-${layout}`} role="group" aria-label={label}>
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         ref={projectRef}
-        type="button"
         className={project ? "project-picker-button is-project" : "project-picker-button is-project is-empty"}
         title={project?.root ?? ""}
         aria-haspopup="menu"
         aria-expanded={menu?.kind === "project"}
         onClick={(event) => openMenu("project", event.currentTarget)}
       >
-        {/* Inline: a folder icon, the name (cut at its end) and a chevron;
-            the tooltip is the path. The files': the whole path, cut at its
-            left (the folder name at its end is what tells paths apart), no
-            icon and no chevron: the path is the box. A project the user
-            named shows that name; the tooltip keeps the path. */}
-        {inline && <FolderIcon size={12} className="project-picker-icon" />}
+        {showName && <FolderIcon size={12} className="project-picker-icon" />}
         {/* A twin's parent folder is cut before its name, the "/" never. */}
-        {inline && project ? (
+        {showName && project ? (
           <span className="project-picker-name">
             {project.alias === undefined && projectName?.note && <><span className="project-picker-parent">{projectName.note}</span>/</>}
             <span className="project-picker-leaf">{project.alias ?? projectName?.name ?? projectNameOf(project.root)}</span>
@@ -547,12 +510,13 @@ export function ProjectWorktreePicker({
         {otherActivity && (
           <span className="project-picker-activity" role="img" title={t("sidebar.newActivity")} aria-label={t("sidebar.newActivity")} />
         )}
-        {inline && <ChevronIcon size={9} className="project-picker-chevron sidebar-icon-down" />}
-      </button>
+        {showName && <ChevronIcon size={9} className="project-picker-chevron sidebar-icon-down" />}
+      </Button>
       {worktrees && (
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           ref={worktreeRef}
-          type="button"
           className="project-picker-button"
           title={current ? t("sidebar.worktreePath", { path: current.path }) : t("sidebar.switchWorktree")}
           aria-haspopup="menu"
@@ -562,20 +526,16 @@ export function ProjectWorktreePicker({
           {/* A linked checkout's branch icon in the accent, as the main checkout's is not. */}
           <BranchIcon size={11} className={current && !current.isMain ? "project-picker-icon is-linked" : "project-picker-icon"} />
           <span className="project-picker-path"><span>{current ? current.branch ?? displayPath(current.path, homeDir) : "…"}</span></span>
-          {/* Only in the files tab: in the row the box is a share of a
-              narrow sidebar and the branch needs the room; inline the
-              branch is text on the page. The icon (the accent only for a
-              linked checkout) still tells the main one. */}
-          {current?.isMain && layout === "stacked" && <span className="project-picker-note">{t("sidebar.main")}</span>}
-          {stacked && worktrees.length > 1 && <span className="project-picker-note">{worktrees.length}</span>}
+          {layout === "stacked" && current?.isMain && <span className="project-picker-note">{t("sidebar.main")}</span>}
+          {layout === "stacked" && worktrees.length > 1 && <span className="project-picker-note">{worktrees.length}</span>}
           <ChevronIcon size={9} className="project-picker-chevron sidebar-icon-down" />
-        </button>
+        </Button>
       )}
-      {!worktrees && stacked && worktreeHint && (
-        <button type="button" aria-disabled="true" tabIndex={-1} title={worktreeHint.title} className="project-picker-button is-inactive">
+      {!worktrees && files && worktreeHint && (
+        <Button variant="outline" size="sm" aria-disabled="true" tabIndex={-1} title={worktreeHint.title} className="project-picker-button is-inactive">
           <BranchIcon size={11} className="project-picker-icon" />
           <span className="project-picker-label">{worktreeHint.label}</span>
-        </button>
+        </Button>
       )}
       <SidebarMenu
         open={menu !== null}

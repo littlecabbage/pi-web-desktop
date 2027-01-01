@@ -127,7 +127,7 @@
   "hooks/useDragDrop.test.mjs": "apps/web/src/hooks/useDragDrop.test.mjs",
   "hooks/useDropReadMarks.test.mjs": "apps/web/src/hooks/useDropReadMarks.test.mjs",
   "hooks/useEnterSendMode.test.mjs": "apps/web/src/hooks/useEnterSendMode.test.mjs",
-  "hooks/useFilesPlacement.test.mjs": "apps/web/src/hooks/useFilesPlacement.test.mjs",
+  "hooks/useFilesPlacement.test.mjs": "apps/web/src/hooks/useStoredChoice.test.mjs",
   "hooks/useFontPreferences.test.mjs": "apps/web/src/hooks/useFontPreferences.test.mjs",
   "hooks/useGroupDrag.test.mjs": "apps/web/src/hooks/useGroupDrag.test.mjs",
   "hooks/useKeyboardShortcuts.test.mjs": "apps/web/src/hooks/useKeyboardShortcuts.test.mjs",

@@ -9,15 +9,7 @@ import { fileViewerPrismTheme } from "@/lib/prism-theme";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useTheme } from "@/hooks/useTheme";
 import { usePrismLanguage } from "@/hooks/usePrismLanguages";
-import {
-  DOCX_PREVIEW_MAX_BYTES,
-  HTML_PREVIEW_MAX_BYTES,
-  getFileExt,
-  isAudioPath,
-  isDocumentPreviewPath,
-  isImagePath,
-  isVideoPath,
-} from "@/lib/file-types";
+import { HTML_PREVIEW_MAX_BYTES } from "@/lib/file-types";
 import { getFileDirectory, getFileName, getRelativeFilePath } from "@/lib/file-paths";
 import { fileVersion, fileVersionChanged } from "@/lib/file-version";
 import { injectSandboxedHtmlPolyfill } from "@/lib/html-sandbox-polyfill";
@@ -33,7 +25,7 @@ import {
 } from "@/lib/html-preview-pick-client";
 import { HIDDEN_PAGE_GRACE_MS, usePageHiddenFor } from "@/hooks/usePageHidden";
 import { trackEventSource } from "@/lib/page-debug";
-import { getFileApiUrl, useFileWatch, useWatchRecovery } from "@/hooks/useFileWatch";
+import { getFileApiUrl, useWatchRecovery } from "@/hooks/useFileWatch";
 import { resolveLocalFileHref, resolveLocalFileLink, shouldOpenLocalFileInApp, type FileLineRange, type FileLinkTarget } from "@/lib/file-links";
 import { splitMarkdownMetadata } from "@/lib/frontmatter";
 import { isExternalMarkdownHref, jumpToMarkdownFragment, markdownAppUrlTransform, markdownPreviewRehypePlugins, markdownPreviewRemarkPlugins, markdownUrlTransform, normalizeDisplayMath } from "@/lib/markdown";
@@ -60,7 +52,10 @@ import { saveTextFile } from "@/lib/file-manage-client";
 import type { TextEditBlockReason, TextEditInfo } from "@pi-web-desktop/contracts/file-types";
 import type { MessageKey } from "@/lib/i18n/types";
 import { editableText } from "@/lib/text-editor";
-import { MentionIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { Button, IconButton, PanelState } from "@pi-web-desktop/ui/ui";
+import { FileMediaViewer, mediaPreviewKind } from "./FileMediaViewer";
+import { FileDownload, FileViewerToolbar, formatSize } from "./FileViewerToolbar";
+import { MentionIcon, PencilIcon } from "@pi-web-desktop/ui/SidebarIcons";
 import { QuoteSelectionPopover, type QuoteSelectionPopoverProps } from "../chat/QuoteSelectionPopover";
 import { diffGapLabel, isOneSidedPatch, parseUnifiedPatch, unifiedDiffLines, type SplitDiffCell, type SplitDiffCellType, type SplitDiffGap, type SplitDiffRow, type UnifiedDiffLine } from "@/lib/patch";
 import type { GitFileDiffResponse } from "@/lib/git-types";
@@ -123,13 +118,6 @@ const NOT_EDITABLE_KEYS: Record<TextEditBlockReason, MessageKey> = {
   encoding: "files.notEditableEncoding",
   lineEndings: "files.notEditableLineEndings",
   access: "files.notEditableAccess",
-};
-
-const DISPLAY_MODE_KEYS: Record<DisplayMode, MessageKey> = {
-  source: "files.viewSource",
-  preview: "files.viewPreview",
-  split: "files.viewSplit",
-  diff: "files.viewDiff",
 };
 
 type SourceCodeRendererProps = Parameters<NonNullable<SyntaxHighlighterProps["renderer"]>>[0] & {
@@ -338,46 +326,11 @@ export function lightweightSourceRows(sourceLines: string[], targetLines: FileLi
   ));
 }
 
-// Each load of a media or document preview gets a URL new to this page. The
-// browser shows an image it already holds for a URL again, whatever the
-// response's Cache-Control, so a counter local to one viewer (1 on every mount)
-// showed a closed and reopened tab's old picture.
-let previewLoads = 0;
-function usePreviewUrl(filePath: string, type: "read" | "preview", sourceSessionId: string | null | undefined, bust: number): string {
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new `bust` asks for a new load
-  return useMemo(() => apiPath(getFileApiUrl(filePath, type, sourceSessionId, { v: ++previewLoads })), [filePath, type, sourceSessionId, bust]);
-}
-
-function DownloadLink({ filePath, sourceSessionId }: { filePath: string; sourceSessionId?: string | null }) {
-  const { t } = useI18n();
-  return (
-    <a
-      href={apiPath(getFileApiUrl(filePath, "download", sourceSessionId))}
-      download={getFileName(filePath)}
-      title={t("i18n.downloadFile")}
-      aria-label={t("i18n.downloadFile")}
-      className="file-viewer-icon-button"
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" y1="15" x2="12" y2="3" />
-      </svg>
-    </a>
-  );
-}
-
 // The same rows the tool card's split diff parses, in one column; see `unifiedDiffLines()`.
 type DiffLine = UnifiedDiffLine;
 
 // Unchanged lines the patch leaves out between two hunks.
 type DiffGap = SplitDiffGap;
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function diffLines(patch: string): Array<DiffLine | DiffGap> {
   const files = parseUnifiedPatch(patch);
@@ -724,399 +677,6 @@ export function SplitDiffView({
 // SOURCE_HIGHLIGHT_MAX_LINES lines again.
 const MemoizedDiffView = memo(DiffView);
 
-function ImageViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Props) {
-  const { t } = useI18n();
-  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
-  const ext = getFileName(filePath).toLowerCase().split(".").pop() ?? "";
-  const { watching, bust, size, error, setError } = useFileWatch({
-    filePath,
-    sourceSessionId,
-    enabled: watchEnabled,
-    onNewContent: () => setNaturalSize(null),
-  });
-
-  const src = usePreviewUrl(filePath, "read", sourceSessionId, bust);
-
-  const formatSizeStr = size != null ? formatSize(size) : null;
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <div
-        className="file-viewer-toolbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "6px 14px",
-          borderBottom: "1px solid var(--border)",
-          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: "15px",
-          color: "var(--text-dim)",
-          background: "var(--bg)",
-          flexShrink: 0,
-        }}
-      >
-        <span
-          className="file-viewer-path"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: 500,
-            lineHeight: "16px",
-            color: "var(--text)",
-          }}
-          title={filePath}
-        >
-          {getRelativeFilePath(filePath, cwd)}
-        </span>
-        <span style={{ marginLeft: "auto" }}>{ext || "image"}</span>
-        {naturalSize && <span>{naturalSize.w} × {naturalSize.h}</span>}
-        {formatSizeStr && <span>{formatSizeStr}</span>}
-        <span
-          title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: watching ? "var(--success)" : "var(--border)",
-              display: "inline-block",
-              boxShadow: watching ? "0 0 4px var(--success)" : "none",
-            }}
-          />
-          {watching ? "live" : "static"}
-        </span>
-        <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />
-      </div>
-      <div
-        style={{
-          flex: 1,
-          overflow: "auto",
-          background: "var(--bg-panel)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 16,
-          backgroundImage:
-            "linear-gradient(45deg, var(--bg) 25%, transparent 25%), linear-gradient(-45deg, var(--bg) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--bg) 75%), linear-gradient(-45deg, transparent 75%, var(--bg) 75%)",
-          backgroundSize: "16px 16px",
-          backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0px",
-        }}
-      >
-        {error ? (
-          <div style={{ color: "var(--danger)", fontSize: 13 }}>{error}</div>
-        ) : (
-          <img
-            src={src}
-            alt={filePath}
-            onLoad={(e) => {
-              const img = e.currentTarget;
-              setNaturalSize({ w: img.naturalWidth, h: img.naturalHeight });
-            }}
-            onError={() => setError(t("files.imageLoadFailed"))}
-            style={{
-              maxWidth: "100%",
-              maxHeight: "100%",
-              objectFit: "contain",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-            }}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds)) return "";
-  const totalSeconds = Math.round(seconds);
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-function AudioViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Props) {
-  const { t } = useI18n();
-  const [duration, setDuration] = useState<number | null>(null);
-  const ext = getFileName(filePath).toLowerCase().split(".").pop() ?? "";
-  const { watching, bust, size, error, setError } = useFileWatch({
-    filePath,
-    sourceSessionId,
-    enabled: watchEnabled,
-    onNewContent: () => setDuration(null),
-  });
-
-  const src = usePreviewUrl(filePath, "read", sourceSessionId, bust);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <div
-        className="file-viewer-toolbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "6px 14px",
-          borderBottom: "1px solid var(--border)",
-          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: "15px",
-          color: "var(--text-dim)",
-          background: "var(--bg)",
-          flexShrink: 0,
-        }}
-      >
-        <span
-          className="file-viewer-path"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: 500,
-            lineHeight: "16px",
-            color: "var(--text)",
-          }}
-          title={filePath}
-        >
-          {getRelativeFilePath(filePath, cwd)}
-        </span>
-        <span style={{ marginLeft: "auto" }}>{ext || "audio"}</span>
-        {duration != null && <span>{formatDuration(duration)}</span>}
-        {size != null && <span>{formatSize(size)}</span>}
-        <span
-          title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: watching ? "var(--success)" : "var(--border)",
-              display: "inline-block",
-              boxShadow: watching ? "0 0 4px var(--success)" : "none",
-            }}
-          />
-          {watching ? "live" : "static"}
-        </span>
-        <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />
-      </div>
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 24,
-          background: "var(--bg-panel)",
-        }}
-      >
-        <div style={{ width: "min(680px, 100%)" }}>
-          {error && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12, textAlign: "center" }}>
-              {error}
-            </div>
-          )}
-          <audio
-            key={src}
-            controls
-            preload="metadata"
-            src={src}
-            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-            onError={() => setError(t("files.audioLoadFailed"))}
-            style={{ width: "100%" }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function VideoViewer({ filePath, cwd, sourceSessionId, watchEnabled = true }: Props) {
-  const { t } = useI18n();
-  const [duration, setDuration] = useState<number | null>(null);
-  const ext = getFileName(filePath).toLowerCase().split(".").pop() ?? "";
-  const { watching, bust, size, error, setError } = useFileWatch({
-    filePath,
-    sourceSessionId,
-    enabled: watchEnabled,
-    onNewContent: () => setDuration(null),
-  });
-
-  const src = usePreviewUrl(filePath, "read", sourceSessionId, bust);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <div
-        className="file-viewer-toolbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "6px 14px",
-          borderBottom: "1px solid var(--border)",
-          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: "15px",
-          color: "var(--text-dim)",
-          background: "var(--bg)",
-          flexShrink: 0,
-        }}
-      >
-        <span
-          className="file-viewer-path"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: 500,
-            lineHeight: "16px",
-            color: "var(--text)",
-          }}
-          title={filePath}
-        >
-          {getRelativeFilePath(filePath, cwd)}
-        </span>
-        <span style={{ marginLeft: "auto" }}>{ext || "video"}</span>
-        {duration != null && <span>{formatDuration(duration)}</span>}
-        {size != null && <span>{formatSize(size)}</span>}
-        <span
-          title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)" }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: watching ? "var(--success)" : "var(--border)",
-              display: "inline-block",
-              boxShadow: watching ? "0 0 4px var(--success)" : "none",
-            }}
-          />
-          {watching ? "live" : "static"}
-        </span>
-        <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />
-      </div>
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: 24,
-          background: "var(--bg-panel)",
-          minHeight: 0,
-        }}
-      >
-        <div style={{ width: "min(960px, 100%)", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 0 }}>
-          {error && (
-            <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12, textAlign: "center" }}>
-              {error}
-            </div>
-          )}
-          <video
-            key={src}
-            controls
-            playsInline
-            preload="metadata"
-            src={src}
-            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-            onError={() => setError(t("files.videoLoadFailed"))}
-            style={{ maxWidth: "100%", maxHeight: "100%" }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DocumentViewer({ filePath, cwd, sourceSessionId, initialPage, watchEnabled = true }: Props) {
-  const { t } = useI18n();
-  const ext = getFileExt(filePath);
-  const isPdf = ext === "pdf";
-  const { watching, bust, size, error } = useFileWatch({
-    filePath,
-    sourceSessionId,
-    enabled: watchEnabled,
-    tooLarge: (fileSize) => (!isPdf && fileSize > DOCX_PREVIEW_MAX_BYTES ? "DOCX too large for preview (>10MB)" : null),
-    // Its size decides whether a DOCX previews at all, watched or not.
-    readMetaAtOnce: true,
-  });
-  const pageFragment = isPdf && initialPage && initialPage > 0 ? `#page=${initialPage}` : "";
-  const previewUrl = `${usePreviewUrl(filePath, isPdf ? "read" : "preview", sourceSessionId, bust)}${pageFragment}`;
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <div
-        className="file-viewer-toolbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "6px 14px",
-          borderBottom: "1px solid var(--border)",
-          fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: "15px",
-          color: "var(--text-dim)",
-          background: "var(--bg)",
-          flexShrink: 0,
-        }}
-      >
-        <span
-          className="file-viewer-path"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: 500,
-            lineHeight: "16px",
-            color: "var(--text)",
-          }}
-          title={filePath}
-        >
-          {getRelativeFilePath(filePath, cwd)}
-        </span>
-        <span style={{ marginLeft: "auto" }}>{ext === "docx" ? "docx preview" : "pdf"}</span>
-        {size != null && <span>{formatSize(size)}</span>}
-        <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />
-        <span
-          title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-          style={{ display: "flex", alignItems: "center", gap: 4, color: watching ? "var(--success)" : "var(--text-dim)", flexShrink: 0 }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: watching ? "var(--success)" : "var(--border)",
-              display: "inline-block",
-              boxShadow: watching ? "0 0 4px var(--success)" : "none",
-            }}
-          />
-          {watching ? "live" : "static"}
-        </span>
-      </div>
-      <div style={{ flex: 1, minHeight: 0, background: "var(--bg-panel)" }}>
-        {error ? (
-          <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, color: "var(--danger)", fontSize: 13, textAlign: "center" }}>
-            {error}
-          </div>
-        ) : (
-          <iframe
-            key={previewUrl}
-            src={previewUrl}
-            sandbox={isPdf ? undefined : "allow-same-origin"}
-            title={t("i18n.previewFile", { file: getFileName(filePath) })}
-            style={{ width: "100%", height: "100%", border: "none", background: isPdf ? "var(--bg)" : "#eef1f5" }}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function FileViewer({
   filePath,
   cwd,
@@ -1138,17 +698,18 @@ export function FileViewer({
   // changed meanwhile.
   const pageHidden = usePageHiddenFor(HIDDEN_PAGE_GRACE_MS);
   const watchEnabled = watchRequested && !pageHidden;
-  if (isImagePath(filePath)) {
-    return <ImageViewer filePath={filePath} cwd={cwd} sourceSessionId={sourceSessionId} watchEnabled={watchEnabled} />;
-  }
-  if (isAudioPath(filePath)) {
-    return <AudioViewer filePath={filePath} cwd={cwd} sourceSessionId={sourceSessionId} watchEnabled={watchEnabled} />;
-  }
-  if (isVideoPath(filePath)) {
-    return <VideoViewer filePath={filePath} cwd={cwd} sourceSessionId={sourceSessionId} watchEnabled={watchEnabled} />;
-  }
-  if (isDocumentPreviewPath(filePath)) {
-    return <DocumentViewer filePath={filePath} cwd={cwd} sourceSessionId={sourceSessionId} initialPage={initialPage} watchEnabled={watchEnabled} />;
+  const media = mediaPreviewKind(filePath);
+  if (media) {
+    return (
+      <FileMediaViewer
+        kind={media}
+        filePath={filePath}
+        cwd={cwd}
+        sourceSessionId={sourceSessionId}
+        initialPage={initialPage}
+        watchEnabled={watchEnabled}
+      />
+    );
   }
   return (
     <TextFileViewer
@@ -1912,19 +1473,11 @@ function TextFileViewer({
   }, [cwd, filePath, hasOpenFile, sourceSessionId]);
 
   if (loading || (requestedInitialDisplayMode === "diff" && gitDiffLoading && !data)) {
-    return (
-      <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)", fontSize: 13 }}>
-        {t("i18n.loading")}
-      </div>
-    );
+    return <PanelState tone="loading">{t("i18n.loading")}</PanelState>;
   }
 
   if (error && !isDeletedDiff && !editing) {
-    return (
-      <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--danger)", fontSize: 13 }}>
-        {error}
-      </div>
-    );
+    return <PanelState tone="error">{error}</PanelState>;
   }
 
   if (!data && !isDeletedDiff && !editing) return null;
@@ -1949,220 +1502,95 @@ function TextFileViewer({
   const draftDirty = isFileDraftDirty(draft);
 
   return (
-    <div className="file-viewer-shell" style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", position: "relative" }}>
-      <div
-        className="file-viewer-toolbar"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "6px 14px",
-          borderBottom: "1px solid var(--border)",
-          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-          color: "var(--text-dim)",
-          background: "var(--bg)",
-          flexShrink: 0,
-        }}
+    <div className="file-viewer-shell relative flex h-full min-w-0 flex-col overflow-hidden">
+      <FileViewerToolbar
+        filePath={filePath}
+        cwd={cwd}
+        sourceSessionId={sourceSessionId}
+        metadata={metadata}
+        watching={isDeletedDiff ? null : watching}
+        modes={editing ? undefined : { options: displayModes, value: effectiveDisplayMode, onValueChange: updateDisplayMode }}
       >
-        <span
-          className="file-viewer-path"
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: 500,
-            lineHeight: "16px",
-            color: "var(--text)",
-          }}
-          title={filePath}
-        >
-          {getRelativeFilePath(filePath, cwd)}
-        </span>
-
-        <span
-          className="file-viewer-meta"
-          style={{
-            fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-            fontVariantNumeric: "tabular-nums",
-            lineHeight: "15px",
-            color: "var(--text-dim)",
-          }}
-          title={metadata}
-        >
-          {metadata}
-        </span>
-        {!isDeletedDiff && (
-          <span
-            title={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-            aria-label={watching ? t("i18n.liveSync") : t("i18n.notWatching")}
-            className="file-viewer-live-indicator"
-            style={{
-              background: watching ? "var(--success)" : "var(--border)",
-              boxShadow: watching ? "0 0 4px var(--success)" : "none",
-            }}
-          />
+        {editing && (
+          <>
+            <Button variant="ghost" size="sm" onClick={cancelEditing}>
+              {t("files.cancelEdit")}
+            </Button>
+            <Button
+              variant={draftDirty && !changedOnDisk ? "default" : "secondary"}
+              size="sm"
+              onClick={() => void saveDraft()}
+              disabled={saving || changedOnDisk}
+              title={changedOnDisk ? t("files.changedOnDisk") : undefined}
+            >
+              {saving ? t("files.saving") : t("files.save")}
+            </Button>
+          </>
         )}
-
-        <div className="file-viewer-controls">
-          {editing && (
-            <div className="file-viewer-mode-switch">
-              <button
-                type="button"
-                onClick={cancelEditing}
-                className="file-viewer-mode-button"
-                style={{ background: "transparent", color: "var(--text-muted)" }}
-              >
-                {t("files.cancelEdit")}
-              </button>
-              {/* A save over a file that changed on disk is refused anyway: the
-                  way on is the notice's Reload or Copy text. */}
-              <button
-                type="button"
-                onClick={() => void saveDraft()}
-                disabled={saving || changedOnDisk}
-                title={changedOnDisk ? t("files.changedOnDisk") : undefined}
-                className="file-viewer-mode-button"
-                style={{
-                  background: draftDirty && !changedOnDisk ? "var(--accent)" : "transparent",
-                  color: changedOnDisk ? "var(--text-dim)" : draftDirty ? "var(--accent-contrast)" : "var(--text-muted)",
-                  cursor: changedOnDisk ? "not-allowed" : undefined,
-                }}
-              >
-                {saving ? t("files.saving") : t("files.save")}
-              </button>
-            </div>
-          )}
-          {displayModes.length > 1 && !editing && (
-            <div className="file-viewer-mode-switch" aria-label={t("i18n.fileViewMode")}>
-              {displayModes.map((mode) => {
-                const active = effectiveDisplayMode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => updateDisplayMode(mode)}
-                    title={mode === "diff" ? t("i18n.compareHead") : undefined}
-                    aria-pressed={active}
-                    className="file-viewer-mode-button"
-                  >
-                    {t(DISPLAY_MODE_KEYS[mode])}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="file-viewer-actions">
-            {!editing && !isBinary && !isDeletedDiff && data?.edit && (
-              <button
-                type="button"
-                onClick={startEditing}
-                aria-disabled={!data.edit.editable}
-                title={data.edit.editable ? t("files.edit") : t(NOT_EDITABLE_KEYS[data.edit.reason])}
-                aria-label={t("files.edit")}
-                className="file-viewer-icon-button"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                </svg>
-              </button>
-            )}
-            {htmlPickAvailable && (
-              <button
-                type="button"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => setHtmlPicking((current) => !current)}
-                title={t("files.pickElement")}
-                aria-label={t("files.pickElement")}
-                aria-pressed={htmlPicking}
-                className="file-viewer-icon-button"
-                style={{
-                  background: htmlPicking ? "var(--bg-selected)" : "transparent",
-                  color: htmlPicking ? "var(--text)" : "var(--text-muted)",
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7" />
-                  <path d="m13 13 8 3-3.5 1.5L16 21Z" />
-                </svg>
-              </button>
-            )}
-            {(onAtMention || onMentionLines) && !editing && (
-              <button
-                type="button"
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  // Mention selected lines when a range is active (and line
-                  // mention is wired up); otherwise fall back to a whole-file
-                  // mention. Same button, behavior follows the selection.
-                  if (selectedLineRange && onMentionLines) {
-                    mentionLineRange(selectedLineRange);
-                  } else {
-                    onAtMention?.(getRelativeFilePath(filePath, cwd), false);
-                  }
-                }}
-                title={
-                  selectedLineRange && onMentionLines
-                    ? `${t("i18n.mentionSelectedLines")} (L${selectedLineRange.startLine}${selectedLineRange.startLine !== selectedLineRange.endLine ? `-L${selectedLineRange.endLine}` : ""})`
-                    : t("files.insertPath")
-                }
-                aria-label={t("files.mention")}
-                disabled={!onAtMention && !onMentionLines}
-                className="file-viewer-icon-button"
-              >
-                <MentionIcon size={14} />
-              </button>
-            )}
-            {/* A split diff always wraps (see SplitDiffView): no wrap choice to offer there. */}
-            {(editing || effectiveDisplayMode === "source" || effectiveDisplayMode === "split" || (effectiveDisplayMode === "diff" && diffLayout === "stacked")) && !isBinary && (
-              <>
-                <button
-                  type="button"
-                  onClick={toggleWrapLines}
-                  title={wrapLines ? t("i18n.disableWrap") : t("i18n.enableWrap")}
-                  aria-label={wrapLines ? t("i18n.disableWrap") : t("i18n.enableWrap")}
-                  aria-pressed={wrapLines}
-                  className="file-viewer-icon-button"
-                  style={{
-                    background: wrapLines ? "var(--bg-selected)" : "transparent",
-                    color: wrapLines ? "var(--text)" : "var(--text-muted)",
-                  }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 6h18" />
-                    <path d="M3 12h15a3 3 0 1 1 0 6h-4" />
-                    <path d="m16 16-2 2 2 2" />
-                    <path d="M3 18h7" />
-                  </svg>
-                </button>
-              </>
-            )}
-          </div>
-
-          {!isDeletedDiff && <DownloadLink filePath={filePath} sourceSessionId={sourceSessionId} />}
-        </div>
-      </div>
+        {!editing && !isBinary && !isDeletedDiff && data?.edit && (
+          <IconButton
+            onClick={startEditing}
+            aria-disabled={!data.edit.editable}
+            title={data.edit.editable ? t("files.edit") : t(NOT_EDITABLE_KEYS[data.edit.reason])}
+            aria-label={t("files.edit")}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          >
+            <PencilIcon size={14} />
+          </IconButton>
+        )}
+        {htmlPickAvailable && (
+          <IconButton
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => setHtmlPicking((current) => !current)}
+            title={t("files.pickElement")}
+            aria-label={t("files.pickElement")}
+            aria-pressed={htmlPicking}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7" />
+              <path d="m13 13 8 3-3.5 1.5L16 21Z" />
+            </svg>
+          </IconButton>
+        )}
+        {(onAtMention || onMentionLines) && !editing && (
+          <IconButton
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (selectedLineRange && onMentionLines) mentionLineRange(selectedLineRange);
+              else onAtMention?.(getRelativeFilePath(filePath, cwd), false);
+            }}
+            title={selectedLineRange && onMentionLines
+              ? `${t("i18n.mentionSelectedLines")} (L${selectedLineRange.startLine}${selectedLineRange.startLine !== selectedLineRange.endLine ? `-L${selectedLineRange.endLine}` : ""})`
+              : t("files.insertPath")}
+            aria-label={t("files.mention")}
+          >
+            <MentionIcon size={14} />
+          </IconButton>
+        )}
+        {/* Split diffs always wrap. */}
+        {(editing || effectiveDisplayMode === "source" || effectiveDisplayMode === "split" || (effectiveDisplayMode === "diff" && diffLayout === "stacked")) && !isBinary && (
+          <IconButton
+            onClick={toggleWrapLines}
+            title={wrapLines ? t("i18n.disableWrap") : t("i18n.enableWrap")}
+            aria-label={wrapLines ? t("i18n.disableWrap") : t("i18n.enableWrap")}
+            aria-pressed={wrapLines}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M3 12h15a3 3 0 1 1 0 6h-4" />
+              <path d="m16 16-2 2 2 2" />
+              <path d="M3 18h7" />
+            </svg>
+          </IconButton>
+        )}
+      </FileViewerToolbar>
 
       {showLoadMore && data?.truncated && (
-        <div
-          className="file-viewer-load-more"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            padding: "5px 8px",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-            color: "var(--text-dim)",
-            fontFamily: "var(--font-mono)",
-            fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-          }}
-        >
-          <span>{formatSize(data.nextOffset)} / {formatSize(data.size)}</span>
-          <button
-            type="button"
-            className="file-viewer-mode-button"
+        <div className="absolute right-3 bottom-3 z-2 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-md border border-border bg-popover p-1 pl-2 text-[11px] text-muted-foreground shadow-md">
+          <span className="tabular-nums">{formatSize(data.nextOffset)} / {formatSize(data.size)}</span>
+          <Button
+            variant="secondary"
+            size="xs"
             disabled={loadingMore}
             onClick={() => {
               setLoadingMore(true);
@@ -2170,7 +1598,7 @@ function TextFileViewer({
             }}
           >
             {loadingMore ? t("i18n.loading") : t("i18n.loadMore")}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -2189,16 +1617,16 @@ function TextFileViewer({
         {editing ? (
           <>
             {(changedOnDisk || saveError) && (
-              <div className="file-editor-notice" role="status">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-secondary px-3 py-1.5 text-xs text-warning wrap-anywhere" role="status">
                 <span>{changedOnDisk ? t("files.changedOnDisk") : t("files.saveFailed", { error: saveError ?? "" })}</span>
                 {changedOnDisk && (
-                  <div className="file-viewer-mode-switch">
-                    <button type="button" className="file-viewer-mode-button" onClick={() => void reloadDraft()}>
+                  <div className="ml-auto flex flex-wrap gap-1">
+                    <Button variant="outline" size="sm" onClick={() => void reloadDraft()}>
                       {t("files.reloadFromDisk")}
-                    </button>
-                    <button type="button" className="file-viewer-mode-button" onClick={copyDraft}>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={copyDraft}>
                       {draftCopied ? t("files.copied") : t("files.copyText")}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -2232,13 +1660,9 @@ function TextFileViewer({
             title={t("i18n.htmlPreview")}
           />
         ) : htmlPreviewActive && !htmlFallback ? (
-          <div style={{ padding: 24, color: "var(--text-dim)", fontSize: 12 }}>
-            {t("i18n.loading")}
-          </div>
+          <PanelState tone="loading">{t("i18n.loading")}</PanelState>
         ) : isHtml && effectiveDisplayMode === "preview" && data?.truncated && !htmlFull?.text ? (
-          <div style={{ padding: 24, color: "var(--text-dim)", fontSize: 12 }}>
-            {htmlFull?.error ?? t("i18n.loading")}
-          </div>
+          <PanelState tone={htmlFull?.error ? "error" : "loading"}>{htmlFull?.error ?? t("i18n.loading")}</PanelState>
         ) : isHtml && effectiveDisplayMode === "preview" ? (
           <iframe
             srcDoc={htmlPreview}
@@ -2317,17 +1741,10 @@ function TextFileViewer({
           />
         ) : isBinary ? (
           // Decoded bytes are noise; opening a file never downloads it on its own (#1401).
-          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, color: "var(--text-muted)", fontSize: 13, textAlign: "center" }}>
-            <span>{t("files.binaryNoPreview")}</span>
-            <a
-              href={apiPath(getFileApiUrl(filePath, "download", sourceSessionId))}
-              download={getFileName(filePath)}
-              className="file-viewer-mode-button"
-              style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text)", textDecoration: "none" }}
-            >
-              {t("files.download")}
-            </a>
-          </div>
+          <PanelState className="h-full items-center justify-center text-center">
+            {t("files.binaryNoPreview")}
+            <FileDownload filePath={filePath} sourceSessionId={sourceSessionId} />
+          </PanelState>
         ) : useLightweightSource ? (
           <div
             className="file-source-view is-lightweight"

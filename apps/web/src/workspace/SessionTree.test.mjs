@@ -573,7 +573,7 @@ test("row CSS stays flat, themed and quiet", () => {
   assert.doesNotMatch(css, /color: color-mix\(in srgb, var\(--text\)/);
 });
 
-test("two row sizes, each a row height and its button, the same numbers in CSS and JS", () => {
+test("session heights match the virtualizer and shared actions fit file and session rows", () => {
   /** A custom property of app/globals.css's :root, outside and inside the touch query. */
   const token = (block, name) => {
     const match = block.match(new RegExp(`--${name}: (\\d+)px;`));
@@ -590,27 +590,24 @@ test("two row sizes, each a row height and its button, the same numbers in CSS a
       regular: token(block, "row-height"),
       regularButton: token(block, "row-button"),
       compact: token(block, "row-height-compact"),
-      compactButton: token(block, "row-button-compact"),
     };
     assert.deepEqual(ROW_SIZES[layout], { regular: sizes[layout].regular, compact: sizes[layout].compact }, layout);
     // A button's hit box (its size and 2px on every side) fits its row.
     assert.ok(sizes[layout].regularButton + 4 <= sizes[layout].regular, `${layout} regular`);
-    assert.ok(sizes[layout].compactButton + 4 <= sizes[layout].compact, `${layout} compact`);
   }
-  assert.deepEqual(sizes.desktop, { regular: 32, regularButton: 24, compact: 24, compactButton: 20 });
-  // On touch the buttons are a finger's in either size; only the rows differ.
-  assert.deepEqual(sizes.mobile, { regular: 44, regularButton: 32, compact: 36, compactButton: 32 });
+  assert.deepEqual(sizes.desktop, { regular: 32, regularButton: 24, compact: 24 });
+  assert.deepEqual(sizes.mobile, { regular: 44, regularButton: 32, compact: 36 });
   // The JS query is the CSS one.
   assert.equal(TOUCH_ROWS_QUERY, "(max-width: 640px), (pointer: coarse)");
 
   // A row's buttons: drawn at the size's button, in a hit box 2px larger
-  // on every side; the session list's regular, the file tree's compact.
+  // on every side. Files and sessions share both the row and button sizes.
   const shared = css.match(/\.session-tree-action,\s*\.session-tree \.session-tree-group-action,\s*\.file-tree-action,\s*\.file-tree-view-toggle \{([^}]*)\}/);
   assert.ok(shared, "one rule for every row button");
   assert.match(shared[1], /--row-action-size: var\(--row-button\);/);
   assert.match(shared[1], /width: calc\(var\(--row-action-size\) \+ 4px\);\s*height: calc\(var\(--row-action-size\) \+ 4px\);\s*padding: 2px;/);
   assert.match(shared[1], /background-clip: content-box;/);
-  assert.match(css, /\.file-tree-action,\s*\.file-tree-view-toggle \{\s*--row-action-size: var\(--row-button-compact\);/);
+  assert.match(globalCss, /\.workspace-nav-row \{[^}]*min-height: var\(--row-height\);/);
   // Hidden, a row's buttons still take focus: Tab could not reach a
   // display: none one (e2e/sidebar.mjs, checkRowButtonFocus).
   assert.match(css, /\.session-tree-action,\s*\.session-tree-group-actions,\s*\.file-tree-action \{\s*position: absolute;\s*right: 2px;\s*clip-path: inset\(50%\);\s*\}/);
@@ -618,7 +615,6 @@ test("two row sizes, each a row height and its button, the same numbers in CSS a
   // A hover's fill keeps the clip: never the background shorthand there.
   assert.doesNotMatch(css, /(?:session-tree-action|session-tree-group-action|file-tree-action|file-tree-view-toggle)(?:\.is-active|:hover)[^{]*\{[^}]*\sbackground:/);
   // The fields and a delete confirmation's buttons: the size's button tall.
-  assert.match(css, /\}\n\n\.file-tree-rename \{\s*height: var\(--row-button-compact\);/);
   assert.match(css, /\.session-tree-rename,\s*\.file-tree-rename \{[^}]*height: var\(--row-button\);/);
   assert.match(css, /\.session-tree \.session-tree-confirm-delete,\s*\.session-tree \.session-tree-confirm-cancel \{\s*height: var\(--row-button\);/);
   // No layout class sizes them on its own.
@@ -629,7 +625,8 @@ test("headers lead with their chevron, and every row's text starts in one column
   // The left inset is 6px in every browser, the grid the brand, the files'
   // header, the picker and the file tree keep; a classic scrollbar takes its
   // room from the right only.
-  assert.match(cssRule(".session-tree-scroll"), /--session-tree-inset-left: 6px;\s*--session-tree-inset-right: max\(0px, calc\(6px - var\(--session-tree-scrollbar, 0px\)\)\);/);
+  assert.match(globalCss, /--workspace-row-inset: 6px;/);
+  assert.match(cssRule(".session-tree-scroll"), /--session-tree-inset-left: var\(--workspace-row-inset\);\s*--session-tree-inset-right: max\(0px, calc\(var\(--workspace-row-inset\) - var\(--session-tree-scrollbar, 0px\)\)\);/);
 
   // The text column: the toggle's left padding, the 12px chevron and the
   // gap. Session titles, "show more", the empty group's note, the archive's

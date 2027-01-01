@@ -10,23 +10,13 @@
 
 @media (min-width: 641px) {
   .workspace {
-    margin: 8px 8px 8px 6px;
+    margin: var(--workspace-panel-gap);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 6px 20px -4px rgb(0 0 0 / 4%), 0 1px 3px rgb(0 0 0 / 3%);
+    border-radius: var(--workspace-panel-radius);
   }
 
   .workspace[data-workspace-view] {
-    margin-left: 8px;
     --top-bar-height: 52px;
-  }
-}
-
-@media (min-width: 960px) {
-  .workspace[data-panel-open] {
-    margin-right: 0;
-    border-right: 0;
-    border-radius: 14px 0 0 14px;
   }
 }
 
@@ -42,99 +32,31 @@
 }
 
 .header {
-  flex-wrap: wrap;
-  gap: 0 5px;
-  padding: 6px 10px;
-  min-height: 48px;
+  --top-bar-height: var(--workspace-tab-height);
+  gap: 4px;
+  padding: env(safe-area-inset-top) 8px 0;
+  min-height: var(--workspace-header-height);
 }
 
 .header > :global(.top-bar-actions) {
-  min-width: min(100%, 308px) !important;
-  height: var(--top-bar-height) !important;
+  height: var(--workspace-tab-height) !important;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-@media (min-width: 1200px) {
-  .header {
-    flex-wrap: nowrap;
-  }
-}
+.header > :global(.top-bar-actions):empty { display: none !important; }
 
 .header > button, .header :global(.top-bar-actions) > button {
   border-inline: none !important;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
-.header :global(.top-bar-actions) > button {
-  padding-inline: 9px !important;
+.header > :global([data-workspace-layout]) {
+  margin-inline-start: auto;
 }
 
-@media (max-width: 1199px) {
-  .header > :global(.top-bar-actions) {
-    order: 1;
-    flex-basis: 100% !important;
-  }
-}
-
-.header .session {
-  height: 30px;
-  padding-inline: 10px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  white-space: nowrap;
-}
-
-.header .session[aria-pressed="false"] {
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.header .session[aria-pressed="true"] {
-  background: var(--bg-selected);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.header .session:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-.layoutSwitch {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  flex: none;
-  background: var(--bg-selected);
-  padding: 3px;
-  border-radius: 9px;
-}
-
-.layoutSwitch > button {
-  display: grid;
-  place-items: center;
-  width: 29px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.layoutSwitch > button:hover {
-  color: var(--text);
-}
-
-.layoutSwitch > button[aria-pressed="true"] {
-  background: var(--elevated);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
-}
-.header .tabs:has(:global([role="tab"])) { min-width: 100px; }
+.header .tabs:has(:global([role="tab"])) { min-width: 64px; }
 
 .tabs {
   container-type: inline-size;
@@ -219,7 +141,7 @@
 }
 
 .tabs :global(.tabbar-scroll) {
-  --top-bar-height: 30px;
+  --top-bar-height: var(--workspace-tab-height);
   background: transparent !important;
   gap: 4px;
 }
@@ -233,39 +155,35 @@
 .tabs :global([role="tab"]:hover) { background: var(--bg-hover) !important; }
 .tabs :global([role="tab"][aria-selected="true"]) { background: var(--bg-selected) !important; }
 
-@media (min-width: 960px) {
+/* Keep code and its line numbers aligned at the chosen text size in every
+   pane. Only the extra reading space depends on the viewer's width. */
+.workspace :global(.file-source-view),
+.workspace :global(.file-diff-view) {
+  font-size: var(--file-code-font-size) !important;
+  line-height: var(--file-code-line-height) !important;
+}
+
+.workspace :global(.file-source-line > :first-child),
+.workspace :global(.file-diff-line > :first-child) {
+  font-size: calc(var(--file-code-font-size) - 1px) !important;
+  line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
+}
+
+@container file-viewer (min-width: 781px) {
   .workspace :global(.file-source-view) {
     padding: 16px 28px 28px !important;
-    font-size: var(--file-code-font-size) !important;
-    line-height: var(--file-code-line-height) !important;
+  }
+  .workspace :global(.file-source-line > :first-child) {
+    width: 50px !important;
+    min-width: 50px !important;
+    padding: 0 18px 0 0 !important;
   }
   .workspace :global(.file-source-line:not(.is-link-target) > :first-child) {
-    width: 50px !important;
-    min-width: 50px !important;
-    padding: 0 18px 0 0 !important;
     background: var(--bg) !important;
     border-color: transparent !important;
-    font-size: calc(var(--file-code-font-size) - 1px) !important;
-    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
-  }
-  .workspace :global(.file-source-line.is-link-target > :first-child) {
-    width: 50px !important;
-    min-width: 50px !important;
-    padding: 0 18px 0 0 !important;
-    font-size: calc(var(--file-code-font-size) - 1px) !important;
-    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
-  }
-  .workspace :global(.file-diff-view) {
-    font-size: var(--file-code-font-size) !important;
-    line-height: var(--file-code-line-height) !important;
-  }
-  .workspace :global(.file-diff-line > :first-child) {
-    font-size: calc(var(--file-code-font-size) - 1px) !important;
-    line-height: calc(var(--file-code-font-size) * var(--file-code-line-height)) !important;
   }
 }
 
-.session,
 .dockBar > button {
   display: flex;
   align-items: center;
@@ -283,14 +201,9 @@
   cursor: pointer;
 }
 
-.session:hover, .dockBar > button:hover {
+.dockBar > button:hover {
   color: var(--text);
   background: var(--bg-hover);
-}
-
-.session[aria-pressed="true"] {
-  background: var(--bg);
-  color: var(--text);
 }
 
 .splitContainer {
@@ -313,13 +226,21 @@
   flex-direction: column;
 }
 
+/* Use the available workspace width, including after dragging either rail.
+   Reflow in place to keep the draft and the document mounted. */
+.splitContainer[data-session-split="true"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--border);
+}
+
 .splitContainer[data-session-split="true"] .chatPane {
-  flex: 1 1 50%;
-  border-right: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .filePane {
-  flex: 1 1 50%;
   min-width: 0;
   min-height: 0;
   position: relative;

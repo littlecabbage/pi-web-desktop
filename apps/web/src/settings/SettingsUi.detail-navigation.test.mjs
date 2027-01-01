@@ -23,9 +23,9 @@ const splitView = (navigation) => renderToStaticMarkup(navigation
 const navigation = (detailOpen) => ({ detailOpen, openDetail: noop, closeDetail: noop, reportDetailTitle: noop });
 
 test("inside Settings a split view says which pane a phone shows; elsewhere it stacks as before", () => {
-  assert.equal(splitView(null), '<div class="config-split-view">rows</div>');
-  assert.equal(splitView(navigation(false)), '<div class="config-split-view" data-pane="list">rows</div>');
-  assert.equal(splitView(navigation(true)), '<div class="config-split-view" data-pane="detail">rows</div>');
+  assert.match(splitView(null), /^<div class="config-split-view[^"]*">rows<\/div>$/);
+  assert.match(splitView(navigation(false)), /^<div class="config-split-view[^"]*" data-pane="list">rows<\/div>$/);
+  assert.match(splitView(navigation(true)), /^<div class="config-split-view[^"]*" data-pane="detail">rows<\/div>$/);
   const phone = cssSource.match(/\.config-split-view\[data-pane="list"\] > \.config-detail,\s*\.config-split-view\[data-pane="detail"\] > \.config-sidebar \{\s*display: none;/);
   assert.ok(phone, "a phone hides the other pane");
 });

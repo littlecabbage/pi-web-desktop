@@ -1,12 +1,14 @@
+/* Lane identity belongs to the graph and badge outlines. Text always uses
+   the surface's own foreground, including when the tooltip is portaled. */
 .branchPalette {
-  --git-branch-0: #2563eb;
-  --git-branch-1: #059669;
-  --git-branch-2: #d97706;
-  --git-branch-3: #7c3aed;
-  --git-branch-4: #db2777;
-  --git-branch-5: #0891b2;
-  --git-branch-6: #ea580c;
-  --git-branch-7: #4f46e5;
+  --git-branch-0: #1d4ed8;
+  --git-branch-1: #047857;
+  --git-branch-2: #92400e;
+  --git-branch-3: #6d28d9;
+  --git-branch-4: #be185d;
+  --git-branch-5: #0e7490;
+  --git-branch-6: #c2410c;
+  --git-branch-7: #4338ca;
 }
 
 :global(html.dark) .branchPalette {
@@ -21,68 +23,78 @@
 }
 
 .section {
-  padding: 4px 6px 14px;
-}
-
-.list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  padding: 4px var(--workspace-row-inset) 14px;
+  background: var(--sidebar);
 }
 
 .row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: start;
   gap: 6px;
   width: 100%;
-  min-height: 44px;
+  min-width: 0;
+  height: calc(48px + 2 * var(--ui-font-size-offset, 0px));
   padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  border-radius: var(--workspace-row-radius);
   text-align: start;
-  cursor: pointer;
 }
 
 .row:hover,
-.row[data-active="true"] {
-  background: var(--bg-hover);
-}
-
+.row[data-popup-open],
 .row:focus-visible {
-  outline: 2px solid var(--accent);
+  background: var(--sidebar-hover);
   outline-offset: -2px;
-  background: var(--bg-hover);
 }
 
 .graphCell {
-  display: block;
   flex: none;
+  max-width: 40%;
   overflow: visible;
+}
+
+.graphCell > svg {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  overflow: visible;
+}
+
+.graphCell :is(line, path) {
+  vector-effect: non-scaling-stroke;
+}
+
+.node {
+  fill: var(--sidebar);
+}
+
+.row:is([data-head], [data-popup-open], :focus-visible) .node {
+  fill: var(--branch-color);
+  r: 4.2px;
 }
 
 .body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: center;
   gap: 2px;
   min-width: 0;
-  padding: 5px 0;
 }
 
 .subject {
   overflow: hidden;
   color: var(--text);
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-row-size);
   font-weight: 500;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.row[data-head="true"] .subject {
+.row[data-head] .subject {
   font-weight: 600;
 }
 
@@ -90,101 +102,72 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  min-width: 0;
-  color: var(--text-dim);
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--workspace-meta-size);
+  font-weight: 400;
   line-height: 1.3;
 }
 
-.hash {
+.hash,
+.refMore {
   flex: none;
   font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
 }
 
 .refBadge {
+  min-width: 0;
   max-width: 112px;
-  overflow: hidden;
-  padding: 0 5px;
-  border: 1px solid transparent;
+  padding: 1px 5px;
   border-radius: 4px;
-  background: var(--bg-selected);
-  background: color-mix(in srgb, var(--ref-color, var(--text-muted)) 14%, transparent);
-  border-color: color-mix(in srgb, var(--ref-color, var(--border)) 30%, transparent);
-  color: var(--ref-color, var(--text-muted));
+  border-color: var(--branch-color);
+  color: var(--text);
+  background: var(--elevated);
   font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
-  font-weight: 500;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--workspace-meta-size);
+  line-height: 1.15;
 }
 
 .refBadge[data-kind="head"] {
-  background: color-mix(in srgb, var(--ref-color, var(--accent)) 22%, transparent);
-  border-color: color-mix(in srgb, var(--ref-color, var(--accent)) 48%, transparent);
+  background: var(--sidebar-selected);
   font-weight: 600;
 }
 
 .refBadge[data-kind="remote"] {
   border-style: dashed;
-  opacity: 0.88;
 }
 
 .refBadge[data-kind="tag"] {
   border-radius: 999px;
 }
 
-.refMore {
-  flex: none;
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
-}
-
-.time {
-  flex: none;
+.time,
+.copied {
   margin-inline-start: auto;
-  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .copied {
-  flex: none;
   color: var(--success);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
   font-weight: 500;
 }
 
-.state {
-  padding: 16px 12px;
-  color: var(--text-dim);
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
-  text-align: center;
-}
-
-.stateError {
-  color: var(--danger);
-}
-
 .tooltip {
-  position: fixed;
-  z-index: 60;
   width: min(320px, calc(100vw - 24px));
+  max-height: var(--available-height);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-top: 2px solid var(--tooltip-branch-color, var(--border));
-  border-radius: 8px;
+  border-top: 2px solid var(--branch-color);
+  border-radius: var(--workspace-row-radius);
   background: var(--elevated);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 14%), 0 2px 6px rgb(0 0 0 / 8%);
   color: var(--text);
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-row-size);
   line-height: 1.45;
-  pointer-events: none;
-}
-
-:global(html.dark) .tooltip {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 48%), 0 2px 8px rgb(0 0 0 / 32%);
 }
 
 .tooltipHeader {
@@ -199,22 +182,20 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--tooltip-branch-color, var(--text-muted));
+  background: var(--branch-color);
 }
 
 .tooltipHash {
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--workspace-meta-size);
 }
 
 .tooltipSubject {
   color: var(--text);
-  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-row-size);
   font-weight: 600;
   line-height: 1.4;
   word-break: break-word;
@@ -225,7 +206,7 @@
   margin-top: 6px;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-meta-size);
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
@@ -240,6 +221,15 @@
   margin-top: 8px;
 }
 
+.tooltipRefs .refBadge {
+  max-width: 100%;
+}
+
+.tooltipRefs .refBadge > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .tooltipDetails {
   display: flex;
   flex-direction: column;
@@ -248,7 +238,7 @@
   padding-top: 8px;
   border-top: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: calc(11px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-meta-size);
 }
 
 .tooltipDetailRow {
@@ -273,7 +263,7 @@
   overflow: hidden;
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
+  font-size: var(--workspace-meta-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -290,9 +280,5 @@
   gap: 4px;
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: calc(10px + var(--ui-font-size-offset, 0px));
-}
-
-.tooltipParentsLabel {
-  font-family: inherit;
+  font-size: var(--workspace-meta-size);
 }

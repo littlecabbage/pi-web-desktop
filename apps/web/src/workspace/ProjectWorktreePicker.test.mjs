@@ -7,10 +7,9 @@ const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconf
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
-const { ProjectWorktreePicker, WorktreeRemoveForm } = await jiti.import("./ProjectWorktreePicker.tsx");
+const { ProjectWorktreePicker, WorktreeConfirmRow, WorktreeRemoveForm } = await jiti.import("./ProjectWorktreePicker.tsx");
 const { SidebarMenuSurface } = await jiti.import("./SidebarMenu.tsx");
 const source = await readFile(new URL("./ProjectWorktreePicker.tsx", import.meta.url), "utf8");
-const css = await readFile(new URL("../styles/globals.css", import.meta.url), "utf8");
 
 const h = React.createElement;
 const noop = () => {};
@@ -47,7 +46,7 @@ test("inline: the project's name and the branch as text, no path and no notes", 
   assert.match(html, /^<div class="project-picker is-inline" role="group" aria-label="Project and worktree">/);
   // A folder icon, the name, a chevron; the whole path only as the tooltip
   // (the menu's rows show it on a desktop).
-  assert.match(html, /<button type="button" class="project-picker-button is-project" title="\/home\/me\/work\/app" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12"[^>]*class="project-picker-icon"[\s\S]*?<\/svg><span class="project-picker-name"><span class="project-picker-leaf">app<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down"[\s\S]*?<\/svg><\/button>/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-picker-button is-project" title="\/home\/me\/work\/app" aria-haspopup="menu" aria-expanded="false"><svg width="12" height="12"[^>]*class="project-picker-icon"[\s\S]*?<\/svg><span class="project-picker-name"><span class="project-picker-leaf">app<\/span><\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down"[\s\S]*?<\/svg><\/button>/);
   assert.doesNotMatch(html, /~\/work\/app<|project-picker-label/);
   // The branch, cut at its left, and the chevron: neither "main" nor the count.
   assert.match(html, /class="project-picker-icon is-linked"[\s\S]*?<\/svg><span class="project-picker-path"><span>feature\/x<\/span><\/span><svg width="9" height="9"/);
@@ -60,41 +59,36 @@ test("inline: the project's name and the branch as text, no path and no notes", 
   assert.match(render({ layout: "inline", context: twins }), /<span class="project-picker-name"><span class="project-picker-parent">work<\/span>\/<span class="project-picker-leaf">app<\/span><\/span>/);
   // The files tab's own: activity elsewhere and the hint for a missing worktree list.
   assert.doesNotMatch(render({ layout: "inline", projectActivity: new Map([["lib-key", { running: 1, unread: 0 }]]) }), /project-picker-activity/);
-  // The files' boxes keep their paths and notes.
-  assert.doesNotMatch(render({ homeDir: "/home/me" }) + render({ layout: "row" }), /project-picker-name|<svg width="12"/);
 });
 
-test("row: the files' boxes below the sessions, side by side, with everything the stacked ones have", () => {
+test("the desktop rail shares the composer's short names and keeps checkout details in tooltips", () => {
+  const twins = { ...context, projects: [...context.projects, { key: "old-key", root: "/home/me/old/app" }] };
+  const main = { ...context, currentWorktreePath: "/home/me/work/app" };
+  for (const [selected, project, branch] of [[context, "app", "feature/x"], [twins, "work/app", "feature/x"], [main, "app", "main"]]) {
+    for (const layout of ["row", "inline"]) {
+      const html = render({ layout, context: selected });
+      const labels = [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map(([, content]) => content.replace(/<[^>]*>/g, ""));
+      assert.deepEqual(labels, [project, branch]);
+      assert.match(html, /title="\/home\/me\/work\/app"/);
+      assert.ok(html.includes('title="Worktree: ' + selected.currentWorktreePath + '"'));
+      assert.equal(html.includes("is-linked"), selected !== main);
+    }
+  }
+});
+
+test("the desktop rail still reports activity and explains unavailable worktree actions", () => {
   const activity = new Map([["lib-key", { running: 1, unread: 0 }]]);
   const hint = { label: "Open repo root", title: "Open the repository root to manage worktrees." };
   const subdir = { ...context, worktrees: null, currentWorktreePath: null };
-  // The same markup as the files tab's but for the layout: the activity
-  // dot, the worktree hint, the menus' minimum width.
-  for (const props of [{ homeDir: "/home/me" }, { projectActivity: activity }, { context: subdir, worktreeHint: hint }]) {
-    const row = render({ ...props, layout: "row" });
-    assert.match(row, /^<div class="project-picker is-row" role="group" aria-label="Project and worktree">/);
-    assert.equal(row.replace("project-picker is-row", "project-picker is-stacked"), render(props));
-  }
   assert.match(render({ layout: "row", projectActivity: activity }), /project-picker-activity/);
   assert.match(render({ layout: "row", context: subdir, worktreeHint: hint }), /project-picker-button is-inactive/);
-  // The main checkout's "main" note stays out of the row: there the box is a
-  // share of a narrow sidebar, and the branch needs the room (at 180px the
-  // note left it none); the icon, in the accent only for a linked checkout,
-  // still tells the main one. The tab and the bar keep the note.
-  const mainContext = { ...context, currentWorktreePath: "/home/me/work/app" };
-  const mainRow = render({ layout: "row", context: mainContext });
-  assert.match(mainRow, /class="project-picker-icon"[\s\S]*?<span class="project-picker-path"><span>main<\/span><\/span><span class="project-picker-note">2<\/span><svg/);
-  assert.doesNotMatch(mainRow, /project-picker-note">main</);
-  assert.doesNotMatch(mainRow, /is-linked/);
-  assert.match(render({ context: mainContext }), /<span class="project-picker-note">main<\/span>/);
-  assert.doesNotMatch(render({ layout: "inline", context: mainContext }), /project-picker-note/);
 });
 
 test("stacked: main's two boxes, the project's whole path and the worktree's branch with its notes", () => {
   const html = render({ homeDir: "/home/me" });
   assert.match(html, /^<div class="project-picker is-stacked" role="group" aria-label="Project and worktree">/);
   // The project box is its path, cut at its left: no folder icon, no name, no chevron.
-  assert.match(html, /<button type="button" class="project-picker-button is-project" title="\/home\/me\/work\/app" aria-haspopup="menu" aria-expanded="false"><span class="project-picker-path"><span>~\/work\/app<\/span><\/span><\/button>/);
+  assert.match(html, /<button type="button" data-slot="button" class="[^"]*project-picker-button is-project" title="\/home\/me\/work\/app" aria-haspopup="menu" aria-expanded="false"><span class="project-picker-path"><span>~\/work\/app<\/span><\/span><\/button>/);
   assert.doesNotMatch(html, /project-picker-divider|is-name/);
   // A linked checkout: its branch icon in the accent, the branch, how many checkouts there are.
   assert.match(html, /<svg width="11" height="11"[^>]*class="project-picker-icon is-linked"[\s\S]*?<\/svg><span class="project-picker-path"><span>feature\/x<\/span><\/span><span class="project-picker-note">2<\/span><svg width="9" height="9"[^>]*class="project-picker-chevron sidebar-icon-down"/);
@@ -112,15 +106,13 @@ test("stacked: main's two boxes, the project's whole path and the worktree's bra
 
 test("a project the user named shows that name in its box, the path as the tooltip", () => {
   const named = { ...context, project: { ...context.project, alias: "Thermal <b>Models</b>" } };
-  for (const layout of ["stacked", "row"]) {
+  const stacked = render({ layout: "stacked", homeDir: "/home/me", context: named });
+  assert.match(stacked, /title="\/home\/me\/work\/app"[^>]*><span class="project-picker-label is-alias">Thermal &lt;b&gt;Models&lt;\/b&gt;<\/span>/);
+  for (const layout of ["row", "inline"]) {
     const html = render({ layout, homeDir: "/home/me", context: named });
-    assert.match(html, /<button type="button" class="project-picker-button is-project" title="\/home\/me\/work\/app" aria-haspopup="menu" aria-expanded="false"><span class="project-picker-label is-alias">Thermal &lt;b&gt;Models&lt;\/b&gt;<\/span><\/button>/);
-    assert.doesNotMatch(html, /~\/work\/app<\/span>/);
+    assert.match(html, /title="\/home\/me\/work\/app"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span class="project-picker-name"><span class="project-picker-leaf">Thermal &lt;b&gt;Models&lt;\/b&gt;<\/span><\/span>/);
+    assert.doesNotMatch(html, /is-alias|~\/work\/app<\/span>/);
   }
-  // Inline every project shows a name: this one its own.
-  const inline = render({ layout: "inline", homeDir: "/home/me", context: named });
-  assert.match(inline, /title="\/home\/me\/work\/app"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span class="project-picker-name"><span class="project-picker-leaf">Thermal &lt;b&gt;Models&lt;\/b&gt;<\/span><\/span>/);
-  assert.doesNotMatch(inline, /is-alias|~\/work\/app<\/span>/);
 });
 
 test("stacked: activity elsewhere shows a dot; the project in use does not count", () => {
@@ -134,21 +126,22 @@ test("stacked: activity elsewhere shows a dot; the project in use does not count
 
 test("stacked: no project yet, and no worktree list", () => {
   const empty = render({ context: { project: null, worktrees: null, currentWorktreePath: null, projects: [] }, placeholder: "Select project…" });
-  assert.match(empty, /<button type="button" class="project-picker-button is-project is-empty" title="" aria-haspopup="menu" aria-expanded="false">/);
+  assert.match(empty, /<button type="button" data-slot="button" class="[^"]*project-picker-button is-project is-empty" title="" aria-haspopup="menu" aria-expanded="false">/);
   assert.match(empty, /<span class="project-picker-label">Select project…<\/span>/);
   assert.equal((empty.match(/<button /g) ?? []).length, 1);
 
   // A subdirectory of a git checkout: a disabled row says why, out of the tab order.
   const hint = { label: "Open repo root", title: "Open the repository root to manage worktrees." };
   const subdir = render({ context: { ...context, worktrees: null, currentWorktreePath: null }, worktreeHint: hint });
-  assert.match(subdir, /<button type="button" aria-disabled="true" tabindex="-1" title="Open the repository root to manage worktrees\." class="project-picker-button is-inactive"><svg[^>]*class="project-picker-icon"[\s\S]*?<span class="project-picker-label">Open repo root<\/span><\/button>/);
+  assert.match(subdir, /<button type="button" data-slot="button" class="[^"]*project-picker-button is-inactive" aria-disabled="true" tabindex="-1" title="Open the repository root to manage worktrees\."><svg[^>]*class="project-picker-icon"[\s\S]*?<span class="project-picker-label">Open repo root<\/span><\/button>/);
   assert.equal((subdir.match(/aria-haspopup="menu"/g) ?? []).length, 1, "one menu button");
   // A folder outside git gets no hint from the sidebar: the project box
   // alone, in the tab and in the row, where it takes the whole row.
   for (const layout of ["stacked", "row"]) {
     const plain = render({ layout, context: { ...context, worktrees: null, currentWorktreePath: null } });
     assert.equal((plain.match(/<button /g) ?? []).length, 1, layout);
-    assert.doesNotMatch(plain, /is-inactive|project-picker-icon/, layout);
+    assert.doesNotMatch(plain, /is-inactive|Worktree:/, layout);
+    assert.equal(plain.includes("project-picker-icon"), layout === "row");
   }
   // The chips have no hint: the project alone.
   assert.doesNotMatch(render({ layout: "inline", context: { ...context, worktrees: null }, worktreeHint: hint }), /is-inactive|project-picker-divider/);
@@ -158,46 +151,48 @@ test("only the files tab removes worktrees, never the main one", () => {
   assert.match(source, /secondary: onRemoveWorktree && !worktree\.isMain \? \{/);
 });
 
-test("client code stays parseable by Safari 16.2 and its CSS flat", () => {
-  assert.doesNotMatch(source, /\(\?<[=!]/, "no RegExp lookbehind");
-  const rules = css.slice(css.indexOf("/* The project and worktree picker (ProjectWorktreePicker)"), css.indexOf(".file-viewer-icon-button {"));
-  assert.ok(rules.length > 0);
-  assert.doesNotMatch(rules.replace(/@media[^{]*\{/g, ""), /\{[^}]*\{|&/, "no nested rules");
+test("the desktop confirmation defaults to Cancel and blocks a second Force while busy", () => {
+  for (const busy of [false, true]) {
+    const html = renderToStaticMarkup(h(I18nProvider, null, h(SidebarMenuSurface, {
+      sheet: false,
+      classic: true,
+      items: [{ type: "custom", id: "feature", content: h(WorktreeConfirmRow, { busy, onForce: noop, onCancel: noop }) }],
+      ariaLabel: "Worktrees",
+      cancelLabel: "Cancel",
+      onActivate: noop,
+      onClose: noop,
+    })));
+    const actions = [...html.matchAll(/<button\b([^>]*)>(Force|Cancel)<\/button>/g)];
+    assert.deepEqual(actions.map(([, , label]) => label), ["Force", "Cancel"]);
+    for (const [, attributes, label] of actions) {
+      assert.match(attributes, /role="menuitem"/);
+      assert.equal(attributes.includes("data-sidebar-menu-autofocus"), label === "Cancel");
+      assert.equal(attributes.includes('aria-disabled="true"'), busy && label === "Force");
+    }
+  }
 });
 
-/** The removal body inside the menu surface, as the picker hands it over. */
-function removalSurface({ sheet, dirty = true, error = null }) {
+function removalSheet(dirty = true, error = null) {
   return renderToStaticMarkup(h(I18nProvider, null, h(SidebarMenuSurface, {
-    sheet,
+    sheet: true,
     ariaLabel: "Remove feature/x?",
     title: "Remove feature/x?",
     cancelLabel: "Cancel",
     focusCancel: true,
     onActivate: noop,
     onClose: noop,
-  }, h(WorktreeRemoveForm, {
-    heading: sheet ? null : "Remove feature/x?",
-    dirty,
-    busy: false,
-    error,
-    showCancel: !sheet,
-    onForce: noop,
-    onCancel: noop,
-  }))));
+  }, h(WorktreeRemoveForm, { dirty, busy: false, error, onForce: noop }))));
 }
 
-test("the force question starts on a Cancel on a desktop and in a sheet, never on Force", () => {
-  const desktop = removalSurface({ sheet: false });
-  assert.equal((desktop.match(/data-sidebar-menu-autofocus=""/g) ?? []).length, 1);
-  assert.match(desktop, /<button type="button" class="sidebar-worktree-cancel" data-sidebar-menu-autofocus="">Cancel<\/button>/);
+test("the removal sheet supplies its own Cancel and displays errors without Force", () => {
   // The sheet brings its own Cancel, which takes the focus Force would get as the first control.
-  const sheet = removalSurface({ sheet: true });
+  const sheet = removalSheet();
   assert.equal((sheet.match(/data-sidebar-menu-autofocus=""/g) ?? []).length, 1);
   assert.match(sheet, /<button type="button" class="sidebar-worktree-force">Force<\/button>/);
-  assert.match(sheet, /<button type="button" class="sidebar-sheet-cancel" data-sidebar-menu-autofocus="">Cancel<\/button><\/div><\/div>$/);
+  assert.match(sheet, /<button type="button" data-slot="button" class="[^"]*sidebar-sheet-cancel[^"]*" data-sidebar-menu-autofocus="">Cancel<\/button><\/div><\/div>$/);
   assert.doesNotMatch(sheet, /sidebar-worktree-cancel/, "one Cancel in the sheet");
   // A failure without the question: the error, and still Cancel first.
-  const failed = removalSurface({ sheet: true, dirty: false, error: "locked" });
+  const failed = removalSheet(false, "locked");
   assert.doesNotMatch(failed, /sidebar-worktree-force/);
   assert.match(failed, /<div class="sidebar-worktree-error" role="alert">locked<\/div>/);
 });

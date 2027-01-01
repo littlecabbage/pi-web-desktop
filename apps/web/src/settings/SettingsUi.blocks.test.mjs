@@ -26,8 +26,12 @@ const render = (element) => renderToStaticMarkup(element);
 const noop = () => {};
 
 test("a scope tag shows the caller's label and tints only the project scope", () => {
-  assert.equal(render(h(ConfigScopeTag, { scope: "project" }, "项目")), '<span class="config-scope-tag is-project">项目</span>');
-  assert.equal(render(h(ConfigScopeTag, { scope: "global" }, "global")), '<span class="config-scope-tag">global</span>');
+  const projectHtml = render(h(ConfigScopeTag, { scope: "project" }, "项目"));
+  const globalHtml = render(h(ConfigScopeTag, { scope: "global" }, "global"));
+  assert.match(projectHtml, /data-slot="badge"[^>]*data-scope="project"[^>]*>项目<\/span>/);
+  assert.match(projectHtml, /text-primary/);
+  assert.match(globalHtml, /data-slot="badge"[^>]*data-scope="global"[^>]*>global<\/span>/);
+  assert.doesNotMatch(globalHtml, /text-primary/);
 });
 
 test("a scope switch shows why an option is unavailable as visible text", () => {
@@ -134,7 +138,7 @@ test("a trust notice offers its button only when the caller can trust the projec
   // A label without a handler would be a button that does nothing.
   assert.doesNotMatch(render(h(ConfigTrustNotice, { message: "x", trustLabel: "Trust project" })), /<button/);
   const html = render(h(ConfigTrustNotice, { message: "x", trustLabel: "Trust project", onTrust: noop }));
-  assert.match(html, /^<div role="status" class="config-notice has-action"><span class="config-notice-text">x<\/span><button type="button" class="config-button config-button-secondary config-button-small">Trust project<\/button><\/div>$/);
+  assert.match(html, /^<div role="status" class="config-notice has-action"><span class="config-notice-text">x<\/span><button type="button"[^>]*data-config-variant="secondary" data-config-size="small"[^>]*>Trust project<\/button><\/div>$/);
   assert.match(render(h(ConfigNotice, { action: h("a", { href: "#" }, "Open") }, "Off")), /class="config-notice has-action"/);
 });
 
@@ -157,7 +161,7 @@ test("the add panel lays out the catalog, save target, source box, caller contro
   assert.match(html, /<div class="config-detail-title">Add plugin<\/div><span class="config-add-source-catalogs"><a href="https:\/\/pi\.dev\/packages" target="_blank" rel="noopener noreferrer" class="config-add-source-catalog">pi\.dev\/packages<\/a><\/span>/);
   // Where it saves comes first under the title, before the source box.
   assert.match(html, /<\/a><\/span><\/div><div class="save-target">~\/\.pi\/agent\/\{npm,git\}<\/div><\/div><div class="config-field">/);
-  assert.match(html, /<span class="config-field-label">Source<\/span><input id="plugin-source" aria-label="Source" class="config-add-source-input" placeholder="npm:@scope\/package" value=""\/>/);
+  assert.match(html, /<span class="config-field-label">Source<\/span><input[^>]*data-slot="input"[^>]*id="plugin-source"[^>]*aria-label="Source"[^>]*placeholder="npm:@scope\/package"[^>]*value=""\/>/);
   // The caller's controls sit between the box and the examples.
   assert.match(html, /<\/div><div class="caller-controls">controls<\/div><div class="config-add-source-examples">/);
   assert.match(html, /<div class="config-add-source-examples-label">Examples<\/div>/);
@@ -199,7 +203,7 @@ test("the multiline add box is a textarea where Enter adds a line and Cmd/Ctrl+E
     examples: [],
     multiline: true,
   }));
-  assert.match(html, /<textarea id="mcp-add-source" aria-label="Server to add" class="config-add-source-input is-multiline" placeholder="https:\/\/…" rows="5" spellCheck="false" autoCapitalize="off" autoCorrect="off">npx x<\/textarea>/);
+  assert.match(html, /<textarea[^>]*data-slot="textarea"[^>]*id="mcp-add-source"[^>]*aria-label="Server to add"[^>]*placeholder="https:\/\/…"[^>]*rows="5"[^>]*spellCheck="false"[^>]*autoCapitalize="off"[^>]*autoCorrect="off"[^>]*>npx x<\/textarea>/);
   assert.doesNotMatch(html, /<input/, "no single-line box beside it");
 
   const key = (overrides) => ({ key: "Enter", metaKey: false, ctrlKey: false, nativeEvent: { isComposing: false }, keyCode: 13, ...overrides });

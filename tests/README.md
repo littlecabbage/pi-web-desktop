@@ -29,7 +29,7 @@ diff -u tests/fixtures/p0-inventory.json "$LAB/inventory.json"
 
 两版使用同一台机器和同一 Node 版本。在上一步的终端中运行，分别检查每次 `npm test` 的退出码。报告器记录运行期生成的用例，按文件、用例名和重复次数核对。新增用例以及原失败或跳过项转为通过均可接受。原有通过项被跳过会报错。
 
-`fixtures/web-test-moves.json` 记录文件移动，`renamed-tests.json` 逐项记录名称变化。`retired-tests.json` 明列随框架移除的 21 条旧断言及其替代检查。比较器只允许每条旧断言退出一次，并要求对应的新检查实际执行且通过。报告分别列出退出数、意外丢失数和缺失的替代检查数。独立核心构建缺少可选组件测试，需与完整构建分开统计。
+`fixtures/web-test-moves.json` 记录文件移动，`renamed-tests.json` 逐项记录名称变化。`retired-tests.json` 明列随框架和侧栏布局退役的旧断言及替代检查。比较器只允许每条旧断言退出一次，并要求对应的新检查实际执行且通过。报告分别列出退出数、意外丢失数和缺失的替代检查数。独立核心构建缺少可选组件测试，需与完整构建分开统计。
 
 ```sh
 record_pi_tests() (

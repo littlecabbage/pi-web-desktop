@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/hooks/useI18n";
+import { Button, Input } from "@pi-web-desktop/ui/ui";
 
 /**
  * A worktree menu's "New worktree…" body (apps/web/src/workspace/ProjectWorktreePicker.tsx,
@@ -10,14 +11,12 @@ import { useI18n } from "@/hooks/useI18n";
  * tab's classic menu it shows under the list, as on main.
  */
 export function WorktreeCreateForm({
-  heading,
   busy,
   error,
   showCancel,
   onCreate,
   onCancel,
 }: {
-  heading: string | null;
   busy: boolean;
   error: string | null;
   showCancel: boolean;
@@ -32,9 +31,8 @@ export function WorktreeCreateForm({
   };
   return (
     <div className="sidebar-worktree-form">
-      {heading && <div className="sidebar-menu-header">{heading}</div>}
-      <input
-        className="sidebar-worktree-input"
+      <Input
+        className="sidebar-worktree-input h-7 bg-bg-panel font-mono text-xs"
         data-sidebar-menu-autofocus=""
         value={branch}
         readOnly={busy}
@@ -48,13 +46,13 @@ export function WorktreeCreateForm({
         }}
       />
       <div className="sidebar-worktree-form-buttons">
-        <button type="button" className="sidebar-worktree-create" disabled={busy || !trimmed} onClick={submit}>
+        <Button size="sm" className="sidebar-worktree-create flex-1" disabled={busy || !trimmed} onClick={submit}>
           {busy ? t("sidebar.creating") : t("sidebar.create")}
-        </button>
+        </Button>
         {showCancel && (
-          <button type="button" className="sidebar-worktree-cancel" onClick={onCancel}>
+          <Button variant="secondary" size="sm" className="sidebar-worktree-cancel" onClick={onCancel}>
             {t("sidebar.cancel")}
-          </button>
+          </Button>
         )}
       </div>
       {error && <div className="sidebar-worktree-error" role="alert">{error}</div>}

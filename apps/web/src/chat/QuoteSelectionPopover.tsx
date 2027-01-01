@@ -6,6 +6,7 @@ import { buildQuotedSelection, isQuoteKey } from "@/lib/quoted-selection";
 import { useI18n } from "@/hooks/useI18n";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { errorMessage } from "@/lib/errors";
+import { Button } from "@pi-web-desktop/ui/ui";
 
 export interface QuoteSelectionPopoverProps {
   /** The transcript or file preview a selection must sit in for the popover to offer it. */
@@ -201,38 +202,25 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, filePath, revealC
     <div
       ref={quotePopoverRef}
       role={quoteInputOpen ? "dialog" : "toolbar"}
-      className="motion-open-down"
+      className={`motion-open-down fixed z-[260] flex max-w-[calc(100vw-16px)] flex-wrap gap-[3px] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md ${quoteInputOpen ? "w-[min(420px,calc(100vw-16px))] p-3" : "p-[3px]"}`}
       aria-label={t(quoteInputOpen ? "chat.newQuoteChat" : "chat.selectionActions")}
       style={{
-        position: "fixed",
         top: quotedSelection.top,
         left: quotedSelection.left,
-        zIndex: 260,
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 3,
-        width: quoteInputOpen ? "min(420px, calc(100vw - 16px))" : undefined,
-        maxWidth: "calc(100vw - 16px)",
         maxHeight: "calc(var(--app-viewport-height, 100dvh) - 16px)",
-        overflowY: "auto",
-        padding: quoteInputOpen ? 12 : 3,
-        border: "1px solid var(--border)",
-        borderRadius: 6,
-        background: "var(--bg)",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
       }}
     >
       {quoteInputOpen ? (
         <fieldset
           disabled={quoteSubmitting}
           aria-busy={quoteSubmitting}
-          style={{ width: "100%", minWidth: 0, margin: 0, padding: 0, border: "none", display: "flex", flexDirection: "column", gap: 10 }}
+          className="m-0 flex w-full min-w-0 flex-col gap-2.5 border-0 p-0"
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600 }}>{t("chat.askInSideChat")}</span>
-            <button type="button" className="file-viewer-icon-button" title={t("i18n.close")} aria-label={t("i18n.close")} disabled={quoteSubmitting} onClick={closeQuotedSelection} style={{ border: "none" }}>
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-xs font-semibold">{t("chat.askInSideChat")}</span>
+            <Button variant="ghost" size="icon" title={t("i18n.close")} aria-label={t("i18n.close")} disabled={quoteSubmitting} onClick={closeQuotedSelection}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-            </button>
+            </Button>
           </div>
           <ChatInput
             ref={quoteChatInputRef}
@@ -241,40 +229,40 @@ export function QuoteSelectionPopover({ rootRef, chatInputRef, filePath, revealC
             onAbort={closeQuotedSelection}
             isStreaming={false}
           />
-          {quoteError && <div role="alert" style={{ color: "var(--danger)", fontSize: 12, overflowWrap: "anywhere" }}>{quoteError}</div>}
+          {quoteError && <div role="alert" className="text-xs text-danger [overflow-wrap:anywhere]">{quoteError}</div>}
         </fieldset>
       ) : <>
-      <button
-        type="button"
-        className="file-viewer-icon-button"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-[35px] gap-[5px] text-xs text-foreground"
         title={`${t("chat.quoteSelection")} (Q)`}
         aria-label={t("chat.quoteSelection")}
         aria-keyshortcuts="Q"
         onPointerDown={(event) => event.preventDefault()}
         onClick={quoteSelectionHere}
-        style={{ width: "auto", height: 35, flex: "0 0 auto", gap: 5, padding: "0 10px", border: "none", fontSize: 12, fontWeight: 500 }}
       >
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
           <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z" />
         </svg>
         <span>{t("chat.quoteSelection")}</span>
-      </button>
+      </Button>
       {startSideChat && (
-        <button
-          type="button"
-          className="file-viewer-icon-button"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-[35px] gap-[5px] text-xs text-foreground"
           title={t("chat.askInSideChat")}
           aria-label={t("chat.askInSideChat")}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => { setQuoteInputOpen(true); window.getSelection()?.removeAllRanges(); }}
-          style={{ width: "auto", height: 35, flex: "0 0 auto", gap: 5, padding: "0 10px", border: "none", fontSize: 12, fontWeight: 500 }}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 12a8 8 0 0 1-8 8H5.5a2 2 0 0 1-1.4-3.4A8 8 0 1 1 21 12z" />
           </svg>
           <span>{t("chat.askInSideChat")}</span>
-        </button>
+        </Button>
       )}
       </>}
     </div>,

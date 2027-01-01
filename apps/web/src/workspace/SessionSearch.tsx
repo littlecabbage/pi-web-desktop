@@ -4,6 +4,7 @@ import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "@/hooks/useI18n";
 import { formatRelativeTime } from "@/lib/i18n/format";
+import { Badge } from "@pi-web-desktop/ui/ui";
 import { projectNameOf } from "@/lib/session-tree";
 import { sideChatHit } from "@/lib/session-search-hit";
 import type { Translate } from "@/lib/i18n/types";
@@ -101,7 +102,7 @@ export function SessionSearch({ open, query, children, selectedSessionId, onSele
                 {titleMatch ? <>{before}<mark className="rounded-sm bg-accent/20 text-text">{match}</mark>{after}</> : title}
               </span>
               {archivedSessionIds?.has(session.id) && (
-                <span className="shrink-0 rounded-[4px] border border-border px-1 text-[10px] leading-[14px] text-text-dim">{t("sidebar.archived")}</span>
+                <Badge variant="outline" className="shrink-0 rounded-[4px] px-1 py-0 text-[10px] leading-[14px] font-normal text-text-dim">{t("sidebar.archived")}</Badge>
               )}
             </span>
             {sideHit && (

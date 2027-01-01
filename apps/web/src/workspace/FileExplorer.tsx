@@ -2,8 +2,11 @@
 
 import { apiFetch as fetch, apiPath } from "@pi-web-desktop/component-sdk/client";
 import { createContext, forwardRef, useContext, useState, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { Button, IconButton, Input, PanelState, Progress, cn } from "@pi-web-desktop/ui/ui";
+import { FileActions, FileChevron, FileTree, FileTreeRow, GitStatusBadge } from "./FileTreeRows";
+import { GitChangesPanel } from "./GitChangesPanel";
 import { getFileIcon, FolderIcon } from "@pi-web-desktop/ui/FileIcons";
-import { CopyIcon, DownloadIcon, FolderOpenIcon, FolderPlusIcon, MentionIcon, MentionPathIcon, MoreIcon, PencilIcon, TrashIcon } from "@pi-web-desktop/ui/SidebarIcons";
+import { CopyIcon, DownloadIcon, FolderOpenIcon, FolderPlusIcon, MentionIcon, PencilIcon, SearchIcon, SpinnerIcon, TrashIcon, UploadIcon } from "@pi-web-desktop/ui/SidebarIcons";
 import { SidebarMenu, SidebarMenuQuestion, type SidebarMenuAnchor, type SidebarMenuItem, type SidebarMenuSelectEvent } from "./SidebarMenu";
 import {
   encodeFilePathForApi,
@@ -13,7 +16,7 @@ import {
   joinFilePath,
   normalizeFilePathSlashes,
 } from "@/lib/file-paths";
-import type { GitFileStatus, GitFileStatusKind, GitStatusResponse } from "@/lib/git-types";
+import type { GitFileStatus, GitStatusResponse } from "@/lib/git-types";
 import type { FileIndexEntry } from "@/lib/file-fuzzy";
 import {
   collectDroppedItems,
@@ -34,10 +37,9 @@ import { formatImageBytes } from "@/lib/model-image-limits";
 import { buildSearchTree, firstShownFile, type SearchTreeNode } from "@/lib/search-tree";
 import type { FileTreeHiddenReason } from "@/lib/file-tree-visibility";
 import { createExpandedPathsMemory } from "@/lib/file-tree-expansion";
-import { loadChangesViewMode, saveChangesViewMode, type ChangesViewMode } from "@/lib/sidebar-prefs";
 import { droppedItems } from "@/hooks/useDragDrop";
 import { useI18n } from "@/hooks/useI18n";
-import type { MessageKey, Translate } from "@/lib/i18n/types";
+import type { Translate } from "@/lib/i18n/types";
 import { errorMessage } from "@/lib/errors";
 import { copyText } from "@/lib/clipboard";
 import { buildAtMentionText } from "@/lib/file-fuzzy";
@@ -260,19 +262,6 @@ export function buildFileMenuItems({
 // A folder hovered this long during a drag opens, so a deep target is reachable.
 const DRAG_EXPAND_DELAY_MS = 600;
 
-function elementAnchor(element: HTMLElement): SidebarMenuAnchor {
-  const rect = element.getBoundingClientRect();
-  return { kind: "rect", rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }, align: "end" };
-}
-
-/** Where a right-click on a row opens its menu. */
-function contextMenuAnchor(event: React.MouseEvent<HTMLElement>): SidebarMenuAnchor {
-  // The keyboard's context-menu key reports no pointer position.
-  return event.clientX === 0 && event.clientY === 0
-    ? elementAnchor(event.currentTarget)
-    : { kind: "point", x: event.clientX, y: event.clientY };
-}
-
 function isSameOrInside(target: string, ancestor: string): boolean {
   const a = normalizeFilePathSlashes(target);
   const b = normalizeFilePathSlashes(ancestor).replace(/\/$/, "");
@@ -290,6 +279,7 @@ function InlineNameInput({
   onSubmit: (name: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef(false);
   useEffect(() => {
@@ -308,14 +298,18 @@ function InlineNameInput({
     else onCancel();
   };
   return (
-    <input
+    <Input
       ref={inputRef}
+      aria-label={t(initial ? "files.rename" : "files.newFolder")}
       defaultValue={initial}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === "Enter") { event.preventDefault(); finish(true); }
-        if (event.key === "Escape") { event.preventDefault(); finish(false); }
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.key !== "Enter" && event.key !== "Escape") return;
+        event.preventDefault();
+        finish(event.key === "Enter");
+        event.currentTarget.closest<HTMLElement>('[role="treeitem"]')?.focus();
       }}
       onBlur={() => finish(true)}
       spellCheck={false}
@@ -329,9 +323,9 @@ function NewFolderRow({ directory, depth }: { directory: string; depth: number }
   const manage = useContext(FileManageContext);
   if (!manage || manage.creatingIn !== directory) return null;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 4, paddingLeft: 8 + depth * 14, paddingRight: 8, height: "var(--row-height-compact)" }}>
-      <span style={{ width: 10, flexShrink: 0 }} />
-      <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><FolderIcon size={14} open={false} /></span>
+    <div className="workspace-nav-row gap-1 pr-2" style={{ paddingInlineStart: 8 + depth * 14 }}>
+      <FileChevron />
+      <span className="flex shrink-0 items-center"><FolderIcon size={14} open={false} /></span>
       <InlineNameInput
         initial=""
         isDir
@@ -402,60 +396,11 @@ async function allowOutsideLink(linkPath: string, target: string): Promise<void>
 
 const EMPTY_GIT_FILES: GitFileStatus[] = [];
 
-export function gitStatusMessage(status: GitStatusResponse | null | undefined) {
-  if (status === undefined) return "files.loading";
-  if (status === null) return "files.gitStatusFailed";
-  if (!status.isGitRepository) return "files.notGitRepository";
-  return status.files.length === 0 ? "files.gitClean" : null;
-}
-
 async function fetchGitStatus(cwd: string, signal: AbortSignal): Promise<GitStatusResponse> {
   const params = new URLSearchParams({ cwd });
   const res = await fetch(`/api/git/status?${params.toString()}`, { signal });
   if (!res.ok) throw new Error(`Failed to load Git status (HTTP ${res.status})`);
   return res.json() as Promise<GitStatusResponse>;
-}
-
-const GIT_STATUS_KEYS: Record<GitFileStatusKind, MessageKey> = {
-  modified: "files.modified",
-  added: "files.added",
-  deleted: "files.deleted",
-  renamed: "files.renamed",
-  untracked: "files.untracked",
-  conflict: "files.conflict",
-};
-
-const GIT_STATUS_COLORS: Record<GitFileStatusKind, string> = {
-  modified: "var(--warning)",
-  added: "var(--success)",
-  deleted: "var(--danger)",
-  renamed: "#60a5fa",
-  untracked: "var(--success)",
-  conflict: "var(--danger)",
-};
-
-function GitStatusBadge({ status, t }: { status: GitFileStatus; t: Translate }) {
-  return (
-    <span
-      title={t(GIT_STATUS_KEYS[status.status])}
-      aria-label={t(GIT_STATUS_KEYS[status.status])}
-      style={{
-        width: 14,
-        height: 14,
-        flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        color: GIT_STATUS_COLORS[status.status],
-        fontFamily: "var(--font-mono)",
-        fontSize: "calc(11px + var(--ui-font-size-offset, 0px))",
-        fontWeight: 500,
-        lineHeight: "15px",
-      }}
-    >
-      {status.code}
-    </span>
-  );
 }
 
 function OutsideLinkIcon({ size = 11 }: { size?: number }) {
@@ -465,6 +410,14 @@ function OutsideLinkIcon({ size = 11 }: { size?: number }) {
       <path d="M10 14 21 3" />
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
     </svg>
+  );
+}
+
+function FileMarker({ label, color }: { label: string; color: string }) {
+  return (
+    <span role="img" title={label} aria-label={label} className="flex size-3.5 shrink-0 items-center justify-center">
+      <span className={cn("size-1.5 rounded-full", color)} />
+    </span>
   );
 }
 
@@ -633,18 +586,20 @@ export function TreeNode({
   }, [node.fullPath, node.outsideLinkEncloses, pendingLinkTarget, loadChildren, t]);
 
   const isCurrent = manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath);
+  const menuOpen = manage?.menuPath === node.fullPath;
+  const openMenu = manage && !renaming
+    ? (anchor: SidebarMenuAnchor, opener: HTMLElement | null) => manage.openMenu(node, anchor, opener)
+    : undefined;
 
   return (
-    <div>
-      <div
+    <div role="none">
+      <FileTreeRow
+        depth={depth}
+        expanded={node.isDir ? open : undefined}
         aria-current={isCurrent || undefined}
-        className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
         onClick={handleClick}
-        onContextMenu={manage && !renaming ? (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          manage.openMenu(node, contextMenuAnchor(event), null);
-        } : undefined}
+        menuOpen={menuOpen}
+        openMenu={openMenu}
         draggable={Boolean(manage) && !renaming}
         onDragStart={manage ? (event) => {
           // Dropped onto the composer, it becomes a mention (useDragDrop).
@@ -690,34 +645,14 @@ export function TreeNode({
           onDropFiles?.(node.fullPath, droppedItems(event.dataTransfer));
         }}
         style={{
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          paddingLeft: 8 + depth * 14,
-          paddingRight: 8,
-          height: "var(--row-height-compact)",
-          cursor: "pointer",
-          opacity: manage?.draggingPath === node.fullPath ? 0.5 : 1,
-          // The hover's fill is the stylesheet's (.file-tree-row:hover).
+          opacity: manage?.draggingPath === node.fullPath ? 0.5 : undefined,
           background: isDropTarget ? "color-mix(in srgb, var(--accent) 16%, transparent)" : undefined,
-          outline: isDropTarget ? "1px dashed var(--accent)" : "none",
-          outlineOffset: -1,
-          borderRadius: 4,
-          userSelect: "none",
+          outline: isDropTarget ? "1px dashed var(--accent)" : undefined,
+          outlineOffset: isDropTarget ? -1 : undefined,
         }}
       >
-        {node.isDir && (
-          <svg
-            width="10" height="10" viewBox="0 0 10 10" fill="none"
-            stroke="var(--text-dim)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-            style={{ flexShrink: 0, transform: open ? "rotate(90deg)" : "none", transition: "transform 0.1s" }}
-          >
-            <polyline points="3 2 7 5 3 8" />
-          </svg>
-        )}
-        {!node.isDir && <span style={{ width: 10, flexShrink: 0 }} />}
-        <span style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: hidden ? HIDDEN_ENTRY_OPACITY : 1 }}>
+        <FileChevron open={node.isDir ? open : undefined} />
+        <span className="flex shrink-0 items-center" style={{ opacity: hidden ? HIDDEN_ENTRY_OPACITY : undefined }}>
           {node.isDir ? <FolderIcon size={14} open={open} /> : getFileIcon(node.name, 14)}
         </span>
         {renaming && manage ? (
@@ -728,151 +663,60 @@ export function TreeNode({
             onCancel={manage.cancelEdit}
           />
         ) : (
-        <span
-          data-hidden-reason={hidden}
-          style={{
-            fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-            fontWeight: isCurrent ? 500 : 400,
-            lineHeight: "16px",
-            color: isCurrent ? "var(--text)" : "var(--text-muted)",
-            opacity: hidden ? HIDDEN_ENTRY_OPACITY : 1,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            flex: 1,
-          }}
-          title={hidden ? `${node.fullPath}\n${t(HIDDEN_REASON_KEYS[hidden])}` : node.fullPath}
-        >
-          {node.name}
-        </span>
+          <span
+            data-hidden-reason={hidden}
+            className="flex-1 truncate"
+            style={{ opacity: hidden ? HIDDEN_ENTRY_OPACITY : undefined }}
+            title={hidden ? `${node.fullPath}\n${t(HIDDEN_REASON_KEYS[hidden])}` : node.fullPath}
+          >
+            {node.name}
+          </span>
         )}
         <span className="file-tree-meta">
-        {pendingLinkTarget && (
-          <span
-            title={t("files.outsideLink", { target: pendingLinkTarget })}
-            aria-label={t("files.outsideLink", { target: pendingLinkTarget })}
-            style={{ width: 14, height: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-dim)" }}
-          >
-            <OutsideLinkIcon />
-          </span>
-        )}
-        {highlighted && (
-          <span
-            title={t("files.newlyUploaded")}
-            aria-label={t("files.newlyUploaded")}
-            style={{ width: 14, height: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#3b82f6" }} />
-          </span>
-        )}
-        {!node.isDir && gitStatus && (
-          <GitStatusBadge status={gitStatus} t={t} />
-        )}
-        {containsGitChanges && (
-          <span
-            title={t("files.containsChangedFiles")}
-            aria-label={t("files.containsChangedFiles")}
-            style={{
-              width: 14,
-              height: 14,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--warning)" }} />
-          </span>
-        )}
+          {pendingLinkTarget && (
+            <span
+              title={t("files.outsideLink", { target: pendingLinkTarget })}
+              aria-label={t("files.outsideLink", { target: pendingLinkTarget })}
+              className="flex size-3.5 shrink-0 items-center justify-center text-text-dim"
+            >
+              <OutsideLinkIcon />
+            </span>
+          )}
+          {highlighted && <FileMarker label={t("files.newlyUploaded")} color="bg-info" />}
+          {!node.isDir && gitStatus && <GitStatusBadge status={gitStatus} t={t} />}
+          {containsGitChanges && <FileMarker label={t("files.containsChangedFiles")} color="bg-[var(--git-modified)]" />}
         </span>
-        {loading && (
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" strokeWidth="2" strokeLinecap="round">
-            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
-          </svg>
-        )}
-        {/* As a session row's: hidden until hovered (CSS); on a phone or a
-            screen without hover ⋯ stays, and Mention is in the menu. No Tab
-            stop where they hide: the rows are not in the Tab order, and an
-            open folder's buttons would put hundreds of stops before the chat. */}
+        {loading && <SpinnerIcon size={10} className="shrink-0 text-text-dim" />}
         {!renaming && (onAtMention || manage) && (
-          <span className="file-tree-actions">
-            {onAtMention && !manage?.mobile && (
-              <button
-                type="button"
-                className="file-tree-action file-tree-wide-action file-tree-quick-action"
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAtMention(getRelativeFilePath(node.fullPath, cwd), node.isDir);
-                }}
-                title={t("files.insertPath")}
-                aria-label={t("files.insertPath")}
-              >
-                <MentionPathIcon />
-              </button>
-            )}
-            {manage && (
-              <button
-                type="button"
-                className={`file-tree-action file-tree-more-action${manage.menuPath === node.fullPath ? " is-active" : ""}`}
-                tabIndex={manage.mobile ? undefined : -1}
-                aria-haspopup="menu"
-                aria-expanded={manage.menuPath === node.fullPath}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  manage.openMenu(node, elementAnchor(e.currentTarget), e.currentTarget);
-                }}
-                title={t("files.more")}
-                aria-label={t("files.more")}
-              >
-                <MoreIcon size={14} />
-              </button>
-            )}
-          </span>
+          <FileActions
+            openMenu={openMenu}
+            menuOpen={menuOpen}
+            mobile={manage?.mobile}
+            onMention={onAtMention && (() => onAtMention(getRelativeFilePath(node.fullPath, cwd), node.isDir))}
+            t={t}
+          />
         )}
-      </div>
+      </FileTreeRow>
       {node.isDir && open && pendingLinkTarget && (
         <div
-          style={{
-            paddingLeft: 8 + (depth + 1) * 14,
-            paddingRight: 8,
-            paddingTop: 3,
-            paddingBottom: 5,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
-            gap: 4,
-            fontSize: 11,
-            color: "var(--text-dim)",
-          }}
+          className="flex flex-col items-start gap-1 pe-2 pt-0.5 pb-1 text-[length:var(--workspace-meta-size)] text-muted-foreground"
+          style={{ paddingInlineStart: 8 + (depth + 1) * 14 }}
         >
-          <span style={{ wordBreak: "break-all" }}>{t("files.outsideLink", { target: pendingLinkTarget })}</span>
+          <span className="break-all">{t("files.outsideLink", { target: pendingLinkTarget })}</span>
           {node.outsideLinkEncloses && (
-            <span style={{ color: "var(--warning)" }}>{t("files.outsideLinkEncloses")}</span>
+            <span className="text-warning">{t("files.outsideLinkEncloses")}</span>
           )}
-          <button
-            type="button"
+          <Button
+            size="xs"
+            variant="outline"
             onClick={handleAllowLink}
             disabled={allowingLink}
             title={t("files.allowOutsideLinkTitle", { target: pendingLinkTarget })}
-            style={{
-              height: "var(--row-button-compact)",
-              padding: "0 8px",
-              background: "var(--bg-panel)",
-              border: "1px solid var(--border)",
-              borderRadius: 4,
-              color: "var(--accent)",
-              cursor: allowingLink ? "default" : "pointer",
-              opacity: allowingLink ? 0.6 : 1,
-              fontSize: 11,
-              fontWeight: 600,
-              whiteSpace: "nowrap",
-            }}
           >
             {t("files.allowOutsideLink")}
-          </button>
+          </Button>
           {allowLinkError && (
-            <span role="alert" style={{ color: "var(--danger)", wordBreak: "break-word" }}>{allowLinkError}</span>
+            <span role="alert" className="wrap-anywhere text-danger">{allowLinkError}</span>
           )}
         </div>
       )}
@@ -902,13 +746,13 @@ export function TreeNode({
             />
           ))}
           {children.length === 0 && loaded && !loadError && (
-            <div style={{ paddingLeft: 8 + (depth + 1) * 14, fontSize: 11, color: "var(--text-dim)", height: "var(--row-height-compact)", display: "flex", alignItems: "center" }}>
-              empty
+            <div style={{ paddingInlineStart: 8 + (depth + 1) * 14 }}>
+              <PanelState className="p-1">{t("files.noFiles")}</PanelState>
             </div>
           )}
           {loadError && (
-            <div role="alert" style={{ paddingLeft: 8 + (depth + 1) * 14, paddingRight: 8, paddingTop: 3, paddingBottom: 3, fontSize: 11, color: "var(--danger)", wordBreak: "break-word" }}>
-              {loadError}
+            <div style={{ paddingInlineStart: 8 + (depth + 1) * 14 }}>
+              <PanelState tone="error" className="p-1">{loadError}</PanelState>
             </div>
           )}
         </div>
@@ -918,277 +762,6 @@ export function TreeNode({
 }
 
 type OpenFileOptions = { sourceSessionId?: string | null; modeHint?: "diff" };
-
-type OpenFileHandler = (filePath: string, fileName: string, options?: OpenFileOptions) => void;
-
-/**
- * A changed file as its row's menu acts on it, named as the tree names it: Git's
- * answer has a Windows path's backslashes, and a delete finds the file's open
- * tab and draft by this path.
- */
-export function changedFileNode(status: Pick<GitFileStatus, "filePath">): FileNode {
-  return { name: getFileName(status.filePath), fullPath: normalizeFilePathSlashes(status.filePath), isDir: false, size: 0 };
-}
-
-function ChangeRow({
-  status,
-  cwd,
-  onOpenFile,
-  onAtMention,
-  t,
-  depth = 0,
-  treeMode = false,
-}: {
-  status: GitFileStatus;
-  cwd: string;
-  onOpenFile: OpenFileHandler;
-  onAtMention?: (relativePath: string, isDir: boolean) => void;
-  t: Translate;
-  depth?: number;
-  treeMode?: boolean;
-}) {
-  const manage = useContext(FileManageContext);
-  const node = changedFileNode(status);
-  const name = node.name;
-  const rel = getRelativeFilePath(status.filePath, cwd);
-  // Split the path so the directory part ellipsizes while the file name stays fully visible
-  const lastSlash = rel.lastIndexOf("/");
-  const dirPart = !treeMode && lastSlash >= 0 ? rel.slice(0, lastSlash + 1) : "";
-  const baseName = treeMode ? name : (lastSlash >= 0 ? rel.slice(lastSlash + 1) : rel);
-  const isCurrent = manage?.activeFilePath === normalizeFilePathSlashes(node.fullPath);
-  return (
-    <div
-      aria-current={isCurrent || undefined}
-      className={`file-tree-row${manage?.menuPath === node.fullPath ? " is-menu-open" : ""}`}
-      onClick={() => onOpenFile(status.filePath, name, { modeHint: "diff" })}
-      onContextMenu={manage ? (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        manage.openMenu(node, contextMenuAnchor(event), null, status);
-      } : undefined}
-      title={status.filePath}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: treeMode ? 4 : 6,
-        paddingLeft: treeMode ? 8 + depth * 14 : 10,
-        paddingRight: 8,
-        height: "var(--row-height-compact)",
-        cursor: "pointer",
-        borderRadius: 4,
-        userSelect: "none",
-        position: "relative",
-      }}
-    >
-      <GitStatusBadge status={status} t={t} />
-      {treeMode && <span style={{ width: 10, flexShrink: 0 }} />}
-      <span style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: 0.85 }}>
-        {getFileIcon(name, 13)}
-      </span>
-      <span
-        title={status.filePath}
-        style={{
-          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-          fontWeight: isCurrent ? 500 : 400,
-          lineHeight: "16px",
-          color: isCurrent ? "var(--text)" : "var(--text-muted)",
-          display: "flex",
-          alignItems: "center",
-          minWidth: 0,
-          flex: 1,
-        }}
-      >
-        {dirPart && (
-          <span
-            style={{
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              flex: "0 1 auto",
-              minWidth: 0,
-              color: "var(--text-dim)",
-            }}
-          >
-            {dirPart}
-          </span>
-        )}
-        <span
-          style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            flexShrink: treeMode ? 1 : 0,
-            maxWidth: "100%",
-          }}
-        >
-          {baseName}
-        </span>
-      </span>
-      {onAtMention && (
-        <button
-          type="button"
-          // Its only action: shown without hover too, where there is none.
-          className="file-tree-action file-tree-wide-action file-tree-change-mention"
-          tabIndex={manage?.mobile ? undefined : -1}
-          onClick={(e) => {
-            e.stopPropagation();
-            onAtMention(rel, false);
-          }}
-          title={t("files.insertPath")}
-          aria-label={t("files.insertPath")}
-        >
-          <MentionPathIcon />
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ChangesFolderRow({
-  node,
-  depth,
-  open,
-  onToggle,
-}: {
-  node: SearchTreeNode;
-  depth: number;
-  open: boolean;
-  onToggle: (path: string, open: boolean) => void;
-}) {
-  return (
-    <div
-      className="file-tree-row"
-      onClick={() => onToggle(node.path, !open)}
-      title={node.path}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-        paddingLeft: 8 + depth * 14,
-        paddingRight: 8,
-        height: "var(--row-height-compact)",
-        cursor: "pointer",
-        borderRadius: 4,
-        userSelect: "none",
-      }}
-    >
-      <svg
-        width="10" height="10" viewBox="0 0 10 10" fill="none"
-        stroke="var(--text-dim)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-        style={{ flexShrink: 0, transform: open ? "rotate(90deg)" : "none", transition: "transform 0.1s" }}
-        aria-hidden="true"
-      >
-        <polyline points="3 2 7 5 3 8" />
-      </svg>
-      <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
-        <FolderIcon size={14} open={open} />
-      </span>
-      <span
-        style={{
-          fontSize: "calc(12px + var(--ui-font-size-offset, 0px))",
-          lineHeight: "16px",
-          color: "var(--text-muted)",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          flex: 1,
-        }}
-      >
-        {node.name}
-      </span>
-    </div>
-  );
-}
-
-function ChangesTreeRows({
-  nodes,
-  depth,
-  cwd,
-  statusByPath,
-  collapsedPaths,
-  onToggleExpanded,
-  onOpenFile,
-  onAtMention,
-  t,
-}: {
-  nodes: SearchTreeNode[];
-  depth: number;
-  cwd: string;
-  statusByPath: Map<string, GitFileStatus>;
-  collapsedPaths: Set<string>;
-  onToggleExpanded: (path: string, open: boolean) => void;
-  onOpenFile: OpenFileHandler;
-  onAtMention?: (relativePath: string, isDir: boolean) => void;
-  t: Translate;
-}) {
-  return (
-    <>
-      {nodes.map((node) => {
-        if (node.isDir) {
-          const open = !collapsedPaths.has(node.path);
-          return (
-            <div key={`dir:${node.path}`}>
-              <ChangesFolderRow
-                node={node}
-                depth={depth}
-                open={open}
-                onToggle={onToggleExpanded}
-              />
-              {open && (
-                <ChangesTreeRows
-                  nodes={node.children}
-                  depth={depth + 1}
-                  cwd={cwd}
-                  statusByPath={statusByPath}
-                  collapsedPaths={collapsedPaths}
-                  onToggleExpanded={onToggleExpanded}
-                  onOpenFile={onOpenFile}
-                  onAtMention={onAtMention}
-                  t={t}
-                />
-              )}
-            </div>
-          );
-        }
-        const status = statusByPath.get(node.path);
-        if (!status) return null;
-        return (
-          <ChangeRow
-            key={status.filePath}
-            status={status}
-            cwd={cwd}
-            onOpenFile={onOpenFile}
-            onAtMention={onAtMention}
-            t={t}
-            depth={depth}
-            treeMode
-          />
-        );
-      })}
-    </>
-  );
-}
-
-function ChangesViewToggleIcon({ mode }: { mode: ChangesViewMode }) {
-  if (mode === "tree") {
-    // List icon: switching back to the flat list
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" />
-        <path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" />
-      </svg>
-    );
-  }
-  // Tree icon: switching to the folder tree
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 3v12" /><path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
-      <path d="M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
-      <path d="M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
-      <path d="M9 12h6" /><path d="M12 12v3" />
-    </svg>
-  );
-}
 
 export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileExplorer({
   cwd,
@@ -1221,11 +794,6 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   // Ignore the previous project's files during a switch. Null means a failed request.
   const gitStatus = gitResult?.cwd === cwd ? gitResult.status : undefined;
   const gitFiles = gitStatus?.isGitRepository ? gitStatus.files : EMPTY_GIT_FILES;
-  const gitLineStats = gitStatus ?? { additions: 0, deletions: 0 };
-  const gitNotice = gitTab ? gitStatusMessage(gitStatus) : null;
-  const [changesViewMode, setChangesViewMode] = useState<ChangesViewMode>("list");
-  // Folders stay open unless collapsed here, so a refresh or a newly changed folder never folds them.
-  const [collapsedChangeDirs, setCollapsedChangeDirs] = useState<Set<string>>(() => new Set());
   const [uploadPhase, setUploadPhase] = useState<UploadPhase>("idle");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1256,6 +824,7 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
   const refreshToken = `${refreshKey ?? 0}:${treeRefreshKey}`;
   const uploadBusy = uploadPhase !== "idle";
   const hasSearchQuery = searchQuery.trim().length > 0;
+  const uploadLabel = uploadPhase === "checking" ? t("files.checking") : t("files.uploading", { progress: uploadProgress });
 
   // Reuse the cached, bounded file index used by @ mentions.
   useEffect(() => {
@@ -1363,12 +932,6 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     }
     return directories;
   }, [cwd, gitFiles]);
-
-  const changesByRelativePath = useMemo(() => new Map(gitFiles.map((status) => [
-    normalizeFilePathSlashes(getRelativeFilePath(status.filePath, cwd)).replace(/^\/+/, ""),
-    status,
-  ])), [cwd, gitFiles]);
-  const changesTree = useMemo(() => buildSearchTree([...changesByRelativePath.keys()]), [changesByRelativePath]);
 
   const handleToggleExpanded = useCallback((fullPath: string, open: boolean) => {
     setExpandedPaths((prev) => {
@@ -1843,35 +1406,11 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
     onChangesCountChange?.(gitFiles.length);
   }, [gitFiles, onChangesCountChange]);
 
-  useEffect(() => {
-    setChangesViewMode(loadChangesViewMode());
-  }, []);
-
-  const handleToggleChangesExpanded = useCallback((path: string, open: boolean) => {
-    setCollapsedChangeDirs((prev) => {
-      const next = new Set(prev);
-      if (open) next.delete(path); else next.add(path);
-      return next;
-    });
-  }, []);
-
-  const handleChangesViewModeToggle = useCallback(() => {
-    setChangesViewMode((prev) => {
-      const next: ChangesViewMode = prev === "list" ? "tree" : "list";
-      saveChangesViewMode(next);
-      return next;
-    });
-  }, []);
-
-
-
   return (
     <FileManageContext.Provider value={manageApi}>
     <div
-      className={`file-tree${mobile ? " is-mobile" : ""}`}
-      // A column at least the panel's height, so the drop hint's auto margin
-      // can push it to the panel's bottom while the tree is shorter.
-      style={{ display: "flex", flexDirection: "column", minHeight: gitTab ? undefined : "100%" }}
+      // A full-height column keeps the drag hint at the bottom of a short tree.
+      className={cn("file-tree flex flex-col", mobile && "is-mobile", !gitTab && "min-h-full")}
       onDragEnter={handleExplorerDragEnter}
       onDragOver={handleExplorerDragOver}
       onDragLeave={handleExplorerDragLeave}
@@ -1880,219 +1419,158 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
       <input ref={uploadInputRef} type="file" multiple hidden onChange={handleUploadInput} />
       <input ref={uploadFolderInputRef} type="file" hidden onChange={handleUploadInput} {...FOLDER_INPUT_PROPS} />
       {uploadBusy && (
-        <div style={{ padding: "6px 8px", borderBottom: "1px solid var(--border)" }}>
-        {(
-          <div role="status" aria-live="polite" aria-label={uploadPhase === "checking" ? t("files.checking") : t("files.uploading", { progress: uploadProgress })}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 14, color: "var(--text-muted)" }}>
-              {uploadPhase === "checking" ? (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ animation: "spin 0.8s linear infinite" }} aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-5.7-8.4" />
-                </svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 16V4" />
-                  <path d="m7 9 5-5 5 5" />
-                  <path d="M5 20h14" />
-                </svg>
-              )}
-              {uploadPhase === "uploading" && <span style={{ fontSize: 10 }}>{uploadProgress}%</span>}
-            </div>
-            {uploadPhase === "uploading" && (
-              <div style={{ height: 3, marginTop: 4, overflow: "hidden", borderRadius: 2, background: "var(--border)" }}>
-                <div style={{ width: `${uploadProgress}%`, height: "100%", background: "var(--text-muted)", transition: "width 120ms ease" }} />
-              </div>
-            )}
+        <div className="border-b border-border px-2 py-1.5">
+          <div role="status" className="mb-1 truncate text-xs text-muted-foreground">
+            {uploadLabel}
           </div>
-        )}
-
+          <Progress
+            value={uploadPhase === "checking" ? null : uploadProgress}
+            aria-label={uploadLabel}
+          />
         </div>
       )}
 
       {fileSearchOpen && (
-      <div style={{ padding: "2px 8px 6px" }}>
-        <div style={{ position: "relative" }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "var(--text-dim)", pointerEvents: "none" }}>
-            <circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" />
-          </svg>
-          <input
-            ref={searchInputRef}
-            id="file-search-input"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                // Opens the first file as the tree shows it, as a click on it
-                // would; an Enter that ends an IME composition stays the IME's.
+        <div className="px-2 pt-0.5 pb-1.5">
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground">
+              <SearchIcon size={14} />
+            </span>
+            <Input
+              ref={searchInputRef}
+              className="h-7 pr-7 pl-7 text-xs"
+              id="file-search-input"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                event.preventDefault();
-                const query = searchQuery.trim();
-                if (!query) return;
-                if (searchLoading || searchPathsQueryRef.current !== query) {
-                  setSearchEnterQuery(query);
+                if (event.key === "Enter") {
+                  // Opens the first file as the tree shows it, as a click on it
+                  // would; an Enter that ends an IME composition stays the IME's.
+                  event.preventDefault();
+                  const query = searchQuery.trim();
+                  if (!query) return;
+                  if (searchLoading || searchPathsQueryRef.current !== query) {
+                    setSearchEnterQuery(query);
+                    return;
+                  }
+                  const file = firstShownFile(searchRoots, (folder) => searchExpanded.has(folder.fullPath));
+                  if (file) onOpenFile(file.fullPath, file.name);
                   return;
                 }
-                const file = firstShownFile(searchRoots, (folder) => searchExpanded.has(folder.fullPath));
-                if (file) onOpenFile(file.fullPath, file.name);
-                return;
-              }
-              if (event.key !== "Escape") return;
-              // Handled here: the debug panel and other document listeners leave this Escape alone.
-              event.preventDefault();
-              onFileSearchOpenChange?.(false);
-            }}
-            placeholder={t("sidebar.searchFilesPlaceholder")}
-            aria-label={t("sidebar.searchFiles")}
-            style={{ width: "100%", boxSizing: "border-box", padding: "6px 24px", border: "1px solid var(--border)", borderRadius: 8, outline: "none", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-mono)", fontSize: "calc(11px + var(--ui-font-size-offset, 0px))" }}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              title={t("sidebar.clearSearch")}
-              aria-label={t("sidebar.clearSearch")}
-              style={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)", display: "flex", alignItems: "center", justifyContent: "center", width: 18, height: 18, padding: 0, border: "none", borderRadius: 4, background: "none", color: "var(--text-dim)", cursor: "pointer" }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "var(--bg-hover)"; e.currentTarget.style.color = "var(--text)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = "none"; e.currentTarget.style.color = "var(--text-dim)"; }}
-            >
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18" /><path d="m6 6 12 12" />
-              </svg>
-            </button>
-          )}
-        </div>
-        {hasSearchQuery && (
-          <div style={{ paddingTop: 3 }}>
-            {searchLoading && <div role="status" style={{ padding: "6px 2px", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.searchingFiles")}</div>}
-            {!searchLoading && searchError && <div role="alert" style={{ padding: "6px 2px", fontSize: 10, color: "var(--danger)" }}>{t("i18n.networkError")}</div>}
-            {!searchLoading && !searchError && searchPaths.length === 0 && <div style={{ padding: "6px 2px", fontSize: 10, color: "var(--text-dim)" }}>{t("sidebar.noMatchingFiles")}</div>}
-            {!searchLoading && !searchError && searchPaths.length > 0 && (
-              <div>
-                {searchRoots.map((node) => (
-                  <TreeNode
-                    key={`${searchQuery}:${node.fullPath}`}
-                    node={node}
-                    depth={0}
-                    cwd={cwd}
-                    onOpenFile={onOpenFile}
-                    onAtMention={onAtMention}
-                    expandedPaths={searchExpanded}
-                    onToggleExpanded={(fullPath, open) => {
-                      setSearchExpanded((prev) => {
-                        const next = new Set(prev);
-                        if (open) next.add(fullPath); else next.delete(fullPath);
-                        return next;
-                      });
-                    }}
-                    highlightedPaths={highlightedPaths}
-                    gitStatusByPath={gitStatusByPath}
-                    changedDirectoryPaths={changedDirectoryPaths}
-                    dropTargetPath={dropTargetPath}
-                    onDropFiles={handleDropFiles}
-                    onDropTargetChange={handleDropTargetChange}
-                    t={t}
-                  />
-                ))}
-              </div>
+                if (event.key !== "Escape") return;
+                // Handled here: the debug panel and other document listeners leave this Escape alone.
+                event.preventDefault();
+                onFileSearchOpenChange?.(false);
+              }}
+              placeholder={t("sidebar.searchFilesPlaceholder")}
+              aria-label={t("sidebar.searchFiles")}
+            />
+            {searchQuery && (
+              <IconButton
+                className="absolute top-1/2 right-0 -translate-y-1/2"
+                onClick={() => { setSearchQuery(""); searchInputRef.current?.focus(); }}
+                title={t("sidebar.clearSearch")}
+                aria-label={t("sidebar.clearSearch")}
+              >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+                </svg>
+              </IconButton>
             )}
           </div>
-        )}
-      </div>
-      )}
-
-      {gitNotice && <div role="status" className="session-tree-message">{t(gitNotice)}</div>}
-      {!changesCollapsed && gitFiles.length > 0 && (
-        <div style={{ padding: "0 4px 2px" }}>
-          <div
-            aria-label={t("files.changeStats", {
-              count: gitFiles.length,
-              additions: gitLineStats.additions,
-              deletions: gitLineStats.deletions,
-            })}
-            style={{ display: "flex", alignItems: "center", gap: 6, height: "var(--row-height-compact)", padding: "0 8px 0 10px", fontSize: "calc(12px + var(--ui-font-size-offset, 0px))" }}
-          >
-            <span style={{ color: "var(--text-dim)" }}>
-              {t("files.changedCount", { count: gitFiles.length })}
-            </span>
-            <span style={{ color: GIT_STATUS_COLORS.added, fontFamily: "var(--font-mono)" }}>+{gitLineStats.additions}</span>
-            <span style={{ color: GIT_STATUS_COLORS.deleted, fontFamily: "var(--font-mono)" }}>-{gitLineStats.deletions}</span>
-            <span style={{ flex: 1 }} />
-            <button
-              type="button"
-              onClick={handleChangesViewModeToggle}
-              title={changesViewMode === "list" ? t("files.viewAsTree") : t("files.viewAsList")}
-              aria-label={changesViewMode === "list" ? t("files.viewAsTree") : t("files.viewAsList")}
-              aria-pressed={changesViewMode === "tree"}
-              className="file-tree-view-toggle"
-            >
-              <ChangesViewToggleIcon mode={changesViewMode} />
-            </button>
-          </div>
-          {changesViewMode === "tree" ? (
-            <ChangesTreeRows
-              nodes={changesTree}
-              depth={0}
-              cwd={cwd}
-              statusByPath={changesByRelativePath}
-              collapsedPaths={collapsedChangeDirs}
-              onToggleExpanded={handleToggleChangesExpanded}
-              onOpenFile={onOpenFile}
-              onAtMention={onAtMention}
-              t={t}
-            />
-          ) : (
-            gitFiles.map((status) => (
-              <ChangeRow
-                key={status.filePath}
-                status={status}
-                cwd={cwd}
-                onOpenFile={onOpenFile}
-                onAtMention={onAtMention}
-                t={t}
-              />
-            ))
-          )}
-        </div>
-      )}
-
-      {!gitTab && (changesCollapsed || gitFiles.length === 0) && (!fileSearchOpen || !hasSearchQuery) && (
-        <div style={{ padding: "2px 4px" }}>
-          {loading ? (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--text-dim)" }}>{t("files.loading")}</div>
-          ) : error ? (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--danger)" }}>{error}</div>
-          ) : (
-            <NewFolderRow directory={cwd} depth={0} />
-          )}
-          {!loading && !error && (
-            roots.map((node) => (
-              <TreeNode
-                key={node.fullPath}
-                node={node}
-                depth={0}
-                cwd={cwd}
-                onOpenFile={onOpenFile}
-                onAtMention={onAtMention}
-                expandedPaths={expandedPaths}
-                onToggleExpanded={handleToggleExpanded}
-                refreshToken={refreshToken}
-                highlightedPaths={highlightedPaths}
-                gitStatusByPath={gitStatusByPath}
-                changedDirectoryPaths={changedDirectoryPaths}
-                showHidden={showHidden}
-                dropTargetPath={dropTargetPath}
-                onDropFiles={handleDropFiles}
-                onDropTargetChange={handleDropTargetChange}
-                t={t}
-              />
-            ))
-          )}
-          {!loading && !error && roots.length === 0 && (
-            <div style={{ padding: "8px 12px", fontSize: 11, color: "var(--text-dim)" }}>
-              {t("files.noFiles")}
+          {hasSearchQuery && (
+            <div className="pt-1">
+              {searchLoading && <PanelState tone="loading">{t("sidebar.searchingFiles")}</PanelState>}
+              {!searchLoading && searchError && <PanelState tone="error">{t("i18n.networkError")}</PanelState>}
+              {!searchLoading && !searchError && searchPaths.length === 0 && <PanelState>{t("sidebar.noMatchingFiles")}</PanelState>}
+              {!searchLoading && !searchError && searchPaths.length > 0 && (
+                <FileTree label={t("sidebar.searchFiles")}>
+                  {searchRoots.map((node) => (
+                    <TreeNode
+                      key={`${searchQuery}:${node.fullPath}`}
+                      node={node}
+                      depth={0}
+                      cwd={cwd}
+                      onOpenFile={onOpenFile}
+                      onAtMention={onAtMention}
+                      expandedPaths={searchExpanded}
+                      onToggleExpanded={(fullPath, open) => {
+                        setSearchExpanded((prev) => {
+                          const next = new Set(prev);
+                          if (open) next.add(fullPath); else next.delete(fullPath);
+                          return next;
+                        });
+                      }}
+                      highlightedPaths={highlightedPaths}
+                      gitStatusByPath={gitStatusByPath}
+                      changedDirectoryPaths={changedDirectoryPaths}
+                      dropTargetPath={dropTargetPath}
+                      onDropFiles={handleDropFiles}
+                      onDropTargetChange={handleDropTargetChange}
+                      t={t}
+                    />
+                  ))}
+                </FileTree>
+              )}
             </div>
           )}
         </div>
       )}
+
+      <GitChangesPanel
+        key={cwd}
+        cwd={cwd}
+        status={gitStatus}
+        dedicated={gitTab}
+        collapsed={changesCollapsed}
+        activeFilePath={manageApi.activeFilePath}
+        menuPath={menuPath}
+        mobile={mobile}
+        onOpenFile={onOpenFile}
+        onAtMention={onAtMention}
+        onMenu={manageApi.openMenu}
+        t={t}
+      />
+
+      {!gitTab && (changesCollapsed || gitFiles.length === 0) && (!fileSearchOpen || !hasSearchQuery) && (
+        <div className="px-[var(--workspace-row-inset)] py-[2px]">
+          {loading ? (
+            <PanelState tone="loading">{t("files.loading")}</PanelState>
+          ) : error ? (
+            <PanelState tone="error">{error}</PanelState>
+          ) : (
+            <NewFolderRow directory={cwd} depth={0} />
+          )}
+          {!loading && !error && roots.length > 0 && (
+            <FileTree label={t("sidebar.tabFiles")}>
+              {roots.map((node) => (
+                <TreeNode
+                  key={node.fullPath}
+                  node={node}
+                  depth={0}
+                  cwd={cwd}
+                  onOpenFile={onOpenFile}
+                  onAtMention={onAtMention}
+                  expandedPaths={expandedPaths}
+                  onToggleExpanded={handleToggleExpanded}
+                  refreshToken={refreshToken}
+                  highlightedPaths={highlightedPaths}
+                  gitStatusByPath={gitStatusByPath}
+                  changedDirectoryPaths={changedDirectoryPaths}
+                  showHidden={showHidden}
+                  dropTargetPath={dropTargetPath}
+                  onDropFiles={handleDropFiles}
+                  onDropTargetChange={handleDropTargetChange}
+                  t={t}
+                />
+              ))}
+            </FileTree>
+          )}
+          {!loading && !error && roots.length === 0 && <PanelState>{t("files.noFiles")}</PanelState>}
+        </div>
+      )}
+
       {/* Last, pinned to the panel's bottom: at the top it pushed every row
           down as a drag came in, so the row under the pointer changed. The
           auto margin keeps it there below a short tree (sticky alone left it
@@ -2103,28 +1581,9 @@ export const FileExplorer = forwardRef<FileExplorerHandle, Props>(function FileE
         <div
           role="status"
           aria-live="polite"
-          style={{
-            position: "sticky",
-            bottom: 0,
-            zIndex: 1,
-            marginTop: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "6px 8px",
-            borderTop: "1px solid var(--border)",
-            background: "var(--bg-panel)",
-            fontSize: 11,
-            color: "var(--accent)",
-            userSelect: "none",
-            pointerEvents: "none",
-          }}
+          className="pointer-events-none sticky bottom-0 z-1 mt-auto flex items-center gap-1.5 border-t border-border bg-sidebar px-2 py-1.5 text-[length:var(--workspace-meta-size)] text-primary select-none"
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <path d="M12 16V4" />
-            <path d="m7 9 5-5 5 5" />
-            <path d="M5 20h14" />
-          </svg>
+          <UploadIcon size={13} className="shrink-0" />
           {t(draggingPath ? "files.dropToMove" : "files.dropToUpload", {
             directory: dropTargetPath
               ? (getRelativeFilePath(dropTargetPath, cwd) || dropTargetPath)

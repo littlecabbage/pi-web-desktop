@@ -8,7 +8,8 @@ const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconf
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
 const { I18nProvider } = await jiti.import("@/hooks/useI18n");
-const { DiffView, SplitDiffView, highlightedSourceView, lightweightSourceRows } = await jiti.import("./FileViewer.tsx");
+const { FileViewerToolbar } = await jiti.import("./FileViewerToolbar.tsx");
+const { FileViewer, DiffView, SplitDiffView, highlightedSourceView, lightweightSourceRows } = await jiti.import("./FileViewer.tsx");
 const {
   FILE_CODE_STYLE,
   FILE_LINE_NUMBER_STYLE,
@@ -82,7 +83,7 @@ test("lightweight source rows are skipped for highlighted, diff, and preview vie
 });
 
 test("the diff view wraps when the viewer wraps, and the key reaches the diff", () => {
-  const diffView = source.slice(source.indexOf("function DiffView"), source.indexOf("function ImageViewer"));
+  const diffView = source.slice(source.indexOf("function DiffView"), source.indexOf("const MemoizedDiffView"));
   assert.notEqual(source.indexOf("function DiffView"), -1);
 
   // Wrapped: the box stops being the widest line's width and the row's text
@@ -237,4 +238,77 @@ test("a link's chunks stop loading by themselves once one fails", () => {
   assert.ok(effect, "the auto-load effect is found");
   assert.match(effect, /if \([^)]*\berror\b[^)]*\) return;/);
   assert.match(effect, /\}, \[[^\]]*\berror\b[^\]]*\]\);$/);
+});
+
+function renderViewer(Component, props) {
+  return renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(Component, props)));
+}
+
+test("image, media and document toolbars keep relative paths and expose the actions menu", () => {
+  for (const ext of ["png", "mp3", "mp4", "pdf", "docx"]) {
+    const name = `sample.${ext}`;
+    const html = renderViewer(FileViewer, {
+      filePath: `/project/files/${name}`, cwd: "/project", sourceSessionId: "source-session", initialPage: 4,
+    });
+    assert.ok(html.includes(`>files/${name}</span>`), ext);
+    assert.match(html, /[?&]type=(?:preview|read)&amp;sessionId=source-session/);
+    assert.match(html, /aria-label="More actions"/);
+    assert.doesNotMatch(html, /download=/, "no duplicate download outside the menu");
+    assert.match(html, /aria-label="Not watching"/);
+    assert.doesNotMatch(html, /aria-label="File view mode"/);
+    if (ext === "png") assert.match(html, /<img [^>]*alt="\/project\/files\/sample.png"/);
+    if (ext === "mp3") assert.match(html, /<audio [^>]*controls=""/);
+    if (ext === "mp4") assert.match(html, /<video [^>]*playsInline=""/i);
+    if (ext === "pdf") {
+      assert.match(html, /<iframe [^>]*type=read[^>]*#page=4"/);
+      assert.doesNotMatch(html, /sandbox=/);
+    }
+    if (ext === "docx") {
+      assert.match(html, /<iframe [^>]*type=preview[^>]*sandbox="allow-same-origin"/);
+      assert.doesNotMatch(html, /#page=/);
+    }
+  }
+});
+
+test("the toolbar keeps details and a session-scoped download in the menu", () => {
+  const props = {
+    filePath: "/project/folder/read me.md", cwd: "/project", sourceSessionId: "source-session",
+    watching: true, metadata: "markdown · 3 lines · 12 B",
+  };
+  const html = renderViewer(FileViewerToolbar, props);
+  assert.match(html, /aria-label="More actions"/);
+  assert.match(html, /role="status"[^>]*aria-label="Live sync active"/);
+  assert.doesNotMatch(html, /download=|>Live sync active<|markdown · 3 lines/);
+
+  // Static markup excludes the closed portal. Check the actual link handed to
+  // its menu item without assuming how many elements wrap it.
+  const links = [];
+  function visit(node) {
+    if (!React.isValidElement(node)) return;
+    if (node.props.render?.type === "a") links.push(node.props.render.props);
+    React.Children.forEach(node.props.children, visit);
+  }
+  visit(elementOf(FileViewerToolbar, props));
+  assert.equal(links.length, 1);
+  assert.equal(links[0].download, "read me.md");
+  assert.match(links[0].href, /folder\/read%20me\.md\?type=download&sessionId=source-session$/);
+});
+
+test("the mode group has one selected choice and deleted diffs have no download or sync controls", () => {
+  const props = { filePath: "/project/readme.md", cwd: "/project" };
+  const options = ["source", "preview", "split", "diff"];
+  for (const [index, value] of options.entries()) {
+    const html = renderViewer(FileViewerToolbar, {
+      ...props, watching: true, metadata: "markdown", modes: { value, options, onValueChange() {} },
+    });
+    assert.match(html, /role="group" aria-label="File view mode"/);
+    assert.match(html, /aria-label="Live sync active"/);
+    const pressed = Array.from(html.matchAll(/aria-pressed="(true|false)"/g), (match) => match[1]);
+    assert.deepEqual(pressed, options.map((_, i) => String(i === index)));
+  }
+  const deleted = renderViewer(FileViewerToolbar, {
+    ...props, watching: null, metadata: "Deleted", modes: { value: "diff", options: ["diff"], onValueChange() {} },
+  });
+  assert.match(deleted, />Deleted</);
+  assert.doesNotMatch(deleted, /download=|aria-haspopup=|aria-pressed=|Not watching|Live sync active/);
 });

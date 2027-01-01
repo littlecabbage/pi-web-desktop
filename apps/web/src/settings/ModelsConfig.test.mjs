@@ -47,7 +47,7 @@ test("the models.json draft is measured against the file as loaded and as saved"
 test("Save waits for a draft that differs from models.json", () => {
   // Before the file is read the draft is empty, and saving it would write a models.json without providers.
   const html = renderToStaticMarkup(h(I18nProvider, null, h(ModelsConfig, { embedded: true, onClose: () => {} })));
-  const save = html.match(/<button[^>]*config-button-primary[^>]*>/g);
+  const save = html.match(/<button[^>]*data-config-variant="primary"[^>]*>/g);
   assert.equal(save?.length, 1);
   assert.match(save[0], / disabled=""/);
 });

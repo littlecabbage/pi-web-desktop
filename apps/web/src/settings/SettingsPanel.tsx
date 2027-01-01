@@ -34,6 +34,7 @@ import { AgentsConfig } from "./AgentsConfig";
 import { PluginsConfig } from "./PluginsConfig";
 import { McpConfig } from "./McpConfig";
 import { ConfigDetailNavigationContext, ConfigSwitch, type ConfigDetailNavigation } from "@pi-web-desktop/ui/SettingsUi";
+import { Button, Dialog, DialogBackdrop, DialogPopup, DialogPortal } from "@pi-web-desktop/ui/ui";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { HttpProxyForm } from "./HttpProxyForm";
 import { SettingsSectionIcon } from "./SettingsSectionIcon";
@@ -595,7 +596,6 @@ export function SettingsPanel({
   const phone = usePhoneSettingsLevel(isPhone, openAtHome);
   const { dropHistory, enter: enterPhoneLevel, goUp: goUpPhoneLevel, levelRef: phoneLevelRef } = phone;
   const headerRef = useRef<HTMLDivElement>(null);
-  const backdropPressRef = useRef(false);
   const mainRef = useRef<HTMLElement>(null);
   /** Sections whose draft would be lost by closing, reported by their panels. */
   const dirtySectionsRef = useRef(new Set<SettingsSection>());
@@ -685,24 +685,23 @@ export function SettingsPanel({
   ) : null;
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("settings.title")}
-      tabIndex={-1}
-      onPointerDown={(event) => {
-        backdropPressRef.current = event.target === event.currentTarget;
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
-      onPointerCancel={() => { backdropPressRef.current = false; }}
-      onClick={(event) => {
-        const pressedBackdrop = backdropPressRef.current;
-        backdropPressRef.current = false;
-        if (pressedBackdrop && event.target === event.currentTarget) onClose();
-      }}
-      className="settings-dialog-backdrop motion-open-backdrop"
     >
-      <div className="settings-dialog-surface motion-open-dialog">
+      <DialogPortal>
+        <DialogBackdrop className="settings-dialog-backdrop z-[1000]" />
+        <DialogPopup
+          ref={dialogRef}
+          aria-label={t("settings.title")}
+          viewportClassName="z-[1000] p-0 sm:p-2"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") event.stopPropagation();
+          }}
+          className="settings-dialog-surface"
+        >
         <div ref={headerRef} className="settings-dialog-header">
           {isPhone && phone.level !== "home" && (() => {
             const backName = phone.level === "detail" ? sectionLabel : t("settings.title");
@@ -746,7 +745,7 @@ export function SettingsPanel({
               );
             })}
           </nav>
-          <button type="button" onClick={onClose} title={t("i18n.close")} aria-label={t("i18n.close")} className="config-close-button settings-dialog-close">×</button>
+          <Button variant="ghost" size="icon" onClick={onClose} title={t("i18n.close")} aria-label={t("i18n.close")} className="config-close-button settings-dialog-close">×</Button>
         </div>
 
         <main ref={mainRef} className="settings-dialog-main">
@@ -800,7 +799,8 @@ export function SettingsPanel({
           ))}
           </ConfigDetailNavigationContext.Provider>
         </main>
-      </div>
-    </div>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   );
 }

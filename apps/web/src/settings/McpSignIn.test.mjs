@@ -99,7 +99,7 @@ test("an OAuth server offers Sign in, says what it does and, once something is s
   assert.deepEqual(buttons(row({ server: { ...oauth, signedIn: false, oauthStateStored: false } })).map((button) => button.label), ["Sign in"]);
   // While a change runs, Sign out waits; Sign in, which writes no mcp.json, does not.
   const busy = buttons(row({ server: { ...oauth, signedIn: true }, controlsBusy: true }));
-  assert.doesNotMatch(busy[0].attributes, /disabled/);
+  assert.doesNotMatch(busy[0].attributes, /disabled=""/);
   assert.match(busy[1].attributes, /disabled=""/);
   assert.equal(buttons(row({ server: { ...oauth, signedIn: true }, controlsBusy: true, signingOut: true }))[1].label, "Signing out…");
   // A Sign out on its way would cancel a sign-in that reached the server first, so Sign in waits for it.
@@ -119,7 +119,7 @@ test("a blocked sign-in is disabled and points at the visible reason", () => {
   // A PI_WEB_PASSWORD entry cannot sign in, but its tokens can still go.
   const password = buttons(row({ server: { ...oauth, signedIn: true }, block: "web-password" }));
   assert.match(password[0].attributes, /disabled=""/);
-  assert.doesNotMatch(password[1].attributes, /disabled/);
+  assert.doesNotMatch(password[1].attributes, /disabled=""/);
 });
 
 test("a sign-in under way says what it does, and offers Cancel instead", () => {

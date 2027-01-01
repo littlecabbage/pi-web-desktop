@@ -1,0 +1,67 @@
+.toolbar {
+  container: file-toolbar / inline-size;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.path {
+  flex: 1 1 72px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: calc(12px + var(--ui-font-size-offset, 0px));
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* The desktop tab identifies the file. Keep the path in standalone and
+   mobile viewers, and in the actions menu at every width. */
+@media (min-width: 641px) {
+  :global([data-workspace-viewer]) .path { display: none; }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+
+.actions > button {
+  min-width: var(--workspace-tab-height);
+  height: var(--workspace-tab-height);
+}
+
+.row .modes {
+  max-width: 100%;
+  flex-wrap: wrap;
+  height: auto;
+  row-gap: 2px;
+}
+
+.modes :global(.workspace-segment) { flex-grow: 1; }
+
+/* Keep selection-sensitive actions reachable without opening a menu. */
+@container file-toolbar (max-width: 440px) {
+  .row { padding-inline: 6px; }
+  .modes {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .modes :global(.workspace-segment) { padding-inline: 4px; }
+}
+
+.checkerboard {
+  background-image: conic-gradient(var(--bg) 25%, transparent 0 50%, var(--bg) 0 75%, transparent 0);
+  background-size: 16px 16px;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
+import { SingleToggleGroup, Toggle } from "@pi-web-desktop/ui/ui";
 import { APP_NAME } from "@/lib/brand";
 import type { MessageKey } from "@/lib/i18n/types";
 import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type RefObject } from "react";
@@ -343,6 +344,8 @@ export function AppShell() {
   const [filesOpen, setFilesOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= SPLIT_PANEL_MIN_WIDTH);
   const [workspaceFileId, setWorkspaceFileId] = useState<string | null>(null);
   const [sessionSplit, setSessionSplit] = useState(false);
+  // The document stays mounted when focus moves to the other half of a split.
+  const [splitFocus, setSplitFocus] = useState<"chat" | "file">("chat");
   useEffect(() => {
     try {
       setSessionSplit(localStorage.getItem("pi-web:session-split") === "true");
@@ -1556,6 +1559,7 @@ export function AppShell() {
     } else {
       closeView();
       setActiveTopPanel(null);
+      setSplitFocus("file");
       setWorkspaceFileId(tabId);
       if (window.innerWidth < SPLIT_PANEL_MIN_WIDTH) {
         setFilesOpen(false);
@@ -2046,6 +2050,7 @@ export function AppShell() {
     closeView();
     // In split mode the file stays pinned on the right while switching sessions;
     // in single-pane mode return to the transcript and keep tabs in the strip.
+    setSplitFocus("chat");
     if (!sessionSplit) setWorkspaceFileId(null);
   }, [closeView, sessionSplit]);
   const workspaceActions = useWorkspaceActions(revealChat, handleSelectSession, handleSelectSideChat, handleNewSession);
@@ -3091,8 +3096,13 @@ export function AppShell() {
   const fileActive = workspaceBar && Boolean(activeFileTab);
   const splitActive = workspaceBar && sessionSplit;
   const chatFileCovered = fileActive && !splitActive;
+  const fileFocused = fileActive && (!splitActive || splitFocus === "file");
+  const focusChat = () => setSplitFocus("chat");
+  const focusFile = () => setSplitFocus("file");
   const setWorkspaceSplit = (next: boolean) => {
     if (next === sessionSplit) return;
+    if (next) setSplitFocus(fileActive ? "file" : "chat");
+    else if (!fileFocused) setWorkspaceFileId(null);
     setSessionSplit(next);
     try {
       localStorage.setItem("pi-web:session-split", String(next));
@@ -3146,9 +3156,9 @@ export function AppShell() {
           zIndex: 200,
         } as React.CSSProperties}
       >
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="workspace-sidebar">
           <ComponentSidebar onLocal={view ? openView : revealChat} />
-          <div data-local-sidebar="" style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
+          <div data-local-sidebar="" style={{ background: "var(--sidebar)", display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
             {sidebarContent}
           </div>
         </div>
@@ -3173,7 +3183,7 @@ export function AppShell() {
         {/* Top bar with sidebar toggle */}
         <div ref={topBarRef} style={{ flexShrink: 0, background: "var(--bg)" }}>
         <div className={workspaceBar ? styles.header : undefined} data-workspace-bar={workspaceBar || undefined}
-          style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: overlay.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: "env(safe-area-inset-top)" }}>
+          style={{ display: "flex", alignItems: "center", position: "relative", borderBottom: overlay.open ? undefined : "1px solid var(--border)", height: workspaceBar ? undefined : "calc(var(--top-bar-height) + env(safe-area-inset-top))", paddingTop: workspaceBar ? undefined : "env(safe-area-inset-top)" }}>
           {!showSessions && (
           <button
             onClick={() => {
@@ -3198,10 +3208,12 @@ export function AppShell() {
           )}
           {workspaceBar && (
             <>
-              <button className={styles.session} type="button" aria-pressed={splitActive || !fileActive}
+              <button className="workspace-tab" type="button" aria-pressed={!fileFocused}
                 onClick={() => {
-                  if (splitActive) chatInputRef.current?.focus();
-                  else setWorkspaceFileId(null);
+                  if (splitActive) {
+                    focusChat();
+                    chatInputRef.current?.focus();
+                  } else setWorkspaceFileId(null);
                 }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
                   <path d="M4 4h16v12H9l-5 4z" />
@@ -3209,8 +3221,8 @@ export function AppShell() {
                 {translate("files.sessionTab")}
               </button>
               <div className={styles.tabs}>
-                {workspaceTabs.length ? <TabBar tabs={workspaceTabs} activeTabId={workspaceFileId ?? ""}
-                  onSelectTab={(id) => { setActiveTopPanel(null); setWorkspaceFileId(id); }}
+                {workspaceTabs.length ? <TabBar tabs={workspaceTabs} activeTabId={fileFocused ? workspaceFileId ?? "" : ""}
+                  onSelectTab={(id) => { setActiveTopPanel(null); focusFile(); setWorkspaceFileId(id); }}
                   onCloseTab={handleCloseFileTab} onReorderTab={reorderTab} />
                   : sidebarOpen && selectedSession && (
                     <span className={styles.title} dir="auto">
@@ -3333,21 +3345,24 @@ export function AppShell() {
             </div>
           )}
           {workspaceBar && (
-            <div className={styles.layoutSwitch} role="group" data-workspace-layout="" aria-label={translate("files.splitSession")}>
-              <button type="button" aria-pressed={!sessionSplit} title={translate("files.singleView")} aria-label={translate("files.singleView")}
-                onClick={() => setWorkspaceSplit(false)}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <SingleToggleGroup<"single" | "split">
+              className="workspace-segments workspace-icons" data-workspace-layout=""
+              aria-label={translate("files.splitSession")}
+              value={sessionSplit ? "split" : "single"}
+              onValueChange={(mode) => setWorkspaceSplit(mode === "split")}
+            >
+              <Toggle className="workspace-segment" value="single" title={translate("files.singleView")} aria-label={translate("files.singleView")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                 </svg>
-              </button>
-              <button type="button" aria-pressed={sessionSplit} title={translate("files.splitSession")} aria-label={translate("files.splitSession")}
-                onClick={() => setWorkspaceSplit(true)}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              </Toggle>
+              <Toggle className="workspace-segment" value="split" title={translate("files.splitSession")} aria-label={translate("files.splitSession")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <line x1="12" y1="4" x2="12" y2="20" />
                 </svg>
-              </button>
-            </div>
+              </Toggle>
+            </SingleToggleGroup>
           )}
           {workspaceBar && <ThemeSwitch />}
           {!isMobile && renderMainFileToggle(false)}
@@ -3658,7 +3673,9 @@ export function AppShell() {
             style={visibility.hidden ? { position: "absolute", inset: 0, visibility: "hidden", overflow: "hidden" }
               : visibility.showComposer ? undefined : { display: "contents" }}>
           <div className={styles.splitContainer} data-session-split={splitActive ? "true" : undefined}>
-          <div className={styles.chatPane}>
+          <div className={styles.chatPane}
+            onFocusCapture={splitActive ? focusChat : undefined}
+            onPointerDownCapture={splitActive ? focusChat : undefined}>
           {showChat ? (
             <ChatWindow
               key={sessionKey}
@@ -3779,7 +3796,7 @@ export function AppShell() {
           ) : null}
           </div>
           {splitActive && (
-            <div className={styles.filePane}>
+            <div className={styles.filePane} onFocusCapture={focusFile} onPointerDownCapture={focusFile}>
               {activeFileTab ? fileViewers : (
                 <div className={styles.filePaneEmpty}>
                   <span>{translate("files.noneOpen")}</span>

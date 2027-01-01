@@ -36,7 +36,10 @@
     "renders the empty tool preset as Chat only": "the composer omits the tool preset selector for none"
   },
   "apps/web/src/workspace/SessionSidebar.test.mjs": {
-    "the desktop Git button stays available with no changes and shows the count when present": "the desktop right rail shows Files, Changes, and Graph tabs with count when present"
+    "the desktop Git button stays available with no changes and shows the count when present": "the desktop right rail shows Files, Changes, and Graph tabs with count when present",
+    "the fold's and the archive view's motions in the CSS last as long as the hook's phase": "archive animations match the sidebar motion timer",
+    "still, the sidebar renders as it did before it moved: nothing inert, no fold under way, no archive view": "the session tree starts interactive with the archive closed",
+    "the tab, the folds and the list's mode chosen last are there from the first render": "legacy file preferences cannot hide sessions on desktop or override the saved mobile tab"
   },
   "apps/web/src/workspace/chat-workspace.test.mjs": {
     "the terminal toggle follows sound, reflects its state and stays out of panel chats": "the terminal toggle reflects its state, skips sound inside the desktop composer, and stays out of panel chats"
@@ -53,5 +56,11 @@
   },
   "apps/web/src/chat/ChatMinimap.test.mjs": {
     "a turn's entry labels show under its prompt, on the desktop preview and the phone list": "the phone turn list shows each entry label under its prompt"
+  },
+  "apps/web/src/workspace/ProjectWorktreePicker.test.mjs": {
+    "row: the files' boxes below the sessions, side by side, with everything the stacked ones have": "the desktop rail places the same project and worktree controls side by side"
+  },
+  "lib/sidebar-prefs.test.mjs": {
+    "defaults to the sessions tab, open pins, no explicit group choices, an open files section, ignored files hidden and changes as a list": "defaults to the sessions tab, open pins, no explicit group choices, ignored files hidden and changes as a list"
   }
 }

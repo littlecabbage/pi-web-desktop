@@ -1,21 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { createJiti } from "jiti";
 
-// The tabs layout's markup (the phone drawer and saved sidebar tabs),
-// rendered. useFilesPlacement's server snapshot is always "below", so the
-// hook is aliased to a fixture that answers "tab". The alias takes the
-// module's absolute path without its extension ("@/…" resolves first and is
-// never matched), in the form jiti compares it with: forward slashes and an
-// upper-case drive letter on Windows (#1211). It needs a process of its own:
-// SessionSidebar.test.mjs has already loaded the sidebar with the real hook,
-// and jiti shares Node's module cache.
-const placementHook = fileURLToPath(new URL("../hooks/useFilesPlacement", import.meta.url))
-  .replaceAll("\\", "/")
-  .replace(/^[a-z]:/, (drive) => drive.toUpperCase());
 registerHooks({
   load(url, context, nextLoad) {
     if (!url.endsWith(".module.css")) return nextLoad(url, context);
@@ -30,9 +17,6 @@ registerHooks({
 const jiti = createJiti(import.meta.url, {
   jsx: { runtime: "automatic" },
   tsconfigPaths: true,
-  alias: {
-    [placementHook]: fileURLToPath(new URL("../__fixtures__/files-placement-tab.mjs", import.meta.url)),
-  },
 });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
@@ -57,26 +41,24 @@ function actionsRow(html) {
   return html.slice(start, html.indexOf("</div>", start) + "</div>".length);
 }
 
-/** Each key's name and state, in order (as SessionSidebar.test.mjs reads the stacked row's). */
+/** Each key's name and state, in order. */
 function keyLabels(markup) {
   return [...markup.matchAll(/<button type="button"( disabled="")? title="([^"]+)" aria-label="\2"( aria-pressed="(true|false)")?( aria-expanded="(true|false)")?( aria-controls="[^"]+")?( aria-haspopup="menu")? class="[^"]+"/g)]
     .map((match) => `${match[2]}${match[1] ? " (disabled)" : ""}${match[4] ? ` pressed=${match[4]}` : ""}${match[6] ? ` expanded=${match[6]}` : ""}${match[8] ? " menu" : ""}`);
 }
 
-test("the fixture stands in for the whole hook module", async () => {
-  // Everything the real module exports, so no importer of it breaks under the alias.
-  const hookSource = await readFile(new URL("../hooks/useFilesPlacement.ts", import.meta.url), "utf8");
-  const fixture = await import("../__fixtures__/files-placement-tab.mjs");
-  const exported = [...hookSource.matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1]);
-  assert.deepEqual(Object.keys(fixture).sort(), exported.sort());
-  assert.equal(fixture.useFilesPlacement(), "tab");
+test("the Files tab offers the project picker before a folder is selected", () => {
+  const html = render();
+  assert.match(html, /role="group" aria-label="Project and worktree"/);
+  assert.match(html, /aria-haspopup="menu" aria-expanded="false"[^>]*>.*Select project…/);
+  assert.doesNotMatch(html, /sidebar-files-actions/);
 });
 
 test("the tabs layout renders its tabs, no brand and no files section header", () => {
   const html = render({ selectedCwd: "/work/alpha", onOpenTerminal: noop });
-  assert.match(html, /^<div class="session-sidebar" style="--sidebar-files-height:320px"><div class="sidebar-header"><div class="sidebar-tabs-list" role="tablist" aria-label="Sidebar view">/);
+  assert.match(html, /role="tablist" aria-label="Sidebar view"/);
   assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
-  assert.doesNotMatch(html, /sidebar-brand|sidebar-files-section|sidebar-files-keys|sidebar-files-changes|is-files-below/);
+  assert.doesNotMatch(html, /sidebar-brand|role="separator"/);
   // Both panels are tab panels; the files' is hidden behind its tab.
   assert.match(html, /<div id="session-sidebar-panel-files" role="tabpanel" aria-labelledby="session-sidebar-tab-files" hidden="" class="sidebar-panel sidebar-files-panel">/);
   // The picker's two boxes one under the other, then the keys.
@@ -101,11 +83,10 @@ test("the files tab's keys: the folder's four, then the tree's two views, always
   // The tree's views start at the right end.
   assert.match(row, /title="Show ignored files" aria-label="Show ignored files" aria-pressed="false" class="sidebar-tool-button sidebar-files-views-start"/);
   assert.equal((row.match(/sidebar-files-views-start/g) ?? []).length, 1);
-  // Their icons stay 14px here (the section header row's are 13px).
+  // All actions use the same icon size.
   assert.deepEqual([...row.matchAll(/<svg width="(\d+)" height="(\d+)"/g)].map((match) => `${match[1]}x${match[2]}`), Array(6).fill("14x14"));
 
-  // Without a terminal (no onOpenTerminal) the other five stay; the files
-  // tab leaves it out where the row below the sessions disables it.
+  // Without a terminal the other five stay.
   assert.deepEqual(keyLabels(actionsRow(render({ selectedCwd: "/work/alpha" }))), [
     "Upload to project root expanded=false menu",
     "New folder",
@@ -113,7 +94,4 @@ test("the files tab's keys: the folder's four, then the tree's two views, always
     "Show ignored files pressed=false",
     "0 changed files (disabled) pressed=false",
   ]);
-
-  // Without a folder there is nothing to act on: no row.
-  assert.doesNotMatch(render(), /sidebar-files-actions/);
 });

@@ -1,11 +1,11 @@
 "use client";
 
 import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useBackToClose } from "@/hooks/useBackToClose";
 import { useI18n } from "@/hooks/useI18n";
 import { errorMessage } from "@/lib/errors";
+import { Button, Dialog, DialogBackdrop, DialogPopup, DialogPortal, Input } from "@pi-web-desktop/ui/ui";
 
 interface DirectoryEntry {
   name: string;
@@ -25,47 +25,6 @@ interface CreateDirectoryResponse {
   path?: string;
   error?: string;
 }
-
-const panelSurfaceStyle: CSSProperties = {
-  overflow: "hidden",
-  background: "var(--bg)",
-  border: "1px solid var(--border)",
-  borderRadius: 10,
-  boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
-};
-
-const textInputStyle: CSSProperties = {
-  height: 36,
-  padding: "0 10px",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
-  outline: "none",
-  background: "var(--bg-panel)",
-  color: "var(--text)",
-  fontFamily: "var(--font-mono)",
-  fontSize: 12,
-};
-
-const actionButtonStyle: CSSProperties = {
-  padding: "6px 16px",
-  borderRadius: 6,
-  fontSize: 13,
-};
-
-const primaryActionStyle: CSSProperties = {
-  ...actionButtonStyle,
-  border: 0,
-  background: "var(--accent)",
-  color: "var(--accent-contrast)",
-  fontWeight: 600,
-};
-
-const secondaryActionStyle: CSSProperties = {
-  ...actionButtonStyle,
-  border: "1px solid var(--border)",
-  background: "none",
-  color: "var(--text-muted)",
-};
 
 async function loadDirectories(directory?: string): Promise<BrowseResponse> {
   const query = directory ? `?path=${encodeURIComponent(directory)}` : "";
@@ -117,7 +76,6 @@ interface Props {
 
 export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false, error }: Props) {
   const { t } = useI18n();
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [currentPath, setCurrentPath] = useState("");
   const [parentDirectory, setParentDirectory] = useState<string | null>(null);
   const [pathInput, setPathInput] = useState(initialPath ?? "");
@@ -129,8 +87,6 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
   const [directoryName, setDirectoryName] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const backdropPressRef = useRef(false);
-  const createBackdropPressRef = useRef(false);
   const pathInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(false);
   // Each listing is numbered, and only the newest one's answer applies: an
@@ -167,7 +123,6 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
   }, []);
 
   useEffect(() => {
-    setPortalTarget(document.body);
     void navigateTo(initialPath || undefined);
   }, [initialPath, navigateTo]);
 
@@ -237,64 +192,53 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
   useBackToClose(!busy, onCancel);
   useBackToClose(createOpen && !creating, closeCreateDialog);
 
-  if (!portalTarget) return null;
-
-  return createPortal(
-    <div
-      className="directory-picker-backdrop motion-open-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("directoryPicker.selectDirectory")}
-      onPointerDown={(event) => {
-        backdropPressRef.current = event.target === event.currentTarget;
+  return (
+    <Dialog
+      open
+      disablePointerDismissal={busy}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
       }}
-      onClick={(event) => {
-        // A click's target is the common ancestor of where the press started and
-        // ended, so selecting text in the path input and releasing on the backdrop
-        // dispatches a backdrop click. Only a press that began on the backdrop
-        // dismisses the picker.
-        const pressedBackdrop = backdropPressRef.current;
-        backdropPressRef.current = false;
-        if (pressedBackdrop && event.target === event.currentTarget && !busy) onCancel();
-      }}
-      onPointerCancel={() => {
-        backdropPressRef.current = false;
-      }}
-      onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-        if (event.key === "Escape" && !busy) onCancel();
-      }}
-      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.35)" }}
     >
-      <div className="directory-picker-panel motion-open-dialog" style={{ ...panelSurfaceStyle, position: "relative", width: 520, maxWidth: "calc(100vw - 16px)", height: "min(620px, calc(100dvh - 16px))", maxHeight: "calc(100dvh - 16px)", display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, padding: "12px 18px", borderBottom: "1px solid var(--border)" }}>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ color: "var(--text)", fontWeight: 700, fontSize: 15 }}>{t("directoryPicker.selectDirectory")}</div>
+      <DialogPortal>
+        <DialogBackdrop className="directory-picker-backdrop z-[1000] bg-black/35" />
+        <DialogPopup
+          aria-label={t("directoryPicker.selectDirectory")}
+          viewportClassName="z-[1000] p-2"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") event.stopPropagation();
+          }}
+          className="directory-picker-panel flex h-[min(620px,calc(100dvh-16px))] max-h-[calc(100dvh-16px)] w-[520px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
+        >
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-[18px] py-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-bold text-foreground">{t("directoryPicker.selectDirectory")}</div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onCancel}
             disabled={busy}
             title={t("i18n.close")}
             aria-label={t("i18n.close")}
-            style={{ padding: "2px 6px", border: 0, background: "none", color: "var(--text-muted)", fontSize: 20, lineHeight: 1, cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1 }}
+            className="h-7 w-7 text-lg leading-none text-muted-foreground"
           >
             ×
-          </button>
+          </Button>
         </div>
 
         <form onSubmit={handlePathSubmit} style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, padding: "10px 14px", borderBottom: "1px solid var(--border)" }}>
-          <button className="directory-picker-back" type="button" onClick={() => void navigateTo(parentDirectory ?? undefined)} disabled={loading || !canNavigateUp} title={t("directoryPicker.goToParent")} aria-label={t("directoryPicker.goToParent")} style={{ width: 36, height: 36, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, border: "1px solid var(--border)", borderRadius: 6, background: "var(--bg-hover)", color: "var(--text-muted)", cursor: canNavigateUp ? "pointer" : "default", opacity: canNavigateUp ? 1 : 0.45 }}>
+          <Button variant="secondary" size="icon" className="directory-picker-back h-9 w-9 shrink-0" onClick={() => void navigateTo(parentDirectory ?? undefined)} disabled={loading || !canNavigateUp} title={t("directoryPicker.goToParent")} aria-label={t("directoryPicker.goToParent")}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m18 15-6-6-6 6" />
             </svg>
-          </button>
-          <label htmlFor="directory-path" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>
+          </Button>
+          <label htmlFor="directory-path" className="sr-only">
             {t("directoryPicker.directoryPath")}
           </label>
-          <input
+          <Input
             ref={pathInputRef}
-            className="directory-picker-path"
+            className="directory-picker-path h-9 flex-1 bg-bg-panel font-mono text-xs"
             id="directory-path"
             type="text"
             value={pathInput}
@@ -307,17 +251,16 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
               setPathInput(event.target.value);
               setLoadError(null);
             }}
-            style={{ ...textInputStyle, minWidth: 0, flex: 1 }}
           />
-          <button
-            className="directory-picker-action"
+          <Button
+            variant="secondary"
+            className="directory-picker-action h-9 min-w-[58px] px-3"
             type="submit"
             disabled={loading || !pathInput.trim()}
             title={t("directoryPicker.goToDirectory")}
-            style={{ minWidth: 58, height: 36, padding: "0 12px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--bg-hover)", color: "var(--text-muted)", cursor: loading || !pathInput.trim() ? "default" : "pointer", opacity: loading || !pathInput.trim() ? 0.6 : 1 }}
           >
             {t("directoryPicker.go")}
-          </button>
+          </Button>
         </form>
 
         <div className="directory-picker-list" style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "8px 10px" }}>
@@ -364,71 +307,61 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
         </div>
 
         <div className="directory-picker-footer" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexShrink: 0, padding: "10px 18px", borderTop: "1px solid var(--border)" }}>
-          <button
-            className="directory-picker-action"
-            type="button"
+          <Button
+            variant="secondary"
+            className="directory-picker-action mr-auto px-4 text-[13px]"
             onClick={() => {
               setCreateOpen(true);
               setCreateError(null);
             }}
             disabled={!canCreate}
-            style={{ ...secondaryActionStyle, marginRight: "auto", opacity: canCreate ? 1 : 0.6, cursor: canCreate ? "pointer" : "default" }}
           >
             {t("directoryPicker.newDirectory")}
-          </button>
-          <button className="directory-picker-action" type="button" onClick={onCancel} disabled={busy} style={{ ...secondaryActionStyle, cursor: busy ? "default" : "pointer" }}>{t("i18n.cancel")}</button>
-          <button
-            className="directory-picker-action"
-            type="button"
+          </Button>
+          <Button variant="secondary" className="directory-picker-action px-4 text-[13px]" onClick={onCancel} disabled={busy}>
+            {t("i18n.cancel")}
+          </Button>
+          <Button
+            className="directory-picker-action px-4 text-[13px] font-semibold"
             onClick={() => void handleSelect()}
             disabled={!canSelect}
             title={hasUncommittedPath && typedPath ? t("directoryPicker.selectTypedPath", { path: typedPath }) : t("directoryPicker.selectCurrentDirectory")}
-            style={{ ...primaryActionStyle, opacity: canSelect ? 1 : 0.6, cursor: canSelect ? "pointer" : "default" }}
           >
             {busy ? t("i18n.checking") : t("directoryPicker.selectThisFolder")}
-          </button>
+          </Button>
         </div>
 
-        {createOpen && (
-          <div
-            className="motion-open-backdrop"
-            style={{ position: "absolute", inset: 0, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 12, background: "rgba(0,0,0,0.35)" }}
-            onPointerDown={(event) => {
-              createBackdropPressRef.current = event.target === event.currentTarget;
-            }}
-            onClick={(event) => {
-              const pressedBackdrop = createBackdropPressRef.current;
-              createBackdropPressRef.current = false;
-              if (pressedBackdrop && event.target === event.currentTarget) closeCreateDialog();
-            }}
-            onPointerCancel={() => {
-              createBackdropPressRef.current = false;
-            }}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-              if (event.key === "Escape") closeCreateDialog();
-            }}
-          >
-            <form
-              className="motion-open-dialog"
-              role="dialog"
-              aria-modal="true"
+        <Dialog
+          open={createOpen}
+          disablePointerDismissal={creating}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) closeCreateDialog();
+          }}
+        >
+          <DialogPortal>
+            <DialogBackdrop className="z-[1010] bg-black/35" />
+            <DialogPopup
               aria-label={t("directoryPicker.createDirectory")}
+              viewportClassName="z-[1010] p-3"
+              onKeyDown={(event) => {
+                event.stopPropagation();
+              }}
+              className="w-[400px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[10px] border border-border bg-background shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
+            >
+            <form
               onSubmit={(event) => {
                 event.preventDefault();
                 void handleCreateDirectory();
               }}
-              style={{ ...panelSurfaceStyle, width: 400, maxWidth: "100%" }}
             >
-              <div style={{ padding: "12px 18px", borderBottom: "1px solid var(--border)", color: "var(--text)", fontSize: 15, fontWeight: 700 }}>
+              <div className="border-b border-border px-[18px] py-3 text-[15px] font-bold text-foreground">
                 {t("directoryPicker.createDirectory")}
               </div>
-              <div style={{ padding: "12px 18px" }}>
-                <label htmlFor="new-directory-name" style={{ display: "block", marginBottom: 6, color: "var(--text-muted)", fontSize: 11 }}>
+              <div className="px-[18px] py-3">
+                <label htmlFor="new-directory-name" className="mb-1.5 block text-[11px] text-muted-foreground">
                   {t("directoryPicker.directoryName")}
                 </label>
-                <input
+                <Input
                   id="new-directory-name"
                   value={directoryName}
                   autoFocus
@@ -440,35 +373,33 @@ export function DirectoryPicker({ onCancel, onSelect, initialPath, busy = false,
                     setCreateError(null);
                   }}
                   disabled={creating}
-                  className="directory-picker-path"
-                  style={{ ...textInputStyle, width: "100%", boxSizing: "border-box" }}
+                  className="directory-picker-path h-9 w-full bg-bg-panel font-mono text-xs"
                 />
-                {createError && <div style={{ marginTop: 7, color: "var(--danger)", fontSize: 11, lineHeight: 1.35 }}>{createError}</div>}
-                <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-                  <button
-                    className="directory-picker-action"
+                {createError && <div className="mt-[7px] text-[11px] leading-[1.35] text-danger">{createError}</div>}
+                <div className="mt-2.5 flex gap-1.5">
+                  <Button
+                    className="directory-picker-action flex-1 px-4 text-[13px] font-semibold"
                     type="submit"
                     disabled={creating || !directoryName.trim()}
-                    style={{ ...primaryActionStyle, flex: 1, opacity: creating ? 0.65 : 1, cursor: creating || !directoryName.trim() ? "default" : "pointer" }}
                   >
                     {creating ? t("directoryPicker.creating") : t("directoryPicker.create")}
-                  </button>
-                  <button
-                    className="directory-picker-action"
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="directory-picker-action flex-1 px-4 text-[13px]"
                     onClick={closeCreateDialog}
                     disabled={creating}
-                    style={{ ...secondaryActionStyle, flex: 1, cursor: creating ? "default" : "pointer" }}
                   >
                     {t("i18n.cancel")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </form>
-          </div>
-        )}
-      </div>
-    </div>,
-    portalTarget,
+            </DialogPopup>
+          </DialogPortal>
+        </Dialog>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   );
 }

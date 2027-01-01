@@ -245,11 +245,8 @@ export function SessionTree(props: SessionTreeProps): ReactNode {
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
-    // A classic scrollbar takes width on the right only; the rows read its
-    // width so they end 6px in or on its gutter. The files below the
-    // sessions read it from the sidebar's root, to end their keys and boxes
-    // where the session times end; a tree with no box (under the archive
-    // view, in a hidden tab) measures nothing and leaves it.
+    // Share the gutter width with the sidebar's scroll masks. A hidden tree
+    // cannot measure its scrollbar, so leave the last visible width intact.
     const syncScrollbarWidth = () => {
       const width = `${Math.max(0, element.offsetWidth - element.clientWidth)}px`;
       element.style.setProperty("--session-tree-scrollbar", width);
