@@ -1,4 +1,4 @@
-import type { ToolSettingsResponse } from "@/lib/api-types";
+import type { ToolSettingsResponse } from "@pi-web-desktop/contracts/api-types";
 import {
   CODEMODE_INLINE_BUDGET_MAX,
   isCodemodeInlineBudget,
@@ -9,17 +9,17 @@ import {
   writeCodemodeInlineBudget,
   writeCodemodeMode,
   writeCodemodePreference,
-} from "@/lib/codemode-settings";
-import { mcpRefusalResponse } from "@/lib/mcp-entry-request";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
+} from "@pi-web-desktop/pi-runtime/tools/codemode-settings";
+import { mcpRefusalResponse } from "../../services/mcp/mcp-entry-request.ts";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
 import {
   readBuiltinTools,
   readPowerShellToolEnabled,
   writeBuiltinTools,
   writePowerShellToolEnabled,
-} from "@/lib/powershell-settings";
-import { SETTINGS_BUILTIN_TOOLS } from "@/lib/tool-presets";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/tools/powershell-settings";
+import { SETTINGS_BUILTIN_TOOLS } from "@pi-web-desktop/contracts/tool-presets";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // The only writer of the global `defaultTools` key: the built-in tool switches
 // and the PowerShell switch (Windows) in Settings › General, and the Code mode choice (ADR 0006, chosen in Settings › MCP) both

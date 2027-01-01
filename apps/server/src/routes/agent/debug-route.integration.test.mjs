@@ -27,11 +27,11 @@ test("the debug route only reads: no wrapper started, no liveness registered, th
   await mkdir(cwd);
   await writeFile(join(dir, "settings.json"), "{}");
 
-  const { getRpcSession, startRpcSession } = await jiti.import("../../../../../lib/rpc-manager.ts");
+  const { getRpcSession, startRpcSession } = await jiti.import("../../services/agent/rpc-manager.ts");
   const {
     hasActiveSessionLivenessProvider,
     listRegisteredSessionLivenessProviders,
-  } = await jiti.import("../../../../../lib/session-liveness.ts");
+  } = await jiti.import("../../../../../core/src/sessions/session-liveness.ts");
   const { GET } = await jiti.import("./debug.ts");
   const started = await startRpcSession("__new__agent-debug", "", cwd, {});
   session = started.session;

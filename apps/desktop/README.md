@@ -4,7 +4,7 @@ Pi Web Desktop 使用 Tauri 2 独立窗口。应用自带 Node.js、独立服务
 
 ## 下载安装
 
-请从[最新正式版](https://github.com/littlecabbage/pi-web-desktop/releases/latest)下载与系统架构匹配的安装包。[nightly 预览版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)随 `main` 成功构建而更新。若当前使用 0.25.x 或 0.26.0 预览版，请先备份数据，再手动安装 0.4.0。
+请从[最新正式版](https://github.com/littlecabbage/pi-web-desktop/releases/latest)下载与系统架构匹配的安装包。[nightly 预览版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)随 `dev-refactor` 成功构建而更新。若当前使用 0.25.x 或 0.26.0 预览版，请先备份数据，再手动安装 0.4.0。
 
 | 平台 | 安装文件 | 安装方式 |
 | --- | --- | --- |

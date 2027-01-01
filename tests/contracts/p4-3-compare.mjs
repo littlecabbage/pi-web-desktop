@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { createHistory, git } from "../../core/test/git-repository.mjs";
-import { encodeFilePathForApi } from "../../lib/file-paths.ts";
+import { encodeFilePathForApi } from "../../packages/contracts/src/file-paths.ts";
 import { productionBuild, testEnvironment, withProductionCli } from "../production-cli.mjs";
 import { withService } from "./standalone-server.mjs";
 

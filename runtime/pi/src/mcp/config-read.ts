@@ -50,11 +50,11 @@ export function projectMcpConfigPath(cwd: string): string {
 }
 
 // `configKey`, which statuses are compared against: an HMAC of the entry's
-// canonical JSON, never the JSON (`lib/mcp-config-key.ts`).
+// canonical JSON, never the JSON (`runtime/pi/src/mcp/config-key.ts`).
 export { mcpConfigKey };
-// How a project entry overrides a global server (`lib/mcp-override.ts`).
+// How a project entry overrides a global server (`runtime/pi/src/mcp/override.ts`).
 export { isMcpOverrideEntry, MCP_OVERRIDE_KEYS, mcpOverrideRefusal };
-// The parser's message without the text it quotes (`lib/mcp-json-error.ts`).
+// The parser's message without the text it quotes (`runtime/pi/src/mcp/json-error.ts`).
 export { jsonErrorMessage };
 
 /** The largest project file that is parsed; it comes from a repository nobody may have trusted. */
@@ -83,7 +83,7 @@ export type ResolvedConfigFileRead =
  * Read the file at `realPath`, which has no link left in it: opened once
  * without following a link swapped in since and without blocking on a FIFO,
  * then checked through what was opened. A FIFO or a device is never read.
- * The `mcp.json` writer (`lib/mcp-config-file.ts`) reads through this too.
+ * The `mcp.json` writer (`runtime/pi/src/mcp/config-file.ts`) reads through this too.
  */
 export function readResolvedConfigFile(realPath: string, maxBytes: number | undefined): ResolvedConfigFileRead {
   let fd: number | undefined;
@@ -178,7 +178,7 @@ function isSymbolicLink(path: string): boolean {
  * The project file under the link rule: its real path, a link in the file or
  * in `.pi/` above it included, must be inside `allowedRoots`, and a dangling
  * link is refused rather than taken for a missing file. Settings › MCP reads,
- * and `lib/mcp-config-file.ts` writes, only what this lets through.
+ * and `runtime/pi/src/mcp/config-file.ts` writes, only what this lets through.
  */
 export function locateProjectMcpConfig(cwd: string, allowedRoots: Set<string>): ProjectMcpConfigLocation {
   const path = projectMcpConfigPath(cwd);

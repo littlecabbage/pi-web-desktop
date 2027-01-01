@@ -1,6 +1,6 @@
-import { getLocalStorage } from "@/lib/browser-storage";
-import { migrateMachines } from "@web/storage/stored-machines";
-import { resumePendingMachines } from "@web/storage/pending-machines";
+import { getLocalStorage } from "@pi-web-desktop/component-sdk/storage";
+import { migrateMachines } from "@pi-web-desktop/component-sdk/stored-machines";
+import { resumePendingMachines } from "@pi-web-desktop/component-sdk/pending-machines";
 import { MACHINE_KEY, normalizeMachine, readMachines, sameMachines, storeMachines, type Machine } from "./machines";
 import { watchMachines, type Health } from "./health";
 

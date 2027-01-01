@@ -90,10 +90,6 @@ export function isVideoPath(filePath: string): boolean {
   return getVideoMime(filePath) !== null;
 }
 
-export function isDocumentPreviewPath(filePath: string): boolean {
-  return documentPreviewKind(filePath) !== null;
-}
-
 // What a page's own files are served as in the HTML preview, by extension as
 // a browser opening them from disk decides. No charset: like a file opened
 // from disk, a page names its own (`<meta charset>`) and its scripts and

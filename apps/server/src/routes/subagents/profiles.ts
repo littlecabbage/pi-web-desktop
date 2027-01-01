@@ -1,14 +1,14 @@
 import { existsSync } from "fs";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
 import {
   deleteSubagentProfile,
   listSubagentProfileSources,
   saveSubagentProfile,
   type SubagentProfile,
   type SubagentWritableScope,
-} from "@/lib/subagents";
-import { writeDisabledBuiltInSubagent } from "@/lib/subagent-settings";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/tools/subagents";
+import { writeDisabledBuiltInSubagent } from "@pi-web-desktop/pi-runtime/tools/subagent-settings";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 async function validateCwd(cwd: unknown): Promise<string> {
   if (typeof cwd !== "string" || !cwd || !existsSync(cwd)) throw new Error("Valid cwd required");

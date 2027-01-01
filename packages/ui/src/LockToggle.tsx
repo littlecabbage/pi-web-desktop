@@ -1,5 +1,3 @@
-"use client";
-
 import type { ButtonHTMLAttributes } from "react";
 import styles from "./LockToggle.module.css";
 
@@ -11,8 +9,7 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-presse
 
 /**
  * A padlock toggle button: open shackle and dim while off, closed and gold
- * while on (`aria-pressed`). The minimap's hover-preview lock and the Agents
- * strip's lock share it; `className` and `style` place and size it.
+ * while on (`aria-pressed`).
  */
 export function LockToggle({ locked, iconSize = 16, className, ...button }: Props) {
   return (

@@ -6,8 +6,8 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
-const { createServerHost } = await jiti.import("../../../lib/component-host/server.ts");
-const { serverComponents } = await jiti.import("../../../lib/component-host/manifest.generated.ts");
+const { createServerHost } = await jiti.import("../../../apps/server/src/component-host/server.ts");
+const { serverComponents } = await jiti.import("../../../apps/server/src/component-host/manifest.generated.ts");
 const hostKey = Symbol.for("pi-web-desktop:component-host");
 const hostDir = await mkdtemp(join(tmpdir(), "pi-title-host-"));
 globalThis[hostKey] = createServerHost(serverComponents, hostDir);
@@ -16,7 +16,7 @@ test.after(async () => {
   await rm(hostDir, { recursive: true, force: true });
 });
 const { POST } = await jiti.import("../../../apps/server/src/routes/sessions/auto-name.ts");
-const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../lib/session-reader.ts");
+const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../runtime/pi/src/sessions/session-reader.ts");
 
 const id = "title-model-test";
 const post = (body) => POST(

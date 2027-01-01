@@ -1,5 +1,3 @@
-"use client";
-
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { ComponentPropsWithoutRef, Ref } from "react";
 import { cn } from "../lib/cn.ts";

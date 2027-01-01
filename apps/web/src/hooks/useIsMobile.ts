@@ -1,13 +1,11 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 
-// Mobile breakpoint shared with apps/web/src/styles/globals.css (max-width: 640px).
+// Mobile breakpoint shared with apps/web/src/styles/typography.css (max-width: 640px).
 const MOBILE_QUERY = "(max-width: 640px)";
 // Narrow phones keep secondary toolbar actions behind the More button.
 const NARROW_MOBILE_QUERY = "(max-width: 480px)";
 // Touch-sized rows: a phone, or any screen whose pointer is a finger. The
-// row-size switch of apps/web/src/styles/globals.css (--row-height and the rest).
+// row-size switch of apps/web/src/styles/typography.css (--row-height and the rest).
 export const TOUCH_ROWS_QUERY = "(max-width: 640px), (pointer: coarse)";
 
 function subscribeToQuery(query: string, cb: () => void): () => void {

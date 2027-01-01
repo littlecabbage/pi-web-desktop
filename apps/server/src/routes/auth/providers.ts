@@ -1,9 +1,9 @@
-import { buildApiKeyProviderList, buildOAuthProviderList } from "@/lib/provider-listing";
-import { collectProviderListingInputs } from "@/lib/provider-listing-runtime";
-import { getModelRuntimeWithExtensions } from "@/lib/model-runtime";
+import { buildApiKeyProviderList, buildOAuthProviderList } from "@pi-web-desktop/contracts/provider-listing";
+import { collectProviderListingInputs } from "../../services/models/provider-listing-runtime.ts";
+import { getModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
 
 // Providers that declare an OAuth login method, including anthropic
-// (Claude Pro/Max) — see lib/provider-listing.ts (#309).
+// (Claude Pro/Max) — see packages/contracts/src/provider-listing.ts (#309).
 export async function GET() {
   const modelRuntime = await getModelRuntimeWithExtensions();
   const inputs = await collectProviderListingInputs(modelRuntime);

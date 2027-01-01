@@ -24,9 +24,6 @@
       "@/hooks/*": [
         "./apps/web/src/hooks/*"
       ],
-      "@/lib/*": [
-        "./lib/*"
-      ],
       "@/bin/*": [
         "./bin/*"
       ]
@@ -39,7 +36,6 @@
   ],
   "exclude": [
     "node_modules",
-    "demo",
     "apps/*/dist",
     "apps/desktop/src-tauri/target",
     "test-results"

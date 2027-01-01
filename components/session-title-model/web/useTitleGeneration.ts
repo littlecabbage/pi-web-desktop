@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SessionTitleActionProps } from "@pi-web-desktop/component-sdk/web";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 type AutoNameStatus =
   | { kind: "idle" }

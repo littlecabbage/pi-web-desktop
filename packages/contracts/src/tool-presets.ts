@@ -34,10 +34,6 @@ export function isToolPreset(value: unknown): value is ToolPreset {
   return typeof value === "string" && (TOOL_PRESET_VALUES as readonly string[]).includes(value);
 }
 
-export function isConcreteToolPreset(value: unknown): value is ConcreteToolPreset {
-  return typeof value === "string" && (CONCRETE_TOOL_PRESET_VALUES as readonly string[]).includes(value);
-}
-
 export function getPresetFromTools(tools: ToolEntry[]): ConcreteToolPreset {
   const activeTools = tools.filter((t) => t.active);
   return getPresetFromToolNames(activeTools.map((tool) => tool.name));

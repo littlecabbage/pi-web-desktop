@@ -7,7 +7,7 @@ const { createApp } = await jiti.import("../../apps/server/src/create-app.ts");
 const { sessionRoutes } = await jiti.import("../../apps/server/src/routes/sessions/index.ts");
 const { terminalRoutes } = await jiti.import("../../apps/server/src/routes/terminal/index.ts");
 const { getTerminalStats, killTerminal, openTerminal } = await jiti.import("../../core/src/terminal/manager.ts");
-const { listPageStreams } = await jiti.import("../../lib/page-stream-registry.ts");
+const { listPageStreams } = await jiti.import("../../apps/server/src/http/page-stream-registry.ts");
 
 const host = "127.0.0.1:30141";
 function request(path, options) {

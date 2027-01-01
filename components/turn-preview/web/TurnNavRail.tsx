@@ -1,9 +1,7 @@
-"use client";
-
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { TurnRailProps } from "@pi-web-desktop/component-sdk/web";
-import { EntryLabelIcon } from "@web/chat/EntryLabel";
-import { useI18n } from "@/hooks/useI18n";
+import { EntryLabelIcon } from "@pi-web-desktop/ui/EntryLabelIcon";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import styles from "./TurnNavRail.module.css";
 import {
   computeCardTop,

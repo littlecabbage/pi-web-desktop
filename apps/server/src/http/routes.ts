@@ -1,4 +1,4 @@
-import { hasJsonContentType } from "@/lib/request-security";
+import { hasJsonContentType } from "../security/request-security.ts";
 
 type Segment<S extends string> =
   S extends `[[...${infer Key}]]` ? { [K in Key]?: string[] } :

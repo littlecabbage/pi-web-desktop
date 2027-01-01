@@ -6,14 +6,14 @@ import {
   shadowingProjectKeys,
   writeDefaultPreferences,
   type DefaultPreferencesEdit,
-} from "@/lib/default-preferences";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { resolveVisibleModels } from "@/lib/model-scope";
-import { withDeferredProviderModels } from "@/lib/deferred-provider-models";
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { createSettingsManagerForCwd, getModelRuntimeForCwd } from "@/lib/model-runtime";
-import { isThinkingLevel } from "@/lib/thinking-levels";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/models/default-preferences";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { resolveVisibleModels } from "@pi-web-desktop/pi-runtime/models/model-scope";
+import { withDeferredProviderModels } from "@pi-web-desktop/pi-runtime/models/deferred-provider-models";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { createSettingsManagerForCwd, getModelRuntimeForCwd } from "@pi-web-desktop/pi-runtime/models/model-runtime";
+import { isThinkingLevel } from "@pi-web-desktop/contracts/thinking-levels";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 interface DefaultPreferencesRequest {
   cwd?: unknown;

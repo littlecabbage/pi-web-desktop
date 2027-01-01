@@ -60,7 +60,7 @@ export { canonicalJson };
 // makes unregistering safe: before that, the extension's removal finds no
 // connection to close, then connects the server anyway and loses it. What the
 // host sees — every transport of a server, reconnects included, and what
-// stops it registering one — goes to the status store (`lib/mcp-status.ts`)
+// stops it registering one — goes to the status store (`runtime/pi/src/mcp/status.ts`)
 // for Settings › MCP, keyed by the entry as its file holds it.
 
 export const MCP_HOST_EXTENSION_NAME = "pi-web-mcp-host";
@@ -70,7 +70,7 @@ const PROMPT_WAIT_MS = 10_000;
 /**
  * How long an unregister waits for the extension to start a connection it can
  * close. One that starts later is refused its transport (`refuseAbandoned()`).
- * In practice the gap is a few microtasks: `lib/pi-sdk-internals.ts` imports the
+ * In practice the gap is a few microtasks: `runtime/pi/src/sdk.ts` imports the
  * SDK's `runtime.js` (the same module instance) before any host exists, so the
  * extension's own runtime load is a cache hit.
  */
@@ -435,7 +435,7 @@ export interface McpHostServerStatus {
   conflict?: string;
 }
 
-/** Which entry a status is about (`lib/mcp-status.ts`), with the `mcpConfigKey()` of the entry as its file holds it. */
+/** Which entry a status is about (`runtime/pi/src/mcp/status.ts`), with the `mcpConfigKey()` of the entry as its file holds it. */
 type StatusTarget = McpStatusEntry & { configKey: string };
 
 /** What a session reports to the status store, before the session, folder and time are added. */

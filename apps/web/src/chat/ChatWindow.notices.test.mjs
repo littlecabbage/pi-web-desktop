@@ -1,3 +1,4 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
@@ -11,10 +12,12 @@ registerHooks({
   },
 });
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
-const { NoticeShelf } = await jiti.import("./ChatWindow.tsx");
+const { NoticeShelf } = await jiti.import("./notices/NoticeShelf.tsx");
 
-const source = await readFile(new URL("./ChatWindow.tsx", import.meta.url), "utf8");
-const globals = await readFile(new URL("../styles/globals.css", import.meta.url), "utf8");
+const source = (await Promise.all(["./ChatWindow.tsx", "./notices/NoticeShelf.tsx"].map(
+  file => readFile(new URL(file, import.meta.url), "utf8"),
+))).join("\n");
+const globals = readStyles(new URL("../styles/globals.css", import.meta.url));
 
 test("centres a one-line notice in the card the entrance animation pins", () => {
   const minHeight = Number(source.match(/const NOTICE_MIN_HEIGHT_PX = (\d+);/)[1]);

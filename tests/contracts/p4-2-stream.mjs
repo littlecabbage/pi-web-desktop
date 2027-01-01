@@ -7,7 +7,7 @@ const { createApp } = await jiti.import("../../apps/server/src/create-app.ts");
 const { createHttpServer } = await jiti.import("../../apps/server/src/http/server.ts");
 const { route } = await jiti.import("../../apps/server/src/http/routes.ts");
 const { GET } = await jiti.import("../../apps/server/src/routes/terminal/events.ts");
-const { listPageStreams } = await jiti.import("../../lib/page-stream-registry.ts");
+const { listPageStreams } = await jiti.import("../../apps/server/src/http/page-stream-registry.ts");
 
 const server = createHttpServer(createApp([
   route("/api/terminal/events", { GET }),

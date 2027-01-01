@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage, type RequestListener, type ServerRe
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeStream } from "node:stream/web";
 import { pipeline } from "node:stream/promises";
-import { isApiRequestAllowed } from "@/lib/request-security";
-import { pageFramingHeaders } from "@/lib/frame-ancestors";
+import { isApiRequestAllowed } from "../security/request-security.ts";
+import { pageFramingHeaders } from "../security/frame-ancestors.ts";
 import { peerAddresses } from "./peer.ts";
 import type { Handler } from "../create-app.ts";
 

@@ -1,8 +1,6 @@
-"use client";
-
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useBackToClose } from "@/hooks/useBackToClose";
+import { useBackToClose } from "@pi-web-desktop/component-sdk/useBackToClose";
 import styles from "./machines.module.css";
 
 export function Dialog({ label, className, onCancel, children }: {

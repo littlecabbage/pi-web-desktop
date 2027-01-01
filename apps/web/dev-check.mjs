@@ -6,7 +6,7 @@ import { get } from "node:http";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
-import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
+import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../../tests/e2e/web-workspace.mjs";
 import { withService } from "../../tests/contracts/standalone-server.mjs";
 import { testEnvironment } from "../../tests/production-cli.mjs";
 

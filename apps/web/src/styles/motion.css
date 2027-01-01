@@ -1,0 +1,114 @@
+/* Theme toggle: circular wipe via View Transitions API.
+   Disable the UA cross-fade; the actual clip-path animation is driven by
+   Element.animate() in apps/web/src/platform/useTheme.ts after transition.ready resolves. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/*
+ * Motion, one vocabulary for the app. What the hand turns on shows at once:
+ * a hover, a press, keyboard focus, a list's active option. What it leaves
+ * fades out (--motion-hover-out), so a pointer sweeping a list leaves a
+ * short trail instead of a strobe and never waits on a fade to see what is
+ * under it. In the base layer at zero specificity: a component's own
+ * transition, Tailwind's utilities and inline styles all win. `.hover-fade`
+ * opts in an element no role names (a row drawn by a div).
+ */
+:root {
+  --motion-hover-out: 150ms;
+  --motion-open: 140ms;
+  --motion-dialog: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  :where(button, a[href], summary, label, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="switch"], [role="treeitem"], .hover-fade) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, text-decoration-color;
+    transition-duration: var(--motion-hover-out);
+    transition-timing-function: ease-out;
+  }
+
+  :where(button, a[href], summary, label, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="switch"], [role="treeitem"], .hover-fade):where(:hover, :active, :focus-visible, [aria-selected="true"]) {
+    transition-duration: 0s;
+  }
+}
+
+/* A theme switch repaints every color in the same frame (apps/web/src/platform/useTheme.ts). */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/*
+ * Opening. A surface the user opens (a menu, a dropdown, a top panel, a
+ * dialog) comes in from its trigger's side, 4px and faded, or a dialog from
+ * 97% of its size. A list that follows typing (the composer's completions)
+ * shows at once, and closing is instant: the next thing never waits on the
+ * last. The individual transform properties (translate, scale) leave a
+ * surface's own `transform` alone (a dropdown placed above its trigger).
+ */
+.motion-open-down {
+  animation: motion-open-down var(--motion-open) var(--motion-ease);
+}
+
+.motion-open-up {
+  animation: motion-open-up var(--motion-open) var(--motion-ease);
+}
+
+.motion-open-dialog {
+  animation: motion-open-dialog var(--motion-dialog) var(--motion-ease);
+}
+
+/* A dialog's backdrop: only its shade fades in, not the dialog it holds. */
+.motion-open-backdrop {
+  animation: motion-open-backdrop var(--motion-dialog) ease-out;
+}
+
+@keyframes motion-open-down {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@keyframes motion-open-up {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes motion-open-dialog {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes motion-open-backdrop {
+  from {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-open-down,
+  .motion-open-up,
+  .motion-open-dialog,
+  .motion-open-backdrop {
+    animation: none;
+  }
+}

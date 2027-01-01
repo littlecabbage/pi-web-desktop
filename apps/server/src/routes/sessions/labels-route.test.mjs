@@ -16,7 +16,7 @@ const jiti = createJiti(import.meta.url, {
   moduleCache: false,
 });
 const { GET: getSession } = await jiti.import("./detail.ts");
-const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../../../lib/session-reader.ts");
+const { cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../../../runtime/pi/src/sessions/session-reader.ts");
 
 test.after(async () => {
   if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;

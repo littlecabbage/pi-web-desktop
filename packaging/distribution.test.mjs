@@ -16,12 +16,14 @@ const installers = {
 };
 
 const portable = installers.windows.map((name) => name.replace("-Setup.exe", "-Portable.zip"));
+const guides = ["README.md", "docs/README.zh-CN.md", "docs/README.ja.md", "docs/README.ru.md"];
 
 function artifacts(steps, action) {
   return steps.filter((step) => step.uses?.startsWith("actions/" + action + "-artifact@"));
 }
 
 test("both native workflows use the package and desktop sources from the same build", () => {
+  assert.equal(pkg.repository.url, `git+https://github.com/${repo}.git`);
   const uploads = artifacts(desktop.jobs.package.steps, "upload");
   assert.equal(uploads.find((s) => s.with.name === "pi-web-desktop-npm").with.path, tarball);
   const sources = uploads.find((s) => s.with.name === "desktop-sources").with.path.trim().split("\n");
@@ -48,61 +50,59 @@ test("both native workflows use the package and desktop sources from the same bu
 });
 
 test("only Apple Silicon and the two Windows targets are offered on the download pages", () => {
-  const base = `https://github.com/${repo}/releases/latest/download/`;
-  const guides = ["README.md", "docs/README.zh-CN.md", "docs/README.ja.md", "docs/README.ru.md"];
   for (const [os, assets] of Object.entries(installers)) {
     const { steps } = workflow(os + "-app").jobs.build;
     const uploads = artifacts(steps, "upload");
     const files = uploads.flatMap((step) => step.with.path.trim().split("\n").map((file) => basename(file)));
     assert.deepEqual(files.sort(), (os === "windows" ? [...assets, ...portable] : [...assets]).sort());
     for (const upload of uploads) assert.equal(upload.with["if-no-files-found"], "error");
-    for (const path of [...guides, `docs/${os}-app.md`, `docs/${os}-app.zh-CN.md`, "site/index.html"]) {
-      const content = read(path);
-      for (const asset of assets) assert.ok(content.includes(base + asset), `${path} missing ${asset}`);
-      assert.doesNotMatch(content, /(?:agegr|littlecabbage)\/pi-web\/releases\//i, path);
-      const links = content.match(/releases\/[^\s")]*\.zip\b/gi) ?? [];
-      const expected = path === "site/index.html" ? portable.map((file) => "releases/latest/download/" + file) : [];
-      assert.deepEqual(links.sort(), expected.sort(), path);
+  }
+  for (const path of guides) checkDownloads(path, [tarball, ...Object.values(installers).flat()]);
+});
+
+function checkDownloads(path, expected) {
+  const content = read(path);
+  const base = `https://github.com/${repo}/releases/latest/download/`;
+  const links = content.match(/https:\/\/github\.com\/[^\s"<)]+\/releases\/(?:latest\/download|download\/[^/]+)\/[\w.-]+/g) ?? [];
+  assert.deepEqual(new Set(links), new Set(expected.map((file) => base + file)), path);
+  assert.doesNotMatch(content, /(?:agegr|littlecabbage)\/pi-web\/releases\/|releases\/[^\s")]*\.zip\b/i, path);
+}
+
+test("localized guides and release checklist agree on installers and optional portable packages", () => {
+  for (const [os, assets] of Object.entries(installers)) {
+    for (const path of [`docs/${os}-app.md`, `docs/${os}-app.zh-CN.md`]) {
+      checkDownloads(path, assets);
+      if (os === "windows") {
+        const content = read(path);
+        for (const file of portable) assert.ok(content.includes(file), `${path} missing ${file}`);
+      }
     }
   }
-  for (const path of [...guides, "site/index.html"]) {
-    assert.ok(read(path).includes(base + tarball), path);
+  const checklist = read("docs/release.md");
+  for (const file of [tarball, ...installers.macos, ...installers.windows, ...portable]) {
+    const key = file === tarball ? "npm" : file.replace("Pi-Web-Desktop-", "").replace(/(?:\.dmg|-Setup\.exe|-Portable\.zip)$/, "");
+    assert.ok(checklist.includes(`\`pi-web-desktop-${key}\` | \`${file}\``), file);
   }
 });
 
-test("Compose exposes the container through host loopback without a web password", () => {
-  const compose = read("compose.yaml");
-  const service = load(compose).services["pi-web-desktop"];
-  assert.equal(service.environment.PI_WEB_DESKTOP_HOSTNAME, "0.0.0.0");
-  assert.deepEqual(service.ports, ["127.0.0.1:${PI_WEB_DESKTOP_PORT:-${PI_WEB_PORT:-30141}}:30141"]);
-  assert.doesNotMatch(compose + read(".env.example"), /PI_WEB(?:_DESKTOP)?_PASSWORD/);
-  assert.equal(pkg.repository.url, `git+https://github.com/${repo}.git`);
+test("every README documents the same CLI, compatibility and manual release inputs", () => {
+  for (const path of guides) {
+    const content = read(path);
+    for (const text of [`@${repo}`, "pi-web-desktop status", "PI_WEB_DESKTOP_HOSTNAME", "PI_WEB_HOSTNAME",
+      "PI_CODING_AGENT_DIR", "agegr/pi-web", "nightly", "workflow_dispatch", "`tag`", "`confirm_sha`", "CI"]) {
+      assert.ok(content.includes(text), `${path}: ${text}`);
+    }
+  }
 });
 
-test("Linux images assemble the CLI production runtime without desktop sources", () => {
-  const docker = read("Dockerfile");
-  const ignore = read(".dockerignore").trim().split(/\r?\n/);
-  assert.ok(ignore.includes("apps/desktop"));
-  for (const workspace of pkg.workspaces) {
-    assert.ok(docker.includes("COPY " + workspace + "/package.json ./" + workspace + "/"), workspace);
+test("all guides keep loopback SSH access and link to the Tailscale Serve instructions", () => {
+  const remote = read("docs/http2.md");
+  assert.match(remote, /^### Tailscale Serve$/m);
+  assert.ok(remote.includes("tailscale serve --bg 30141"));
+  for (const path of guides) {
+    const guide = read(path);
+    const prefix = path === "README.md" ? "./docs/" : "./";
+    assert.ok(guide.includes(`(${prefix}http2.md#tailscale-serve)`), path);
+    assert.ok(guide.includes("-L 127.0.0.1:40141:127.0.0.1:30141"), path);
   }
-  assert.ok(docker.includes("npm run build && npm run package:cli -- /runtime"));
-  assert.ok(docker.includes("npm ci --omit=dev --ignore-scripts"));
-  assert.ok(docker.includes("COPY --from=build --chown=node:node /runtime/ ./"));
-  assert.ok(docker.includes('CMD ["node", "bin/pi-web.js"]'));
-  assert.doesNotMatch(docker, /apps\/desktop|\.next|next\.config/);
-  const { jobs } = workflow("publish");
-  const build = Object.values(jobs).flatMap(job => job.steps).find(step => step.uses?.startsWith("docker/build-push-action@"));
-  assert.deepEqual(build.with.platforms.split(","), ["linux/amd64", "linux/arm64"]);
-});
-
-test("container verification refuses unsafe published addresses and extra ports", async () => {
-  const { loopbackOrigin } = await import("./linux/smoke.mjs");
-  const binding = { HostIp: "127.0.0.1", HostPort: "54199" };
-  const ports = { "30141/tcp": [binding] };
-  assert.equal(loopbackOrigin(ports), "http://127.0.0.1:54199");
-  for (const change of [{ HostIp: "0.0.0.0" }, { HostIp: "::" }, { HostPort: "65536" }, { HostPort: "0" }]) {
-    assert.throws(() => loopbackOrigin({ "30141/tcp": [{ ...binding, ...change }] }));
-  }
-  assert.throws(() => loopbackOrigin({ ...ports, "8080/tcp": [binding] }));
 });

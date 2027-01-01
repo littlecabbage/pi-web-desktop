@@ -13,7 +13,13 @@ const LAZY_PANELS = [
 ];
 
 test("AppShell dynamically loads default-closed heavy panels without static value imports", async () => {
-  const shellSource = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
+  const shellSource = (await Promise.all([
+  "./lazy-panels.ts",
+  "./AppShell.tsx",
+  "./layout/createWorkspaceLayout.tsx",
+  "./panels/TopPanelHost.tsx",
+  "./panels/SettingsHost.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
 
   const panel = await readFile(new URL("./lazy-panel.tsx", import.meta.url), "utf8");
   assert.match(panel, /await loadPagePart\(load\)/);
@@ -21,12 +27,12 @@ test("AppShell dynamically loads default-closed heavy panels without static valu
 
   for (const name of LAZY_PANELS) {
     const dynamicDecl = new RegExp(
-      `const ${name} = lazyPanel\\(\\(\\) => import\\("\\.\\./(?:workspace|settings|chat)/${name}"\\)\\.then\\(\\(mod\\) => mod\\.${name}\\)\\);`,
+      `const ${name} = lazyPanel\\(\\(\\) => import\\("\\.\\./(?:workspace|settings|chat|debug)/(?:[a-z-]+/)*${name}"\\)\\.then\\(\\(mod\\) => mod\\.${name}\\)\\);`,
     );
     assert.match(shellSource, dynamicDecl, `${name} should be loaded through a local Suspense boundary`);
 
     const staticValueImport = new RegExp(
-      `^import\\s+(?!type\\b)[^;]*?from\\s+["']\\.\\./(?:workspace|settings|chat)/${name}["'];`,
+      `^import\\s+(?!type\\b)[^;]*?from\\s+["']\\.\\./(?:workspace|settings|chat|debug)/(?:[a-z-]+/)*${name}["'];`,
       "m",
     );
     assert.doesNotMatch(

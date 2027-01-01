@@ -11,7 +11,7 @@ export interface GitBranchSource {
 
 // pi's TUI resolves and watches the branch (worktrees, reftables, a detached HEAD) in a class the
 // SDK package does not export. It is loaded from the SDK's own file, as the palette theme is; if
-// an upgrade moves it, a footer simply sees no branch. `lib/extension-frame.test.mjs` pins it.
+// an upgrade moves it, a footer simply sees no branch. `runtime/pi/src/extensions/extension-frame.test.mjs` pins it.
 export const FOOTER_DATA_MODULE = "dist/core/footer-data-provider.js";
 
 type GitBranchSourceClass = new (cwd: string) => GitBranchSource;
@@ -32,7 +32,7 @@ export function prepareGitBranchSource(): Promise<void> {
     try {
       const path = join(getPackageDir(), FOOTER_DATA_MODULE);
       // Loaded from the SDK's own file at runtime, never bundled.
-      const loaded = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path).href) as {
+      const loaded = await import(pathToFileURL(path).href) as {
         FooterDataProvider?: GitBranchSourceClass;
       };
       if (typeof loaded.FooterDataProvider !== "function") throw new Error(`${path} has no FooterDataProvider`);

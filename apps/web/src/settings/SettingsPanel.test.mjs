@@ -1,8 +1,9 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const cssSource = await readFile(new URL("../styles/settings.css", import.meta.url), "utf8");
+const cssSource = readStyles(new URL("../settings/settings.css", import.meta.url));
 
 test("the trust dialog Settings › MCP opens stacks above Settings", () => {
   const zIndex = (selector) => Number(cssSource.match(new RegExp(`\\${selector} \\{[^}]*z-index: (\\d+);`))?.[1]);

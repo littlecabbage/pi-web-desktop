@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComposerActionProps } from "@pi-web-desktop/component-sdk/web";
 import { createPortal } from "react-dom";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { disposition, isCommand, rewrite } from "./client";
 import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import { maxDraftLength, timeoutMs, type RewriteMode } from "../contract";

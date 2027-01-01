@@ -15,10 +15,10 @@ const jiti = createJiti(import.meta.url, {
   moduleCache: false,
 });
 const { GET } = await jiti.import("./content.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
+const { allowFileRoot } = await jiti.import("../../../../../core/src/security/workspace-roots.ts");
 // Another copy of the module, as the debug route's bundle holds one.
-const { countFileWatches } = await jiti.import("../../../../../lib/file-watch-registry.ts");
-const { listPageStreams } = await jiti.import("../../../../../lib/page-stream-registry.ts");
+const { countFileWatches } = await jiti.import("../../services/files/file-watch-registry.ts");
+const { listPageStreams } = await jiti.import("../../http/page-stream-registry.ts");
 allowFileRoot(root);
 
 const decoder = new TextDecoder();
@@ -92,7 +92,7 @@ test("a watch whose watcher fails is let go once, before the stream ends", async
 
 test("a watch sends a ping event each heartbeat until the client goes", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { FILE_WATCH_HEARTBEAT_MS } = await jiti.import("../../../../../lib/file-version.ts");
+  const { FILE_WATCH_HEARTBEAT_MS } = await jiti.import("../../../../../packages/contracts/src/file-version.ts");
   const file = path.join(root, "heartbeat.txt");
   fs.writeFileSync(file, "one");
   const client = new AbortController();

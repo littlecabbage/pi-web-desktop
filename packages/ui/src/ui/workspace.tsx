@@ -1,5 +1,3 @@
-"use client";
-
 import { Progress as BaseProgress } from "@base-ui/react/progress";
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn.ts";

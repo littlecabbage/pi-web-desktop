@@ -10,7 +10,7 @@ process.env.PI_CODING_AGENT_DIR = path.join(root, "agent");
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, moduleCache: false });
 const { GET } = await jiti.import("./content.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
+const { allowFileRoot } = await jiti.import("../../../../../core/src/security/workspace-roots.ts");
 allowFileRoot(root);
 
 test("a download is read from disk only as fast as the client takes it", async () => {

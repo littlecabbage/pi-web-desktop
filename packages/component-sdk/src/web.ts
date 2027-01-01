@@ -1,3 +1,4 @@
+import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import type { ComponentType, Ref } from "react";
 import type { SessionFamily } from "@pi-web-desktop/contracts/sessions";
 import type { SessionUiState, SessionUiStateRequest } from "@pi-web-desktop/contracts/session-ui-state";
@@ -44,10 +45,30 @@ export interface ComposerActionProps {
   openSettings?(): void;
 }
 
-export interface PersonalizationProps {
+export interface ModelOptions {
   options: { provider: string; providerName?: string; modelId: string; name: string }[];
   loading: boolean;
   failed: boolean;
+}
+
+export interface ModelChoiceProps extends ModelOptions {
+  label: string;
+  description: string;
+  tip?: { help: string; info: string };
+  value: ModelRef | null | "invalid";
+  onChange: (model: ModelRef | null) => void;
+  unavailable: string;
+  saveError?: string;
+}
+
+export interface PersonalizationProps extends ModelOptions {
+  ModelChoiceField: ComponentType<ModelChoiceProps>;
+}
+
+export interface WorkspaceToolbarProps {
+  onSearch(): void;
+  onSettings?: () => void;
+  ThemeSwitch: ComponentType<{ className?: string }>;
 }
 
 export interface SessionTitleActionProps {
@@ -92,7 +113,7 @@ export interface WorkspaceView {
   restore(linked: boolean): boolean;
   remember(open: boolean): void;
   Entry: ComponentType<{ active: boolean; onOpen(): void; onWidthChange(): void }>;
-  Toolbar: ComponentType<{ onSearch(): void; onSettings?: () => void }>;
+  Toolbar: ComponentType<WorkspaceToolbarProps>;
   Heading: ComponentType;
   Content: ComponentType<WorkspaceContentProps>;
   containerClass: string;

@@ -373,7 +373,7 @@ async function getGitFileDiff(reader: GitReader, cwd: string, filePath: string):
   if (!isWithinPath(realRoot, realFilePath)) return { supported: false };
   // Reading the index runs a repository-configured fsmonitor hook. Opening a
   // file in another checkout (one nested in the cwd, say) must not run its hook,
-  // as expanding that folder in the file tree does not (lib/file-tree-visibility.ts);
+  // as expanding that folder in the file tree does not (apps/server/src/services/files/file-tree-visibility.ts);
   // the cwd's own repository keeps its fsmonitor.
   const gitConfig = isWithinPath(realRoot, resolveExistingPath(cwd)) ? [] : ["-c", "core.fsmonitor=false"];
 

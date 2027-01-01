@@ -1,6 +1,6 @@
-import { startServerPerf } from "@/lib/perf";
-import { renameSession, sessionDetail } from "@/lib/session-queries";
-import { deleteSessions } from "@/lib/session-delete";
+import { startServerPerf } from "../../services/perf.ts";
+import { renameSession, sessionDetail } from "../../services/sessions/session-queries.ts";
+import { deleteSessions } from "../../services/sessions/session-delete.ts";
 
 export async function GET(
   req: Request,
@@ -49,7 +49,7 @@ export async function PATCH(
   }
 }
 
-// DELETE /api/sessions/[id] - the session and the subagent sessions below it (lib/session-delete.ts).
+// DELETE /api/sessions/[id] - the session and the subagent sessions below it (apps/server/src/services/sessions/session-delete.ts).
 export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }

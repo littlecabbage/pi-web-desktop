@@ -56,9 +56,9 @@ await initRepo("repo");
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
 delete globalThis.__piWebProviderModelCatalog;
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { invalidateModelsCache } = await jiti.import("../../../../../lib/models-cache.ts");
-const { invalidateModelRuntimeWithExtensions } = await jiti.import("../../../../../lib/model-runtime.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { invalidateModelsCache } = await jiti.import("../../../../../runtime/pi/src/models/models-cache.ts");
+const { invalidateModelRuntimeWithExtensions } = await jiti.import("../../../../../runtime/pi/src/models/model-runtime.ts");
 const { ProjectTrustStore } = await jiti.import("@earendil-works/pi-coding-agent");
 const { GET } = await jiti.import("./list.ts");
 // The repo of the removed worktree below is a project some session named, which is what

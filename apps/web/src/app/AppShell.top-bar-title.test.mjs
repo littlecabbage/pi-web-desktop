@@ -1,11 +1,19 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
-const { sessionRowTitle } = await jiti.import("../workspace/SessionTree.tsx");
+const source = (await Promise.all([
+  "./toolbar/createTrustWarning.tsx",
+  "./toolbar/createAgentActions.tsx",
+  "./toolbar/createChatActions.tsx",
+  "./toolbar/createSessionStats.tsx",
+  "./toolbar/createSessionTitle.tsx",
+  "./toolbar/AppToolbar.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
+const { sessionRowTitle } = await jiti.import("@pi-web-desktop/session-content/session-title");
 
 function body(name, endAnchor) {
   const start = source.indexOf(`const ${name} = `);
@@ -21,7 +29,7 @@ test("the bar names the chat only where its row is off screen: a desktop with th
   assert.match(title, /if \(isMobile \|\| sidebarOpen \|\| !selectedSession\) return null;/);
   // The row's own rule, so the bar and the sidebar never name a session differently.
   assert.match(title, /const title = sessionRowTitle\(selectedSession\);/);
-  assert.match(source, /import \{ sessionRowTitle \} from "\.\.\/workspace\/SessionTree";/);
+  assert.match(source, /import \{ sessionRowTitle \} from "@pi-web-desktop\/session-content\/session-title";/);
 });
 
 test("the title takes the free space and cuts itself, never pushing the cells after it", () => {
@@ -66,7 +74,7 @@ test("a long title is the row's own cut, and an emoji is never left in half", ()
 });
 
 test("the desktop bar's labels give way to their icons when the bar itself is too narrow", async () => {
-  const css = await readFile(new URL("../styles/globals.css", import.meta.url), "utf8");
+  const css = readStyles(new URL("../styles/globals.css", import.meta.url));
   // The group around the chat's actions, title, Debug and usage is the size container; its labels
   // go below the width they need in English with branches and an Agents badge (845 + 21 px measured).
   assert.match(css, /\.top-bar-actions \{\s*container-type: inline-size;\s*\}/);

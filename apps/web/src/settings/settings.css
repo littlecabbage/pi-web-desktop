@@ -1,0 +1,13 @@
+@import "./configuration.css";
+@import "./models/models.css";
+@import "./config-sidebar.css";
+@import "./agents/agents.css";
+@import "./config-detail.css";
+@import "./skills/skills.css";
+@import "./config-footer.css";
+@import "./dialog.css";
+@import "./appearance/appearance.css";
+@import "./general/general.css";
+@import "./mcp/mcp.css";
+@import "./security/project-trust.css";
+@import "./mobile.css";

@@ -1,9 +1,9 @@
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { stripAnsi } from "@/lib/ansi";
-import { runNpx } from "@/lib/npx";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { getProjectTrustStatus } from "@/lib/project-trust";
+import { stripAnsi } from "@pi-web-desktop/session-content/ansi";
+import { runNpx } from "../../services/settings/npx.ts";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { getProjectTrustStatus } from "@pi-web-desktop/pi-runtime/extensions/project-trust";
 
 // POST /api/skills/install  body: { package: string; scope: "global" | "project"; cwd?: string }
 export async function POST(req: Request) {

@@ -49,7 +49,6 @@ jobs:
       - run: npm run build
       - run: npm run test:e2e
         env:
-          E2E_SERVER_MODE: start
           PI_WEB_DESKTOP_E2E_BROWSER_CHANNEL: chrome
           PI_WEB_DESKTOP_SKIP_VERSION_CHECK: "1"
       - uses: actions/upload-artifact@v7

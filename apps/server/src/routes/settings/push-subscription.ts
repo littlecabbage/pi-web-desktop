@@ -1,5 +1,5 @@
-import { addSubscription, removeSubscription, type PushSubscriptionRecord } from "@/lib/web-push";
-import { getLocalePlugin } from "@/lib/i18n/registry";
+import { addSubscription, removeSubscription, type PushSubscriptionRecord } from "../../services/notifications/web-push.ts";
+import { getLocalePlugin } from "@pi-web-desktop/i18n/registry";
 
 interface SubscribeRequestBody {
   subscription?: Partial<PushSubscriptionRecord>;

@@ -5,8 +5,8 @@ import {
   openRegularFileNoFollow,
   readUtf8FileWithinLimit,
   resolveBashOutputPath,
-} from "@/lib/bash-output";
-import { isBashOutputPathReferencedBySession } from "@/lib/session-file-references";
+} from "@pi-web-desktop/core/terminal/bash-output";
+import { isBashOutputPathReferencedBySession } from "../../services/sessions/session-file-references.ts";
 
 // GET /api/agent/[id]/bash-output?path=<absPath>
 // Reads a bash output temp file referenced by this session. Inline display is

@@ -5,8 +5,8 @@ import { isRecord } from "@pi-web-desktop/contracts/is-record";
 // entry without `command`, `url` or `type` changes only `enabled`, `exposure`
 // and `toolExposure` of the global server of its name. The rules of the SDK's
 // `loadMcpConfig()` and `updateMcpServerConfig()`, for the listing
-// (`lib/mcp-config-read.ts`), the writer (`lib/mcp-config-file.ts`) and the
-// MCP host (`lib/mcp-host.ts`), which may not import the listing.
+// (`runtime/pi/src/mcp/config-read.ts`), the writer (`runtime/pi/src/mcp/config-file.ts`) and the
+// MCP host (`runtime/pi/src/mcp/host.ts`), which may not import the listing.
 
 /** What a project override may set (the SDK's module-private `OVERRIDE_KEYS`), in its order. */
 export const MCP_OVERRIDE_KEYS: readonly McpOverrideKey[] = ["enabled", "exposure", "toolExposure"];

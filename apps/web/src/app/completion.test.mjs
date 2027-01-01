@@ -3,9 +3,9 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { claimDoneChime, DONE_CHIME_SAME_EVENT_MS } = await jiti.import("../../../../lib/done-chime.ts");
+const { claimDoneChime, DONE_CHIME_SAME_EVENT_MS } = await jiti.import("../platform/done-chime.ts");
 
-const { workspaceVisibility } = await jiti.import("./use-workspace-view.ts");
+const { workspaceVisibility } = await jiti.import("./navigation/use-workspace-view.ts");
 
 test("a covered session remains mounted without consuming unread events", () => {
   assert.deepEqual(workspaceVisibility(true, "chat", "/project"), {

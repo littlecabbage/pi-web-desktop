@@ -25,8 +25,8 @@ const jiti = createJiti(import.meta.url, {
 });
 const { GET, POST } = await jiti.import("./content.ts");
 const { GET: getFileIndex } = await jiti.import("./file-index.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { encodeFilePathForApi } = await jiti.import("../../../../../lib/file-paths.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { encodeFilePathForApi } = await jiti.import("../../../../../packages/contracts/src/file-paths.ts");
 
 function request(method, filePath, type, body, contentType = "application/json") {
   const encoded = encodeFilePathForApi(filePath);

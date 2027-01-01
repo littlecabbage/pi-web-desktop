@@ -6,7 +6,7 @@ import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
 const { AboutSettings } = await jiti.import("./AboutSettings.tsx");
 
 test("General shows About without a project", async () => {

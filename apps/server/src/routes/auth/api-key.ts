@@ -1,9 +1,9 @@
-import { LLAMA_CPP_PROVIDER_ID } from "@/lib/provider-listing";
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { removeStoredCredentialIfType, saveProviderApiKey } from "@/lib/provider-credential-store";
-import { getModelRuntimeWithExtensions } from "@/lib/model-runtime";
-import { refreshModelCatalogs } from "@/lib/model-catalog-refresh";
-import { hasAvailableModel, saveProviderDefaultAfterAuth } from "@/lib/provider-default-model";
+import { LLAMA_CPP_PROVIDER_ID } from "@pi-web-desktop/contracts/provider-listing";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { removeStoredCredentialIfType, saveProviderApiKey } from "@pi-web-desktop/pi-runtime/models/credentials";
+import { getModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
+import { refreshModelCatalogs } from "../../services/models/model-catalog-refresh.ts";
+import { hasAvailableModel, saveProviderDefaultAfterAuth } from "@pi-web-desktop/pi-runtime/models/provider-default-model";
 
 type Params = { params: Promise<{ provider: string }> };
 

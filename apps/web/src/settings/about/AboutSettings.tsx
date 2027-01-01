@@ -1,8 +1,6 @@
-"use client";
-
 import { ConfigAddSourceHeading } from "@pi-web-desktop/ui/SettingsUi";
-import { useI18n } from "@/hooks/useI18n";
-import { APP_NAME, ISSUES_URL, RELEASES_URL } from "@/lib/brand";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { APP_NAME, ISSUES_URL, RELEASES_URL } from "@pi-web-desktop/contracts/brand";
 
 export function AboutSettings() {
   const { t } = useI18n();

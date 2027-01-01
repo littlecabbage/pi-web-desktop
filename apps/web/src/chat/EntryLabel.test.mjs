@@ -9,9 +9,11 @@ const jiti = createJiti(import.meta.url, {
 });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
 const { EntryLabelMark } = await jiti.import("./EntryLabel.tsx");
-const chatWindow = await readFile(new URL("./ChatWindow.tsx", import.meta.url), "utf8");
+const chatWindow = (await Promise.all(["./ChatWindow.tsx", "./transcript/Transcript.tsx"].map(
+  path => readFile(new URL(path, import.meta.url), "utf8"),
+))).join("\n");
 
 const render = (props) => renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(EntryLabelMark, props)));
 

@@ -1,10 +1,10 @@
 import fs from "fs";
-import { streamFile } from "@/lib/file-stream-response";
-import { getWebAssetMime, HTML_PREVIEW_MAX_BYTES } from "@/lib/file-types";
-import { htmlPreviewCharset, htmlPreviewPage, lookupHtmlPreview, resolveHtmlPreviewFile } from "@/lib/html-preview";
-import { HTML_PREVIEW_SANDBOX } from "@/lib/html-preview-sandbox";
+import { streamFile } from "../../http/file-stream-response.ts";
+import { getWebAssetMime, HTML_PREVIEW_MAX_BYTES } from "@pi-web-desktop/contracts/file-types";
+import { htmlPreviewCharset, htmlPreviewPage, lookupHtmlPreview, resolveHtmlPreviewFile } from "../../http/html-preview.ts";
+import { HTML_PREVIEW_SANDBOX } from "@pi-web-desktop/contracts/html-preview-sandbox";
 
-// A previewed page and the files it loads (lib/html-preview.ts). The frame is
+// A previewed page and the files it loads (apps/server/src/http/html-preview.ts). The frame is
 // an opaque origin, so these requests arrive cross-site with no cookie and
 // `proxy.ts` lets this path through on the token alone.
 //

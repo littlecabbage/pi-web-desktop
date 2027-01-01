@@ -1,4 +1,4 @@
-import { sessionPage } from "@/lib/session-queries";
+import { sessionPage } from "../../services/sessions/session-queries.ts";
 
 export async function GET(
   req: Request,

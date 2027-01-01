@@ -1,5 +1,3 @@
-export const DOT_SIZE = 6;
-export const DOT_SIZE_HOVERED = 8;
 export const DOT_PITCH = 14;
 export const RAIL_TOP_PADDING = 16;
 export const RAIL_BOTTOM_PADDING = 16;

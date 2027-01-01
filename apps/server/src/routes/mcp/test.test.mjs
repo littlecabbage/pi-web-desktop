@@ -23,8 +23,8 @@ await mkdir(join(cwd, ".pi"), { recursive: true });
 await mkdir(outside, { recursive: true });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { clearMcpStatuses } = await jiti.import("../../../../../lib/mcp-status.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { clearMcpStatuses } = await jiti.import("../../../../../runtime/pi/src/mcp/status.ts");
 const { POST } = await jiti.import("./test.ts");
 const { GET } = await jiti.import("./overview.ts");
 allowFileRoot(cwd);
@@ -37,7 +37,7 @@ after(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const FIXTURE = fileURLToPath(new URL("../../../../../lib/__fixtures__/mcp-env-server.mjs", import.meta.url));
+const FIXTURE = fileURLToPath(new URL("../../../../../tests/fixtures/mcp/mcp-env-server.mjs", import.meta.url));
 const globalPath = join(agentDir, "mcp.json");
 const projectPath = join(cwd, ".pi", "mcp.json");
 const marker = join(root, "command-ran");

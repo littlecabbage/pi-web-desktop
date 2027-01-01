@@ -1,10 +1,10 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { isExistingPathWithinRoots } from "@/lib/path-security";
-import { readRegularFileText } from "@/lib/regular-file";
-import { loadSkillsWithInstallInfo } from "@/lib/skills-service";
-import { errorMessage } from "@/lib/errors";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { isExistingPathWithinRoots } from "@pi-web-desktop/core/security/path-security";
+import { readRegularFileText } from "@pi-web-desktop/core/config/regular-file";
+import { loadSkillsWithInstallInfo } from "@pi-web-desktop/pi-runtime/tools/skills-service";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 /** Skill instructions should stay small enough to inspect without a large API response. */
 const SKILL_CONTENT_MAX_BYTES = 1024 * 1024;

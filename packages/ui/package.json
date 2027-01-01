@@ -13,7 +13,8 @@
     "./ThinkingIcon": "./src/ThinkingIcon.tsx",
     "./lib/cn": "./src/lib/cn.ts",
     "./ui": "./src/ui/index.ts",
-    "./ui/*": "./src/ui/*.tsx"
+    "./ui/*": "./src/ui/*.tsx",
+    "./EntryLabelIcon": "./src/EntryLabelIcon.tsx"
   },
   "peerDependencies": {
     "react": "^19.3.1"

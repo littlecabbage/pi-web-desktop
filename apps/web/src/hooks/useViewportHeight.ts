@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect } from "react";
 
 interface ViewportHeightState {
@@ -14,7 +12,7 @@ interface ViewportHeightState {
  * keyboard. Safari toolbar and safe-area changes stay well below this, so a
  * focused editor is not mistaken for an open keyboard while the page scrolls.
  */
-export const KEYBOARD_MIN_HEIGHT_PX = 60;
+const KEYBOARD_MIN_HEIGHT_PX = 60;
 
 /**
  * Page zoom shrinks the visual viewport to `innerHeight / scale` on its own.
@@ -96,6 +94,17 @@ export function useViewportHeight(): void {
       if (isZoomedIn) root.dataset.zoomed = "true";
       else delete root.dataset.zoomed;
 
+      // Fixed dialogs use layout coordinates, even when the keyboard or a
+      // pinch leaves only a panned portion of that viewport visible.
+      if (keyboardOpen || isZoomedIn) {
+        const { offsetTop, offsetLeft, width, height } = viewport;
+        const right = window.innerWidth - offsetLeft - width;
+        const bottom = window.innerHeight - offsetTop - height;
+        root.style.setProperty("--visual-viewport-inset", `${offsetTop}px ${right}px ${bottom}px ${offsetLeft}px`);
+      } else {
+        root.style.removeProperty("--visual-viewport-inset");
+      }
+
       // Unzoomed pages keep the behavior they had before pinch-zoom support:
       // WebKit can leave a shift after the keyboard animation that the clamped
       // layout does not take back by itself.
@@ -175,6 +184,7 @@ export function useViewportHeight(): void {
       if (frameId !== null) window.cancelAnimationFrame(frameId);
       for (const timer of settleTimers) window.clearTimeout(timer);
       settleTimers.clear();
+      root.style.removeProperty("--visual-viewport-inset");
       root.style.removeProperty("--app-viewport-height");
       delete root.dataset.keyboardOpen;
       delete root.dataset.zoomed;

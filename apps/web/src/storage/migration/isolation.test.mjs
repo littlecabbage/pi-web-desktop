@@ -6,7 +6,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../../../../lib/session-ui-state.ts");
+const { getSessionUiStatePath, readSessionUiState, updateSessionUiState } = await jiti.import("../../../../server/src/services/sessions/session-ui-state.ts");
 const { previousName } = await jiti.import("../../../../../bin/legacy-identifiers.mjs");
 const NIGHTLY_STATE_FILENAME = previousName + "-session-state.json";
 function fixture(t) {

@@ -6,10 +6,31 @@
   "exports": {
     "./client": "./src/client.ts",
     "./web": "./src/web.ts",
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./at-path": "./src/at-path.ts",
+    "./display-path": "./src/display-path.ts",
+    "./fetch-json": "./src/fetch-json.ts",
+    "./file-fuzzy": "./src/file-fuzzy.ts",
+    "./session-links": "./src/session-links.ts",
+    "./settings-navigation": "./src/settings-navigation.ts",
+    "./drag": "./src/drag.ts",
+    "./storage": "./src/storage.ts",
+    "./slash-commands": "./src/slash-commands.ts",
+    "./storage-migration": "./src/storage-migration.ts",
+    "./useStoredChoice": "./src/useStoredChoice.ts",
+    "./useBackToClose": "./src/useBackToClose.ts",
+    "./back-entries": "./src/back-entries.ts",
+    "./home-state": "./src/home-state.ts",
+    "./stored-machines": "./src/stored-machines.ts",
+    "./pending-machines": "./src/pending-machines.ts",
+    "./title-choice": "./src/title-choice.ts",
+    "./stored-model": "./src/stored-model.ts",
+    "./i18n": "./src/i18n.ts"
   },
   "dependencies": {
-    "@pi-web-desktop/contracts": "0.0.0"
+    "@pi-web-desktop/contracts": "0.0.0",
+    "@pi-web-desktop/i18n": "0.0.0",
+    "@pi-web-desktop/session-content": "0.0.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

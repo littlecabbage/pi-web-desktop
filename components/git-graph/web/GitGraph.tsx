@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Badge, Button, PanelState, Tooltip } from "@pi-web-desktop/ui/ui";
-import { useI18n } from "@/hooks/useI18n";
-import { formatRelativeTime } from "@/lib/i18n/format";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { formatRelativeTime } from "@pi-web-desktop/i18n/format";
 import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
 import type { GitLogCommit, GitLogResponse } from "@pi-web-desktop/contracts/git-log";
 import type { GitSectionProps } from "@pi-web-desktop/component-sdk/web";

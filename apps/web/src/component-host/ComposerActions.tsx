@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComposerActionProps } from "@pi-web-desktop/component-sdk/web";
 import { ComponentBoundary, useComponentSettings } from "./ComponentHost";
 

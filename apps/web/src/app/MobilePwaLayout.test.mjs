@@ -1,20 +1,24 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const settingsCssSource = await readFile(new URL("../styles/settings.css", import.meta.url), "utf8");
+const settingsCssSource = readStyles(new URL("../settings/settings.css", import.meta.url));
 const chatWindowSource = await readFile(new URL("../chat/ChatWindow.tsx", import.meta.url), "utf8");
-const chatInputSource = await readFile(new URL("../chat/ChatInput.tsx", import.meta.url), "utf8");
-const extensionStatusBarSource = await readFile(new URL("../chat/ExtensionStatusBar.tsx", import.meta.url), "utf8");
-const mcpConfigSource = await readFile(new URL("../settings/McpConfig.tsx", import.meta.url), "utf8");
-const mcpSignInSource = await readFile(new URL("../settings/McpSignIn.tsx", import.meta.url), "utf8");
-const mcpAddSource = await readFile(new URL("../settings/McpAddServer.tsx", import.meta.url), "utf8");
-const newSessionBarSource = await readFile(new URL("../workspace/NewSessionContextBar.tsx", import.meta.url), "utf8");
+const chatToolbarSource = await readFile(new URL("../chat/composer/ComposerToolbar.tsx", import.meta.url), "utf8");
+const chatInputSource = await readFile(new URL("../chat/composer/ChatInput.tsx", import.meta.url), "utf8");
+const extensionStatusBarSource = await readFile(new URL("../chat/extensions/ExtensionStatusBar.tsx", import.meta.url), "utf8");
+const mcpConfigSource = (await Promise.all([
+  "../settings/mcp/McpConfig.tsx", "../settings/mcp/McpConfigView.tsx", "../settings/mcp/McpServerList.tsx", "../settings/mcp/McpServerDetail.tsx", "../settings/mcp/McpFieldChips.tsx", "../settings/mcp/McpStatus.tsx", "../settings/mcp/McpCodeMode.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
+const mcpSignInSource = await readFile(new URL("../settings/mcp/McpSignIn.tsx", import.meta.url), "utf8");
+const mcpAddSource = await readFile(new URL("../settings/mcp/McpAddServer.tsx", import.meta.url), "utf8");
+const newSessionBarSource = await readFile(new URL("../workspace/projects/NewSessionContextBar.tsx", import.meta.url), "utf8");
 
 test("every class the keyboard-open rules target exists on its component", () => {
   // Every selector the keyboard rules target must exist on the element it
   // means; a renamed class would otherwise leave the rule silently dead.
-  assert.match(chatInputSource, /className="chat-input-controls"/);
+  assert.match(chatToolbarSource, /className="chat-input-controls"/);
   assert.match(chatInputSource, /className=\{compact \? undefined : "chat-input-shell"\}/);
   assert.match(extensionStatusBarSource, /className=\{`extension-status-shelf/);
   assert.match(chatWindowSource, /className="chat-content /);

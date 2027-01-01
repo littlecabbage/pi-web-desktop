@@ -1,8 +1,8 @@
-import type { AppUpdateResponse } from "@/lib/api-types";
-import { getPiWebReleaseUrl, isNewerStableVersion, LATEST_RELEASE_URL, releaseVersion } from "@/lib/app-update";
-import { createRefreshingCache } from "@/lib/refreshing-cache";
-import { errorMessage } from "@/lib/errors";
-import { isPiOffline } from "@/lib/pi-offline";
+import type { AppUpdateResponse } from "@pi-web-desktop/contracts/api-types";
+import { getPiWebReleaseUrl, isNewerStableVersion, LATEST_RELEASE_URL, releaseVersion } from "../../services/app-update.ts";
+import { createRefreshingCache } from "@pi-web-desktop/core/config/refreshing-cache";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { isPiOffline } from "../../services/settings/pi-offline.ts";
 import { desktopEnv } from "@/bin/desktop-env";
 
 const CURRENT_VERSION = process.env.PI_WEB_DESKTOP_VERSION ?? "0.0.0";

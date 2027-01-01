@@ -1,5 +1,5 @@
-import { getTerminalCwd, killTerminal, resizeTerminal, writeTerminal } from "@/lib/terminal-manager";
-import { errorMessage } from "@/lib/errors";
+import { getTerminalCwd, killTerminal, resizeTerminal, writeTerminal } from "../../services/terminal/terminal-manager.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

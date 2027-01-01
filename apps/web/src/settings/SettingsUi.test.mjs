@@ -2,20 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const configSources = await Promise.all(
-  ["SkillsConfig", "AgentsConfig", "PluginsConfig", "McpConfig"].map(async (name) => [
-    name,
-    await readFile(new URL(`./${name}.tsx`, import.meta.url), "utf8"),
-  ]),
-);
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("every add pane chooses its scope in one place: the save target under its title", async () => {
-  const sources = Object.fromEntries(configSources);
   const panes = {
-    SkillsConfig: sources.SkillsConfig.match(/function AddSkillPanel[\s\S]*?\n\}\n/)?.[0] ?? "",
-    PluginsConfig: sources.PluginsConfig.match(/function AddPluginPanel[\s\S]*?\n\}\n/)?.[0] ?? "",
-    AgentsConfig: sources.AgentsConfig,
-    McpAddServer: await readFile(new URL("./McpAddServer.tsx", import.meta.url), "utf8"),
+    SkillsConfig: await read("./skills/AddSkillPanel.tsx"),
+    PluginsConfig: await read("./plugins/AddPluginPanel.tsx"),
+    AgentsConfig: await read("./agents/AgentsConfig.tsx"),
+    McpAddServer: await read("./mcp/McpAddServer.tsx"),
   };
   for (const [name, source] of Object.entries(panes)) {
     assert.ok(source, name);
@@ -24,8 +18,11 @@ test("every add pane chooses its scope in one place: the save target under its t
   }
 });
 
-test("the MCP panel's reasons are visible text, never only a tooltip", () => {
-  const mcp = Object.fromEntries(configSources).McpConfig;
+test("the MCP panel's reasons are visible text, never only a tooltip", async () => {
+  const mcp = (await Promise.all([
+    "./mcp/McpConfig.tsx", "./mcp/McpConfigView.tsx", "./mcp/McpServerList.tsx", "./mcp/McpStatus.tsx",
+    "./mcp/McpCodeMode.tsx", "./mcp/McpFieldChips.tsx", "./mcp/McpServerDetail.tsx",
+  ].map(read))).join("\n");
   // The panel's own title is the only one: no reason hides in a tooltip.
   assert.deepEqual(mcp.match(/\btitle=\{[^}]*\}/g), ['title={t("settings.mcp")}']);
 });

@@ -1,5 +1,5 @@
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { browseDirectory, createDirectory, DirectoryInputError } from "@/lib/directory-browser";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { browseDirectory, createDirectory, DirectoryInputError } from "../../services/files/directory-browser.ts";
 
 export async function GET(request: Request) {
   try {

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { isComponentId, parseComponentManifest } from "../packages/contracts/src/components.ts";
 
 const webFile = "apps/web/src/component-host/manifest.generated.ts";
-const serverFile = "lib/component-host/manifest.generated.ts";
+const serverFile = "apps/server/src/component-host/manifest.generated.ts";
 
 // A release includes only trusted, local packages from components/<id>.
 // Do not follow links into a fixture directory or another package.

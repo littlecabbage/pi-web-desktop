@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { sidebarOpenAtBreakpoint, sidebarSearchQuery, toggleSidebarOpen } = await import("../../../../lib/sidebar-open.ts");
+const { sidebarOpenAtBreakpoint, sidebarSearchQuery, toggleSidebarOpen } = await import("../workspace/sidebar/sidebar-open.ts");
 
 // AppShell's sidebar state: open unless the URL collapsed it, with the desktop
 // preference beside it. `resize` is its [isMobile] effect, `runToggle` the

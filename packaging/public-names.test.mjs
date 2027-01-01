@@ -25,9 +25,9 @@ function* files(dir) {
 }
 
 test("install guides, downloads, launchers and release notes use the same spelling", () => {
-  const surfaces = ["README.md", "AGENTS.md", "LICENSE", "Dockerfile", "compose.yaml", ".env.example"]
+  const surfaces = ["README.md", "AGENTS.md", "LICENSE"]
     .map((file) => join(root, file));
-  for (const dir of ["docs", "site", ".github", "apps/desktop", "packaging", "bin"]) {
+  for (const dir of ["docs", ".github", "apps/desktop", "packaging", "bin"]) {
     surfaces.push(...files(join(root, dir)));
   }
   const old = new RegExp("\\b" + previousName.replace("-", "[-_ ]?") + "(?:\\b|_)", "i");

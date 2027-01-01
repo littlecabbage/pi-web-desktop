@@ -1,5 +1,5 @@
-import { isWindowsAbsolutePath } from "@/lib/paths";
-import { listAtPath } from "@/lib/path-listing";
+import { isWindowsAbsolutePath } from "@pi-web-desktop/core/security/paths";
+import { listAtPath } from "../../services/files/path-listing.ts";
 
 const MAX_PATH_LENGTH = 500;
 /** Mid-typing prefixes name no directory yet; without entries that is not an error. */

@@ -1,7 +1,7 @@
 // pi-ai's MODEL_THINKING_LEVELS, spelled out so client code can use it
 // without loading pi's schema module; thinking-levels.test.mjs keeps the two equal.
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
-type ThinkingLevel = typeof THINKING_LEVELS[number];
+export type ThinkingLevel = typeof THINKING_LEVELS[number];
 
 const THINKING_LEVEL_SET: ReadonlySet<string> = new Set(THINKING_LEVELS);
 

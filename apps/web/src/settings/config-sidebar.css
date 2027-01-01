@@ -1,0 +1,18 @@
+.config-sidebar-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-sidebar-text.is-grow {
+  flex: 1;
+}
+
+.config-sidebar-text.is-muted {
+  color: var(--text-dim);
+}

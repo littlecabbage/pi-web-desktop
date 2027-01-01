@@ -1,8 +1,8 @@
 import { errorMessage } from "@pi-web-desktop/core/config/errors";
 // What `JSON.parse` said about an `mcp.json`, without the source text it
-// quotes. Settings › MCP shows a file's parse error (`lib/mcp-config-read.ts`),
-// the writer refuses with it (`lib/mcp-config-file.ts`), and the MCP host logs
-// what the SDK's `loadMcpConfig()` reports (`lib/mcp-host.ts`). The host cannot
+// quotes. Settings › MCP shows a file's parse error (`runtime/pi/src/mcp/config-read.ts`),
+// the writer refuses with it (`runtime/pi/src/mcp/config-file.ts`), and the MCP host logs
+// what the SDK's `loadMcpConfig()` reports (`runtime/pi/src/mcp/host.ts`). The host cannot
 // import `mcp-config-read`, whose module chain leads back to it, so the rule
 // lives here, with no imports.
 

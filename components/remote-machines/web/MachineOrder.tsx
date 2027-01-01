@@ -1,5 +1,3 @@
-"use client";
-
 import { shortLabel } from "./ConnectionCheck";
 import type { MachineCopy } from "./copy";
 import type { Health } from "./health";

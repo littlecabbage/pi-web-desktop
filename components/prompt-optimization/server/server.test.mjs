@@ -7,8 +7,8 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
 // Route tests must never consult or persist real component preferences.
-const { createServerHost } = await jiti.import("../../../lib/component-host/server.ts");
-const { serverComponents } = await jiti.import("../../../lib/component-host/manifest.generated.ts");
+const { createServerHost } = await jiti.import("../../../apps/server/src/component-host/server.ts");
+const { serverComponents } = await jiti.import("../../../apps/server/src/component-host/manifest.generated.ts");
 const hostKey = Symbol.for("pi-web-desktop:component-host");
 const hostDir = await mkdtemp(join(tmpdir(), "pi-rewrite-host-"));
 globalThis[hostKey] = createServerHost(serverComponents, hostDir);
@@ -169,7 +169,7 @@ test("closing a preview aborts the provider, and deadlines also bound stalled se
 
 test("disable aborts existing streaming requests and denies new ones until re-enabled", async t => {
   const { input, runtime, calls } = await fixture(t);
-  const { componentHost } = await jiti.import("../../../lib/component-host/server.ts");
+  const { componentHost } = await jiti.import("../../../apps/server/src/component-host/server.ts");
   const change = enabled => componentHost().update({ id: "prompt-optimization", protocol: 1, enabled });
   let active;
   runtime.streamSimple = async function* (_model, _context, { signal }) {

@@ -1,9 +1,7 @@
-"use client";
-
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { displayPathWithin } from "@/lib/display-path";
-import type { Translate } from "@/lib/i18n/types";
-import { splitSystemPrompt } from "@/lib/system-prompt-parts";
+import { displayPathWithin } from "@pi-web-desktop/component-sdk/display-path";
+import type { Translate } from "@pi-web-desktop/i18n/types";
+import { splitSystemPrompt } from "@web/chat/system-prompt-parts";
 
 interface Props {
   /** The session's folder: its own context files are listed relative to it. */

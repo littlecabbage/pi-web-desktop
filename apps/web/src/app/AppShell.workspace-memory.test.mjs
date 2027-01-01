@@ -4,24 +4,57 @@ import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
 import { createJiti } from "jiti";
+import ts from "typescript";
 
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
+const source = (await Promise.all([
+  "./navigation/useNavigationState.ts",
+  "./bootstrap/useWorkspaceRestore.ts",
+  "./navigation/useSessionNavigation.ts",
+  "./navigation/useSessionChanges.ts",
+  "./navigation/useNewSessionContext.ts",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const draftStore = await jiti.import("@/lib/draft-store");
+const draftStore = await jiti.import("@web/storage/draft-store");
 
-function callbackBody(name, nextName) {
-  const start = source.indexOf(`const ${name} = useCallback`);
-  const end = source.indexOf(`\n  const ${nextName}`, start);
-  assert.notEqual(start, -1, `${name} callback not found`);
-  assert.notEqual(end, -1, `${nextName} callback not found after ${name}`);
-  return source.slice(start, end);
+// Extract just the declarations under test. Neighboring callbacks, comments and
+// the formatter can change without changing the behavior we run in the VM.
+function nodesIn(file, source, matches) {
+  const found = [];
+  function visit(node) {
+    if (matches(node)) found.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
+  return found;
+}
+
+const callbacksByName = new Map(nodesIn("AppShell.tsx", source, node =>
+  ts.isVariableDeclaration(node) && node.initializer && ts.isCallExpression(node.initializer)
+  && node.initializer.expression.getText() === "useCallback",
+).map(node => [node.name.getText(), node.getText()]));
+
+function callbackBody(name) {
+  const declaration = callbacksByName.get(name);
+  assert.ok(declaration, name + " callback not found");
+  return "const " + declaration + ";";
+}
+
+function installSetters(context, callbacks) {
+  context.newSessionChoicesRef ??= { current: null };
+  context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
+  for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
+    const state = setter[3].toLowerCase() + setter.slice(4);
+    context[setter] = (value) => {
+      context[state] = typeof value === "function" ? value(context[state]) : value;
+    };
+  }
 }
 
 test("a linked session that is gone gets no other session in its place (#1168)", async (t) => {
   const callbacks = [
-    callbackBody("restoreWorkspaceContext", "handleCwdChange"),
-    callbackBody("handleCwdChange", "handleSelectSession"),
-    callbackBody("handleInitialRestoreDone", "handleSessionDeleted"),
+    callbackBody("restoreWorkspaceContext"),
+    callbackBody("handleCwdChange"),
+    callbackBody("handleInitialRestoreDone"),
   ].join("\n");
   const lastOpen = { id: "p1-last", cwd: "/p1", projectKey: "/p1" };
   const otherLastOpen = { id: "p2-last", cwd: "/p2", projectKey: "/p2" };
@@ -54,13 +87,7 @@ test("a linked session that is gone gets no other session in its place (#1168)",
         sessionCatalog: [lastOpen, otherLastOpen],
         sessionKey: 0,
       });
-      context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
-      for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
-        const state = setter[3].toLowerCase() + setter.slice(4);
-        context[setter] = (value) => {
-          context[state] = typeof value === "function" ? value(context[state]) : value;
-        };
-      }
+      installSetters(context, callbacks);
       vm.runInContext(stripTypeScriptTypes(`${callbacks}
         globalThis.navigate = { handleCwdChange, handleInitialRestoreDone };
       `), context);
@@ -88,16 +115,20 @@ test("a linked session that is gone gets no other session in its place (#1168)",
   }
 });
 
+const navigationCallbacks = [
+  callbackBody("restoreWorkspaceContext"),
+  callbackBody("handleCwdChange"),
+  callbackBody("handleSelectSession"),
+  callbackBody("handleNewSession"),
+].join("\n");
+
 test("New restores the draft after session navigation and workspace auto-restore", async (t) => {
-  const callbacks = [
-    callbackBody("restoreWorkspaceContext", "handleCwdChange"),
-    callbackBody("handleCwdChange", "handleSelectSession"),
-    callbackBody("handleSelectSession", "handleNewSession"),
-    callbackBody("handleNewSession", "handleSessionCreated"),
-  ].join("\n");
-  const hookSource = await readFile(new URL("../hooks/useAgentSession.ts", import.meta.url), "utf8");
-  const cleanupStart = hookSource.indexOf("    return () => {", hookSource.indexOf("  // Load session on mount"));
-  const cleanupEnd = hookSource.indexOf("    // eslint-disable-next-line", cleanupStart);
+  const hookSource = await readFile(new URL("../sessions/lifecycle/useSessionLifecycle.ts", import.meta.url), "utf8");
+  const cleanups = nodesIn("useSessionLifecycle.ts", hookSource, node =>
+    ts.isVariableDeclaration(node) && node.name.getText() === "releaseSession"
+    && ts.isArrowFunction(node.initializer) && node.initializer.getText().includes("newSessionDraftKey"),
+  );
+  assert.equal(cleanups.length, 1, "expected one draft cleanup on session unmount");
 
   for (const rememberedCwd of ["/draft-project", "/draft-project-worktree"]) {
     await t.test(`remembered session cwd: ${rememberedCwd}`, async () => {
@@ -118,8 +149,6 @@ test("New restores the draft after session navigation and workspace auto-restore
         clearLastOpen() {},
         workspaceKeyOf: (value) => value.projectKey ?? value.cwd,
         useCallback: (callback) => callback,
-        useGlobalKeyboardShortcuts() {},
-        openSessionSearch() {},
         activeNewSessionDraftKeyRef: { current: `new:initial:${cwd}` },
         activeProjectKeyRef: { current: cwd },
         workspaceRestoreTokenRef: { current: 0 },
@@ -140,14 +169,8 @@ test("New restores the draft after session navigation and workspace auto-restore
         sessionCatalog: [],
         sessionKey: 0,
       });
-      context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
-      for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
-        const state = setter[3].toLowerCase() + setter.slice(4);
-        context[setter] = (value) => {
-          context[state] = typeof value === "function" ? value(context[state]) : value;
-        };
-      }
-      vm.runInContext(stripTypeScriptTypes(`${callbacks}
+      installSetters(context, navigationCallbacks);
+      vm.runInContext(stripTypeScriptTypes(`${navigationCallbacks}
         globalThis.navigate = { handleCwdChange, handleSelectSession, handleNewSession };
       `), context);
       // Run the actual hook cleanup with the outgoing mount's captured draft key.
@@ -165,7 +188,7 @@ test("New restores the draft after session navigation and workspace auto-restore
         const getSessionViewSnapshot = () => null;
         const setSessionViewSnapshot = () => false;
         const deleteSessionViewSnapshot = () => {};
-        ${hookSource.slice(cleanupStart, cleanupEnd)}
+        return ${cleanups[0].initializer.getText()};
       })`), context);
       let mountedKey = context.sessionKey;
       let cleanup = makeCleanup(true, context.activeNewSessionDraftKeyRef.current);
@@ -207,14 +230,7 @@ test("New restores the draft after session navigation and workspace auto-restore
   }
 });
 
-test("New in another project adopts it up front and parks the composer's draft", () => {
-  const callbacks = [
-    callbackBody("restoreWorkspaceContext", "handleCwdChange"),
-    callbackBody("handleCwdChange", "handleSelectSession"),
-    callbackBody("handleSelectSession", "handleNewSession"),
-    callbackBody("handleNewSession", "handleSessionCreated"),
-  ].join("\n");
-  const fileTab = { id: "file:/p1/notes.md", filePath: "/p1/notes.md" };
+function navigationContext({ fileTab, ...overrides } = {}) {
   const context = vm.createContext({
     noteSessionNavigation() {},
     ...draftStore,
@@ -227,8 +243,6 @@ test("New in another project adopts it up front and parks the composer's draft",
     clearLastOpen() {},
     workspaceKeyOf: (value) => value.projectKey ?? value.cwd,
     useCallback: (callback) => callback,
-    useGlobalKeyboardShortcuts() {},
-    openSessionSearch() {},
     activeNewSessionDraftKeyRef: { current: "new:first:/p1" },
     activeProjectKeyRef: { current: "/p1" },
     workspaceRestoreTokenRef: { current: 0 },
@@ -239,30 +253,31 @@ test("New in another project adopts it up front and parks the composer's draft",
     requestAnimationFrame: () => {},
     isMobile: false,
     activeCwd: "/p1",
-    activeFileTabId: fileTab.id,
-    fileTabs: [fileTab],
-    rightPanelOpen: true,
+    activeFileTabId: fileTab?.id ?? null,
+    fileTabs: fileTab ? [fileTab] : [],
+    rightPanelOpen: Boolean(fileTab),
     newSessionCwd: "/p1",
     newSessionDraftId: "first",
     selectedSession: null,
     sessionCatalog: [],
     sessionKey: 0,
+    ...overrides,
   });
-  context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
-  for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
-    const state = setter[3].toLowerCase() + setter.slice(4);
-    context[setter] = (value) => {
-      context[state] = typeof value === "function" ? value(context[state]) : value;
-    };
-  }
+  installSetters(context, navigationCallbacks);
   context.changeFileWorkspace = () => {
     context.fileTabs = [];
     context.activeFileTabId = null;
     context.rightPanelOpen = false;
   };
-  vm.runInContext(stripTypeScriptTypes(`${callbacks}
+  vm.runInContext(stripTypeScriptTypes(`${navigationCallbacks}
     globalThis.navigate = { handleCwdChange, handleSelectSession, handleNewSession };
   `), context);
+  return context;
+}
+
+test("New in another project adopts it up front and parks the composer's draft", () => {
+  const fileTab = { id: "file:/p1/notes.md", filePath: "/p1/notes.md" };
+  const context = navigationContext({ fileTab });
   const draft = { value: "half-written in p1", images: [] };
   draftStore.setDraft("new:first:/p1", draft);
 
@@ -294,64 +309,13 @@ test("New in another project adopts it up front and parks the composer's draft",
 });
 
 test("the composer's bar moves the fresh composer's draft and model picks instead of parking them", () => {
-  const callbacks = [
-    callbackBody("restoreWorkspaceContext", "handleCwdChange"),
-    callbackBody("handleCwdChange", "handleSelectSession"),
-    callbackBody("handleSelectSession", "handleNewSession"),
-    callbackBody("handleNewSession", "handleSessionCreated"),
-  ].join("\n");
   const fileTab = { id: "file:/p1/notes.md", filePath: "/p1/notes.md" };
   const choices = { model: { provider: "custom", modelId: "fast" }, thinkingLevel: "high" };
-  const context = vm.createContext({
-    noteSessionNavigation() {},
-    ...draftStore,
-    crypto: globalThis.crypto,
-    URLSearchParams,
-    window: { location: { pathname: "/", search: "" } },
-    router: { replace() {} },
-    fetch: () => new Promise(() => {}),
-    getLastOpenSession: () => null,
-    clearLastOpen() {},
-    workspaceKeyOf: (value) => value.projectKey ?? value.cwd,
-    useCallback: (callback) => callback,
-    useGlobalKeyboardShortcuts() {},
-    openSessionSearch() {},
-    activeNewSessionDraftKeyRef: { current: "new:first:/p1" },
-    activeProjectKeyRef: { current: "/p1" },
-    workspaceRestoreTokenRef: { current: 0 },
-    suppressCwdBumpRef: { current: false },
-    skipWorkspaceRestoreRef: { current: false },
-    chatInputRef: { current: null },
-    newSessionBarFocusRef: { current: null },
-    requestAnimationFrame: () => {},
+  const context = navigationContext({
+    fileTab,
     newSessionChoicesRef: { current: choices },
     carriedNewSessionChoices: null,
-    isMobile: false,
-    activeCwd: "/p1",
-    activeFileTabId: fileTab.id,
-    fileTabs: [fileTab],
-    rightPanelOpen: true,
-    newSessionCwd: "/p1",
-    newSessionDraftId: "first",
-    selectedSession: null,
-    sessionCatalog: [],
-    sessionKey: 0,
   });
-  context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
-  for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
-    const state = setter[3].toLowerCase() + setter.slice(4);
-    context[setter] = (value) => {
-      context[state] = typeof value === "function" ? value(context[state]) : value;
-    };
-  }
-  context.changeFileWorkspace = () => {
-    context.fileTabs = [];
-    context.activeFileTabId = null;
-    context.rightPanelOpen = false;
-  };
-  vm.runInContext(stripTypeScriptTypes(`${callbacks}
-    globalThis.navigate = { handleCwdChange, handleNewSession };
-  `), context);
   const draft = { value: "half-written in p1", images: [{ data: "aGVsbG8=", mimeType: "image/png" }] };
   const parkedInP2 = { value: "parked in p2", images: [] };
   draftStore.setDraft("new:first:/p1", draft);
@@ -401,11 +365,11 @@ test("the composer's bar moves the fresh composer's draft and model picks instea
 });
 
 test("the bar of the new composer shows the bar's own move until the sidebar reports it", async () => {
-  const { contextForCwd } = await jiti.import("../../../../lib/new-session-context.ts");
+  const { contextForCwd } = await jiti.import("../workspace/projects/new-session-context.ts");
   const callbacks = [
-    callbackBody("handleSidebarNewSessionContext", "newSessionBarFocusRef"),
-    callbackBody("handlePickNewSessionContext", "pickNewSessionContextRef"),
-    callbackBody("handleCreateNewSessionWorktree", "handleNewSessionBarFocusDone"),
+    callbackBody("handleSidebarNewSessionContext"),
+    callbackBody("handlePickNewSessionContext"),
+    callbackBody("handleCreateNewSessionWorktree"),
   ].join("\n");
   const starts = [];
   const context = vm.createContext({
@@ -468,58 +432,14 @@ test("the bar of the new composer shows the bar's own move until the sidebar rep
 });
 
 test("a new session puts the caret in the fresh composer on desktop only (#1313)", () => {
-  const callbacks = [
-    callbackBody("restoreWorkspaceContext", "handleCwdChange"),
-    callbackBody("handleCwdChange", "handleSelectSession"),
-    callbackBody("handleSelectSession", "handleNewSession"),
-    callbackBody("handleNewSession", "handleSessionCreated"),
-  ].join("\n");
   const frames = [];
   const focused = [];
-  const context = vm.createContext({
-    noteSessionNavigation() {},
-    ...draftStore,
-    crypto: globalThis.crypto,
-    URLSearchParams,
-    window: { location: { pathname: "/", search: "" } },
-    router: { replace() {} },
-    fetch: () => new Promise(() => {}),
-    getLastOpenSession: () => null,
-    clearLastOpen() {},
-    workspaceKeyOf: (value) => value.projectKey ?? value.cwd,
-    useCallback: (callback) => callback,
-    useGlobalKeyboardShortcuts() {},
-    openSessionSearch() {},
-    activeNewSessionDraftKeyRef: { current: "new:first:/p1" },
-    activeProjectKeyRef: { current: "/p1" },
-    workspaceRestoreTokenRef: { current: 0 },
-    suppressCwdBumpRef: { current: false },
-    skipWorkspaceRestoreRef: { current: false },
+  const context = navigationContext({
     chatInputRef: { current: { focus: () => focused.push("composer"), rekeyDraft: () => {} } },
-    newSessionBarFocusRef: { current: null },
     newSessionChoicesRef: { current: null },
     requestAnimationFrame: (cb) => frames.push(cb),
     document: { activeElement: null },
-    isMobile: false,
-    activeCwd: "/p1",
-    activeFileTabId: null,
-    newSessionCwd: "/p1",
-    newSessionDraftId: "first",
-    selectedSession: null,
-    sessionCatalog: [],
-    sessionKey: 0,
   });
-  context.invalidateWorkspaceRestore = () => context.workspaceRestoreTokenRef.current++;
-  for (const [setter] of callbacks.matchAll(/\bset[A-Z]\w*(?=\()/g)) {
-    const state = setter[3].toLowerCase() + setter.slice(4);
-    context[setter] = (value) => {
-      context[state] = typeof value === "function" ? value(context[state]) : value;
-    };
-  }
-  context.changeFileWorkspace = () => {};
-  vm.runInContext(stripTypeScriptTypes(`${callbacks}
-    globalThis.navigate = { handleNewSession };
-  `), context);
 
   // Ctrl+Alt+N: the fresh composer takes the caret once it renders.
   context.navigate.handleNewSession("kb-1", "/p1");
@@ -547,7 +467,7 @@ test("a new session puts the caret in the fresh composer on desktop only (#1313)
 });
 
 test("a new session or a fork reads no session list of its own: the sidebar's reload completes its row", async () => {
-  const { mergeCatalogRow } = await jiti.import("../workspace/session-catalog-helpers.ts");
+  const { mergeCatalogRow } = await jiti.import("../sessions/catalog/session-catalog-helpers.ts");
   const requests = [];
   let selected = null;
   let refreshes = 0;
@@ -563,8 +483,8 @@ test("a new session or a fork reads no session list of its own: the sidebar's re
     activeNewSessionDraftKeyRef: { current: "draft" },
     router: { replace() {} },
   });
-  vm.runInContext(stripTypeScriptTypes(`${callbackBody("handleSessionCreated", "deliverSessionNotification")}
-    ${callbackBody("handleSessionForked", "handleInitialRestoreDone")}
+  vm.runInContext(stripTypeScriptTypes(`${callbackBody("handleSessionCreated")}
+    ${callbackBody("handleSessionForked")}
     globalThis.created = handleSessionCreated;
     globalThis.forked = handleSessionForked;`), context);
 

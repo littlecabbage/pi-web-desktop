@@ -1,6 +1,6 @@
 import { openAsBlob, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
-import { webManifestResponse } from "@/lib/web-manifest";
+import { webManifestResponse } from "./web-manifest.ts";
 import type { Handler } from "../create-app.ts";
 
 const types: Record<string, string> = {

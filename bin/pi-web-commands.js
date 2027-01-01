@@ -131,8 +131,7 @@ function isPortInUse(port, hostname) {
   });
 }
 
-// Runs before a start does anything a second start must not (rotating the
-// running server's preview secrets in the shared .next). Returns null to go on,
+// Check for a running instance before startup. Returns null to go on,
 // or the exit code when the port is taken. That stays 1 even for Pi Web Desktop:
 // a supervisor restarting a server that is still going down must retry.
 async function checkStartPort({ port, hostname, openBrowser }, {

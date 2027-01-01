@@ -2,15 +2,15 @@ import path from "node:path";
 import { FileError } from "@pi-web-desktop/core/files/error";
 import { MAX_TEXT_EDIT_REQUEST_BYTES } from "@pi-web-desktop/core/files/text-edit";
 import { parseUploadConflictStrategy } from "@pi-web-desktop/core/files/upload";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { MAX_UPLOAD_REQUEST_BYTES, parseFormDataWithinLimit, readBodyWithinLimit, RequestBodyTooLargeError } from "@/lib/bounded-form-data";
-import { workspaceFiles } from "@/lib/files";
-import { filePathFromApiSegments } from "@/lib/paths";
-import { streamFile } from "@/lib/file-stream-response";
-import { watchFile } from "@/lib/file-watch-response";
-import { docxPreview } from "@/lib/docx-preview-response";
-import { grantHtmlPreview, htmlPreviewUrl } from "@/lib/html-preview";
-import { errorMessage } from "@/lib/errors";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { MAX_UPLOAD_REQUEST_BYTES, parseFormDataWithinLimit, readBodyWithinLimit, RequestBodyTooLargeError } from "../../http/bounded-form-data.ts";
+import { workspaceFiles } from "../../services/files/files.ts";
+import { filePathFromApiSegments } from "../../security/paths.ts";
+import { streamFile } from "../../http/file-stream-response.ts";
+import { watchFile } from "../../http/file-watch-response.ts";
+import { docxPreview } from "../../http/docx-preview-response.ts";
+import { grantHtmlPreview, htmlPreviewUrl } from "../../http/html-preview.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 type Params = { params: Promise<{ path: string[] }> };
 

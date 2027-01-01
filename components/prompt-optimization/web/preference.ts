@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { getBrowserStorage } from "@/lib/browser-storage";
-import { storedModel } from "@web/storage/stored-model";
+import { getBrowserStorage } from "@pi-web-desktop/component-sdk/storage";
+import { storedModel } from "@pi-web-desktop/component-sdk/stored-model";
 import type { ModelRef } from "@pi-web-desktop/contracts/model-choice";
 import type { Mode } from "../contract";
 

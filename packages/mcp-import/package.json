@@ -1,0 +1,14 @@
+{
+  "name": "@pi-web-desktop/mcp-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts",
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@pi-web-desktop/contracts": "0.0.0"
+  }
+}

@@ -31,7 +31,7 @@ import { isRecord } from "@pi-web-desktop/contracts/is-record";
 // which may hold literal secrets; the project file, often committed, keeps
 // its mode, 0644 when new), and a typed refusal that leaves a file it cannot
 // parse untouched. The pi CLI writes without a lock, so the lock serializes
-// Pi Web's writers only. `lib/mcp-config-file.test.mjs` pins the bytes against
+// Pi Web's writers only. `runtime/pi/src/mcp/mcp-config-file.test.mjs` pins the bytes against
 // the SDK's own editors.
 
 /** Which file to write: the global `mcp.json`, or a project's `.pi/mcp.json` under the link rule. */
@@ -251,7 +251,7 @@ function resolveGlobalTarget(agentDir: string): ResolvedTarget {
 }
 
 /**
- * The project file follows `lib/mcp-config-read.ts`' link rule, the one the
+ * The project file follows `runtime/pi/src/mcp/config-read.ts`' link rule, the one the
  * panel listed it under: its real path must stay inside the allowed roots,
  * and a dangling link is refused. A missing file is created inside the real
  * `.pi/` folder, which must resolve inside the roots too.

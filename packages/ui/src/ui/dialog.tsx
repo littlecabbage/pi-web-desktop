@@ -1,5 +1,3 @@
-"use client";
-
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentPropsWithoutRef, HTMLAttributes, Ref } from "react";
 import { cn } from "../lib/cn.ts";

@@ -25,7 +25,7 @@ function add(root, id, changes = {}) {
 async function catalogs(root, revision = 1) {
   const load = file => import(pathToFileURL(join(root, file)).href + "?v=" + revision);
   const { webComponents } = await load("apps/web/src/component-host/manifest.generated.ts");
-  const { serverComponents } = await load("lib/component-host/manifest.generated.ts");
+  const { serverComponents } = await load("apps/server/src/component-host/manifest.generated.ts");
   return { webComponents, serverComponents };
 }
 

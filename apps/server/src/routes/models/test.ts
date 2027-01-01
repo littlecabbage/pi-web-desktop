@@ -4,10 +4,10 @@ import { join } from "path";
 import { randomUUID } from "crypto";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { errorMessage } from "@/lib/errors";
-import { isRecord } from "@/lib/is-record";
-import { oneShotCacheRetention } from "@/lib/one-shot-request";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
+import { oneShotCacheRetention } from "@pi-web-desktop/pi-runtime/models/one-shot-request";
 
 const TEST_TIMEOUT_MS = 20_000;
 

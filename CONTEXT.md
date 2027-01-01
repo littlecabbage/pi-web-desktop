@@ -2,6 +2,8 @@
 
 Pi Web Desktop hosts coding-agent sessions for user-selected projects while keeping the web server's runtime concerns separate from project work.
 
+Use the [architecture overview](docs/architecture/overview.md) to find the module responsible for each operation.
+
 ## Language
 
 **Host Runtime Environment**:

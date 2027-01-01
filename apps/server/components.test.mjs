@@ -10,8 +10,8 @@ const jiti = createJiti(import.meta.url, {
   fsCache: false,
 });
 const { GET, POST, PUT } = await jiti.import("./src/routes/components/index.ts");
-const { componentRequest } = await jiti.import("@/lib/component-host/http.ts");
-const { createServerHost } = await jiti.import("@/lib/component-host/server.ts");
+const { componentRequest } = await jiti.import("./src/component-host/http.ts");
+const { createServerHost } = await jiti.import("./src/component-host/server.ts");
 
 const target = { id: "example", protocol: 1 };
 const entry = {

@@ -162,7 +162,7 @@ export interface McpOverviewOptions {
 /**
  * Everything Settings › MCP shows, from files and process state only: whether
  * MCP and Code mode can run, the servers of both files with the last known
- * status of each (`lib/mcp-status.ts`, for the entry as the file holds it
+ * status of each (`runtime/pi/src/mcp/status.ts`, for the entry as the file holds it
  * now, from a test or an open session), an open session whose `/mcp` is
  * another extension's, and the project's trust, read fresh. A project that is
  * not trusted is listed too, with the command each entry would run, which is

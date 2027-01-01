@@ -9,11 +9,11 @@ import {
   type ResolvedPaths,
   type ResolvedResource,
 } from "@earendil-works/pi-coding-agent";
-import { cwdAccessRefusal, getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { getProjectTrustStatus } from "@/lib/project-trust";
-import { isPluginSourceCheckable, toPluginScope } from "@/lib/plugin-updates";
-import { invalidateModelRuntimeWithExtensions } from "@/lib/model-runtime";
+import { cwdAccessRefusal, getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { getProjectTrustStatus } from "@pi-web-desktop/pi-runtime/extensions/project-trust";
+import { isPluginSourceCheckable, toPluginScope } from "../../services/settings/plugin-updates.ts";
+import { invalidateModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
 import type {
   PluginDiagnostic,
   PluginPackageInfo,
@@ -25,8 +25,8 @@ import type {
   PluginsBulkResponse,
   PluginsResponse,
   PluginToggleResult,
-} from "@/lib/api-types";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/contracts/api-types";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 type PluginAction = "install" | "remove" | "update" | "disable" | "enable" | "disable-extension" | "enable-extension";
 

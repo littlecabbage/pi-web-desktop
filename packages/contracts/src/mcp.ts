@@ -158,7 +158,7 @@ export interface ProjectTrustStatus {
 
 /**
  * Why Pi Web does not trust a fresh folder by itself when a project server is
- * added to it (`trustFreshFolderAndWrite()` in `lib/project-trust.ts`): a
+ * added to it (`trustFreshFolderAndWrite()` in `runtime/pi/src/extensions/project-trust.ts`): a
  * decision is inherited by every folder below it, so trusting this one would
  * trust `path` too.
  * - `home`: the folder is the home folder;
@@ -338,7 +338,7 @@ export interface McpServerInfo {
   overriddenByProject?: boolean;
   /**
    * The last known connection state, from a test or an open session
-   * (`lib/mcp-status.ts`): only while it was recorded for this entry as the
+   * (`runtime/pi/src/mcp/status.ts`): only while it was recorded for this entry as the
    * file holds it now (same `configKey`).
    */
   status?: McpServerStatus;
@@ -388,12 +388,12 @@ export interface McpTestResult {
   queuedMs?: number;
   /** When it finished, in milliseconds since the epoch. */
   testedAt: number;
-  /** The connection a Settings sign-in made right after it stored new tokens (`lib/mcp-sign-in.ts`), not a Test. */
+  /** The connection a Settings sign-in made right after it stored new tokens (`runtime/pi/src/mcp/sign-in.ts`), not a Test. */
   afterSignIn?: true;
 }
 
 /**
- * What an open session's MCP host last saw of a server (`lib/mcp-host.ts`):
+ * What an open session's MCP host last saw of a server (`runtime/pi/src/mcp/host.ts`):
  * - `connecting`: the session opened a connection that has not finished;
  * - `connected`: its tools are registered in the session;
  * - `needs-auth`: the server asked for an OAuth sign-in;
@@ -691,7 +691,7 @@ export interface McpErrorResponse {
   name?: string;
   /** `name-taken` on add: a name the file does not define yet. */
   suggestedName?: string;
-  /** `import-failed`, `fields-incomplete`: why, as the importer's notes (`lib/mcp-import.ts`). */
+  /** `import-failed`, `fields-incomplete`: why, as the importer's notes (`packages/mcp-import/src/index.ts`). */
   notes?: McpImportNote[];
   /** `host-env-confirm`: the host variables the server would be sent. */
   names?: string[];
@@ -754,7 +754,7 @@ export interface McpActionResponse extends McpResponse {
 }
 
 /**
- * Where a Settings sign-in stands (`lib/mcp-sign-in.ts`), as `pi mcp login`
+ * Where a Settings sign-in stands (`runtime/pi/src/mcp/sign-in.ts`), as `pi mcp login`
  * runs it:
  * - `connecting`: connecting once, to learn whether the server asks for a
  *   sign-in and with which challenge;

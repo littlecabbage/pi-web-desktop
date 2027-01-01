@@ -1,4 +1,4 @@
-import { shareModelCatalogRefresh } from "@/lib/model-catalog-refresh";
+import { shareModelCatalogRefresh } from "../../services/models/model-catalog-refresh.ts";
 
 /**
  * POST /api/models/refresh — fetch the remote provider catalogs now.

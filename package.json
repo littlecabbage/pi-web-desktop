@@ -14,6 +14,9 @@
   "workspaces": [
     "core",
     "packages/contracts",
+    "packages/i18n",
+    "packages/session-content",
+    "packages/mcp-import",
     "runtime/pi",
     "packages/ui",
     "packages/component-sdk",
@@ -59,11 +62,11 @@
     "start": "node bin/pi-web.js --no-open",
     "start:lan": "node bin/pi-web.js --no-open -H 0.0.0.0",
     "lint": "eslint .",
-    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit && tsc -p apps/server --noEmit && tsc -p apps/cli --noEmit",
+    "typecheck:workspaces": "tsc -p packages/contracts --noEmit && tsc -p packages/i18n --noEmit && tsc -p packages/session-content --noEmit && tsc -p packages/mcp-import --noEmit && tsc -p packages/component-sdk --noEmit && tsc -p core --noEmit && tsc -p runtime/pi --noEmit && tsc -p apps/server --noEmit && tsc -p apps/cli --noEmit",
     "typecheck": "tsc --noEmit && npm run typecheck:workspaces",
-    "test:terminal": "node e2e/terminal.mjs",
-    "test:e2e": "node e2e/run.mjs",
-    "test": "node --experimental-strip-types --test \"apps/**/*.test.mjs\" \"components/**/*.test.mjs\" \"lib/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"site/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
+    "test:terminal": "node tests/e2e/terminal.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test": "node --experimental-strip-types --test \"apps/**/*.test.mjs\" \"components/**/*.test.mjs\" \"packaging/**/*.test.mjs\" \"public/**/*.test.mjs\" \"tests/**/*.test.mjs\" \"core/**/*.test.mjs\" \"packages/**/*.test.mjs\" \"runtime/**/*.test.mjs\"",
     "release": "npm version patch -m \"Release v%s\""
   },
   "dependencies": {
@@ -109,6 +112,7 @@
     "jiti": "^2.7.0",
     "katex": "^0.19.1",
     "mammoth": "^1.12.0",
+    "marked": "18.0.11",
     "mermaid": "^11.16.1",
     "playwright": "^1.62.1",
     "postcss": "^8.5.26",

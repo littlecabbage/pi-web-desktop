@@ -4,9 +4,9 @@ import { isRecord } from "./is-record.ts";
 
 // Which values of an `mcp.json` entry pi resolves before it connects, and the
 // PI_WEB_PASSWORD rule over them. Client-safe, with no runtime imports: the
-// add pane (`apps/web/src/settings/mcp-add-helpers.ts`) previews and pre-blocks with the
+// add pane (`apps/web/src/settings/mcp/mcp-add-helpers.ts`) previews and pre-blocks with the
 // same walk the server-side reader, the transport and the routes use
-// (re-exported by `lib/mcp-transport.ts`), so a change to which fields pi
+// (re-exported by `runtime/pi/src/mcp/transport.ts`), so a change to which fields pi
 // resolves is made once.
 
 // Old deployments can still export these secrets. Keep blocking references

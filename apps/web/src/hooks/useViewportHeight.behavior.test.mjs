@@ -28,7 +28,7 @@ test("the keyboard sizes the shell; only an unzoomed page is put back", () => {
   const frames = new Map();
   const timers = new Map();
   let nextId = 0;
-  const viewport = emitter({ height: 844, scale: 1 });
+  const viewport = emitter({ width: 390, height: 844, offsetLeft: 0, offsetTop: 0, scale: 1 });
   const properties = new Map();
   const root = { dataset: {}, style: {
     setProperty: (key, value) => properties.set(key, value),
@@ -37,7 +37,7 @@ test("the keyboard sizes the shell; only an unzoomed page is put back", () => {
   const document = emitter({ documentElement: root, activeElement: new Element("TEXTAREA") });
   const scrolls = [];
   const window = emitter({
-    visualViewport: viewport, innerHeight: 844, scrollX: 0, scrollY: 150,
+    visualViewport: viewport, innerWidth: 390, innerHeight: 844, scrollX: 0, scrollY: 150,
     requestAnimationFrame: (fn) => { const id = ++nextId; frames.set(id, fn); return id; },
     cancelAnimationFrame: (id) => frames.delete(id),
     setTimeout: (fn) => { const id = ++nextId; timers.set(id, fn); return id; },
@@ -66,6 +66,7 @@ test("the keyboard sizes the shell; only an unzoomed page is put back", () => {
     flush(frames);
     assert.equal(properties.get("--app-viewport-height"), "510px");
     assert.equal(root.dataset.keyboardOpen, "true");
+    assert.equal(properties.get("--visual-viewport-inset"), "0px 0px 334px 0px");
     assert.equal(root.dataset.zoomed, undefined, "an open keyboard is not a zoom");
     assert.deepEqual(scrolls, [[0, 0]], "sizing the shell does not move the page");
 
@@ -78,20 +79,28 @@ test("the keyboard sizes the shell; only an unzoomed page is put back", () => {
 
     viewport.scale = 2;
     viewport.height = 300;
+    viewport.width = 195;
+    viewport.offsetLeft = 90;
+    viewport.offsetTop = 70;
     window.scrollY = 120;
     viewport.emit("resize");
     flush(frames);
     flush(timers);
     assert.equal(root.dataset.zoomed, "true", "a zoomed page releases the root lock");
     assert.equal(root.dataset.keyboardOpen, "true", "keyboard can remain open while zoomed");
+    assert.equal(properties.get("--visual-viewport-inset"), "70px 105px 474px 90px");
     assert.equal(window.scrollY, 120, "a zoomed page is the browser's to pan");
     assert.equal(scrolls.length, resetsAtFullSize, "a zoomed page is never reset");
 
     viewport.scale = 1;
     viewport.height = 844;
+    viewport.width = 390;
+    viewport.offsetLeft = 0;
+    viewport.offsetTop = 0;
     viewport.emit("resize");
     flush(frames);
     assert.equal(root.dataset.zoomed, undefined, "100% takes the root lock back");
+    assert.equal(properties.has("--visual-viewport-inset"), false);
     assert.equal(window.scrollY, 0, "and puts the page back");
     assert.equal(scrolls.length, resetsAtFullSize + 1);
 
@@ -101,6 +110,7 @@ test("the keyboard sizes the shell; only an unzoomed page is put back", () => {
     assert.equal(root.dataset.zoomed, "true");
   } finally {
     hook.unmount();
+    assert.equal(properties.has("--visual-viewport-inset"), false);
     assert.equal(root.dataset.zoomed, undefined, "unmount leaves no release behind");
     for (const [key, value] of Object.entries(originals)) {
       if (value === undefined) delete globalThis[key];

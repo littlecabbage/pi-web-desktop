@@ -1,9 +1,9 @@
 import { apiFetch as fetch, readJsonBody } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useMemo } from "react";
-import { useI18n } from "@/hooks/useI18n";
-import { createStoredChoice } from "@/hooks/useStoredChoice";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { createStoredChoice } from "@pi-web-desktop/component-sdk/useStoredChoice";
 import { parseModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
-import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
+import { readTitleChoice, TITLE_KEY } from "@pi-web-desktop/component-sdk/title-choice";
 import { titleRequestOptions } from "../model";
 
 const choice = createStoredChoice(TITLE_KEY, (raw) => raw ?? readTitleChoice(window.localStorage) ?? "", "");

@@ -1,9 +1,7 @@
-"use client";
-
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import type { WorkspaceContentProps } from "@pi-web-desktop/component-sdk/web";
-import { isPlainActivation } from "@/lib/session-links";
+import { isPlainActivation } from "@pi-web-desktop/component-sdk/session-links";
 import { HomeProjectCard } from "./HomeProjectCard";
 import { homeCopy } from "./copy";
 import {

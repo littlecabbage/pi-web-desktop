@@ -1,7 +1,7 @@
-import { agentSessions } from "@/lib/agent-sessions";
-import { cwdMissingBody, missingCwdFromBody } from "@/lib/missing-cwd";
+import { agentSessions } from "../../services/agent/agent-sessions.ts";
+import { cwdMissingBody, missingCwdFromBody } from "@pi-web-desktop/contracts/missing-cwd";
 import { EXTENSION_REPORTED_CODE } from "@pi-web-desktop/contracts/agent";
-import { errorMessage, httpErrorStatus, refusal } from "@/lib/errors";
+import { errorMessage, httpErrorStatus, refusal } from "@pi-web-desktop/contracts/errors";
 
 // POST /api/agent/[id] - Send a command to an existing session
 export async function POST(

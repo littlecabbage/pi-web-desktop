@@ -1,7 +1,5 @@
-"use client";
-
 import { ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
-import { useI18n } from "../hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { useComponentSettings } from "./ComponentHost";
 
 const labels = {

@@ -1,9 +1,9 @@
 import { stat } from "fs/promises";
 import { resolve } from "path";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { cwdMissingBody } from "@/lib/missing-cwd";
-import { createTerminal } from "@/lib/terminal-manager";
-import { errorMessage } from "@/lib/errors";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { cwdMissingBody } from "@pi-web-desktop/contracts/missing-cwd";
+import { createTerminal } from "../../services/terminal/terminal-manager.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 export async function POST(req: Request) {
   try {

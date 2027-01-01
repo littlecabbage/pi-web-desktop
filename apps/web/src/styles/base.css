@@ -1,0 +1,38 @@
+html, body {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-viewport-height, 100dvh);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-weight: var(--font-ui-weight);
+  font-size: var(--ui-font-size, 14px);
+  overscroll-behavior: none;
+}
+
+/* A pinch-zoomed page pans its visual viewport, and on Safari the root's
+   overflow lock can hold that pan back. Release the lock only while the page
+   is zoomed in (`html[data-zoomed]`, from `visualViewport.scale`); at 100% the
+   document keeps its original lock, and with it the pane boundaries that the
+   lock already contains. */
+html[data-zoomed],
+html[data-zoomed] body {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Light text on a dark background renders heavier with subpixel smoothing
+   (macOS); grayscale smoothing keeps it at the light theme's weight. */
+html.dark {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

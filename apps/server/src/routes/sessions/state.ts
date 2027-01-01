@@ -1,5 +1,5 @@
-import { getRpcSession } from "@/lib/rpc-manager";
-import { resolveSessionPath } from "@/lib/session-reader";
+import { getRpcSession } from "../../services/agent/rpc-manager.ts";
+import { resolveSessionPath } from "@pi-web-desktop/pi-runtime/sessions/session-reader";
 
 export async function GET(
   _req: Request,

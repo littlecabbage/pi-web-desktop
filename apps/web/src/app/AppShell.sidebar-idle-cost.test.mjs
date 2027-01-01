@@ -1,16 +1,26 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-// lib/sidebar-open.ts is TypeScript; resolve it as the app does.
+// apps/web/src/workspace/sidebar/sidebar-open.ts is TypeScript; resolve it as the app does.
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { SIDEBAR_SETTLE_MS, sidebarOpenAtBreakpoint } = await jiti.import("../../../../lib/sidebar-open.ts");
+const { SIDEBAR_SETTLE_MS, sidebarOpenAtBreakpoint } = await jiti.import("../workspace/sidebar/sidebar-open.ts");
 
-const shell = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
-const sidebar = await readFile(new URL("../workspace/SessionSidebar.tsx", import.meta.url), "utf8");
-const tree = await readFile(new URL("../workspace/SessionTree.tsx", import.meta.url), "utf8");
-const globals = await readFile(new URL("../styles/globals.css", import.meta.url), "utf8");
+const shell = (await Promise.all([
+  "./AppShell.tsx",
+  "./layout/createWorkspaceLayout.tsx",
+  "./layout/usePanelLayout.ts",
+  "./notifications/useSessionNotifications.ts",
+  "./panels/createSidebar.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
+const readSidebar = name => readFile(new URL("../workspace/sidebar/" + name, import.meta.url), "utf8");
+const treeBindings = await readSidebar("useTreeBindings.ts");
+const panels = await readSidebar("useSidebarPanels.ts");
+const catalog = await readSidebar("useSidebarCatalog.ts");
+const tree = await readFile(new URL("../workspace/sidebar/SessionTree.tsx", import.meta.url), "utf8");
+const globals = readStyles(new URL("../styles/globals.css", import.meta.url));
 
 function between(source, start, end) {
   const from = source.indexOf(start);
@@ -45,7 +55,7 @@ test("B: the tree's clock runs only while the tree is on screen", () => {
   assert.match(clock, /window\.setInterval\(\(\) => setNow\(Date\.now\(\)\), CLOCK_TICK_MS\)/);
   assert.match(clock, /\}, \[visible\]\);/, "the sidebar's state is the clock's dependency");
   // Both trees (the live one and the archive view) get it from one place.
-  assert.match(sidebar, /const treeProps = \{\n    layout: treeLayout,\n    loading: treeLoading,\n    error,\n[^}]*visible,/);
+  assert.match(treeBindings, /const treeProps = \{\n    layout: treeLayout,\n    loading: treeLoading,\n    error,\n[^}]*visible,/);
 });
 
 test("C: the file tree refresh follows its own panel visibility, and reads once on reopen", () => {
@@ -54,8 +64,8 @@ test("C: the file tree refresh follows its own panel visibility, and reads once 
   assert.match(agentEnd, /\n    setExplorerRefreshKey\(\(k\) => k \+ 1\);/);
   assert.match(shell, /gitRefreshKey=\{explorerRefreshKey\}/);
   // On desktop the right rail may be visible when the left sidebar is closed.
-  assert.match(sidebar, /const explorerVisible = desktopFiles \? desktopFilesVisible : visible;/);
-  const deferred = between(sidebar, "const explorerKeySeenRef = useRef<number | undefined>(undefined);", "}, [explorerRefreshKey, explorerVisible]);");
+  assert.match(panels, /const explorerVisible = desktopFiles \? desktopFilesVisible : visible;/);
+  const deferred = between(catalog, "const explorerKeySeenRef = useRef<number | undefined>(undefined);", "}, [explorerRefreshKey, explorerVisible");
   assert.match(deferred, /if \(explorerRefreshKey === undefined \|\| !explorerVisible\) return;/);
   assert.match(deferred, /if \(explorerKeySeenRef\.current === explorerRefreshKey\) return;/);
 });

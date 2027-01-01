@@ -1,4 +1,4 @@
-import { agentSessions } from "@/lib/agent-sessions";
+import { agentSessions } from "../../services/agent/agent-sessions.ts";
 
 // POST /api/agent/[id]/lease - A page renews the session it has selected, whether or not it
 // holds the event stream: the session's idle countdown starts over (renewIdleTimer()), so it

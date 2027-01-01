@@ -27,4 +27,16 @@ To check, open the browser's developer tools, Network panel, and look at the Pro
 
 The web service has no login. Anyone who can reach it can execute commands. Keep Pi Web Desktop bound to `127.0.0.1` and never expose it directly to the internet.
 
-Use [Tailscale Serve with restricted access](./docker.md#from-a-phone-or-another-computer) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WEB_DESKTOP_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.
+Use [Tailscale Serve with restricted access](#tailscale-serve) or a private HTTPS proxy that authenticates and authorizes requests to every page and API. Add the proxy's hostname to `PI_WEB_DESKTOP_ALLOWED_HOSTS`. TLS protects traffic and the hostname check validates the request's destination. You still need access rules for users and devices.
+
+### Tailscale Serve
+
+Restrict access to the HTTPS endpoint in your tailnet policy before enabling [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve). If needed, [enable HTTPS certificates](https://tailscale.com/kb/1153/enabling-https). Machine names with a certificate appear in a public log.
+
+Start the CLI with your machine's Tailscale hostname in place of `nas.your-tailnet.ts.net`.
+
+```sh
+PI_WEB_DESKTOP_ALLOWED_HOSTS=nas.your-tailnet.ts.net pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141
+```
+
+In a second terminal run `tailscale serve --bg 30141`. Open `https://nas.your-tailnet.ts.net` on an authorized device and verify that an unauthorized device cannot reach it. You can also use an [SSH tunnel](../README.md#remote-access).

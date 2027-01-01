@@ -3,11 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { readGitLog } from "@pi-web-desktop/core/git/log";
 import { createHistory, git } from "../../../core/test/git-repository.mjs";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { buildGitGraphRows, describeGitRef, parseGitRefs } = await jiti.import("./git-graph.ts");
+const { buildGitGraphRows, describeGitRef } = await jiti.import("./git-graph.ts");
 
 test("linear history stays on lane 0 with incoming and outgoing vertical edges", () => {
   const rows = buildGitGraphRows([
@@ -77,11 +78,20 @@ test("describeGitRef distinguishes head, branch, remote, and tag refs", () => {
   assert.deepEqual(describeGitRef("tag: v1.0.0", "main"), { raw: "tag: v1.0.0", label: "v1.0.0", kind: "tag" });
 });
 
-test("parseGitRefs extracts clean branch names and strips HEAD pointer", () => {
-  assert.deepEqual(parseGitRefs("HEAD -> main, origin/main, origin/HEAD"), ["main", "origin/main"]);
-  assert.deepEqual(parseGitRefs(""), []);
+test("graph rows receive branch names without local or remote HEAD pointers", async t => {
+  const cwd = mkdtempSync(join(tmpdir(), "pi-graph-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  createHistory(cwd);
+  git(cwd, "update-ref", "refs/remotes/origin/main", "HEAD");
+  git(cwd, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
+  const { body } = await readGitLog({ cwd, limit: "4" }, {
+    getAllowedRoots: async () => new Set([cwd]),
+    readOnlyGitEnvironment: () => ({ PATH: process.env.PATH, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" }),
+  });
+  const rows = buildGitGraphRows(body.commits);
+  assert.deepEqual(rows[0].commit.refs.toSorted(), ["main", "origin/main"]);
+  assert.deepEqual(rows.at(-1).commit.refs, []);
 });
-
 
 test("the 65-commit fixture keeps both merge lanes at each history limit", t => {
   const cwd = mkdtempSync(join(tmpdir(), "pi-graph-"));

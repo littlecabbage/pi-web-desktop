@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, writeFileSync } from "fs";
-import type { SkillInfo, SkillToggleResult } from "@/lib/api-types";
-import { loadSkillsWithInstallInfo } from "@/lib/skills-service";
-import { setDisableModelInvocation } from "@/lib/skill-frontmatter";
-import { cwdAccessRefusal } from "@/lib/file-access";
-import { errorCode, errorMessage } from "@/lib/errors";
+import type { SkillInfo, SkillToggleResult } from "@pi-web-desktop/contracts/api-types";
+import { loadSkillsWithInstallInfo } from "@pi-web-desktop/pi-runtime/tools/skills-service";
+import { setDisableModelInvocation } from "@pi-web-desktop/pi-runtime/tools/skill-frontmatter";
+import { cwdAccessRefusal } from "../../security/file-access.ts";
+import { errorCode, errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // GET /api/skills?cwd=<path>
 // Uses DefaultResourceLoader (same logic as AgentSession startup) so settings.json

@@ -1,7 +1,5 @@
-"use client";
-
 import { useLayoutEffect } from "react";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
 

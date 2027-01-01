@@ -1,9 +1,9 @@
 import { isAbsolute } from "path";
-import { allowFileRoot } from "@/lib/file-access";
-import { getRpcSession } from "@/lib/rpc-manager";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { sideChatNameFromText } from "@/lib/session-family";
-import { createSideSession, forkSessionBranch, forkSessionIntoCwd, readForkSourceTitle, SessionForkError } from "@/lib/session-fork";
+import { allowFileRoot } from "../../security/file-access.ts";
+import { getRpcSession } from "../../services/agent/rpc-manager.ts";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { sideChatNameFromText } from "@pi-web-desktop/contracts/session-family";
+import { createSideSession, forkSessionBranch, forkSessionIntoCwd, readForkSourceTitle, SessionForkError } from "@pi-web-desktop/pi-runtime/sessions/session-fork";
 import {
   cacheSessionPath,
   invalidateSessionListCache,
@@ -11,12 +11,12 @@ import {
   readLatestSessionEntryId,
   readSessionInfo,
   resolveSessionPath,
-} from "@/lib/session-reader";
-import type { SessionInfo } from "@/lib/types";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/sessions/session-reader";
+import type { SessionInfo } from "@pi-web-desktop/session-content/types";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // The sidebar's Fork: copies the session's current branch into a new session
-// file named after the source plus a short random suffix (lib/session-fork.ts).
+// file named after the source plus a short random suffix (runtime/pi/src/sessions/session-fork.ts).
 // File-level work, like rename and delete: it never starts, prompts or shuts
 // down an AgentSession, so a running source keeps its run and an idle one
 // stays closed.

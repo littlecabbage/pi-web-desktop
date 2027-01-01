@@ -1,0 +1,385 @@
+.config-sidebar-message {
+  padding: 10px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.config-sidebar-message.is-error {
+  color: var(--danger);
+}
+
+.config-sidebar-message.is-empty {
+  color: var(--text-dim);
+}
+
+.config-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.config-detail-stack.is-fill {
+  min-height: 100%;
+}
+
+.config-detail-stack.is-full-height {
+  height: 100%;
+}
+
+.config-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+.config-detail-header.is-top-aligned {
+  align-items: flex-start;
+}
+
+.config-detail-header-info {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.config-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.config-detail-title {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.config-section-title {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* Keep the native resize corner usable when the global scrollbar is present. */
+.agents-system-prompt {
+  scrollbar-width: auto;
+}
+
+.agents-system-prompt::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+.agents-system-prompt::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.agents-system-prompt::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 5px solid transparent;
+  background-clip: padding-box;
+  border-radius: 7px;
+}
+
+.config-field-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.config-detail-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-scope-switch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The switch and what the caller puts beside it; the reason goes underneath. */
+.config-scope-switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.config-scope-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.config-scope-switch-option {
+  width: 76px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.config-scope-switch-option:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.config-scope-switch-option[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.config-scope-switch-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.config-scope-switch.is-small {
+  display: flex;
+  height: auto;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.config-scope-switch.is-small .config-scope-switch-option {
+  width: auto;
+  padding: 3px 10px;
+  color: var(--text-dim);
+  font-size: inherit;
+}
+
+.config-scope-switch.is-small .config-scope-switch-option[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.config-scope-switch-reason {
+  max-width: 320px;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Where an add or create pane saves: the scope switch, then the path that
+   choice writes to, whole. A path too long for the switch's line moves under
+   it and breaks anywhere, never cut short, since it is the answer to where. */
+.config-save-target {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.config-save-target-path {
+  flex: 1 1 14em;
+  min-width: 0;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.config-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(96px, 130px) minmax(0, 1fr);
+  gap: 9px 14px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.config-detail-grid-label {
+  color: var(--text-dim);
+}
+
+.config-detail-grid-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.config-detail-grid-value.is-muted {
+  color: var(--text-muted);
+}
+
+.config-detail-grid-value.is-dim {
+  color: var(--text-dim);
+}
+
+.config-detail-grid-value.is-error {
+  color: var(--danger);
+}
+
+.config-detail-grid-value.is-mono {
+  font-family: var(--font-mono);
+}
+
+/* A reason under a detail header, such as why an action is unavailable. */
+.config-detail-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-detail-heading-note {
+  color: var(--text-dim);
+  font-size: 11px;
+  text-align: right;
+}
+
+.config-add-source-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.config-add-source-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.config-add-source-catalogs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+
+.config-add-source-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.config-add-source-catalog svg {
+  flex-shrink: 0;
+}
+
+
+.config-add-source-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.config-add-source-examples-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.config-add-source-example-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.config-add-source-example {
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: left;
+  /* An install link is one long word. */
+  overflow-wrap: anywhere;
+}
+
+/* What an example is (a format, a client) beside its text; stacked on a phone. */
+.config-add-source-example.has-label {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: baseline;
+  font-family: inherit;
+}
+
+.config-add-source-example-label {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.config-add-source-example-value {
+  font-family: var(--font-mono);
+}
+
+.config-add-source-example:hover {
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.config-add-source-error {
+  color: var(--danger);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.config-notice {
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.config-notice.has-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.config-notice-text {
+  min-width: 0;
+}

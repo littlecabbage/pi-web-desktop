@@ -1,7 +1,7 @@
-import type { PluginScope } from "@/lib/api-types";
-import { cwdAccessRefusal } from "@/lib/file-access";
-import { checkPluginUpdates } from "@/lib/plugin-updates";
-import { errorMessage } from "@/lib/errors";
+import type { PluginScope } from "@pi-web-desktop/contracts/api-types";
+import { cwdAccessRefusal } from "../../security/file-access.ts";
+import { checkPluginUpdates } from "../../services/settings/plugin-updates.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 export async function POST(req: Request) {
   try {

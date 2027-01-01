@@ -1,12 +1,10 @@
-"use client";
-
 import type { MouseEvent } from "react";
-import { sessionRowTitle } from "@web/workspace/SessionTree";
-import { useI18n } from "@/hooks/useI18n";
-import { shortenPath } from "@/lib/display-path";
-import { formatRelativeTime } from "@/lib/i18n/format";
-import type { Locale } from "@/lib/i18n/types";
-import { sessionDeepLink } from "@/lib/session-links";
+import { sessionRowTitle } from "@pi-web-desktop/session-content/session-title";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { shortenPath } from "@pi-web-desktop/component-sdk/display-path";
+import { formatRelativeTime } from "@pi-web-desktop/i18n/format";
+import type { Locale } from "@pi-web-desktop/i18n/types";
+import { sessionDeepLink } from "@pi-web-desktop/component-sdk/session-links";
 import type { HomeProject } from "./home-projects";
 import styles from "./home.module.css";
 

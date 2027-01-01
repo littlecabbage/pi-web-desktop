@@ -38,7 +38,7 @@ import { isRecord } from "@pi-web-desktop/contracts/is-record";
 import { shortenText } from "@pi-web-desktop/contracts/text-cut";
 
 // The URL rule, the sign-out counts and the guarded store live in
-// `lib/mcp-sign-out.ts`, which Tests use too; re-exported for the routes.
+// `runtime/pi/src/mcp/sign-out.ts`, which Tests use too; re-exported for the routes.
 export { guardedCredentialStore, mcpOAuthUrl, McpSignedOutError, mcpSignInKey, type McpSignInWriteGuard };
 
 // Settings › MCP's sign-in (ADR 0006), run as `pi mcp login` runs it (SDK
@@ -48,7 +48,7 @@ export { guardedCredentialStore, mcpOAuthUrl, McpSignedOutError, mcpSignInKey, t
 // prompt — `showAuthorizationUrl` moves the flow to `authorize`, and
 // `promptForRedirectUrl` waits for a pasted address or the loopback callback;
 // then reconnect with the new tokens, list what the server offers, and record
-// that as the entry's status (`lib/mcp-status.ts`), as a Test would.
+// that as the entry's status (`runtime/pi/src/mcp/status.ts`), as a Test would.
 //
 // What the SDK leaves to its caller, and this file does:
 // - **The flow outlives every request.** It lives in a globalThis registry
@@ -663,7 +663,7 @@ export function cancelMcpSignInsFor(name: string, url: string): void {
  * registration from `mcp-auth.json` (the legacy record by URL alone when it
  * has none of its own), answering whether it held any. First every run of the
  * server started before now is barred from writing (its stores throw
- * `McpSignedOutError`): a sign-in's, and a Test's (`lib/mcp-test.ts`). The
+ * `McpSignedOutError`): a sign-in's, and a Test's (`runtime/pi/src/mcp/connection-test.ts`). The
  * active sign-in is also cancelled, and only then the credentials go: a cancel alone
  * does not stop a code exchange or a refresh already on its way, which would
  * store tokens right after the removal. A missing file is not created just to

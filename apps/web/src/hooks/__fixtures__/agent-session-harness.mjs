@@ -12,8 +12,8 @@ const shimPath = fileURLToPath(new URL("./react-hook-shim.mjs", import.meta.url)
 /** One jiti for the hook and anything a test reads beside it (draft store, view cache): same module instances. */
 export const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shimPath } });
 export const { renderHook } = await import(pathToFileURL(shimPath).href);
-const { useAgentSession } = await jiti.import("../useAgentSession.ts");
-const { deleteSessionViewSnapshot } = await jiti.import("@/lib/session-view-cache");
+const { useAgentSession } = await jiti.import("../../sessions/useAgentSession.ts");
+const { deleteSessionViewSnapshot } = await jiti.import("@web/client/session-view-cache");
 
 export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 /** A command refused the way /api/agent/[id] refuses one: `{ error }` with a non-2xx status. */
@@ -166,7 +166,7 @@ export async function renderSession(t, {
   const commands = () => requests
     .filter((request) => request.command && request.url.startsWith("/api/agent/") && request.url !== "/api/agent/new")
     .map((request) => ({ sid: decodeURIComponent(request.url.split("/")[3]), ...request.command }));
-  const notices = () => hook.result.notices.map(({ type, message }) => ({ type, message }));
+  const notices = () => hook.result.feedback.notices.map(({ type, message }) => ({ type, message }));
 
   await step();
   if (connect && session) await emit({ type: "connected", sessionId: session.id, isStreaming: false });

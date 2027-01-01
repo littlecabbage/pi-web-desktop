@@ -1,9 +1,9 @@
 import { peerAddresses } from "../../http/peer.ts";
 import { stat } from "fs/promises";
 import { resolve } from "path";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { fileManagerPlatform, isFileManagerSupported, isLoopbackHost, launchFileManager } from "@/lib/open-in-file-manager";
-import { errorMessage } from "@/lib/errors";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { fileManagerPlatform, isFileManagerSupported, isLoopbackHost, launchFileManager } from "../../services/files/open-in-file-manager.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 function isLocal(request: Request) {
   if (!isLoopbackHost(request.headers.get("host"))) return false;

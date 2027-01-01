@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { autoScrollDelta } from "@/lib/session-tree";
+import { autoScrollDelta } from "@pi-web-desktop/component-sdk/drag";
 import { moveMachine, type Machine } from "./machines";
 
 // Use the release position too, even if the last move and release land

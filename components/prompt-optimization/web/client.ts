@@ -1,6 +1,6 @@
 import { postJson, readNdjson } from "@pi-web-desktop/component-sdk/client";
-import { getBuiltinSlashCommand } from "@/lib/composer-slash-commands";
-import { isRecord } from "@/lib/is-record";
+import { getBuiltinSlashCommand } from "@pi-web-desktop/component-sdk/slash-commands";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
 import type { Failure, RewriteRequest } from "../contract";
 
 type Commands = ReadonlyArray<{ name: string }> | undefined;

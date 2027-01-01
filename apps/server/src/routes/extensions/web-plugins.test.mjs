@@ -11,7 +11,7 @@ const jiti = createJiti(import.meta.url, {
   moduleCache: false,
 });
 const { GET } = await jiti.import("./web-plugins.ts");
-const { rememberWebCards } = await jiti.import("../../../../../lib/web-plugins.ts");
+const { rememberWebCards } = await jiti.import("../../../../../runtime/pi/src/extensions/web-plugins.ts");
 
 test("module responses carry Cross-Origin-Resource-Policy: same-origin", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "pi-web-plugins-route-"));

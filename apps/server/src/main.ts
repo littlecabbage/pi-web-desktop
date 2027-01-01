@@ -6,7 +6,7 @@ import { webPages } from "./http/web-pages.ts";
 import { once } from "node:events";
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { parseLaunchOptions, isLoopbackHostname } from "../../../bin/pi-web-options.js";
-import { startServerServices } from "@/lib/server-services";
+import { startServerServices } from "./services/server-services.ts";
 import { createApp } from "./create-app.ts";
 import { createHttpServer } from "./http/server.ts";
 

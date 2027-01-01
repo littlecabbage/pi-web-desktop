@@ -4,7 +4,7 @@ import { isRecord } from "./is-record.ts";
 // server owns revisions, file access and the removal of deleted sessions.
 
 export const SESSION_UI_STATE_VERSION = 1;
-/** The session ids pi writes (UUIDs); same as `lib/session-reader.ts`. */
+/** The session ids pi writes (UUIDs); same as `runtime/pi/src/sessions/session-reader.ts`. */
 export const SESSION_ID_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/;
 export const MAX_SESSION_UI_IDS_PER_REQUEST = 500;
 /** Longest projectKey or project root a request or the file may carry. */
@@ -55,7 +55,7 @@ export interface SessionUiState {
   projectNames?: Record<string, string>;
   /**
    * When the session was last seen by someone actually looking at a page
-   * (the server's epoch ms, keyed by session id; `lib/unread-markers.ts`).
+   * (the server's epoch ms, keyed by session id; `apps/web/src/sessions/catalog/unread-markers.ts`).
    * Each browser keeps its own unread markers; a read here clears the ones
    * set before it, in every browser. Absent while empty.
    */

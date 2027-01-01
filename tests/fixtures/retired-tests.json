@@ -134,5 +134,145 @@
       "saves and restores the sidebar tab",
       "falls back to defaults when browser storage is unavailable"
     ]
+  },
+  "site/site.test.mjs": {
+    "reason": "The Pages site was removed. Distribution checks now verify the guides and release assets.",
+    "retired": [
+      "install cards, localized guides and release checklist agree on installers and optional portable packages",
+      "every README documents the same CLI, compatibility and manual release inputs",
+      "unpublished, draft, prerelease and incomplete releases never enable downloads",
+      "portable links require both uploaded ZIPs while older releases keep working",
+      "only Apple silicon gets a Mac download, with no alternate architecture",
+      "a complete public release offers both Windows installers, matching the PC first",
+      "the site uses local assets and current guides, with no old demo entry point",
+      "the English and Chinese pages identify both standalone apps and the browser CLI",
+      "every line of the page has a Chinese translation",
+      "the scene manifest and lock agree and Pages serves the compiled bundle"
+    ],
+    "required": [
+      "localized guides and release checklist agree on installers and optional portable packages",
+      "every README documents the same CLI, compatibility and manual release inputs"
+    ],
+    "replacementFile": "packaging/distribution.test.mjs"
+  },
+  "packaging/release.test.mjs": {
+    "reason": "The Pages deployment workflow was removed. Registry publication stays opt-in.",
+    "retired": [
+      "Pages only assembles the site and its scene on a main dispatch"
+    ],
+    "required": [
+      "registry writes are opt-in, isolated and bound to the reviewed package or pinned commit"
+    ]
+  },
+  "lib/web-plugins-ask-user-hosts.test.mjs": {
+    "reason": "The questionnaire and its RPC dialog handling belonged to the removed example. The host still supports TUI fallback.",
+    "retired": [
+      "an RPC host picks an option by its line, number or label",
+      "an RPC host's own reply, or Other, is the person's own words",
+      "an RPC host's multi-select takes numbers, own words, or both",
+      "dismissing any of an RPC host's dialogs declines them all",
+      "a list sent as a JSON string is decoded before the schema checks it",
+      "the questions are checked before they are asked",
+      "a run with no UI never offers the tool, and gives back only what it took",
+      "a call that reaches a run with no UI tells the model to ask in the chat",
+      "an RPC host answers through its dialogs, with the TUI's result"
+    ],
+    "required": [
+      "a claimed request can still be answered in its TUI panel"
+    ],
+    "replacementFile": "runtime/pi/src/extensions/web-plugins.integration.test.mjs"
+  },
+  "lib/web-plugins-ask-user.integration.test.mjs": {
+    "reason": "The sample questionnaire was removed. A temporary tool exercises the card request and response.",
+    "retired": [
+      "the package's card is registered from its own folder and is a valid module",
+      "the card answers through the questionnaire's done",
+      "a card answer that is not one of the options counts as declined",
+      "the TUI questionnaire answers one question with a number key",
+      "the TUI questionnaire walks several questions, toggles, writes Other and submits",
+      "the TUI questionnaire takes several lines of the person's own words",
+      "the tool is the model's alone: declared to it, never called from a codemode script",
+      "Esc in the TUI questionnaire declines",
+      "answers are checked against their questions",
+      "the first session after install says what to try, once",
+      "/ask-user-demo asks the model to use ask_user, and only then"
+    ],
+    "required": [
+      "a claimed request is answered by the card through the factory's done"
+    ],
+    "replacementFile": "runtime/pi/src/extensions/web-plugins.integration.test.mjs"
+  },
+  "lib/web-plugins-tic-tac-toe.integration.test.mjs": {
+    "reason": "The game was removed. A local pi package exercises command cards and panel communication.",
+    "retired": [
+      "the board opens as a panel card from the package's folder, beside an idle session",
+      "the card's move hands the turn to the agent, whose move reaches the card",
+      "a run that ends without the agent's move offers to ask it again",
+      "a won game draws its line and counts in the score"
+    ],
+    "required": [
+      "a local pi package resolves a panel card from its root and handles messages"
+    ],
+    "replacementFile": "runtime/pi/src/extensions/web-plugins.integration.test.mjs"
+  },
+  "lib/minimap-preview-lock.test.mjs": {
+    "reason": "The minimap no longer has a lock. Browser flag defaults, persistence and storage failures remain covered.",
+    "retired": [
+      "the minimap preview starts unlocked",
+      "the lock choice survives a remount",
+      "storage errors fall back to unlocked and never throw"
+    ],
+    "required": [
+      "a flag is off until saved on",
+      "a flag keeps its own key",
+      "storage errors fall back to off and never throw"
+    ],
+    "replacementFile": "apps/web/src/platform/browser-flag.test.mjs"
+  },
+  "packaging/distribution.test.mjs": {
+    "reason": "Container deployment has been retired. Verify the shared CLI package and the remote access instructions moved to the HTTP/2 guide.",
+    "retired": [
+      "Compose exposes the container through host loopback without a web password",
+      "Linux images assemble the CLI production runtime without desktop sources",
+      "container verification refuses unsafe published addresses and extra ports"
+    ],
+    "required": [
+      "both native workflows use the package and desktop sources from the same build",
+      "all guides keep loopback SSH access and link to the Tailscale Serve instructions"
+    ]
+  },
+  "apps/web/src/app/notification-worker.test.mjs": {
+    "reason": "Keep the focus, signaling and failure cases next to sw.js. Both suites navigated the same client to the same target.",
+    "retired": [
+      "notification click focuses and signals only the existing client at the session URL",
+      "a notification navigation message failure does not change a successful focus",
+      "notification click navigates an existing client to the session"
+    ],
+    "required": [
+      "notification click focuses and signals only the existing client at the session URL",
+      "a notification navigation message failure does not change a successful focus",
+      "notification click navigates an existing client to the session"
+    ],
+    "replacementFile": "public/sw.test.mjs"
+  },
+  "apps/web/src/hooks/useViewportHeight.test.mjs": {
+    "reason": "The restored viewport and unreduced viewport used identical input and expected output.",
+    "retired": [
+      "keeps the dynamic viewport height when the visual viewport is not reduced"
+    ],
+    "required": [
+      "does not keep the keyboard height after the visual viewport restores"
+    ]
+  },
+  "apps/web/src/workspace/sidebar/SessionTree.test.mjs": {
+    "reason": "ESLint checks TS and TSX across the project. Exercise the rule with positive and negative lookbehind and keep the built chunk check.",
+    "retired": [
+      "SessionTree.tsx has no RegExp lookbehind (Safari 16.2)"
+    ],
+    "required": [
+      "the shared lint rule rejects Safari-incompatible lookbehind in TS and TSX"
+    ],
+    "replacementFile": "apps/web/build-targets.test.mjs",
+    "partial": true
   }
 }

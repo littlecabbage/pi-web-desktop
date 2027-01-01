@@ -9,9 +9,13 @@
     "start": "node dist/server.mjs"
   },
   "dependencies": {
+    "@pi-web-desktop/component-sdk": "0.0.0",
     "@pi-web-desktop/contracts": "0.0.0",
     "@pi-web-desktop/core": "0.0.0",
-    "@pi-web-desktop/pi-runtime": "0.0.0"
+    "@pi-web-desktop/i18n": "0.0.0",
+    "@pi-web-desktop/mcp-import": "0.0.0",
+    "@pi-web-desktop/pi-runtime": "0.0.0",
+    "@pi-web-desktop/session-content": "0.0.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

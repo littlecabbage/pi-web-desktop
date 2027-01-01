@@ -1,4 +1,4 @@
-import { HOME_KEY, readHome } from "@web/storage/home-state";
+import { HOME_KEY, readHome } from "@pi-web-desktop/component-sdk/home-state";
 
 // Keep both entry and dismissal across AppShell remounts in the same document.
 const openInDocument = new WeakMap<Window, boolean>();

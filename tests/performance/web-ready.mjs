@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
-import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
+import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../e2e/web-workspace.mjs";
 import { productionBuild, withProductionCli } from "../production-cli.mjs";
 
 const { positionals: [baseline, candidate, dir], values: { blocked, smoke } } = parseArgs({

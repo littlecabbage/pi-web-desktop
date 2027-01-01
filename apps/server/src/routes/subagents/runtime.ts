@@ -1,5 +1,5 @@
-import { abortSubagent, getSubagentRun, steerSubagent } from "@/lib/rpc-manager";
-import { errorMessage, httpErrorStatus } from "@/lib/errors";
+import { abortSubagent, getSubagentRun, steerSubagent } from "../../services/agent/rpc-manager.ts";
+import { errorMessage, httpErrorStatus } from "@pi-web-desktop/contracts/errors";
 
 export async function GET(
   _req: Request,

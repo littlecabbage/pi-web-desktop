@@ -1,11 +1,11 @@
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
 import {
   readSubagentSettings,
   MAX_SUBAGENT_MAX_CONCURRENT,
   writeBuiltInSubagentsEnabled,
   writeSubagentMaxConcurrent,
-} from "@/lib/subagent-settings";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/tools/subagent-settings";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 export async function GET() {
   try {

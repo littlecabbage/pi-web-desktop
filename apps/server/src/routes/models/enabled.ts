@@ -11,7 +11,7 @@ import {
   setModelsEnabled,
   type EnabledModelsEdit,
   type ProviderRename,
-} from "@/lib/enabled-models";
+} from "@pi-web-desktop/pi-runtime/models/enabled-models";
 import {
   buildEnabledModelsInput,
   buildEnabledModelsView,
@@ -21,12 +21,12 @@ import {
   readEnabledModelsSettings,
   writeEnabledModels,
   type EnabledModelsView,
-} from "@/lib/enabled-models-runtime";
-import type { EnabledModelsInput } from "@/lib/enabled-models";
-import { getModelRuntimeWithExtensions } from "@/lib/model-runtime";
-import { withDeferredProviderModels } from "@/lib/deferred-provider-models";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { invalidateModelsCache } from "@/lib/models-cache";
+} from "@pi-web-desktop/pi-runtime/models/enabled-models-runtime";
+import type { EnabledModelsInput } from "@pi-web-desktop/pi-runtime/models/enabled-models";
+import { getModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
+import { withDeferredProviderModels } from "@pi-web-desktop/pi-runtime/models/deferred-provider-models";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
 
 interface RequestContext {
   modelRuntime: ModelRuntime;

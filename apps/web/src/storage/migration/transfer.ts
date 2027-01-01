@@ -1,8 +1,8 @@
-import { isRecord } from "../../../../../lib/is-record";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
 import { cleanModelChoice } from "@pi-web-desktop/contracts/model-choice";
-import { cleanMachines, MAX_MACHINES, migrateMachines } from "@web/storage/stored-machines";
-import { readTitleChoice, TITLE_KEY } from "@web/storage/title-choice";
-import { addMachines } from "@web/storage/pending-machines";
+import { cleanMachines, MAX_MACHINES, migrateMachines } from "@pi-web-desktop/component-sdk/stored-machines";
+import { readTitleChoice, TITLE_KEY } from "@pi-web-desktop/component-sdk/title-choice";
+import { addMachines } from "@pi-web-desktop/component-sdk/pending-machines";
 import { NIGHTLY_BROWSER_FORMAT, NIGHTLY_STORAGE_PREFIX } from "./legacy";
 import {
   addDrafts, collectDrafts, HOME_KEY, MAX_STORED_DRAFTS, migrateDrafts,

@@ -1,5 +1,3 @@
-"use client";
-
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ComponentPropsWithoutRef, Ref } from "react";
 import { cn } from "../lib/cn.ts";

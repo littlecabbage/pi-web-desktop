@@ -1,7 +1,7 @@
-import { resolveModelDiscoveryAuth } from "@/lib/model-discovery-auth";
-import { buildModelsListUrl, parseDiscoveredModels } from "@/lib/model-discovery";
-import { isRecord } from "@/lib/is-record";
-import { errorMessage } from "@/lib/errors";
+import { resolveModelDiscoveryAuth } from "@pi-web-desktop/pi-runtime/models/model-discovery-auth";
+import { buildModelsListUrl, parseDiscoveredModels } from "@pi-web-desktop/pi-runtime/models/model-discovery";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 const DISCOVERY_TIMEOUT_MS = 20_000;
 

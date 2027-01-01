@@ -6,9 +6,9 @@ const jiti = createJiti(import.meta.url, { tsconfigPaths: true, jsx: { runtime: 
 const { exportMigration, importMigration, MAX_TRANSFER_BYTES } = await jiti.import("./transfer.ts");
 const { DRAFT_PREFIX, HOME_KEY, STORAGE_PREFIX, readHome, scopedStorage, migrateDrafts } = await jiti.import("./storage.ts");
 const { NIGHTLY_STORAGE_PREFIX: nightly, NIGHTLY_BROWSER_FORMAT } = await jiti.import("./legacy.ts");
-const { MACHINE_KEY, MAX_MACHINES, migrateMachines } = await jiti.import("@web/storage/stored-machines");
-const { TITLE_KEY, readTitleChoice } = await jiti.import("@web/storage/title-choice");
-const { storedModel } = await jiti.import("@web/storage/stored-model");
+const { MACHINE_KEY, MAX_MACHINES, migrateMachines } = await jiti.import("@pi-web-desktop/component-sdk/stored-machines");
+const { TITLE_KEY, readTitleChoice } = await jiti.import("@pi-web-desktop/component-sdk/title-choice");
+const { storedModel } = await jiti.import("@pi-web-desktop/component-sdk/stored-model");
 const { parsePreference, readPreference, savePreference } = storedModel(mode => "pi-web:prompt-optimization:v1:" + mode);
 const machine = { address: "https://example.test", name: "Lab", mode: "tab", icon: "server" };
 const model = { provider: "example", id: "small" };
@@ -518,17 +518,17 @@ test("all six locales include the migration actions, feedback and retry hint", a
 });
 
 test("settings section server-renders without reading browser storage", async () => {
-  const { MigrationSettings } = await jiti.import("./MigrationSettings.tsx");
+  const { MigrationSettings } = await jiti.import("../../settings/general/MigrationSettings.tsx");
   const React = await jiti.import("react");
   const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-  const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+  const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
   const html = renderToStaticMarkup(React.createElement(I18nProvider, null, React.createElement(MigrationSettings)));
   assert.match(html, /type="file"/);
   assert.match(html, /Export JSON|导出 JSON/);
 });
 
 test("disabled machines stay pending until activation without replaying a sent draft", async () => {
-  const { resumePendingMachines } = await jiti.import("@web/storage/pending-machines");
+  const { resumePendingMachines } = await jiti.import("@pi-web-desktop/component-sdk/pending-machines");
   const target = browser();
   const text = file({ machines: [machine], drafts: [{ key: "s1", text: "immediate", at: 1 }] });
   const receipt = STORAGE_PREFIX + "imported:" + JSON.parse(text).id;
@@ -548,7 +548,7 @@ test("disabled machines stay pending until activation without replaying a sent d
 });
 
 test("only remaining machine records resume after capacity becomes available", async () => {
-  const { resumePendingMachines } = await jiti.import("@web/storage/pending-machines");
+  const { resumePendingMachines } = await jiti.import("@pi-web-desktop/component-sdk/pending-machines");
   const target = browser();
   const existing = Array.from({ length: MAX_MACHINES - 1 }, (_, index) => remote(index));
   target.local.set(MACHINE_KEY, JSON.stringify(existing));

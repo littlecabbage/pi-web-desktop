@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createJiti } from "jiti";
 
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
+const source = await readFile(new URL("./bootstrap/useWorkspaceRestore.ts", import.meta.url), "utf8");
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { forgetRequestedCwd } = await jiti.import("@/lib/forget-requested-cwd");
-const { getTabOpen, setTabOpenNewSession } = await jiti.import("@/lib/tab-session");
+const { forgetRequestedCwd } = await jiti.import("./navigation/forget-requested-cwd.ts");
+const { getTabOpen, setTabOpenNewSession } = await jiti.import("../storage/tab-session.ts");
 
 /** A tab's sessionStorage, as the browser gives it. */
 function installSessionStorage() {
@@ -46,7 +46,7 @@ test("a folder that is gone stops being remembered, in the tab and in the addres
 
 test("only the typed missing-folder answer forgets the folder, not any failure (#1879)", () => {
   const start = source.indexOf('fetch("/api/cwd/validate"');
-  const end = source.indexOf("}, [initialNavigation, router]);", start);
+  const end = source.indexOf("}, [initialNavigation, router,", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const effect = source.slice(source.lastIndexOf("useEffect(", start), end);

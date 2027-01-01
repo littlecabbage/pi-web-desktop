@@ -6,11 +6,11 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const load = createRequire(import.meta.url);
-const { THEME_INIT_SCRIPT } = load("../../lib/theme.ts");
+const { THEME_INIT_SCRIPT } = load("./src/platform/theme.ts");
 const root = join(import.meta.dirname, "../..");
 const publicDir = join(root, "public");
 const { version, dependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const rewriteEmail: (source: string) => string = load("../../lib/gfm-autolink-email-loader.cjs");
+const rewriteEmail: (source: string) => string = load("./build/gfm-autolink-email-loader.cjs");
 
 function browserAssets(): Plugin {
   return {

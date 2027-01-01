@@ -4,13 +4,17 @@ import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
 
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
+const source = (await Promise.all([
+  "./navigation/useSessionChanges.ts",
+  "./navigation/useFamilyNavigation.ts",
+  "./layout/ChatWorkspace.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
 
 function handleSessionDeletedBody() {
   const start = source.indexOf("  const handleSessionDeleted = useCallback");
-  const end = source.indexOf("  const handleOpenFile = useCallback", start);
+  const end = source.indexOf("  return { handleSessionDeleted,", start);
   assert.notEqual(start, -1, "handleSessionDeleted callback not found");
-  assert.notEqual(end, -1, "handleOpenFile callback not found after handleSessionDeleted");
+  assert.notEqual(end, -1, "end of session callbacks not found");
   return source.slice(start, end);
 }
 
@@ -57,7 +61,7 @@ function runHandleSessionDeleted(capturedSelectedSession, active) {
 // Runs handleSessionEnded with `shown` the main chat's session; handleSessionDeleted
 // gives it a fresh composer whose draft key is `new:fresh:/project`.
 function runHandleSessionEnded(sessionId, shown) {
-  assert.match(source, /onSessionEnded=\{handleSessionEnded\}/);
+  assert.match(source, /onSessionEnded: handleSessionEnded,/);
   const start = source.indexOf("  const handleSessionEnded = useCallback");
   const end = source.indexOf("  // The Agents switcher's Delete", start);
   const state = { deleted: [], closed: [], moved: [] };

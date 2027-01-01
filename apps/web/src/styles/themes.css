@@ -1,0 +1,89 @@
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-panel: #f4f4f5;
+  --info: #1d4ed8;
+  --bg-hover: #f4f4f5;
+  --bg-selected: #e4e4e7;
+  --bg-selected-row: var(--bg-selected);
+  --border: #e4e4e7;
+  --text: #09090b;
+  --text-muted: #52525b;
+  --text-dim: #63636e;
+  --accent: #18181b;
+  --accent-hover: #27272a;
+  --accent-contrast: #fafafa;
+  --user-bg: #f4f4f5;
+  --assistant-bg: #ffffff;
+  --tool-bg: #fafafa;
+  --code-bg: #f4f4f5;
+  --composer-bg: #ffffff;
+  --composer-border: #e4e4e7;
+  --elevated: #ffffff;
+  --brand: #18181b;
+  --bg-subtle: rgba(0,0,0,0.03);
+  --chat-content-max-width: 740px;
+  --chat-content-font-size: 15px;
+  --ui-font-size: 14px;
+  --ui-font-size-offset: 0px;
+}
+
+[data-theme="light"] {
+  --user-border: var(--border);
+}
+
+/* Status colors for text and borders: errors, warnings, successes. Each reads at
+   WCAG AA (4.5:1) on light and dark surfaces. */
+:root {
+  --danger: #b71c1c;
+  --warning: #9a4a00;
+  --success: #166534;
+  --destructive-bg: #b71c1c;
+  --destructive-fg: #ffffff;
+}
+html.dark {
+  --danger: #ff8a8a;
+  --warning: #fbbf24;
+  --success: #4ade80;
+  --destructive-bg: #dc2626;
+  --destructive-fg: #ffffff;
+}
+
+html.dark {
+  --bg-selected-row: var(--bg-selected);
+}
+
+/* A diff's changed lines (tool cards and the file viewer alike): a tint of the change's
+   color under the line, the line's mark and text in --success / --danger. */
+:root {
+  --diff-added-bg: rgba(34, 197, 94, 0.12);
+  --diff-removed-bg: rgba(248, 113, 113, 0.13);
+}
+
+html.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --bg-panel: #111113;
+  --info: #93c5fd;
+  --bg-hover: #1c1c1f;
+  --bg-selected: #27272a;
+  --border: #27272a;
+  --text: #fafafa;
+  --text-muted: #a1a1aa;
+  --text-dim: #9898a2;
+  --accent: #fafafa;
+  --accent-hover: #e4e4e7;
+  --accent-contrast: #18181b;
+  --user-bg: #27272a;
+  --user-border: var(--user-bg);
+  --assistant-bg: #09090b;
+  --tool-bg: #18181b;
+  --code-bg: #111113;
+  --composer-bg: #18181b;
+  --composer-border: #27272a;
+  --elevated: #18181b;
+  --brand: #fafafa;
+  --bg-subtle: rgba(255,255,255,0.04);
+}

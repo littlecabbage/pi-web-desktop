@@ -1,8 +1,8 @@
-import { ModelsConfigReadError, readModelsConfig, writeModelsConfig } from "@/lib/models-config-store";
-import { ContextWindowError, normalizeContextWindowOverrides } from "@/lib/model-context";
-import { checkProviderEntries, ProviderEntryError } from "@/lib/model-provider-check";
-import { checkImageMaxBytes, ImageMaxBytesError } from "@/lib/model-image-limits";
-import { checkSamplingParams, SamplingParamsError } from "@/lib/model-sampling-params";
+import { ModelsConfigReadError, readModelsConfig, writeModelsConfig } from "@pi-web-desktop/pi-runtime/models/models-config-store";
+import { ContextWindowError, normalizeContextWindowOverrides } from "@pi-web-desktop/contracts/model-context";
+import { checkProviderEntries, ProviderEntryError } from "@pi-web-desktop/contracts/model-provider-check";
+import { checkImageMaxBytes, ImageMaxBytesError } from "@pi-web-desktop/contracts/model-image-limits";
+import { checkSamplingParams, SamplingParamsError } from "@pi-web-desktop/contracts/model-sampling-params";
 
 export async function GET() {
   try {

@@ -1,8 +1,8 @@
 import { existsSync } from "fs";
-import { agentSessions } from "@/lib/agent-sessions";
-import { cwdMissingBody } from "@/lib/missing-cwd";
-import { isThinkingLevel } from "@/lib/thinking-levels";
-import { errorMessage, httpErrorStatus, refusal } from "@/lib/errors";
+import { agentSessions } from "../../services/agent/agent-sessions.ts";
+import { cwdMissingBody } from "@pi-web-desktop/contracts/missing-cwd";
+import { isThinkingLevel } from "@pi-web-desktop/contracts/thinking-levels";
+import { errorMessage, httpErrorStatus, refusal } from "@pi-web-desktop/contracts/errors";
 
 function parseThinkingLevel(value: unknown) {
   if (value === undefined) return undefined;

@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import test, { after, beforeEach } from "node:test";
 import { ProjectTrustStore } from "@earendil-works/pi-coding-agent";
 import { createJiti } from "jiti";
-import { approveSignIn, startFakeOAuthServer } from "../../../../../lib/__fixtures__/mcp-oauth-server.mjs";
+import { approveSignIn, startFakeOAuthServer } from "../../../../../tests/fixtures/mcp/mcp-oauth-server.mjs";
 
 // /api/mcp/sign-in connects and writes mcp-auth.json, so every case runs
 // against a PI_CODING_AGENT_DIR in a temporary folder and a fake OAuth server
@@ -23,9 +23,9 @@ await mkdir(agentDir, { recursive: true });
 await mkdir(join(cwd, ".pi"), { recursive: true });
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { clearMcpStatuses } = await jiti.import("../../../../../lib/mcp-status.ts");
-const { cancelMcpSignIn, clearMcpSignIns, mcpSignInKey } = await jiti.import("../../../../../lib/mcp-sign-in.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { clearMcpStatuses } = await jiti.import("../../../../../runtime/pi/src/mcp/status.ts");
+const { cancelMcpSignIn, clearMcpSignIns, mcpSignInKey } = await jiti.import("../../../../../runtime/pi/src/mcp/sign-in.ts");
 const { POST: START } = await jiti.import("./sign-in.ts");
 const flowRoute = await jiti.import("./flow.ts");
 const mcpRoute = await jiti.import("./overview.ts");

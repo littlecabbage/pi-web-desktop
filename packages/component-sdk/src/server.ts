@@ -39,6 +39,7 @@ export interface SessionText {
 }
 
 export interface EndpointContext {
+  readJson?: (maxBytes: number) => Promise<{ status: 200; value: unknown } | { status: 400 | 403 | 413 | 415 }>;
   openSessionText?: (model?: TextRequest["model"]) => Promise<SessionText | Response>;
   signal: AbortSignal;
   prepareText?: (input: TextRequest, signal: AbortSignal) => Promise<number | RunText>;

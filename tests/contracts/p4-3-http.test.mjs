@@ -12,9 +12,9 @@ const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { createApp } = await jiti.import("../../apps/server/src/create-app.ts");
 const { createHttpServer } = await jiti.import("../../apps/server/src/http/server.ts");
 const { fileRoutes } = await jiti.import("../../apps/server/src/routes/files/index.ts");
-const { countFileWatches } = await jiti.import("../../lib/file-watch-registry.ts");
-const { allowFileRoot } = await jiti.import("../../lib/file-access.ts");
-const { encodeFilePathForApi } = await jiti.import("../../lib/file-paths.ts");
+const { countFileWatches } = await jiti.import("../../apps/server/src/services/files/file-watch-registry.ts");
+const { allowFileRoot } = await jiti.import("../../apps/server/src/security/file-access.ts");
+const { encodeFilePathForApi } = await jiti.import("../../packages/contracts/src/file-paths.ts");
 const { MAX_TEXT_EDIT_REQUEST_BYTES } = await jiti.import("../../core/src/files/text-edit.ts");
 
 async function serve(t) {

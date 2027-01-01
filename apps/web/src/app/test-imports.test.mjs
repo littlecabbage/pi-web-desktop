@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-// On Windows jiti is expected to resolve "@/x" (no extension) to a path with
-// backslashes and "@/x.ts" or "../x.ts" to one with forward slashes, and it
-// loads the module once per string (#1211). A test that shares state with a
-// component through one of these modules (the I18n context, the draft store)
-// must import it as the components do, "@/<path>", or it writes to a copy the
-// component never reads.
-const SHARED_STATE_MODULES = ["hooks/useI18n", "lib/draft-store"];
-const ROOTS = [...(existsSync(new URL("../../../../components", import.meta.url)) ? ["components"] : []), "apps/web/src", "packages/ui", "lib", "public"];
+// Different jiti paths can load separate module instances on Windows (#1211).
+// Tests must share the provider, its SDK context and the draft store with the UI.
+const SHARED_STATE_MODULES = [
+  [/(?:^|\/)platform\/I18nProvider(?:\.tsx?)?$/, "@web/platform/I18nProvider"],
+  [/(?:^|\/)storage\/draft-store(?:\.tsx?)?$/, "@web/storage/draft-store"],
+  [/(?:^|\/)component-sdk\/(?:src\/)?i18n(?:\.tsx?)?$/, "@pi-web-desktop/component-sdk/i18n"],
+];
+const ROOTS = [...(existsSync(new URL("../../../../components", import.meta.url)) ? ["components"] : []), "apps/web/src", "packages", "public"];
 
 test("tests import shared-state modules without their extension, as the components do", () => {
   const offending = [];
@@ -19,8 +19,8 @@ test("tests import shared-state modules without their extension, as the componen
       if (!file.endsWith(".test.mjs")) continue;
       const source = readFileSync(new URL(file, dir), "utf8");
       for (const [, specifier] of source.matchAll(/\b\w*[jJ]iti\.import\(\s*["']([^"']+)["']/g)) {
-        const path = SHARED_STATE_MODULES.find((module) => new RegExp(`(^|/)${module}(\\.tsx?)?$`).test(specifier));
-        if (path && specifier !== `@/${path}`) offending.push(`${root}/${file}: ${specifier}`);
+        const expected = SHARED_STATE_MODULES.find(([pattern]) => pattern.test(specifier))?.[1];
+        if (expected && specifier !== expected) offending.push(`${root}/${file}: ${specifier}`);
       }
     }
   }

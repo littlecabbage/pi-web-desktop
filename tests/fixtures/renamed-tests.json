@@ -1,22 +1,25 @@
 {
+  "packages/mcp-import/src/mcp-import.test.mjs": {
+    "literal secrets follow the shared rules of lib/mcp-secrets.ts": "literal secrets follow the shared rules of packages/contracts/src/mcp-secrets.ts"
+  },
   "apps/web/src/app/completion.test.mjs": {
     "Home gives the sidebar no selected session while the workspace stays mounted": "a covered session remains mounted without consuming unread events"
   },
-  "apps/web/src/app/notification-navigation.test.mjs": {
+  "apps/web/src/app/notifications/notification-navigation.test.mjs": {
     "only the explicit worker navigation message dismisses an open Home": "only the explicit worker navigation message dismisses an open view",
     "a window notification click dismisses Home before selecting its session": "a window notification click dismisses the view before selecting its session"
   },
-  "lib/pi-web-cli-commands.test.mjs": {
+  "apps/cli/test/pi-web-cli-commands.test.mjs": {
     "a Next.js server left by a killed launcher is listed for stop": "a Node server left by a killed launcher is listed for stop",
     "process identity: launcher, Next.js server, Windows image name, unknown": "process identity: launcher, Node server, Windows image name, unknown"
   },
-  "lib/server-process.test.mjs": {
+  "apps/server/src/services/server-process.test.mjs": {
     "a closed stdout and stderr do not turn Next's uncaughtException logging into a loop": "a closed stdout and stderr do not turn uncaughtException logging into a loop"
   },
-  "lib/request-security.test.mjs": {
+  "apps/server/src/security/request-security.test.mjs": {
     "allows LAN same-origin requests when Next.js uses an internal localhost URL": "allows LAN same-origin requests when the server uses an internal localhost URL"
   },
-  "lib/pi-web-node-args.test.mjs": {
+  "apps/cli/test/pi-web-node-args.test.mjs": {
     "does not mutate the caller's Next.js arguments": "does not mutate the caller's server arguments"
   },
   "apps/web/build-targets.test.mjs": {
@@ -25,17 +28,17 @@
   "apps/server/components.test.mjs": {
     "Next checks origin and JSON before touching a component": "the component route checks origin and JSON before touching a component"
   },
-  "apps/web/src/chat/MobileMinimap.test.mjs": {
+  "apps/web/src/chat/navigation/MobileMinimap.test.mjs": {
     "the desktop preview and phone panel share ChatMinimapTurnsList and its styles": "the optional desktop rail and the phone turn list share the active turn"
   },
   "apps/web/src/app/AppShell.top-bar-title.test.mjs": {
     "it sits right of the chat's actions, in the space the Debug button's auto margin took": "it sits in the desktop top bar, leaving the chat actions to the bottom bar"
   },
-  "apps/web/src/chat/ChatInput.test.mjs": {
+  "apps/web/src/chat/composer/ChatInput.test.mjs": {
     "renders the read-only tool preset as the active selection": "the composer omits the tool preset selector for read-only",
     "renders the empty tool preset as Chat only": "the composer omits the tool preset selector for none"
   },
-  "apps/web/src/workspace/SessionSidebar.test.mjs": {
+  "apps/web/src/workspace/sidebar/SessionSidebar.test.mjs": {
     "the desktop Git button stays available with no changes and shows the count when present": "the desktop right rail shows Files, Changes, and Graph tabs with count when present",
     "the fold's and the archive view's motions in the CSS last as long as the hook's phase": "archive animations match the sidebar motion timer",
     "still, the sidebar renders as it did before it moved: nothing inert, no fold under way, no archive view": "the session tree starts interactive with the archive closed",
@@ -45,7 +48,8 @@
     "the terminal toggle follows sound, reflects its state and stays out of panel chats": "the terminal toggle reflects its state, skips sound inside the desktop composer, and stays out of panel chats"
   },
   "components/git-graph/web/git-graph.test.mjs": {
-    "merge commits open a second lane and reconnect to the shared base": "merge commits open a second lane with a distinct color and reconnect to the shared base"
+    "merge commits open a second lane and reconnect to the shared base": "merge commits open a second lane with a distinct color and reconnect to the shared base",
+    "parseGitRefs extracts clean branch names and strips HEAD pointer": "graph rows receive branch names without local or remote HEAD pointers"
   },
   "components/home/web/home-projects.test.mjs": {
     "Home uses the latest session in each project and limits the groups and rows": "Home uses the latest session in each project and limits recent projects to four",
@@ -54,13 +58,22 @@
   "packaging/windows/windows.test.mjs": {
     "per-user setup shares the single-instance mutex and limits recursive cleanup to owned payloads": "setup shares the single-instance mutex and limits recursive cleanup to owned payloads"
   },
-  "apps/web/src/chat/ChatMinimap.test.mjs": {
+  "apps/web/src/chat/navigation/ChatMinimap.test.mjs": {
     "a turn's entry labels show under its prompt, on the desktop preview and the phone list": "the phone turn list shows each entry label under its prompt"
   },
-  "apps/web/src/workspace/ProjectWorktreePicker.test.mjs": {
+  "apps/web/src/workspace/projects/ProjectWorktreePicker.test.mjs": {
     "row: the files' boxes below the sessions, side by side, with everything the stacked ones have": "the desktop rail places the same project and worktree controls side by side"
   },
-  "lib/sidebar-prefs.test.mjs": {
+  "apps/web/src/workspace/sidebar/sidebar-prefs.test.mjs": {
     "defaults to the sessions tab, open pins, no explicit group choices, an open files section, ignored files hidden and changes as a list": "defaults to the sessions tab, open pins, no explicit group choices, ignored files hidden and changes as a list"
+  },
+  "apps/web/src/chat/side-chat/agent-strip-lock.test.mjs": {
+    "the strip's lock and the minimap's are separate choices": "the strip lock leaves the legacy minimap choice untouched"
+  },
+  "apps/web/src/workspace/layout/panel-layout.test.mjs": {
+    "keeps the responsive right panel default within useful limits": "the default right panel fits both overlay and split layouts"
+  },
+  "apps/web/src/workspace/sidebar/useGroupDrag.test.mjs": {
+    "the hook's sources stay within the platform rules": "the group drag long press threshold is 350 ms"
   }
 }

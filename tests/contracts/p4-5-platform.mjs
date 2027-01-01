@@ -78,7 +78,7 @@ function seed(name, origin) {
   const mcp = join(home, "mcp.mjs");
   const counter = join(home, "started");
   writeFileSync(mcp, 'import { writeFileSync } from "node:fs"; writeFileSync(' + JSON.stringify(counter) +
-    ', String(process.pid)); await import(' + JSON.stringify(new URL("../../lib/__fixtures__/mcp-env-server.mjs", import.meta.url)) + ");");
+    ', String(process.pid)); await import(' + JSON.stringify(new URL("../fixtures/mcp/mcp-env-server.mjs", import.meta.url)) + ");");
   writeFileSync(agentFile("mcp.json"), JSON.stringify({ mcpServers: {
     probe: { command: process.execPath, args: [mcp] },
   } }));

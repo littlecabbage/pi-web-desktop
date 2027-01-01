@@ -1,0 +1,15 @@
+{
+  "name": "@pi-web-desktop/session-content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@pi-web-desktop/contracts": "0.0.0",
+    "get-east-asian-width": "1.6.0"
+  }
+}

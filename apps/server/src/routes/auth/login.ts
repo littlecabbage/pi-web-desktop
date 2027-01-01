@@ -1,9 +1,9 @@
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
 import { answerProviderLogin, loginWithOAuth } from "@pi-web-desktop/pi-runtime/models/oauth";
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { createModelRuntimeWithExtensions } from "@/lib/model-runtime";
-import { errorMessage } from "@/lib/errors";
-import { hasAvailableModel, saveProviderDefaultAfterAuth } from "@/lib/provider-default-model";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { createModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { hasAvailableModel, saveProviderDefaultAfterAuth } from "@pi-web-desktop/pi-runtime/models/provider-default-model";
 
 type Params = { params: Promise<{ provider: string }> };
 

@@ -1,13 +1,11 @@
+import type { TerminalEvent } from "@pi-web-desktop/contracts/terminal";
 import { randomUUID } from "crypto";
 import { execFile } from "child_process";
 import { readFile } from "fs/promises";
 import { samePath } from "../security/paths.ts";
 import { isServiceClosing, serviceLifecycle } from "../events/service-lifecycle.ts";
 
-export type TerminalEvent =
-  | { type: "output"; data: string; offset: number; reset?: boolean }
-  | { type: "exit"; exitCode: number }
-  | { type: "closed" };
+export type { TerminalEvent } from "@pi-web-desktop/contracts/terminal";
 
 type TerminalListener = (event: TerminalEvent) => void;
 

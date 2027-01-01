@@ -7,9 +7,9 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, interopDefault: true });
 const { GET } = await jiti.import("./user-image.ts");
-const { buildSessionContext, cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../../../lib/session-reader.ts");
-const { userMessageKey } = await jiti.import("../../../../../lib/prompt-recovery.ts");
-const { restoreHistoryUploads, getUserMessageDraftImages } = await jiti.import("../../../../../lib/composer-images.ts");
+const { buildSessionContext, cacheSessionPath, invalidateSessionPathCache } = await jiti.import("../../../../../runtime/pi/src/sessions/session-reader.ts");
+const { userMessageKey } = await jiti.import("../../../../web/src/sessions/recovery/prompt-recovery.ts");
+const { restoreHistoryUploads, getUserMessageDraftImages } = await jiti.import("../../../../web/src/chat/composer/composer-images.ts");
 const id = "upload-test";
 const timestamp = "2026-01-01T00:00:00.000Z";
 function entry(content) {

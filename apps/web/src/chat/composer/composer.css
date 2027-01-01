@@ -1,0 +1,163 @@
+/* Desktop composer controls: single row when wide, deliberate 2-row layout
+   (primary + Send on row 1, secondary tools + Terminal on row 2) when narrow,
+   such as in split view. Driven by ResizeObserver rather than container-type
+   so fixed-position ModelSelector menus still anchor to the viewport. */
+.chat-input-controls:not([data-stacked="true"]) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-input-controls:not([data-stacked="true"]) .composer-controls-secondary {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.chat-input-controls:not([data-stacked="true"]) .composer-controls-send {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.chat-input-controls[data-stacked="true"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "primary send"
+    "secondary secondary";
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-primary {
+  grid-area: primary;
+  min-width: 0;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-send {
+  grid-area: send;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary {
+  grid-area: secondary;
+  width: 100%;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  justify-content: flex-start;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary-inner {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-controls-secondary-inner > div > button,
+.chat-input-controls[data-stacked="true"] .composer-terminal-button {
+  padding-inline: 7px !important;
+}
+
+.chat-input-controls[data-stacked="true"] .composer-terminal-button {
+  margin-left: auto;
+}
+
+html[data-user-tint="off"] {
+  --user-bg: var(--tool-bg);
+  --user-border: var(--border);
+}
+
+.chat-input-card:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--composer-border));
+}
+
+html:not([data-composer-glow="off"]) .chat-input-card:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+.chat-input-card[data-queued] { border-color: var(--warning); }
+
+.composer-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+html.dark .composer-send {
+  color: var(--accent-contrast);
+}
+
+.composer-send.compact { display: flex; width: auto; padding: 0 12px; align-items: center; gap: 6px; }
+.composer-send:hover:enabled { filter: brightness(1.08); }
+.composer-send:disabled { cursor: not-allowed; opacity: .78; }
+.composer-send::before, .composer-add {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("/icons/workspace/send-up.svg") center no-repeat;
+}
+
+.composer-add {
+  width: 15px;
+  height: 15px;
+  mask-image: url("/icons/workspace/plus.svg");
+}
+
+@media (max-width: 640px) {
+  .chat-input-card { padding: 8px 8px 6px 12px; }
+  .composer-send { width: 36px; height: 36px; align-self: flex-end; }
+}
+
+/* A composer too narrow for the run's button labels, with a panel open beside
+   it: icons only, so the draft keeps the width. A stacked composer has its own
+   row for them and is not a container. */
+.chat-composer-row {
+  container-type: inline-size;
+}
+@container (max-width: 480px) {
+  .chat-composer-run-label {
+    display: none;
+  }
+}
+
+/* While the software keyboard is up (set by useViewportHeight), only a few
+   hundred pixels remain above it. Hand them to the conversation: collapse the
+   model/controls row, the extension status shelf and a fresh composer's
+   project bar, and drop the home indicator inset the keyboard already
+   covers. They come back when the keyboard closes. Phone landscape is wider
+   than the mobile breakpoint but leaves the least room of all, so short
+   touch screens opt in too; tablets keep their controls because the keyboard
+   leaves them enough height. */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  html[data-keyboard-open] .extension-status-shelf {
+    display: none !important;
+  }
+  /* The picker lives in a portal. Its expanded trigger stays in this row
+     so focus can return to it when the dialog closes (#1271). */
+  html[data-keyboard-open] .chat-input-controls:not(:has(.model-selector > button[aria-expanded="true"])) {
+    display: none !important;
+  }
+  html[data-keyboard-open] .chat-content {
+    padding-bottom: 0 !important;
+  }
+  html[data-keyboard-open] .chat-input-shell {
+    padding-bottom: 6px !important;
+  }
+  /* Tapping it would close the keyboard anyway. */
+  html[data-keyboard-open] .new-session-context {
+    display: none !important;
+  }
+}

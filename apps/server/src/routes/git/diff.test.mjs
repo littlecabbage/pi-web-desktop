@@ -26,7 +26,7 @@ const jiti = createJiti(import.meta.url, {
   alias: { "@": process.cwd() }, interopDefault: true, moduleCache: false,
 });
 const { GET } = await jiti.import("./diff.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
 
 function git(cwd, ...args) {
   return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });

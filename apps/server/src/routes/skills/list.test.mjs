@@ -19,7 +19,7 @@ process.env.PI_CODING_AGENT_DIR = agentDir;
 process.env.HOME = home;
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
 allowFileRoot(project);
 const { PATCH } = await jiti.import("./list.ts");
 

@@ -84,8 +84,8 @@ export default function (pi) {
 }
 ```
 
-[`examples/pi-ask-user`](../examples/pi-ask-user) is a complete one: a TUI
-questionnaire for the CLI, the host's own dialogs in RPC mode, and its card.
+For a working tool card, see the separately distributed
+[`@agegr/pi-ask-user` plugin](./extensions.md#plugins-with-web-cards).
 
 The card is a module whose default export is called like a `ctx.ui.custom`
 factory:
@@ -157,4 +157,5 @@ the card its new props.
 - The claim counts only inside a command handler: `entry` is resolved inside
   that command's extension folder, as a tool's card is.
 
-[`examples/pi-tic-tac-toe`](../examples/pi-tic-tac-toe) is a complete one.
+For a command card, see the separately distributed
+[`@agegr/pi-tic-tac-toe` plugin](./extensions.md#plugins-with-web-cards).

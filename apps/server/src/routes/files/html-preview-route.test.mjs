@@ -17,8 +17,8 @@ test.after(() => {
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() }, moduleCache: false });
 const files = await jiti.import("./content.ts");
 const preview = await jiti.import("./html-preview.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
-const { HTML_PREVIEW_SANDBOX } = await jiti.import("../../../../../lib/html-preview-sandbox.ts");
+const { allowFileRoot } = await jiti.import("../../../../../core/src/security/workspace-roots.ts");
+const { HTML_PREVIEW_SANDBOX } = await jiti.import("../../../../../packages/contracts/src/html-preview-sandbox.ts");
 
 const project = path.join(base, "project");
 fs.mkdirSync(path.join(project, "site"), { recursive: true });

@@ -6,8 +6,8 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { parseGeneratedSessionTitle, generateSessionTitle: name, titlePrompt } = await jiti.import("./index.ts");
-const { oneShotThinkingLevel: resolveTitleThinkingLevel } = await jiti.import("../../../lib/one-shot-request.ts");
-const { buildSummaryRequest, buildSessionSummary: buildTitleTranscript, completeSummary } = await jiti.import("../../../lib/component-host/session-text.ts");
+const { oneShotThinkingLevel: resolveTitleThinkingLevel } = await jiti.import("../../../runtime/pi/src/models/one-shot-request.ts");
+const { buildSummaryRequest, buildSessionSummary: buildTitleTranscript, completeSummary } = await jiti.import("../../../apps/server/src/component-host/session-text.ts");
 const buildTitleRequest = (source, transcript) => buildSummaryRequest(source, transcript, titlePrompt);
 const generateSessionTitle = source => name({ complete: prompt => completeSummary(source, prompt, new AbortController().signal) });
 

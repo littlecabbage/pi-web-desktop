@@ -5,9 +5,9 @@ import test from "node:test";
 import vm from "node:vm";
 import { createJiti } from "jiti";
 
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
-const { isHiddenRelation } = await createJiti(import.meta.url).import("../../../../lib/session-family.ts");
-const { sessionNotificationTitle } = await createJiti(import.meta.url).import("../../../../lib/session-fork-name.ts");
+const source = await readFile(new URL("./notifications/useSessionNotifications.ts", import.meta.url), "utf8");
+const { isHiddenRelation } = await createJiti(import.meta.url).import("../../../../packages/contracts/src/session-family.ts");
+const { sessionNotificationTitle } = await createJiti(import.meta.url).import("../../../../packages/session-content/src/session-fork-name.ts");
 
 function callbackBody(name, endAnchor) {
   const start = source.indexOf(`const ${name} = useCallback`);

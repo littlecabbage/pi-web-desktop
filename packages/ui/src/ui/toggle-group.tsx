@@ -1,5 +1,3 @@
-"use client";
-
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { ReactNode } from "react";
 

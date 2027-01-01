@@ -6,7 +6,7 @@ import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
 const React = await jiti.import("react");
 const { renderToStaticMarkup } = await jiti.import("react-dom/server");
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
 const { HomeToolbar } = await jiti.import("./HomeBanner.tsx");
 const { HomeView } = await jiti.import("./HomeView.tsx");
 const {
@@ -22,8 +22,8 @@ const {
   updatePinnedSlot,
   writeHomePinnedSlots,
 } = await jiti.import("./home-projects.ts");
-const { listSessionFamilies } = await jiti.import("../../../lib/session-family.ts");
-const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../../lib/session-ui-state-shared.ts");
+const { listSessionFamilies } = await jiti.import("../../../packages/contracts/src/session-family.ts");
+const { applySessionUiStateRequest, emptySessionUiState } = await jiti.import("../../../packages/contracts/src/session-ui-state.ts");
 
 const time = (index) => new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString();
 
@@ -224,8 +224,9 @@ test("Home pinned slots round-trip through storage and tolerate corrupted or blo
 
 test("Home toolbar offers search and settings without a back-to-workspace action", () => {
   const html = renderToStaticMarkup(React.createElement(I18nProvider, null,
-    React.createElement(HomeToolbar, { onSearch() {}, onSettings() {} })));
+    React.createElement(HomeToolbar, { onSearch() {}, onSettings() {}, ThemeSwitch: () => React.createElement("button", null, "Host theme") })));
   assert.match(html, /id="home-heading"/);
+  assert.match(html, /Host theme/);
   assert.match(html, /aria-label="Search all sessions"/);
   assert.match(html, /Settings/);
   assert.doesNotMatch(html, /Back to workspace/);

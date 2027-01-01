@@ -1,6 +1,6 @@
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { removeStoredCredentialIfType } from "@/lib/provider-credential-store";
-import { getModelRuntimeWithExtensions } from "@/lib/model-runtime";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { removeStoredCredentialIfType } from "@pi-web-desktop/pi-runtime/models/credentials";
+import { getModelRuntimeWithExtensions } from "@pi-web-desktop/pi-runtime/models/model-runtime";
 
 export async function POST(
   _req: Request,

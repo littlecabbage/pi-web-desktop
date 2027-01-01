@@ -6,9 +6,9 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@": process.cwd() } });
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { invalidateModelRuntimeWithExtensions } = await jiti.import("../../../../../lib/model-runtime.ts");
-const { invalidateModelsCache } = await jiti.import("../../../../../lib/models-cache.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { invalidateModelRuntimeWithExtensions } = await jiti.import("../../../../../runtime/pi/src/models/model-runtime.ts");
+const { invalidateModelsCache } = await jiti.import("../../../../../runtime/pi/src/models/models-cache.ts");
 const { ProjectTrustStore } = await jiti.import("@earendil-works/pi-coding-agent");
 const { PUT } = await jiti.import("./default-model.ts");
 

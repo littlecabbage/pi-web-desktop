@@ -1,115 +1,318 @@
 # Mobile and browser behavior
 
-`core/src/terminal/manager.ts` owns PTY leases, replay, resize, and cleanup. `lib/terminal-manager.ts` chooses the shell and loads node-pty on first use. `core/src/events/web-push.ts` handles delivery preferences and expired subscriptions. `lib/web-push.ts` supplies storage, translations, and the web-push transport. The global HTTP dispatcher reads settings in `core/src/config/http-settings.ts`.
+`core/src/terminal/manager.ts` owns PTY leases, replay, resize, and cleanup.
+`apps/server/src/services/terminal/terminal-manager.ts` chooses the shell and loads node-pty on first use.
+`core/src/events/web-push.ts` handles delivery preferences and expired subscriptions.
+`apps/server/src/services/notifications/web-push.ts` supplies storage, translations, and the web-push
+transport. The global HTTP dispatcher reads settings in `core/src/config/http-settings.ts`.
 
-## Mobile software keyboard (`apps/web/src/hooks/useViewportHeight.ts`)
-- While an editor has focus and the visual viewport is more than `KEYBOARD_MIN_HEIGHT_PX` (60px) shorter than `innerHeight / scale`, the hook writes `visualViewport.height` to `--app-viewport-height`; smaller shrinks are Safari toolbars. Always compare against that zoom-corrected height, or iOS auto-zoom and pinch zoom leave the composer behind the keyboard.
-- Android Chrome can shrink the layout viewport with the keyboard as well: on Android 16 / Chrome 133, `innerHeight` and `visualViewport.height` both changed from 783px to 471px at 100%. In that case `100dvh` already keeps the composer visible and the hook need not set `data-keyboard-open`. Native keyboard checks must assert the actual IME state and editor geometry, not require that attribute on every browser.
-- WebKit settles the shrunken height only after the keyboard animation, often without another `resize` (bugs.webkit.org 265578), and an IME candidate bar resizes the keyboard with no viewport event at all. So every trigger, composition/input/keyup events on a focused editor included, starts one non-restarting chain of re-reads (`SETTLE_DELAYS_MS`). The chain settles the height, and it may put an unzoomed page shift back (`window.scrollTo(0, 0)` only while `visualViewport.scale` is 1). It must never move a zoomed page: a pinch-zoomed page is the browser's to pan.
-- The root keeps the document's scroll lock at 100%: `html, body` have `overflow: hidden` and `overscroll-behavior: none`, so a pane boundary cannot move the app shell or start pull-to-refresh or a swipe navigation, and the hook puts a shifted unzoomed page back. Only a zoomed-in page (`visualViewport.scale > 1`) gets `html[data-zoomed]`, which returns `html, body` to `overflow: visible` and `overscroll-behavior: auto` (#2006): with the lock, macOS Safari's trackpad could not pan a pinch-zoomed page at all. Chromium, Android Chrome and iOS Safari pan it either way, so no automated check covers the release; check it on macOS Safari.
-- The same check sets `<html data-keyboard-open>`. Under `(max-width: 640px), (pointer: coarse) and (max-height: 500px)` (phone landscape included; tablets keep their controls) CSS hides `.chat-input-controls` (within 640px Stop is in the composer's run row and stays; a landscape phone, wider, keeps Stop in this row and loses it with the keyboard up), `.extension-status-shelf` and a fresh composer's project bar (`.new-session-context`, its own rule: tapping it would close the keyboard anyway) and drops the bottom safe-area padding the keyboard covers. `MobilePwaLayout.test.mjs` asserts each targeted class exists on its component, so a rename cannot leave a rule silently dead.
-- `.chat-input-controls` stays while its model picker is open (`:not(:has(...))`, a rule of its own): the picker's panel lives in that row and its filter is the field the keyboard opened for, so hiding the row hid the picker and blurred the filter (#1271). See [models.md](models.md#model-selector-and-the-mobile-keyboard).
-- Anything fixed to the bottom of a phone screen sits inside `--app-viewport-height`, never at `bottom: 0`: iOS keeps the layout viewport, and with it `bottom: 0`, under the keyboard. The drawer and the right panel use `top: 0` with that height; the sidebar's bottom sheet (`.sidebar-sheet-layer` in `apps/web/src/styles/sidebar-menu.css`) is a layer of that height with the sheet at its bottom, and drops its safe-area padding under `html[data-keyboard-open]`.
-- The composer's queued steer/follow-up rows scroll in their own box, `min(180px, 25%)` of `--app-viewport-height` (plain `dvh` misses a keyboard that shrinks only the visual viewport), with the count and Recall above it (#1428). The composer sits outside the scrolling transcript, so an unbounded list pushed the input and its buttons below the screen with no way to scroll them back. The composer's wrapper, fieldset and inner column are flex columns that may shrink (`min-height: 0`), so in a window too short even for that cap the queue box gives way down to its header and one row (`minHeight: 72`) before the input and buttons leave the screen; the 200px draft cap is unchanged.
+## Mobile software keyboard
 
-## Composer paste recovery (`pasteIntoComposer()` in `lib/composer-paste.ts`)
+Use [viewport height](../../apps/web/src/hooks/useViewportHeight.ts) for fixed footers, keyboard-aware menus
+and the composer queue. Verify Android layout resize, iOS visual viewport changes, pinch zoom and landscape
+separately.
 
-- Dictation tools (CosyVoice) write the transcript to the clipboard, post Cmd+V and restore the old clipboard soon after. When that write lands during the `paste` event, Chrome checks the clipboard again before inserting and drops its own insertion: `beforeinput insertFromPaste` with `data: null`, no `input` (#1513). The native paste stays in charge; `pasteIntoComposer()` (ChatInput's `handlePaste`) remembers the event's text and selection, `handleInput` clears that, and a `setTimeout(0)` inserts the text with `replaceTextareaRange()` only when no `input` came and the event was not prevented. Never take over every plain-text paste: Chrome's `execCommand("insertText")` takes seconds on a few thousand lines (4,000 lines: 13.6 s against 28 ms native).
-- A paste carrying files is taken over: images go to `processImageFiles()`, other files to `onAttachFiles()` (the attach button's path, below in files-and-access), and its clipboard text (often the file name) is not inserted. Without `onAttachFiles` other files are ignored; `compact` takes neither. Chrome on Windows hands files copied in Explorer over as `File` items.
+- While an editor has focus and the visual viewport is more than `KEYBOARD_MIN_HEIGHT_PX` (60px) shorter than
+  `innerHeight / scale`, the hook writes `visualViewport.height` to `--app-viewport-height`; smaller shrinks
+  are Safari toolbars. Always compare against that zoom-corrected height, or iOS auto-zoom and pinch zoom
+  leave the composer behind the keyboard.
+- Android Chrome can shrink the layout viewport with the keyboard as well: on Android 16 / Chrome 133,
+  `innerHeight` and `visualViewport.height` both changed from 783px to 471px at 100%. In that case `100dvh`
+  already keeps the composer visible and the hook need not set `data-keyboard-open`. Native keyboard checks
+  must assert the actual IME state and editor geometry, not require that attribute on every browser.
+- WebKit settles the shrunken height only after the keyboard animation, often without another `resize`
+  (bugs.webkit.org 265578), and an IME candidate bar resizes the keyboard with no viewport event at all. So
+  every trigger, composition/input/keyup events on a focused editor included, starts one non-restarting chain
+  of re-reads (`SETTLE_DELAYS_MS`). The chain settles the height, and it may put an unzoomed page shift back
+  (`window.scrollTo(0, 0)` only while `visualViewport.scale` is 1). It must never move a zoomed page: a
+  pinch-zoomed page is the browser's to pan.
+- The root keeps the document's scroll lock at 100%: `html, body` have `overflow: hidden` and
+  `overscroll-behavior: none`, so a pane boundary cannot move the app shell or start pull-to-refresh or a
+  swipe navigation, and the hook puts a shifted unzoomed page back. Only a zoomed-in page
+  (`visualViewport.scale > 1`) gets `html[data-zoomed]`, which returns `html, body` to `overflow: visible`
+  and `overscroll-behavior: auto` (#2006): with the lock, macOS Safari's trackpad could not pan a
+  pinch-zoomed page at all. Chromium, Android Chrome and iOS Safari pan it either way, so no automated check
+  covers the release; check it on macOS Safari.
+- The same check sets `<html data-keyboard-open>`. Under
+  `(max-width: 640px), (pointer: coarse) and (max-height: 500px)` (phone landscape included; tablets keep
+  their controls) CSS hides `.chat-input-controls` (within 640px Stop is in the composer's run row and stays;
+  a landscape phone, wider, keeps Stop in this row and loses it with the keyboard up),
+  `.extension-status-shelf` and a fresh composer's project bar (`.new-session-context`, its own rule: tapping
+  it would close the keyboard anyway) and drops the bottom safe-area padding the keyboard covers.
+  `MobilePwaLayout.test.mjs` asserts each targeted class exists on its component, so a rename cannot leave a
+  rule silently dead.
+- The mobile model picker opens in a portal. The keyboard rule checks the trigger's `aria-expanded` state to
+  keep its row visible for focus return (#1271). The dialog uses `--visual-viewport-inset` to stay inside the
+  visible area during keyboard resize and zoom. See
+  [models.md](models.md#model-selector-and-the-mobile-keyboard).
+- Anything fixed to the bottom of a phone screen sits inside `--app-viewport-height`, never at `bottom: 0`:
+  iOS keeps the layout viewport, and with it `bottom: 0`, under the keyboard. The drawer and the right panel
+  use `top: 0` with that height; the sidebar's bottom sheet (`.sidebar-sheet-layer` in
+  `apps/web/src/workspace/sidebar/sidebar-menu.css`) is a layer of that height with the sheet at its bottom,
+  and drops its safe-area padding under `html[data-keyboard-open]`.
+- The composer's queued steer/follow-up rows scroll in their own box, `min(180px, 25%)` of
+  `--app-viewport-height` (plain `dvh` misses a keyboard that shrinks only the visual viewport), with the
+  count and Recall above it (#1428). The composer sits outside the scrolling transcript, so an unbounded list
+  pushed the input and its buttons below the screen with no way to scroll them back. The composer's wrapper,
+  fieldset and inner column are flex columns that may shrink (`min-height: 0`), so in a window too short even
+  for that cap the queue box gives way down to its header and one row (`minHeight: 72`) before the input and
+  buttons leave the screen; the 200px draft cap is unchanged.
 
-## Terminal shell (`terminalShell()` in `lib/terminal-manager.ts`)
-- A new terminal on Windows starts PowerShell as pi's `powershell` tool finds it, through the SDK's `getPowerShellConfig()`: PowerShell 7 (`pwsh.exe`), then Windows PowerShell (`powershell.exe`), and only without either `ComSpec` / `cmd.exe` (#1394). That is Windows Terminal's default too. The lookup is `where`, so a Store install's `WindowsApps` alias is what gets spawned; node-pty spawns it as it would the bare name. The tool's `-NoProfile -Command` arguments are not reused: the terminal is interactive. Elsewhere it is `$SHELL -l` (`/bin/sh` without `SHELL`).
-- There is no shell setting and no `shell` field on `POST /api/terminal`: one default, and anyone who wants cmd or Git Bash types `cmd` / `bash` in the tab. A refreshed page's tabs reconnect to their own PTY (`createTerminal()` returns the record for a known id), so they keep the shell they started with; only new tabs pick it again.
-- `POST /api/terminal` on a folder that no longer exists answers 400 with `cwdMissingBody()` (`reason: "cwd-missing"`), like `/api/agent/new` and `/api/models`, not a 500 with the OS error; the terminal tab shows its text.
+## Paste and dictation
 
-## Several terminals per folder (`apps/web/src/workspace/terminal-tab-state.ts`)
-- The server never limited terminals per folder: it keys shells by the tab's id. The terminal header's + (`terminal.new`) adds a tab with a new id and the same cwd. The desktop composer button beside the speaker toggles a dock under the workspace or on its right. Moving and hiding it preserves each mounted terminal by id. The button reuses the current chat folder's first terminal or opens one if needed. Phones keep the Files button and full-screen panel.
-- A tab's `n` is its number within its folder, shown as "name (2)" from the second on. It is fixed for the tab's life and a restart keeps it, so closing one terminal never renames another; a new terminal takes the lowest free number. It is saved with the tabs in `sessionStorage`; a tab saved without one is its folder's first.
-- A page's terminals share one event stream (`lib/terminal-stream.ts`, `GET /api/terminal/events?t=<id>:<offset>`), hidden ones too: over HTTP/1.1 a browser allows six connections per host, and one stream per terminal held up every other request (#2323). Opening or closing a terminal reopens it with each terminal's offset, and the server replays from there; a terminal already attached is not told it reconnected, so a question a program asks in that gap is still answered. A closing tab leaves the stream before its `DELETE`.
+- Dictation tools (CosyVoice) write the transcript to the clipboard, post Cmd+V and restore the old clipboard
+  soon after. When that write lands during the `paste` event, Chrome checks the clipboard again before
+  inserting and drops its own insertion: `beforeinput insertFromPaste` with `data: null`, no `input` (#1513).
+  The native paste stays in charge; `pasteIntoComposer()` (ChatInput's `handlePaste`) remembers the event's
+  text and selection, `handleInput` clears that, and a `setTimeout(0)` inserts the text with
+  `replaceTextareaRange()` only when no `input` came and the event was not prevented. Never take over every
+  plain-text paste: Chrome's `execCommand("insertText")` takes seconds on a few thousand lines (4,000 lines:
+  13.6 s against 28 ms native).
+- A paste carrying files is taken over: images go to `processImageFiles()`, other files to `onAttachFiles()`
+  (the attach button's path, below in files-and-access), and its clipboard text (often the file name) is not
+  inserted. Without `onAttachFiles` other files are ignored; `compact` takes neither. Chrome on Windows hands
+  files copied in Explorer over as `File` items.
 
-## Terminal extra keys (`apps/web/src/workspace/TerminalExtraKeys.tsx`, `lib/terminal-extra-keys.ts`)
-- A touch device held in portrait gets Termux's two key rows under the terminal (`ESC / - HOME ↑ END PGUP`, `TAB CTRL ALT ← ↓ → PGDN`). Portrait comes from `screen.orientation` (then `window.orientation`), never from the viewport: the soft keyboard makes the viewport wider than tall, and the keys must stay while it is open. Left and right rotate the same vertical arrow glyphs 90 degrees so all four arrows keep the same weight across system fonts.
-- The keys are the panel's last grid row, so xterm's `ResizeObserver` refits above them instead of being covered. Buttons call `preventDefault()` on pointer and mouse down so the hidden xterm textarea keeps focus and the keyboard stays up.
-- Keys go through `terminal.input(sequence, true)`, the same `onData` path (and the same connected / disableStdin checks) as typing. Arrows and Home/End follow xterm's application cursor mode; CTRL and ALT are one-shot and also modify the next character typed on the soft keyboard (`applyTerminalModifiers` in `onData`).
-- The terminal's rows end in a PASTE key, two rows tall (`onPaste`, `.has-wide-key`), shown only where the page can read the clipboard (`canReadClipboard()`: a secure page: https or localhost). Its click calls `navigator.clipboard.readText()` (iOS first shows its own Paste button; dismissing it rejects, and nothing happens) and `terminal.paste()`, so bracketed paste and line endings are xterm's. A click, not the pointerdown the other keys use: reading the clipboard needs a user activation that iOS gives on the click. The extension panel's rows have no PASTE key; they end in an ENTER key in the same place instead (`enterKey`).
-- An extension's `ctx.ui.custom()` panel (`ExtensionCustomPanel` in `apps/web/src/chat/ChatWindow.tsx`) shows the same rows as its last row, under its lines, since the soft keyboard has no arrows or Esc to navigate it (#1844). Keys and typed text go through the panel's `onInput` with the same one-shot modifiers (`useTerminalModifiers()`, which ends with the request); arrows are always normal-mode CSI, because pi's TUI never turns on application cursor mode. ENTER sends CR, as a terminal's Enter does: with the soft keyboard down, the panel and the panel tab have no other way to confirm a choice. `.extension-custom-panel .terminal-extra-keys` maps the `--terminal-*` colors to the app theme and drops the safe-area padding: the panel sits above the composer. Where the rows show, the panel does not focus its hidden input when it opens: that would raise the soft keyboard, which on a phone leaves the panel a line or two of its lines; the rows navigate, and a tap on the panel focuses the input for typing.
+## Terminal lifetime
 
-## Terminal input (`apps/web/src/workspace/TerminalPanel.tsx`)
-- xterm runs with `screenReaderMode` off on purpose: with it on, xterm drops text an IME commits as `insertText` (xtermjs/xterm.js#3679), which is how a Chinese IME types its punctuation, so `，。！？` never reached the shell while Chinese characters (committed through a composition) did. xterm's other IME faults are upstream (#5835, #6049, #6259); `apps/web/src/workspace/TerminalPanel.test.mjs` guards the option.
+- Use [the server's shell selection](../../apps/server/src/services/terminal/terminal-manager.ts). On Windows
+  prefer PowerShell 7, then Windows PowerShell, then `ComSpec` or cmd. Keep it interactive without the tool's
+  command arguments. On other systems use a login shell from `SHELL`, falling back to `/bin/sh`. Do not
+  accept an arbitrary shell field on the HTTP request.
+- A missing cwd returns the typed `cwd-missing` response. Preserve other errors. Reconnect by tab ID to the
+  original PTY and shell. Assign the lowest unused folder-local number to a new tab, preserve it across
+  restart and session storage recovery and never renumber neighbors. Toggling dock position or visibility
+  must not reopen the PTY.
+- Reuse the first terminal in the current chat folder when appropriate. Keep the mobile full-screen controls.
+  Check [terminal use](../terminal.md) for the public behavior.
 
-## Terminal paste on a touch screen (`lib/terminal-touch-paste.ts`)
-- iOS opens its edit menu (Paste) on a press-and-hold only over selectable text or an editable text box. xterm 6.0's output is `user-select: none`; its hidden text box is one cell at the cursor, `opacity: 0` (WebKit suppresses the edit menu of a transparent text box) and inherits `user-select: none`; and xterm's desktop answer, moving the text box under the pointer on `contextmenu`, never runs, since iOS fires no `contextmenu` for a touch. xterm.js issue 3727 and its open pull request 5961 fix it inside xterm; when that ships, drop this.
-- Where any pointer is coarse, `attachTouchPaste()` marks `.xterm` with `touch-paste`: the text box is drawn with transparent text, caret and background at `opacity: 1`, and is selectable with the touch callout. Each one-finger `touchstart` (capture, passive) moves it, 44px square, under the finger through `--touch-paste-x/y` and `touch-paste-held`, whose `!important` rules beat the inline position xterm sets at every cursor move. A touch keeps the target it started on, so a drag's events still go to the output; only the hold's menu and a tap's mouse events find the text box. Typing, composing, a paste (after its event) or a blur lets it go back to the cursor.
-- `keepPasteOutOfTextarea()` cancels the browser's own insertion of a text paste into the hidden text box, everywhere. xterm sends the text from the `paste` event and leaves the insertion to happen too, so a pasted password stayed in the DOM until the next key.
-- `e2e/terminal.mjs`'s `touch-paste` part checks both in Chromium with touch emulation: the PASTE key, the text box under a touch (with the paste event the menu would send), and a drag's target. Whether iOS then shows the menu can be seen only on an iPhone. A touch beside the cursor goes to the text box there even without this: the browser's touch adjustment picks a nearby editable element.
+- A page's terminals share one event stream (`apps/web/src/workspace/terminal/terminal-stream.ts`,
+  `GET /api/terminal/events?t=<id>:<offset>`), hidden ones too: over HTTP/1.1 a browser allows six
+  connections per host, and one stream per terminal held up every other request (#2323). Opening or closing a
+  terminal reopens it with each terminal's offset, and the server replays from there; a terminal already
+  attached is not told it reconnected, so a question a program asks in that gap is still answered. A closing
+  tab leaves the stream before its `DELETE`.
 
-## Terminal theme (`lib/terminal-theme.ts`, `apps/web/src/hooks/useTerminalTheme.ts`)
-- The terminal header's sun/moon button switches the terminal alone between dark (the default) and light, apart from the app theme. The choice is per browser in `localStorage` (`pi-web:terminal-theme`), shared by every open terminal and synced across tabs by the `storage` event.
-- A switch sets `terminal.options.theme` on the live xterm, never recreating it, so the shell and its SSE stream stay. The panel's chrome reads `--terminal-*` variables that `.terminal-panel[data-terminal-theme="light"]` overrides; `--terminal-bg` must match each xterm palette's `background`.
+### Input and touch
 
-## Terminal font size (`terminalFontSize()` in `apps/web/src/hooks/useChatAppearance.ts`)
-- The terminal has no size setting of its own (#1277): it follows General's chat font size the way code blocks do, the same step from its own 14px at the 15px default (`terminalFontSize()`: chat − 1, so 11–23px). A slider move sets `terminal.options.fontSize` on the live xterm and refits through the panel's `fitAndResize`; the refit's `onResize` sends the new cols/rows to the PTY, the same path as a window resize.
+- Place extra keys in their own grid row on touch portrait layouts. Let xterm refit above them. Route key
+  sequences through `terminal.input(sequence, true)` so connection checks and modifiers apply. Keep PASTE
+  available only where the browser supports it. An extension custom panel can share navigation keys without
+  automatically opening the soft keyboard.
+- Keep xterm's `screenReaderMode` off for the IME regression in
+  [TerminalPanel tests](../../apps/web/src/workspace/terminal/TerminalPanel.test.mjs). Check committed
+  Chinese punctuation separately from composition text. Avoid inserting the same paste in both xterm and its
+  hidden textarea.
 
-## Sidebar breakpoint (`apps/web/src/app/AppShell.tsx`)
-- The mobile drawer starts closed, on load and on entering the mobile breakpoint. Set `sidebarOpenAtBreakpoint(isMobile, …)` in the `useState` initializer so the first render already reflects the breakpoint. `I18nProvider waitForLocale` delays the first workspace render until the locale is ready. The close used to be such an effect, and on a busy load the restored chat showed first, over a drawer still open in state and hidden by CSS, with the button reading "Hide sidebar". Desktop open state is remembered separately, seeded from the URL's initial `sidebarCollapsed` value and updated only by explicit desktop toggles. Returning to desktop restores that preference; mobile drawer toggles, backdrop clicks and toolbar actions must not replace it.
-- On a phone the session drawer and the right panel cover the page, so Android's Back closes them instead of leaving Pi Web (#2228): `useBackToClose()` (`apps/web/src/hooks/useBackToClose.ts`) holds Back while one is open, in Chrome with a `CloseWatcher`, in other Android browsers with a history entry (next point). The newest hold gets the request, so whatever opens over the drawer (a `SidebarMenu` sheet, `DirectoryPicker` and its new-folder dialog) or over Settings (the trust dialog, Models' provider picker) holds one too; without it Back would close the drawer and leave the sheet. The full-screen turn list (`MobileMinimap`) holds one of its own. So do the image and diagram previews: a native `<dialog>` has a watcher already, but no history entry. It is not Settings' plain `pushState` pattern (`usePhoneSettingsLevel`) on purpose: a session can change while the panel is open (`router.replace`), and a `history.back()` would put the address back on the session it was opened over, which a reload then opens. Touch only, since a desktop's close request is Escape; off while Settings is open, which holds its own (see [settings-ui.md](settings-ui.md#settings-on-a-phone)). iOS, and an Android browser with neither `CloseWatcher` nor the Navigation API, keep their own Back.
-- Having the `CloseWatcher` constructor does not mean Back reaches it: Chromium hands Android's Back over in Chrome's own UI (`chrome/browser/back_press/…/CloseListenerManager.java`), so a Chromium browser with its own UI may have the API and never fire it (Opera, reported in #2228). The page cannot detect that, so `backNeedsEntries()` (`lib/back-entries.ts`) trusts the watcher only under Chrome's own user agent; a browser listed wrongly loses nothing, since entries work everywhere. There, each open layer has one history entry. `apps/web/src/main.tsx` calls `startBackEntries()` before mounting React so the listener can consume a layer's `popstate` before page navigation. `apps/web/src/app/browser-address.ts` replaces the URL while preserving `history.state`. Session switches notify subscribers without synthesizing a Back event. A layer that closes another way goes back over its entry only while standing on it; one that opens in the same commit takes the entry over. Known gap: Chromium's Back skips an entry pushed without a touch, so what stays open after a Back (an unsaved draft kept) may not hold a second Back that follows with no touch between. `e2e/back-button.mjs` runs it under Opera's user agent, with Playwright's `goBack()`, which asks no `CloseWatcher`.
-- The address carries the tab's choice: `sidebarSearchQuery()` (`lib/sidebar-open.ts`) writes `?sidebar=collapsed` while the sidebar is closed and removes it when open, keeping every other parameter. `AppShell` runs it in an effect keyed on `searchParams` as well as `sidebarOpen`, because the app rebuilds the whole query when a session or a folder is picked (`?session=…`, `?cwd=…`); it settles because the helper returns null once the query and the state agree. A reload reads the state from the URL on the first render (no restore after paint, no flash). The choice is per tab, not a store: a shared `localStorage` key would let another tab inherit it on reload, while the URL is per top-level context. A phone never writes it (`if (isMobile) return`): every pick and backdrop tap closes its drawer, which is not a choice for the address.
-- The top bar names the chat while the desktop sidebar is hidden (`renderTopBarSessionTitle()` in `apps/web/src/app/AppShell.tsx`): with the sidebar closed its selected row is off screen, so the session's title stands in the bar's free space, right of the chat's actions and left of the Debug button — the gap that button's `marginLeft: auto` takes when no title is there. Desktop only (`isMobile` keeps every pixel for the phone's cells), and only with a session shown; a fresh composer has no title to name. The text is `sessionRowTitle()`'s, the sidebar row's own rule, so the two never name a session differently. It is text, not a control: two spans, the outer `flex: 1` with `min-width: 0` owning the room and clipping, the inner carrying the 12px padding and the ellipsis — so a bar too narrow for any text shrinks the title to nothing and costs the cells after it nothing. `title` holds the whole text where the cut hides it. 12px/500 `--text`, the row title's type and weight. `apps/web/src/app/AppShell.top-bar-title.test.mjs` holds the placement, the growth and the shared title rule.
-- A closed sidebar stops paying for what nobody can see, in three places, none of which unmounts anything — the rows, the explorer and the toolbar keep their state and their scroll for the next open. Once it has finished closing (`SIDEBAR_SETTLE_MS` 280 ms after the class flips; the width transition is 200 ms on a desktop and 250 ms on a phone, so a panel that stopped drawing at once would go blank instead of sliding away), the container gets `sidebar-settled` and `.sidebar-container.sidebar-settled > * { content-visibility: hidden }` takes the subtree out of style, layout and paint; it is state cleared in a layout effect, so the reopening commit already paints the panel. `SessionTreeProps.visible` stops the minute tick that keeps the rows' relative times current and ticks once on the way back (`session-sidebar.md`). The file tree holds back an `explorerRefreshKey` bump from a run's end or tool end while the sidebar is closed — each refresh costs a `git status` (two git children) plus a listing of every open folder — and reads once when it opens (`explorerKeySeenRef` in `SessionSidebar`), so nothing it missed is left stale on screen. The key itself still moves on every run: it is also the right panel's `FileViewer` `gitRefreshKey`, and a commit changes an open file's diff without touching the file, so the viewer must refresh with the sidebar hidden. A phone's closed drawer takes all three too (`visible={sidebarOpen}`, and the settled class is the drawer's own closed state). `apps/web/src/app/AppShell.sidebar-idle-cost.test.mjs` holds each of them.
+- iOS opens its edit menu (Paste) on a press-and-hold only over selectable text or an editable text box.
+  xterm 6.0's output is `user-select: none`; its hidden text box is one cell at the cursor, `opacity: 0`
+  (WebKit suppresses the edit menu of a transparent text box) and inherits `user-select: none`; and xterm's
+  desktop answer, moving the text box under the pointer on `contextmenu`, never runs, since iOS fires no
+  `contextmenu` for a touch. xterm.js issue 3727 and its open pull request 5961 fix it inside xterm; when
+  that ships, drop this.
+- Where any pointer is coarse, `attachTouchPaste()` marks `.xterm` with `touch-paste`: the text box is drawn
+  with transparent text, caret and background at `opacity: 1`, and is selectable with the touch callout. Each
+  one-finger `touchstart` (capture, passive) moves it, 44px square, under the finger through
+  `--touch-paste-x/y` and `touch-paste-held`, whose `!important` rules beat the inline position xterm sets at
+  every cursor move. A touch keeps the target it started on, so a drag's events still go to the output; only
+  the hold's menu and a tap's mouse events find the text box. Typing, composing, a paste (after its event) or
+  a blur lets it go back to the cursor.
+- `keepPasteOutOfTextarea()` cancels the browser's own insertion of a text paste into the hidden text box,
+  everywhere. xterm sends the text from the `paste` event and leaves the insertion to happen too, so a pasted
+  password stayed in the DOM until the next key.
+- `tests/e2e/terminal.mjs`'s `touch-paste` part checks both in Chromium with touch emulation: the PASTE key,
+  the text box under a touch (with the paste event the menu would send), and a drag's target. Whether iOS
+  then shows the menu can be seen only on an iPhone. A touch beside the cursor goes to the text box there
+  even without this: the browser's touch adjustment picks a nearby editable element.
 
-## Motion (the Motion block of `apps/web/src/styles/globals.css`, `applyDomTheme()` in `apps/web/src/hooks/useTheme.ts`)
-- One vocabulary. What the hand turns on shows at once: a hover, a press, keyboard focus, a list's active option (`[aria-selected="true"]`). What it leaves fades out over `--motion-hover-out` (150 ms, ease-out). A fade-in would hold back the one answer a hover gives (what is under the pointer); the fade-out turns a pointer sweeping a list into a short trail instead of a strobe. The rule is in the base layer at zero specificity (`:where()`) on buttons, links, labels, `summary` and the interactive roles (tab, option, menuitem…, switch, treeitem), plus `.hover-fade` for a row no role names (`SelectorRow`'s div); the sidebar's rows (`.session-tree-session`, `.session-tree-group`, `.file-tree-row`) take the same two rules in `apps/web/src/styles/sidebar.css`. A component's own `transition`, Tailwind's utilities and inline styles all beat it, so a control gives its hover no `transition` of its own (the old symmetric 0.1–0.15 s ones are gone); transitions of something else stay (a chevron's rotation, a width, a reveal's opacity, `.config-switch`'s track with its knob, the minimap).
-- Opening. A surface the user opens comes in from its trigger's side: `.motion-open-down` / `.motion-open-up` (faded, 4 px, `--motion-open` 140 ms) on the sidebar's menus, the composer's reasoning and tools menus, the model selector (by the side it opened on), the top bar's panels (keyed by panel, so switching panels opens the new one), the branch panel and the quote popover; `.motion-open-dialog` (faded from 97 % size, 180 ms) on dialog surfaces and `.motion-open-backdrop` on their backdrops. A backdrop fades its color from transparent, not its opacity, which would fade the dialog in it a second time. A native `<dialog>`'s `::backdrop` gets the keyframes in CSS with literal timing: before Chrome 122 it inherits no custom properties. Lists that follow typing (the slash, @, # and argument completions, the input history) show at once, and closing is instant everywhere: the next thing never waits on the last. Under `prefers-reduced-motion` nothing opens with motion; hover fades stay (a color, not a movement).
-- The keyframes move with the `translate` and `scale` properties, never `transform`, so a surface's own transform composes (the model selector above its trigger is `translateY(-100%)`). Something measured in a layout effect while it opens reads true sizes from `offsetWidth`/`scrollWidth` (the extension dialog's fit) or from a rect's width and height under `translate` (the quote popover); a rect under `scale` reads 97 %.
-- A theme switch puts `html.theme-switching` (`transition: none !important`) on for two frames: a bare swap started 149 color transitions, controls trailing the page into the new theme inside the view transition's circle. Two frames because a frame's `requestAnimationFrame` callback runs before that frame resolves styles: dropped after one, the class would be gone before the new colors are.
+### Appearance
 
-## Global shortcuts (`apps/web/src/hooks/useKeyboardShortcuts.ts`)
-- Ctrl+Alt+N starts a new session where the sidebar's header "+" would (`SessionSidebarControl.startNewSession()`, true also when it opens the folder picker for a gone folder, session-sidebar.md; the active cwd only while the sidebar has none); `isNewSessionShortcut()` is the one place that decides. That button's tooltip names the shortcut (`NEW_SESSION_SHORTCUT`), the only place the page mentions it (#2341). The letter (`event.key`) matches, so the shortcut follows the layout. The physical key (`code === "KeyN"`) matches only when `key === "Dead"`: macOS treats Option as a character-input modifier, so `Option+N` is a dead key (`˜`) in the U.S., ABC and British layouts and Chrome reports `key === "Dead"` with `ctrlKey`/`altKey` intact, which a letter-only match never fired on (#1335). Never match `code` alone: Windows reports AltGr as Ctrl+Alt, and where AltGr+N types a character (Polish `ń`) that keydown is the user's text, which `preventDefault()` would swallow.
-- The key that stops the run is pi's own `app.interrupt` (`~/.pi/agent/keybindings.json`, Esc by default; #2280), so a person who moved it in the CLI, or bound it to nothing, has the same here with no setting of ours. `isInterruptKey()` (`lib/interrupt-key.ts`) answers for the global shortcut and the composer; the page reads the binding once (`GET /api/keybindings`, `lib/pi-keybindings.ts`), so a change shows after a reload of the page. A binding that types or edits (`x`, `enter`) is ignored, and Ctrl/Cmd+C copies while text is selected. The other actions of that file are not followed: most name terminal keys a browser keeps for itself. "Esc" below is that key; the Esc that closes a menu, a dialog or Settings is always Escape.
-- Esc stops the running agent unless the event is already `defaultPrevented` (a nearer Settings, menu or viewer closed on it) or the focus is a `TEXTAREA`/`INPUT`, which ChatInput owns. Neither stops it while an extension dialog, panel or claimed web card waits on the person (`extensionUiWaiting` in `ChatWindow`: no abort handler is registered, and ChatInput's Esc skips `onAbort`; ChatInput's menus follow `extensionUiOpen`, which leaves out a waiting card): pi's TUI gives that UI the keys, so Esc is its own (a dialog's cancel, a game's quit) and never reaches the editor's interrupt. An Esc meant for something else must not end a `custom()` the agent's turns run beside; Stop still stops, and Esc inside the UI still reaches it. A command's web card placed in the right panel (tic-tac-toe, [web-plugins.md](web-plugins.md)) does not wait on the person: the composer is the editor beside it, so Esc there stops the agent's turn, and Stop leaves the card open. `e2e/extension-dialog.mjs` checks both Escs against an open panel. See [mcp-settings.md](mcp-settings.md) for the Escape stacking that depends on this.
+Keep `pi-web:terminal-theme` independent of application theme, default dark. Apply storage events to every
+open terminal. Update the live xterm theme and font without replacing the shell or scrollback.
+`terminalFontSize` follows chat size minus one pixel. Refit and send the new PTY dimensions on font and panel
+size changes.
 
-## Desktop workspace layout
+## Sidebar and panel ownership
 
-- The session sidebar, center workspace and file panel use the same outer gap and corner radius. Keep desktop header and footer heights in the shared CSS variables. The center toggle is the only Files close control on wide desktops. A 641–959px overlay needs its own close button because it covers that toggle.
-- The split keeps its document mounted while focus moves between the chat and the viewer. Only the focused pane highlights its tab. The grid places the panes side by side when each can have 320px and stacks them otherwise, including after dragging a sidebar. Measure the available workspace, independent of viewport width.
-- Layout, theme and viewer mode use SingleToggleGroup with workspace-segments and workspace-segment. The document tab names the file. The viewer menu keeps the full path, metadata, sync status and download link.
+- [Panel layout](../../apps/web/src/app/layout/usePanelLayout.ts) owns breakpoints. Start with the phone
+  drawer closed and close on entry to that breakpoint. Keep `sidebar=collapsed` in the address only when
+  applicable, retaining session, cwd, theme and other parameters. Show the chat title in the desktop bar with
+  a hidden sidebar.
+- Delay hidden-panel optimizations until the close transition completes. Preserve mounted state, scroll and
+  focus. Stop hidden tree work without suspending the visible desktop file rail. Follow
+  [sidebar rules](session-sidebar.md) for mobile tab and file navigation.
+- Preserve split document state as focus moves between chat and viewer. Use the existing workspace segment
+  controls, outer spacing and radius. Measure toolbar space rather than screen width before collapsing
+  labels.
+- Android Back dismisses the topmost overlay first. Use a browser-history fallback where `CloseWatcher`
+  exists but cannot receive Back. Preserve unrelated history state and a draft when closing is refused.
+  Exercise [back-button regressions](../../tests/e2e/back-button.mjs).
+- A single top bar panel is active. Check the composed event path for outside presses. Keep Debug open on
+  outside clicks. A click in another frame does not reach the page. Escape dismisses the innermost handler
+  first. Restore focus only when appropriate for the dismissal.
+- Animate from the trigger side with `translate` and `scale` so positioning transforms survive. Suppress
+  transitions for a theme switch and honor reduced motion. Keep navigation possible with animations disabled.
 
-## Top bar panels (`lib/top-panel-dismiss.ts`, `apps/web/src/app/AppShell.tsx`)
-- One panel of the top bar is open at a time (`activeTopPanel`). A press outside the bar closes it (#2203), except Debug, which is there to watch the chat while it is used. The bar's DOM holds the buttons and the open panel, so "outside" is one `composedPath()` check, and a button still toggles or swaps panels. A press inside an iframe (an HTML preview, a web card) never reaches the page, so it closes nothing.
-- Escape closes any of them: the listener is on `document` and takes an Escape no nearer handler took (`defaultPrevented`, `cancelBubble`, IME, an `aria-modal` dialog), so the window shortcut does not stop the run as well. With focus inside the panel, focus returns to its button (`data-top-panel-button`, `focusIfLost`). A listener added to `document` after the panel opened (the quote popover's) still closes along with it.
-- The desktop bar's labels (`.top-bar-label`) give way to their icons when the bar itself is narrower than 880 px (`.top-bar-actions`, a size container in `apps/web/src/styles/globals.css`): a file or side chat beside the chat, a half-screen window, a longer language; the usage figures keep the room. 880 px is what English needs with branches and an Agents badge, and the bar at 1280 px with the sidebar open is 948 px; Russian with branches, or with Restricted mode, has no room for every usage figure between that and about 1,080 px. Figures that do not fit go whole, the input tokens first and the context use last (`figure()` in `renderSessionStatsButton()`: they wrap below the one visible line); cut from the left, `$0.53` read as 53. A size container is the containing block of its `position: fixed` descendants, so the group holds only buttons: the open panel and the branch panel (the BranchNavigator after it, which draws no button) sit outside it, at viewport coordinates.
+## Global shortcuts
 
-## Parts loaded when first opened (`lib/page-part.ts`, `apps/web/src/app/lazy-panel.tsx`)
-- `lazyPanel()` wraps React lazy imports in a local Suspense boundary. Settings, the file viewer, the terminal and Debug load independently. A new deployment can remove the hashed JS or CSS file requested by an open tab. `loadPagePart()` handles a failed dynamic import or CSS preload without unmounting the rest of the workspace. On reload, the URL restores the session and browser storage restores its draft. Unsaved file edits still trigger the browser's leave prompt.
-- A missing asset and an unreachable service can both cause import failures. Before reloading, `loadPagePart()` checks the current page with `HEAD` and retries the import. While the service is down, the chat stays open and checks repeat every 2 s. A redirect counts as an answer so a proxy can take the user to its sign-in page.
-- A part still missing within 30 s of that reload is missing from the new build too and fails as before, so a broken deployment never reloads in a loop. Only what the user opens is wrapped. KaTeX, Prism's languages, Mermaid and the language packs load by themselves and fall back on their own; a reload nobody asked for would interrupt the reader.
+- Ctrl+Alt+N starts a new session where the sidebar's header "+" would
+  (`SessionSidebarControl.startNewSession()`, true also when it opens the folder picker for a gone folder,
+  session-sidebar.md; the active cwd only while the sidebar has none); `isNewSessionShortcut()` is the one
+  place that decides. That button's tooltip names the shortcut (`NEW_SESSION_SHORTCUT`), the only place the
+  page mentions it (#2341). The letter (`event.key`) matches, so the shortcut follows the layout. The
+  physical key (`code === "KeyN"`) matches only when `key === "Dead"`: macOS treats Option as a
+  character-input modifier, so `Option+N` is a dead key (`˜`) in the U.S., ABC and British layouts and Chrome
+  reports `key === "Dead"` with `ctrlKey`/`altKey` intact, which a letter-only match never fired on (#1335).
+  Never match `code` alone: Windows reports AltGr as Ctrl+Alt, and where AltGr+N types a character (Polish
+  `ń`) that keydown is the user's text, which `preventDefault()` would swallow.
+- The key that stops the run is pi's own `app.interrupt` (`~/.pi/agent/keybindings.json`, Esc by default;
+  #2280), so a person who moved it in the CLI, or bound it to nothing, has the same here with no setting of
+  ours. `isInterruptKey()` (`packages/contracts/src/interrupt-key.ts`) answers for the global shortcut and
+  the composer; the page reads the binding once (`GET /api/keybindings`,
+  `runtime/pi/src/tools/pi-keybindings.ts`), so a change shows after a reload of the page. A binding that
+  types or edits (`x`, `enter`) is ignored, and Ctrl/Cmd+C copies while text is selected. The other actions
+  of that file are not followed: most name terminal keys a browser keeps for itself. "Esc" below is that key;
+  the Esc that closes a menu, a dialog or Settings is always Escape.
+- Esc stops the running agent unless the event is already `defaultPrevented` (a nearer Settings, menu or
+  viewer closed on it) or the focus is a `TEXTAREA`/`INPUT`, which ChatInput owns. Neither stops it while an
+  extension dialog, panel or claimed web card waits on the person (`extensionUiWaiting` in `ChatWindow`: no
+  abort handler is registered, and ChatInput's Esc skips `onAbort`; ChatInput's menus follow
+  `extensionUiOpen`, which leaves out a waiting card): pi's TUI gives that UI the keys, so Esc is its own (a
+  dialog's cancel, a game's quit) and never reaches the editor's interrupt. An Esc meant for something else
+  must not end a `custom()` the agent's turns run beside; Stop still stops, and Esc inside the UI still
+  reaches it. A command's web card placed in the right panel (tic-tac-toe, [web-plugins.md](web-plugins.md))
+  does not wait on the person: the composer is the editor beside it, so Esc there stops the agent's turn, and
+  Stop leaves the card open. `tests/e2e/extension-dialog.mjs` checks both Escs against an open panel. See
+  [mcp-settings.md](mcp-settings.md) for the Escape stacking that depends on this.
 
-## Opening the browser at startup (`apps/cli/src/main.ts`, `bin/browser-opener.js`)
-- `bin/pi-web.js` checks the Node version before loading the built CLI. The child service reports its PID, address and actual port after listening, including when given `--port 0`. The launcher verifies those fields against the child it started. A response from some other process on the requested port must never establish ownership.
-- `home()` checks `GET /` before publishing an instance record or opening a browser. A redirect, a timeout (30 s), or a response without status 200 and an HTML document fails readiness. Reuse checks the home page too. `--no-open` suppresses browser launch.
-- `apps/desktop/bootstrap.cjs` listens for `pi-web-desktop-ready`, verifies the launcher record and listener ownership, and checks the home page. It reports the verified port and startup token to Tauri. A desktop window can join an existing service on a different port.
+## Loading panels
 
-## Launcher and server lifetime (`bin/process-lifecycle.js`, `lib/server-process.ts`)
-- Keep the CLI bind decision in `bin/pi-web-options.js`. The old `PI_WEB_HOSTNAME` may supply a loopback address only. Fall back to `127.0.0.1` and warn for a legacy network address, even if the old password is absent. A deliberate network bind requires `PI_WEB_DESKTOP_HOSTNAME` or an explicit `--hostname`. The web service has no built-in sign-in.
-- `apps/cli/src/instance.ts` coordinates one owner per agent directory. To reuse an instance, check the live launcher through its local socket or named pipe, then compare host, version, configuration and explicit CLI port. An incompatible instance reports its URL and leaves the current service alone. Use a separate `PI_CODING_AGENT_DIR` for an independent instance.
-- For an occupied fixed port, report the conflict and preserve the user's choice. Web storage belongs to the origin, so a silent change of port can hide a draft. Restoring the original hostname and port makes the browser's saved data visible again.
-- The owner forwards termination to its server child. `PI_WEB_DESKTOP_LAUNCHER_IPC=1` enables `exitWithLauncher()` from `lib/server-services.ts`. If the launcher dies, IPC disconnect sends SIGTERM and a 5 s deadline caps cleanup. The marker is cleared before starting tools. A launcher that joined another instance must never terminate that service when its own window closes.
-- Keep `windowsHide` on the child process (#2079). Otherwise a launcher without a console can open a visible server console, and closing it kills the service.
-- Keep `ignoreClosedOutput()` on both sides. A GUI manager or terminal can close its output pipe, leaving stdout or stderr writes to fail with EPIPE or EIO.
-- `status`, `open` and `stop` use verified instance records. To stop a desktop-owned service, quit the desktop app. Never kill a PID based on a stale record or a port probe alone. Only the owning launcher signals its own service child.
+Use a local Suspense boundary for Settings, the file viewer, terminal and Debug. A missing chunk must leave
+the chat usable. [Page loading](../../apps/web/src/app/page-part.ts) checks the page with HEAD, retries the
+import and waits during service outages. A redirect counts as a response. Guard against reload loops within
+30 seconds. Preserve the leave prompt for unsaved edits. Keep optional syntax, math, diagrams and locale
+fallbacks local.
+
+## Startup and process lifetime
+
+Follow [CLI and desktop ownership](../architecture/cli-desktop.md) for data and reuse. Verify the home page
+and launcher identity before publishing readiness, even if the port responds.
+
+- `bin/pi-web.js` checks the Node version before loading the built CLI. The child service reports its PID,
+  address and actual port after listening, including when given `--port 0`. The launcher verifies those
+  fields against the child it started. A response from some other process on the requested port must never
+  establish ownership.
+- `home()` checks `GET /` before publishing an instance record or opening a browser. A redirect, a timeout
+  (30 s), or a response without status 200 and an HTML document fails readiness. Reuse checks the home page
+  too. `--no-open` suppresses browser launch.
+- `apps/desktop/bootstrap.cjs` listens for `pi-web-desktop-ready`, verifies the launcher record and listener
+  ownership, and checks the home page. It reports the verified port and startup token to Tauri. A desktop
+  window can join an existing service on a different port.
+
+- Keep the CLI bind decision in `bin/pi-web-options.js`. The old `PI_WEB_HOSTNAME` may supply a loopback
+  address only. Fall back to `127.0.0.1` and warn for a legacy network address, even if the old password is
+  absent. A deliberate network bind requires `PI_WEB_DESKTOP_HOSTNAME` or an explicit `--hostname`. The web
+  service has no built-in sign-in.
+- `apps/cli/src/instance.ts` coordinates one owner per agent directory. To reuse an instance, check the live
+  launcher through its local socket or named pipe, then compare host, version, configuration and explicit CLI
+  port. An incompatible instance reports its URL and leaves the current service alone. Use a separate
+  `PI_CODING_AGENT_DIR` for an independent instance.
+- For an occupied fixed port, report the conflict and preserve the user's choice. Web storage belongs to the
+  origin, so a silent change of port can hide a draft. Restoring the original hostname and port makes the
+  browser's saved data visible again.
+- The owner forwards termination to its server child. `PI_WEB_DESKTOP_LAUNCHER_IPC=1` enables
+  `exitWithLauncher()` from `apps/server/src/services/server-services.ts`. If the launcher dies, IPC
+  disconnect sends SIGTERM and a 5 s deadline caps cleanup. The marker is cleared before starting tools. A
+  launcher that joined another instance must never terminate that service when its own window closes.
+- Keep `windowsHide` on the child process (#2079). Otherwise a launcher without a console can open a visible
+  server console, and closing it kills the service.
+- Keep `ignoreClosedOutput()` on both sides. A GUI manager or terminal can close its output pipe, leaving
+  stdout or stderr writes to fail with EPIPE or EIO.
+- `status`, `open` and `stop` use verified instance records. To stop a desktop-owned service, quit the
+  desktop app. Never kill a PID based on a stale record or a port probe alone. Only the owning launcher
+  signals its own service child.
 
 ## Completion sound
-- `apps/web/src/hooks/useAudio.ts` stores the toggle in `localStorage` as `pi-sound-enabled` and reuses one `AudioContext`.
-- The context is made ahead while sound is on, once the page has settled: loaded, and `AUDIO_PREWARM_QUIET_MS` (2 s) since mount and since the last pointer, key or wheel input, then in an idle callback. A browser session's first `new AudioContext()` blocks the main thread while Chrome starts its audio service (160 ms on an M2 Max, any options; later ones, in any page, about 1 ms), and made by the send's unlock it froze the first send after the browser started. Made at the first idle moment instead, the block landed in the first load while the session's read was in flight (the transcript showed 140 ms later). Made outside a gesture it stays suspended until the send's unlock resumes it from the gesture, which every engine accepts, WebKit included; one that starts running at once (Chrome with the page's earlier engagement) is suspended at once, so it holds no output stream (below). A page in use without a 2 s pause still makes it in the send's gesture, as before.
-- Autoplay policy requires unlocking sound from a user gesture: `ChatInput` calls the unlock hook from interactive controls, and `ChatWindow` plays the tone from `onAgentEnd`.
-- A running context keeps an audio output stream open even when silent (an Android `AudioMix` wake lock, #1157), so it runs only around a chime or an unlock: `AUDIO_IDLE_SUSPEND_MS` after the last `resume()` settled it is suspended, unless a newer one is still outstanding, and turning sound off suspends at once. An unlock resumes a suspended context from the send's gesture (about 1 s of output stream per send), which lets later chimes resume it without one (Chrome and Firefox check the page's sticky activation; WebKit lifts its gesture restriction for good once that context started in a gesture). It is never closed: a new context made outside a gesture would stay silent on Safari.
-- Firefox for Android leaves the `resume()` of a suspended context pending while the phone is locked, so a run's chime never played there (device report on #1178). `ChatWindow` therefore holds the context running while its session's `agentRunning` is true (`holdAudio()`, released when the run ends or the window unmounts): the output stream stays open during a run, not between runs. Chimes for sessions in other workspaces come from the sidebar's running poll, which stops while the page is hidden, so they never needed a hold. A chime whose `resume()` took longer than `AUDIO_STALE_CHIME_MS` (3 s) is dropped instead of playing when the user is back, including one requested before the page's first gesture.
-- One completion, one chime per browser (#1688). The page showing a session chimes on its `agent_end`, and every other visible page's sidebar poll sees the session leave the running set a poll later and chimed too, so N pages rang N times. Each chime writes a claim (session id, time) to `localStorage` (`lib/done-chime.ts`, `pi-web:done-chimes`) and skips a completion already claimed: the sidebar for claims made since its poll that last saw the session running (an earlier run's chime is older than that, and a page back from hidden skips what the session's page announced while it was away), a page's `agent_end` for claims under `DONE_CHIME_SAME_EVENT_MS` (another page showing the same session). Best-effort, not a lock, and no cross-tab coordination beyond it: two pages within the same instant can still both ring, and failing storage chimes as before. The favicon keeps counting every session the sidebar shows (#1483), in every page.
-- A stopped run is not a finished one (pi 1.1's `agent_settled.aborted`, which pi's own status reporting reads as idle, not done): `onAgentEnd({ aborted })` plays no tone and AppShell shows no browser notification, and the wrapper sends no "Task finished" push (`lastRunAborted`). The wrapper's `prompt_done` carries `aborted: true` for it, since the client finishes a prompt it sent on `prompt_done`, not `agent_settled`. A new prompt clears it as the wrapper hands it to pi, not when pi accepts it: pi accepts a command that awaited a run of its own only after that run settled, and that run's Stop must still count.
-- A run that ended on an error is announced as one: the wrapper's `lastRunFailed` is its last reply's `stopReason: "error"` (pi's program status reads the same, so a reply a retry replaced does not count, and a new prompt clears it with `lastRunAborted`), sent as `failed: true` on `agent_settled`, `prompt_done` and to `notifySessionComplete()`. The page's notification and the push then read "Task stopped with an error." (`i18n.taskFailed`), never the provider's message; the chime and the unread dot are a finished run's. A prompt refused before any run (no key) announces nothing: its POST answers with the error. The page's fallback without a stream (`finishPromptWithoutStream()`) still says finished.
-- One completion, one alert (#1515). A hidden or unfocused page announces the run itself from its stream (`handleAgentEnd()`, through the service worker registration), and the server pushes the same completion to every subscription regardless of pages (`notifySessionComplete()`), a few hundred ms later. Both name the session as its sidebar row does (`sessionNotificationTitle()` in `lib/session-fork-name.ts`: the name, else the first user message with text on one line, a skill as its command, cut to the row's 50 code points), "Session complete" only with neither, since most sessions are never named and several notifications must be told apart; the push reads it from the live session (`runtimeNotificationTitle()` in `lib/rpc-manager.ts`). Both use the tag `pi-session-complete:<id>` with `renotify: true` (#701, so a later task re-alerts over an old notification still in the tray), so the push replaced the page's notification and alerted twice. Each notification carries `data.shownAt`; the service worker shows every push (iOS revokes a subscription whose push shows nothing, #728) but with `renotify: false` when a same-tag notification is under `RECENT_NOTIFICATION_MS` (10 s) old. A push later than that still alerts twice.
-- A run parked on a question is pushed (`scheduleAwaitingInputPush()` in `lib/agent-session-wrapper.ts`, `notifySessionWaiting()`), kept narrow so extension dialogs do not become noise. Only a main session's agent run (`isStreaming`; a command's own dialog is answered by the person who just typed it, also one typed mid-run: pi runs it at once, so `CommandPromptScope.duringRun` tells it from the run's, while a run the command starts from idle counts; side chats and subagents use `suppressCompletionNotifications`), only a dialog pi's program status reports as blocked on the person (select / confirm / input / editor, and a `custom()` only when the extension passes `blocked`: `ExtensionUiHost.blockedMessage()`; the sidebar's amber dot still counts every open custom UI), never one with a `timeout` (it answers itself and the run goes on), and only when still unanswered after `AWAITING_INPUT_PUSH_DELAY_MS` (20 s), once per request id: a custom UI re-sends its request on every render. The title is the session's, as a completion's, the body the first line of the dialog's title or of `blocked.message`, as pi reports it. The tag is `pi-extension-ui:<request id>`, the page's own attention notification's (`handleAttentionNeeded()`), and the payload's `renotify: false` has the service worker replace a notification with that tag quietly however old it is, since the tag names one question.
-- Notification switches (#2165, Settings › General › Notifications): a master switch and two kinds, Turn completion (`handleAgentEnd()`, `notifySessionComplete()`) and Needs input (`handleAttentionNeeded()`, `notifySessionWaiting()`), all on by default, kept per browser like the sound (`apps/web/src/hooks/useNotificationPreferences.ts`, keys in `lib/notification-preferences.ts`). Page notifications check `notificationAllowed()` in `deliverSessionNotification()`, before any permission prompt; the favicon badge is not a notification and stays. Push is filtered on the server, never in `public/sw.js` (it must show every push, #728): the subscribe POST carries `turnComplete` / `needsInput`, the record keeps them (a record without them gets both) and `sendAll()` skips a subscription that turned the kind off. AppShell follows the switches in every tab: a kind changed re-sends the subscription (`setupPushSubscription()` sends a changed request again, the server upserts by endpoint); the master off sends `DELETE /api/push/subscribe` and unsubscribes in the browser (`removePushSubscription()`), on every load while it stays off; back on re-subscribes when permission is already granted, without prompting. Register is disabled while it is off.
-- Only a run owes the "Task finished" push: the wrapper marks one at `agent_start` (`agentRunNeedsCompletion`), never when pi accepts a prompt. pi accepts an extension command it ran (and input an extension swallowed) as `handled` with no run, and reports a command that calls `pi.sendUserMessage()` handled before that run starts, so marking at acceptance pushed for every `command:` button and twice for a command that starts a run (#1345).
-- A main session's run that ends while one of its subagents can still report back announces nothing: no push, no chime, no browser notification, no unread dot (#1434). Each background report starts a run in the parent (`notifyParent()`, `triggerTurn`), and the run after the last one is the end of the task. The one test is `hasUnsettledSubagentRun()` (`lib/subagent-runtime.ts`), the lease's `subagentsActive`: the wrapper skips the push, marks that run's `agent_settled` and `prompt_done` `subagentsActive: true` (`onAgentEnd({ subagentsActive })` then plays and shows nothing), and `/api/agent/running` lists those sessions as `subagentsActiveSessionIds`, which the sidebar counts with the running ones, so a session completes when it leaves both, even if no poll saw its last run. A parent notification stops counting once the turn it triggers has started (pi sets the run active before its first await, and `sendCustomMessage()` resolves only after that turn settled), or else the turn's own end would still find it pending; one whose result the parent already collected with `get_subagent_result` does not count, since it is dropped without a turn. A report that cannot be delivered starts no run, so nothing is announced for it. A grandchild still running under a subagent that already reported does not hold the main session back: the main session never hears from it. A run leaves the run map in `finally` (`dropSubagentRun()`), and the queue reports `queued` before an item joins it, so a status write that throws (a full disk) cannot leave a run there that holds its parent's completion until a restart. Known limit: when an extension's async `agent_settled` handler outlasts the 200 ms parent poll, pi only queues the report's turn (`_deferredSettledActions`), the parent is not running yet, the pending entry goes when `sendCustomMessage()` returns, and that family is announced twice, as before this rule.
+
+- Reuse the [audio context](../../apps/web/src/platform/useAudio.ts) for `pi-sound-enabled`. Prepare after
+  load when enabled and unlock from a user gesture. Suspend while idle to release the output device. Do not
+  close and recreate outside a gesture on WebKit. A deferred resume on a locked phone must not play stale
+  completions on unlock.
+- Coordinate a single chime per browser on a best-effort basis, including background tabs. Handle blocked
+  storage. Favicon counts remain per page. Only real completions warrant a sound. Keep abort silent and
+  classify an error using the final response.
+
+## Notification delivery
+
+- One completion, one alert (#1515). A hidden or unfocused page announces the run itself from its stream
+  (`handleAgentEnd()`, through the service worker registration), and the server pushes the same completion to
+  every subscription regardless of pages (`notifySessionComplete()`), a few hundred ms later. Both name the
+  session as its sidebar row does (`sessionNotificationTitle()` in
+  `packages/session-content/src/session-fork-name.ts`: the name, else the first user message with text on one
+  line, a skill as its command, cut to the row's 50 code points), "Session complete" only with neither, since
+  most sessions are never named and several notifications must be told apart; the push reads it from the live
+  session (`runtimeNotificationTitle()` in `apps/server/src/services/agent/rpc-manager.ts`). Both use the tag
+  `pi-session-complete:<id>` with `renotify: true` (#701, so a later task re-alerts over an old notification
+  still in the tray), so the push replaced the page's notification and alerted twice. Each notification
+  carries `data.shownAt`; the service worker shows every push (iOS revokes a subscription whose push shows
+  nothing, #728) but with `renotify: false` when a same-tag notification is under `RECENT_NOTIFICATION_MS`
+  (10 s) old. A push later than that still alerts twice.
+- A run parked on a question is pushed (`scheduleAwaitingInputPush()` in
+  `runtime/pi/src/sessions/agent-session-wrapper.ts`, `notifySessionWaiting()`), kept narrow so extension
+  dialogs do not become noise. Only a main session's agent run (`isStreaming`; a command's own dialog is
+  answered by the person who just typed it, also one typed mid-run: pi runs it at once, so
+  `CommandPromptScope.duringRun` tells it from the run's, while a run the command starts from idle counts;
+  side chats and subagents use `suppressCompletionNotifications`), only a dialog pi's program status reports
+  as blocked on the person (select / confirm / input / editor, and a `custom()` only when the extension
+  passes `blocked`: `ExtensionUiHost.blockedMessage()`; the sidebar's amber dot still counts every open
+  custom UI), never one with a `timeout` (it answers itself and the run goes on), and only when still
+  unanswered after `AWAITING_INPUT_PUSH_DELAY_MS` (20 s), once per request id: a custom UI re-sends its
+  request on every render. The title is the session's, as a completion's, the body the first line of the
+  dialog's title or of `blocked.message`, as pi reports it. The tag is `pi-extension-ui:<request id>`, the
+  page's own attention notification's (`handleAttentionNeeded()`), and the payload's `renotify: false` has
+  the service worker replace a notification with that tag quietly however old it is, since the tag names one
+  question.
+- Notification switches (#2165, Settings › General › Notifications): a master switch and two kinds, Turn
+  completion (`handleAgentEnd()`, `notifySessionComplete()`) and Needs input (`handleAttentionNeeded()`,
+  `notifySessionWaiting()`), all on by default, kept per browser like the sound
+  (`apps/web/src/platform/useNotificationPreferences.ts`, keys in
+  `apps/web/src/platform/notification-preferences.ts`). Page notifications check `notificationAllowed()` in
+  `deliverSessionNotification()`, before any permission prompt; the favicon badge is not a notification and
+  stays. Push is filtered on the server, never in `public/sw.js` (it must show every push, #728): the
+  subscribe POST carries `turnComplete` / `needsInput`, the record keeps them (a record without them gets
+  both) and `sendAll()` skips a subscription that turned the kind off.
+  `apps/web/src/app/notifications/useNotificationSettings.ts` follows the switches in every tab: a kind
+  changed re-sends the subscription (`setupPushSubscription()` sends a changed request again, the server
+  upserts by endpoint); the master off sends `DELETE /api/push/subscribe` and unsubscribes in the browser
+  (`removePushSubscription()`), on every load while it stays off; back on re-subscribes when permission is
+  already granted, without prompting. Register is disabled while it is off.
+- Only a run owes the "Task finished" push: the wrapper marks one at `agent_start`
+  (`agentRunNeedsCompletion`), never when pi accepts a prompt. pi accepts an extension command it ran (and
+  input an extension swallowed) as `handled` with no run, and reports a command that calls
+  `pi.sendUserMessage()` handled before that run starts, so marking at acceptance pushed for every `command:`
+  button and twice for a command that starts a run (#1345).
+- A main session's run that ends while one of its subagents can still report back announces nothing: no push,
+  no chime, no browser notification, no unread dot (#1434). Each background report starts a run in the parent
+  (`notifyParent()`, `triggerTurn`), and the run after the last one is the end of the task. The one test is
+  `hasUnsettledSubagentRun()` (`apps/server/src/services/agent/subagent-runtime.ts`), the lease's
+  `subagentsActive`: the wrapper skips the push, marks that run's `agent_settled` and `prompt_done`
+  `subagentsActive: true` (`onAgentEnd({ subagentsActive })` then plays and shows nothing), and
+  `/api/agent/running` lists those sessions as `subagentsActiveSessionIds`, which the sidebar counts with the
+  running ones, so a session completes when it leaves both, even if no poll saw its last run. A parent
+  notification stops counting once the turn it triggers has started (pi sets the run active before its first
+  await, and `sendCustomMessage()` resolves only after that turn settled), or else the turn's own end would
+  still find it pending; one whose result the parent already collected with `get_subagent_result` does not
+  count, since it is dropped without a turn. A report that cannot be delivered starts no run, so nothing is
+  announced for it. A grandchild still running under a subagent that already reported does not hold the main
+  session back: the main session never hears from it. A run leaves the run map in `finally`
+  (`dropSubagentRun()`), and the queue reports `queued` before an item joins it, so a status write that
+  throws (a full disk) cannot leave a run there that holds its parent's completion until a restart. Known
+  limit: when an extension's async `agent_settled` handler outlasts the 200 ms parent poll, pi only queues
+  the report's turn (`_deferredSettledActions`), the parent is not running yet, the pending entry goes when
+  `sendCustomMessage()` returns, and that family is announced twice, as before this rule.
+
+## Verification
+
+Use [Chrome E2E](../../tests/e2e/README.md) with isolated profiles. Verify actual device IME, browser Back,
+touch selection and audio behavior separately from desktop emulation. Exercise multiple terminals over
+HTTP/1.1 and one run visible in two tabs.

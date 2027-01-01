@@ -1,5 +1,5 @@
-import { getLiveRpcSession } from "@/lib/rpc-manager";
-import { isWebCardToolName, readWebCardModule, recalledWebCards, type WebCard, type WebCardModuleRef } from "@/lib/web-plugins";
+import { getLiveRpcSession } from "../../services/agent/rpc-manager.ts";
+import { isWebCardToolName, readWebCardModule, recalledWebCards, type WebCard, type WebCardModuleRef } from "@pi-web-desktop/pi-runtime/extensions/web-plugins";
 
 // GET /api/web-plugins?session=<id>&cwd=<cwd>             the session's web cards (ADR 0008)
 // GET /api/web-plugins?session=<id>&cwd=<cwd>&tool=<name> one card's module, as the browser runs it

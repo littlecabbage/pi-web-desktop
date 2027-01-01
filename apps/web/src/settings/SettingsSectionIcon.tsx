@@ -1,7 +1,5 @@
-"use client";
-
-import type { SettingsSection } from "@/lib/settings-navigation";
-import styles from "./ModelChoiceField.module.css";
+import type { SettingsSection } from "@pi-web-desktop/component-sdk/settings-navigation";
+import styles from "../models/selector/ModelChoiceField.module.css";
 
 export function SettingsSectionIcon({ section, size = 16, strokeWidth = 1.8 }: { section: SettingsSection; size?: number; strokeWidth?: number }) {
   const common = {

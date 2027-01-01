@@ -2,7 +2,7 @@
 
 [English](../CONTRIBUTING.md)
 
-Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的本地桌面与浏览器界面，源自 [agegr/pi-web](https://github.com/agegr/pi-web)，独立维护。请在[本仓库](https://github.com/littlecabbage/pi-web-desktop/issues)提 issue，PR 目标为 `littlecabbage/pi-web-desktop:main`，不要发到原项目。引入上游改动时附来源提交链接，说明本地修改，保留署名与 [MIT 声明](../LICENSE)。
+Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的本地桌面与浏览器界面，源自 [agegr/pi-web](https://github.com/agegr/pi-web)，独立维护。请在[本仓库](https://github.com/littlecabbage/pi-web-desktop/issues)提 issue，PR 目标为 `littlecabbage/pi-web-desktop:dev-refactor`，不要发到原项目。引入上游改动时附来源提交链接，说明本地修改，保留署名与 [MIT 声明](../LICENSE)。
 
 如需报告安全问题，请先[索取私密联系方式](../SECURITY.md)，再私下提供详情。独立维护后的改动见[变更记录](../CHANGELOG.md)。
 
@@ -28,27 +28,40 @@ Pi Web Desktop 是 [pi 编程智能体](https://github.com/earendil-works/pi)的
 
 ## 容易合并的改动
 
-- 带有在 `main` 上的复现步骤、并修复根因而不是症状的 bug 修复。
+- 带有在 `dev-refactor` 上的复现步骤、并修复根因而不是症状的 bug 修复。
 - 不需要新增设置项的小体验改进，尤其是与 pi TUI 行为一致的。
 - 更好地渲染 pi 已经产出的内容：工具输出、Markdown、扩展界面。
 - 手机、PWA、Windows 和旧版 Safari 的适配修复。
 - 附带前后对比数据的性能优化。
 
-## 界面规则
+## 设计评审
 
-- 同一个信息只显示一次，显示在 pi 产生它的位置。
-- 一个好的默认值胜过一个设置项。只有两种选择都很常见时才加开关。
-- 顶栏和输入框保持简洁，配置项放到设置里。
-- 复用 `app/globals.css` 中的主题变量，检查浅色、深色和高对比度主题的可读性。
+按[设计原则](../design-princlple.md)检查导航、草稿保护、数据发送范围和 pi 兼容性。涉及界面改动时附上 Figma 原稿画板链接，说明键盘、移动端和主题的验证结果。
+
+## 提交前检查
+
+在仓库根目录执行 `npm ci` 安装依赖。要为本地仓库启用[提交钩子](../.pre-commit-config.yaml)，先安装 [pre-commit](https://pre-commit.com/#installation) 4.4.0 或更高版本（例如 `pipx install pre-commit`），再执行以下命令。
+
+```sh
+pre-commit validate-config
+pre-commit install
+pre-commit run --all-files
+```
+
+每次提交时，Git 会检查暂存改动中的空白错误和冲突标记。文档和发布链接测试每次都运行，能发现删除或重命名文件导致的断链。ESLint 使用项目内安装的版本，只检查暂存的 JavaScript 和 TypeScript 文件。这些检查不会自动改写文件。
+
+检查失败时，修复报错并重新暂存，再用 `pre-commit run` 复查。即使传入 `--all-files`，Git 差异检查仍只检查暂存区。可用 `pre-commit uninstall` 移除当前仓库的钩子。提交 PR 前仍需运行下方的全量检查。
 
 ## 提交 PR 之前
 
+开发和 PR 的目标分支为 `dev-refactor`。从[开发指南](./development/getting-started.md)开始，按[模块边界](./architecture/boundaries.md)确定修改范围。
+
 - **做新功能前先开 issue**，说明使用场景。先确认是否合适，可以省掉白做的工作。
 - **一个 PR 只做一件事**，不相关的修复请分开提交。
-- **修复问题时**写明在 `main` 上的复现步骤、系统、架构和启动方式。补回归测试，报告实际运行结果，隐去凭据、个人路径和会话内容。
+- **修复问题时**写明在 `dev-refactor` 上的复现步骤、系统、架构和启动方式。补回归测试，报告实际运行结果，隐去凭据、个人路径和会话内容。
 - **运行检查**：`npm test`、`npm run typecheck`、`npm run lint`。
 - **新增界面文字**要同步到[所有内置语言包](./i18n.md#adding-or-changing-ui-text)，占位符与英文一致。
 - **阅读相关的专题笔记**：[AGENTS.md](../AGENTS.md) 列出了代码各部分对应的 `docs/agents/` 笔记，改动哪些文件，就读哪些笔记。
 - **尽量不引入新的运行时依赖**；确实需要时请说明理由。
 
-合入 `main` 后，Desktop 构建成功会自动更新 `nightly` 预发布版。单独推送标签不会发布。正式版须在 `main` 上手动运行 Desktop（`workflow_dispatch`），`tag` 填写已指向 `main` 最新提交的版本标签，`confirm_sha` 填写该提交的完整 SHA，且该提交必须通过 CI。修改安装包时请核对[发布清单](./release.md)、同步相关指南，说明哪些平台未测试。不要改动封存的演示项目。
+合入 `dev-refactor` 后，Desktop 构建成功会自动更新 `nightly` 预发布版。单独推送标签不会发布。正式版须在 `dev-refactor` 上手动运行 Desktop（`workflow_dispatch`），`tag` 填写已指向 `dev-refactor` 最新提交的版本标签，`confirm_sha` 填写该提交的完整 SHA，且该提交必须通过 CI。修改安装包时请核对[发布清单](./release.md)、同步相关指南，说明哪些平台未测试。

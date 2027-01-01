@@ -1,8 +1,6 @@
-"use client";
-
 import { cn, SingleToggleGroup, Toggle } from "@pi-web-desktop/ui/ui";
-import { useI18n } from "@/hooks/useI18n";
-import { useTheme } from "@/hooks/useTheme";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { useTheme } from "@web/platform/useTheme";
 import styles from "./ThemeSwitch.module.css";
 
 export function ThemeSwitch({ className }: { className?: string }) {

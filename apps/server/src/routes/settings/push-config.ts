@@ -1,5 +1,5 @@
-import { getVapidPublicKey } from "@/lib/web-push";
-import type { PushConfigResponse } from "@/lib/api-types";
+import { getVapidPublicKey } from "../../services/notifications/web-push.ts";
+import type { PushConfigResponse } from "@pi-web-desktop/contracts/api-types";
 
 // GET /api/push/config - VAPID public key for client-side push subscriptions.
 // The private key never leaves the server.

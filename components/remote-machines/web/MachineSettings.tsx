@@ -1,9 +1,7 @@
-"use client";
-
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useConfigDetailNavigation } from "@pi-web-desktop/ui/SettingsUi";
-import { useI18n } from "@/hooks/useI18n";
-import { getLastSettingsSelection, setLastSettingsSelection } from "@/lib/settings-navigation";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import { getLastSettingsSelection, setLastSettingsSelection } from "@pi-web-desktop/component-sdk/settings-navigation";
 import { ConnectionCheck, healthLabel, shortLabel } from "./ConnectionCheck";
 import { HEARTBEAT_MS, type Measurement } from "./health";
 import { Dialog } from "./Dialog";

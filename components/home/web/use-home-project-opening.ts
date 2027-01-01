@@ -1,7 +1,5 @@
-"use client";
-
 import { useLayoutEffect, useRef, useState } from "react";
-import type { NewSessionTarget } from "@/lib/new-session-context";
+import type { NewSessionTarget } from "@pi-web-desktop/contracts/workspace";
 import { openHomeProject, openHomeTarget } from "./new-session";
 
 export type HomeFolderPicker = (opener: HTMLElement, onPicked: (target: NewSessionTarget) => void) => void;

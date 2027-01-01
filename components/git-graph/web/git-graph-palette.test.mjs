@@ -1,3 +1,4 @@
+import { readStyles } from "../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -6,7 +7,7 @@ import { createJiti } from "jiti";
 const { BRANCH_COLOR_COUNT } = await createJiti(import.meta.url).import("./git-graph.ts");
 
 const graph = readFileSync(new URL("./git-graph.module.css", import.meta.url), "utf8");
-const theme = readFileSync(new URL("../../../apps/web/src/styles/globals.css", import.meta.url), "utf8");
+const theme = readStyles(new URL("../../../apps/web/src/styles/globals.css", import.meta.url));
 
 function luminance(hex) {
   const [r, g, b] = hex.match(/[0-9a-f]{2}/gi).map((part) => {

@@ -1,5 +1,5 @@
-import { isApiRequestAllowed, isApiRequestHostAllowed, isHtmlPreviewRequest } from "@/lib/request-security";
-import { pageFramingHeaders } from "@/lib/frame-ancestors";
+import { isApiRequestAllowed, isApiRequestHostAllowed, isHtmlPreviewRequest } from "./security/request-security.ts";
+import { pageFramingHeaders } from "./security/frame-ancestors.ts";
 import type { Route } from "./http/routes.ts";
 
 export type Handler = (request: Request) => Response | Promise<Response>;

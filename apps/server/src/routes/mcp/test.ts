@@ -1,12 +1,12 @@
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
-import type { McpErrorResponse, McpTestResponse } from "@/lib/api-types";
-import { isMcpEntryRefusal, mcpEntryRefusalResponse, readConnectableMcpEntry } from "@/lib/mcp-entry-request";
-import { testMcpServer } from "@/lib/mcp-test";
-import { errorMessage } from "@/lib/errors";
+import type { McpErrorResponse, McpTestResponse } from "@pi-web-desktop/contracts/api-types";
+import { isMcpEntryRefusal, mcpEntryRefusalResponse, readConnectableMcpEntry } from "../../services/mcp/mcp-entry-request.ts";
+import { testMcpServer } from "@pi-web-desktop/pi-runtime/mcp/connection-test";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // Settings › MCP's Test (ADR 0006): connects one server of the global
 // `mcp.json` or the panel's project `.pi/mcp.json` once, outside any session,
-// and answers with what it found (`lib/mcp-test.ts`). It starts a process or
+// and answers with what it found (`runtime/pi/src/mcp/connection-test.ts`). It starts a process or
 // contacts a URL, and may run a `!command` value, so it re-checks everything
 // a session's start would (`readConnectableMcpEntry()`, shared with sign-in):
 // MCP is not off, the entry is read from its file (never a config from the

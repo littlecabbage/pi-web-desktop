@@ -22,7 +22,7 @@ test("settings never launch stdio, two concurrent Tests start and release one re
   const log = join(agentDir, "events.txt");
   const sourcePath = join(agentDir, "mcp.json");
   const script = join(agentDir, "server.mjs");
-  const fixture = new URL("../../../lib/__fixtures__/mcp-env-server.mjs", import.meta.url);
+  const fixture = new URL("../../../tests/fixtures/mcp/mcp-env-server.mjs", import.meta.url);
   await writeFile(script, `
     import { appendFileSync } from "node:fs";
     const log = process.env.MCP_LIFECYCLE;

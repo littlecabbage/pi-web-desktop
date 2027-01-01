@@ -1,0 +1,155 @@
+/* Shared settings and configuration surfaces. */
+.config-panel-root {
+  min-width: 0;
+  min-height: 0;
+}
+
+.config-panel-root.is-embedded {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.config-panel-root.is-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.config-panel-surface {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.config-panel-root.is-embedded > .config-panel-surface {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.config-panel-root.is-modal > .config-panel-surface {
+  width: min(var(--config-panel-width), calc(100vw - 16px));
+  height: min(var(--config-panel-height), calc(100dvh - 16px));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+}
+
+.config-panel-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.config-panel-title {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.config-panel-subtitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-close-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.config-close-button:hover,
+.config-close-button:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text);
+  outline: none;
+}
+
+.config-sidebar-group {
+  margin-bottom: 6px;
+}
+
+.config-sidebar-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 3px;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.config-sidebar-group-label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sits in the heading row, so the sidebar gains no height for it. */
+.config-sidebar-group-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.config-sidebar-group-count {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+/* Three lines, then scroll: the phone layout gives the whole sidebar 190px. */
+.config-sidebar-group-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 4.2em;
+  padding: 0 8px 4px;
+  overflow-y: auto;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.config-sidebar-group-note {
+  color: var(--text-muted);
+}
+
+.config-sidebar-group-error {
+  color: var(--danger);
+}

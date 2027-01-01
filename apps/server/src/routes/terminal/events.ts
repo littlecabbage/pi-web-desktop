@@ -1,6 +1,6 @@
 import { serviceLifecycle } from "@pi-web-desktop/core/events/service-lifecycle";
-import { pageStreamLabel, registerPageStream } from "@/lib/page-stream-registry";
-import { subscribeTerminal, type TerminalEvent } from "@/lib/terminal-manager";
+import { pageStreamLabel, registerPageStream } from "../../http/page-stream-registry.ts";
+import { subscribeTerminal, type TerminalEvent } from "../../services/terminal/terminal-manager.ts";
 
 /** An event of one of the stream's terminals; `missing`: the terminal is gone. */
 export type TerminalStreamEvent = (TerminalEvent | { type: "missing" }) & { id: string };

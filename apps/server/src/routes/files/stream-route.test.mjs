@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../../../../../lib/file-stream-response.ts", import.meta.url), "utf8");
+const source = await readFile(new URL("../../http/file-stream-response.ts", import.meta.url), "utf8");
 const start = source.indexOf("function streamFile");
 const end = source.length;
 assert.notEqual(start, -1, "streamFile not found");

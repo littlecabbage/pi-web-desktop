@@ -1,5 +1,3 @@
-"use client";
-
 import { Component, Suspense, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createComponentHost } from "./client";
 import { webComponents } from "./manifest.generated";

@@ -1,0 +1,44 @@
+/* The session virtualizer mirrors both heights in apps/web/src/workspace/sidebar/session-tree.ts.
+   Files and Changes use the regular row, including its action hit area. */
+:root {
+  --top-bar-height: 36px;
+  --workspace-panel-gap: 8px;
+  --workspace-panel-radius: 12px;
+  --workspace-header-height: 34px;
+  --workspace-footer-height: 36px;
+  --workspace-tab-height: 28px;
+  --row-height: 32px;
+  --row-button: 24px;
+  --row-height-compact: 24px;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  :root {
+    --top-bar-height: 44px;
+    --workspace-header-height: 44px;
+    --workspace-tab-height: 38px;
+    --row-height: 44px;
+    --row-button: 32px;
+    --row-height-compact: 36px;
+  }
+}
+
+:root {
+  --font-ui-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Ubuntu', 'Droid Sans', Roboto, sans-serif;
+  /* VS Code's default monospace stack across macOS, Windows and Linux; the
+     drawing faces stay first so box drawing and arrows align to 0.6em cells. */
+  --font-mono-default: "Terminal Drawing", "Terminal Drawing Windows", Menlo, Monaco, Consolas, 'Droid Sans Mono', 'Courier New', ui-monospace, 'PingFang SC', 'Microsoft YaHei', monospace;
+  --font-ui: var(--font-ui-default);
+  --font-mono: var(--font-mono-default);
+  --font-ui-weight: 400;
+  --font-mono-weight: 400;
+}
+
+pre, code {
+  font-family: var(--font-mono);
+  font-weight: var(--font-mono-weight);
+}
+
+/* Inline code inside a heading or emphasis keeps that surrounding emphasis. */
+.markdown-body :is(h1, h2, h3, h4, h5, h6, strong, b) code {
+  font-weight: inherit;
+}

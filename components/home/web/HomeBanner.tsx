@@ -1,17 +1,12 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { useI18n } from "@/hooks/useI18n";
-import { ThemeSwitch } from "@web/app/ThemeSwitch";
-import { APP_NAME } from "@/lib/brand";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import type { WorkspaceToolbarProps } from "@pi-web-desktop/component-sdk/web";
+import { APP_NAME } from "@pi-web-desktop/contracts/brand";
 import { Button } from "@pi-web-desktop/ui/ui";
 import { homeCopy } from "./copy";
 import styles from "./home.module.css";
 
-export function HomeToolbar({ onSearch, onSettings }: {
-  onSearch: () => void;
-  onSettings?: () => void;
-}) {
+export function HomeToolbar({ onSearch, onSettings, ThemeSwitch }: WorkspaceToolbarProps) {
   const { locale, t } = useI18n();
   const copy = homeCopy[locale];
   const heading = useRef<HTMLHeadingElement>(null);

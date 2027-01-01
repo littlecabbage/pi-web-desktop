@@ -1,3 +1,7 @@
+import type { SessionStatsInfo } from "@pi-web-desktop/contracts/sessions";
+export type { SessionStatsInfo } from "@pi-web-desktop/contracts/sessions";
+import type { ContextUsage } from "@pi-web-desktop/contracts/sessions";
+export type { ContextUsage } from "@pi-web-desktop/contracts/sessions";
 import type {
   AgentSessionEvent,
   BashOperations,
@@ -16,12 +20,6 @@ export interface BashResultLike {
   truncated?: boolean;
   fullOutputPath?: string;
   fullOutputError?: string;
-}
-
-export interface ContextUsage {
-  percent: number | null;
-  contextWindow: number;
-  tokens: number | null;
 }
 
 export interface ModelLike {
@@ -53,28 +51,6 @@ export interface NavigateTreeResult {
   editorText?: string;
   cancelled: boolean;
   aborted?: boolean;
-}
-
-export interface SessionStatsInfo {
-  sessionFile?: string;
-  sessionId: string;
-  sessionName?: string;
-  userMessages: number;
-  assistantMessages: number;
-  toolCalls: number;
-  toolResults: number;
-  totalMessages: number;
-  tokens: {
-    input: number;
-    output: number;
-    cacheRead: number;
-    cacheWrite: number;
-    total: number;
-  };
-  cost: number;
-  contextUsage?: ContextUsage;
-  /** Estimated active time across all entries in the session file. */
-  totalActiveMs?: number;
 }
 
 interface PromptTemplateLike {

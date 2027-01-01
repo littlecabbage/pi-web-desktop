@@ -1,6 +1,6 @@
-import { MACHINE_KEY, machineOrigin, normalizeMachine, parseMachines, type Machine } from "@web/storage/stored-machines";
+import { MACHINE_KEY, machineOrigin, normalizeMachine, parseMachines, type Machine } from "@pi-web-desktop/component-sdk/stored-machines";
 
-export { icons, MACHINE_KEY, machineError, machineOrigin, normalizeMachine, type Machine } from "@web/storage/stored-machines";
+export { icons, MACHINE_KEY, machineError, machineOrigin, normalizeMachine, type Machine } from "@pi-web-desktop/component-sdk/stored-machines";
 
 export const blankMachine: Machine = { name: "", address: "", icon: "server", mode: "embed" };
 

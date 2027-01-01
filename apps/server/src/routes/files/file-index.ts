@@ -7,10 +7,10 @@ import {
   isExistingFilePathAllowed,
   isFilePathAllowed,
   isWindowsAbsolutePath,
-} from "@/lib/file-access";
-import { readOnlyGitEnvironment } from "@/lib/git-environment";
-import { buildEntriesFromFiles, filterFileEntries, type FileIndexEntry } from "@/lib/file-fuzzy";
-import { isHiddenOutsideGit } from "@/lib/file-tree-visibility";
+} from "../../security/file-access.ts";
+import { readOnlyGitEnvironment } from "@pi-web-desktop/core/git/environment";
+import { buildEntriesFromFiles, filterFileEntries, type FileIndexEntry } from "@pi-web-desktop/component-sdk/file-fuzzy";
+import { isHiddenOutsideGit } from "../../services/files/file-tree-visibility.ts";
 
 const execFileAsync = promisify(execFile);
 

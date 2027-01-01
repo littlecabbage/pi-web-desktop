@@ -321,7 +321,7 @@ function splitStderr(message: string, stdio: StdioTransport | undefined): { erro
  * One entry's connection as a test opens it: the SDK's `McpServerConnection`
  * through Pi Web's transport factory, with every transport it creates kept so
  * that closing can reach them directly. Settings › MCP's sign-in
- * (`lib/mcp-sign-in.ts`) opens its connection the same way and keeps it from
+ * (`runtime/pi/src/mcp/sign-in.ts`) opens its connection the same way and keeps it from
  * the first connect, which records the server's OAuth challenge, through the
  * reconnect after it stored the new tokens.
  */

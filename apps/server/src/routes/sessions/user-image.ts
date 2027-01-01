@@ -1,4 +1,4 @@
-import { historyImageResponse } from "@/lib/history-image-response";
+import { historyImageResponse } from "../../http/history-image-response.ts";
 
 export async function GET(
   req: Request,

@@ -1,9 +1,9 @@
-import { getRpcSession } from "@/lib/rpc-manager";
-import { getSessionSettings, openSessionManager, resolveSessionPath } from "@/lib/session-reader";
-import { computeSessionStats, MAX_SESSION_STATS_IDS, SESSION_STATS_BATCH_SIZE, type SessionUsageSummary } from "@/lib/session-stats";
-import { computeSessionTotalActiveMs } from "@/lib/session-timing";
+import { getRpcSession } from "../../services/agent/rpc-manager.ts";
+import { getSessionSettings, openSessionManager, resolveSessionPath } from "@pi-web-desktop/pi-runtime/sessions/session-reader";
+import { computeSessionStats, MAX_SESSION_STATS_IDS, SESSION_STATS_BATCH_SIZE, type SessionUsageSummary } from "@pi-web-desktop/session-content/session-stats";
+import { computeSessionTotalActiveMs } from "@pi-web-desktop/core/sessions/session-timing";
 import { sideOwnEntries } from "@pi-web-desktop/pi-runtime/sessions/side";
-import { NO_STORE, readSessionIdsRequest } from "@/lib/session-ids-request";
+import { NO_STORE, readSessionIdsRequest } from "../../http/session-ids-request.ts";
 
 // The agent switcher's per-agent usage: the totals the stats popover shows,
 // for the main session and each subagent at once. Reads like

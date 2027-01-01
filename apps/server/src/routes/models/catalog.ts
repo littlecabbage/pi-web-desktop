@@ -3,9 +3,9 @@ import {
   recommendModelCatalogPreset,
   searchModelCatalog,
   type ModelCatalogEntry,
-} from "@/lib/model-catalog";
-import { createRefreshingCache } from "@/lib/refreshing-cache";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/pi-runtime/models/model-catalog";
+import { createRefreshingCache } from "@pi-web-desktop/core/config/refreshing-cache";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 const MODELS_DEV_URL = "https://models.dev/api.json";
 const CATALOG_TTL_MS = 60 * 60 * 1000;

@@ -1,12 +1,13 @@
-// node tests/contracts/p5-1-compare.mjs <installed P3.5 CLI with component API> <web dist> [--core] [--smoke]
+// node tests/contracts/p5-1-compare.mjs <installed CLI> <web dist> [--core] [--smoke] [--vite-baseline]
+// By default the baseline is the P3.5 CLI with its bundled font and home navigation.
 import assert from "node:assert/strict";
 import { createWriteStream, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { preview } from "vite";
-import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
-import { showSidebarFiles } from "../../e2e/sidebar.mjs";
+import { monitorWorkspace, openFixtureChat, seedWorkspace, viewport } from "../e2e/web-workspace.mjs";
+import { showSidebarFiles } from "../e2e/sidebar.mjs";
 import { withProductionCli } from "../production-cli.mjs";
 
 const [installed, dist] = process.argv.slice(2, 4).map(path => realpathSync(path));
@@ -17,7 +18,7 @@ mkdirSync(root, { recursive: true });
 const artifacts = mkdtempSync(join(root, core ? "core-" : "full-"));
 const home = realpathSync(mkdtempSync(join(tmpdir(), "pi-vite-")));
 const log = createWriteStream(join(artifacts, "server.log"));
-const report = { installed, dist, core, rounds, node: process.version, samples: [], errors: [], checks: [] };
+const report = { installed, dist, core, rounds, viteBaseline: process.argv.includes("--vite-baseline"), node: process.version, samples: [], errors: [], checks: [] };
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const screenshot = (page, name) => page.screenshot({ path: join(artifacts, name + ".png") });
 console.log(artifacts);
@@ -66,9 +67,10 @@ function compare(key, budget) {
   return { baseline, candidate, delta, limit, passed: delta <= limit };
 }
 
-async function workspace(browser, base, file, mobile, legacy = false) {
+async function workspace(browser, base, file, mobile, baseline = false) {
+  const legacy = baseline && !report.viteBaseline;
   const size = mobile ? { width: 390, height: 844 } : viewport;
-  const tag = (legacy ? "baseline-" : "") + (mobile ? "phone" : "desktop");
+  const tag = (baseline ? "baseline-" : "") + (mobile ? "phone" : "desktop");
   const context = await browser.newContext({ viewport: size, locale: "en-US", colorScheme: "light", reducedMotion: "reduce" });
   await context.addInitScript(() => {
     localStorage.setItem("pi-theme", "dark");

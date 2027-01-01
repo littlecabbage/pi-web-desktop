@@ -1,6 +1,6 @@
 import { readGitStatus } from "@pi-web-desktop/core/git/changes";
-import { errorMessage } from "@/lib/errors";
-import { gitReadScope } from "@/lib/git-queries";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { gitReadScope } from "../../services/files/git-queries.ts";
 
 export async function GET(request: Request) {
   try {

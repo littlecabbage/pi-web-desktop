@@ -6,8 +6,8 @@ import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-
 
 const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
-const { useSessionUiState } = await jiti.import("../../../apps/web/src/hooks/useSessionUiState.ts");
-const { listSessionFamilies } = await jiti.import("../../../lib/session-family.ts");
+const { useSessionUiState } = await jiti.import("../../../apps/web/src/sessions/preferences/useSessionUiState.ts");
+const { listSessionFamilies } = await jiti.import("../../../packages/contracts/src/session-family.ts");
 const { arrangeHomeProjects, homeCatalog, projectPinChange, rollbackPinnedSlot, updatePinnedSlot } = await jiti.import("./home-projects.ts");
 
 const row = {

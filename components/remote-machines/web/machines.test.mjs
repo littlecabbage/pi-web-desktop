@@ -164,7 +164,7 @@ test("sort previews are reversible, preserve all fields, and persist only the re
 });
 
 test("remote machine settings and selection follow the browser across projects", async () => {
-  const nav = await jiti.import("../../../lib/settings-navigation.ts");
+  const nav = await jiti.import("../../../packages/component-sdk/src/settings-navigation.ts");
   const { storage } = storageOf();
   assert.equal(nav.settingsSectionRequiresProject("component:machines"), false);
   nav.setLastSettingsSection("component:machines", storage);

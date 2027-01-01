@@ -1,10 +1,10 @@
-import type { McpServerConfig, McpTransportFactory } from "@earendil-works/pi-coding-agent";
+import type { McpTransportFactory } from "@earendil-works/pi-coding-agent";
 import type { McpConfigFieldRef } from "@pi-web-desktop/contracts/mcp";
 import { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE, webPasswordReference, type McpResolvedConfigValue } from "@pi-web-desktop/contracts/mcp-config-values";
 import type { PiSdkInternals } from "../sdk.ts";
 import { sanitizeProjectCommandEnvironment } from "@pi-web-desktop/core/security/project-environment";
 
-// The resolved-value walk and the PI_WEB_PASSWORD rule are client-safe (`lib/mcp-config-values.ts`).
+// The resolved-value walk and the PI_WEB_PASSWORD rule are client-safe (`packages/contracts/src/mcp-config-values.ts`).
 export { findWebPasswordField, resolvedConfigValues, WEB_PASSWORD_VARIABLE, type McpResolvedConfigValue };
 
 // MCP servers are started on behalf of a project like its bash commands, so
@@ -17,7 +17,6 @@ type TransportInternals = Pick<
   PiSdkInternals,
   "createDefaultTransport" | "StdioTransport" | "getConfigValueEnvVarNames" | "isCommandConfigValue"
 >;
-type ConfigValueInternals = Pick<PiSdkInternals, "getConfigValueEnvVarNames" | "isCommandConfigValue">;
 
 export interface PiWebMcpTransportOptions {
   /** Environment stdio servers start from, before sanitizing. Defaults to `process.env` at connect time. */
@@ -29,15 +28,6 @@ export interface PiWebMcpTransportOptions {
 export function describeConfigField(field: McpConfigFieldRef): string {
   if (field.kind === "oauth-client-secret") return "oauth.clientSecret";
   return `${field.kind} "${field.name}"`;
-}
-
-/** `findWebPasswordField()` as the field's description, for messages. */
-export function findWebPasswordReference(
-  config: McpServerConfig,
-  internals: ConfigValueInternals,
-): string | undefined {
-  const field = findWebPasswordField(config, internals);
-  return field && describeConfigField(field);
 }
 
 /** The sanitized environment with the server's own `env` on top; a Windows name replaces any casing of itself. */

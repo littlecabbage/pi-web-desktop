@@ -4,8 +4,8 @@ import { tmpdir } from "os";
 import { basename, join } from "path";
 import { pathToFileURL } from "url";
 import { getPackageDir } from "@earendil-works/pi-coding-agent";
-import { resolveSessionPath } from "@/lib/session-reader";
-import { contentDisposition } from "@/lib/content-disposition";
+import { resolveSessionPath } from "@pi-web-desktop/pi-runtime/sessions/session-reader";
+import { contentDisposition } from "../../http/content-disposition.ts";
 
 type ExportHtmlModule = {
   exportFromFile: (inputPath: string, outputPath: string) => Promise<string>;
@@ -16,7 +16,7 @@ type ExportHtmlModule = {
 async function exportSession(filePath: string, outputPath: string): Promise<void> {
   const exporterUrl = pathToFileURL(join(getPackageDir(), "dist", "core", "export-html", "index.js")).href;
   // A runtime file URL: keep the import native for Node instead of bundling.
-  const { exportFromFile } = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ exporterUrl)) as ExportHtmlModule;
+  const { exportFromFile } = (await import(exporterUrl)) as ExportHtmlModule;
   await exportFromFile(filePath, outputPath);
 }
 

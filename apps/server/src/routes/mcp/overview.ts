@@ -8,7 +8,7 @@ import type {
   McpScope,
   McpServerRef,
   ProjectTrustStatus,
-} from "@/lib/api-types";
+} from "@pi-web-desktop/contracts/api-types";
 import {
   insertMcpServer,
   isMcpConfigWriteError,
@@ -18,7 +18,7 @@ import {
   setMcpServersEnabled,
   type McpConfigFileTarget,
   type McpEnabledOutcome,
-} from "@/lib/mcp-config-file";
+} from "@pi-web-desktop/pi-runtime/mcp/config-file";
 import {
   MCP_ADD_MAX_TEXT,
   prepareMcpAdd,
@@ -26,8 +26,9 @@ import {
   readMcpAddValues,
   type McpAddRefusal,
   type McpAddRequest,
-} from "@/lib/mcp-add";
-import { readMcpOverview, readMcpServerConfigs, readMcpServerEntry } from "@/lib/mcp-config-read";
+} from "../../services/mcp/mcp-add.ts";
+import { readMcpOverview } from "@pi-web-desktop/pi-runtime/mcp/overview";
+import { readMcpServerConfigs, readMcpServerEntry } from "@pi-web-desktop/pi-runtime/mcp/config-read";
 import {
   isMcpEntryRefusal,
   type McpEntryRefusal,
@@ -38,31 +39,31 @@ import {
   readMcpServerConfig,
   readMcpServerName,
   validateMcpProject,
-} from "@/lib/mcp-entry-request";
-import { MCP_EXPOSURES, isMcpExposure, suggestFreeName } from "@/lib/mcp-import";
-import { mcpOAuthUrl, signOutMcpServer } from "@/lib/mcp-sign-in";
-import { forgetMcpEntryStatuses } from "@/lib/mcp-status";
-import { findWebPasswordField } from "@/lib/mcp-transport";
-import { holdRemovedEntry, returnRemovedEntry, takeRemovedEntry } from "@/lib/mcp-undo";
-import type { PiSdkInternals } from "@/lib/pi-sdk-internals";
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { freshFolderTrustBreadth, getProjectTrustStatus, trustFreshFolderAndWrite } from "@/lib/project-trust";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { errorMessage } from "@/lib/errors";
-import { isRecord } from "@/lib/is-record";
+} from "../../services/mcp/mcp-entry-request.ts";
+import { MCP_EXPOSURES, isMcpExposure, suggestFreeName } from "@pi-web-desktop/mcp-import";
+import { mcpOAuthUrl, signOutMcpServer } from "@pi-web-desktop/pi-runtime/mcp/sign-in";
+import { forgetMcpEntryStatuses } from "@pi-web-desktop/pi-runtime/mcp/status";
+import { findWebPasswordField } from "@pi-web-desktop/pi-runtime/mcp/transport";
+import { holdRemovedEntry, returnRemovedEntry, takeRemovedEntry } from "@pi-web-desktop/pi-runtime/mcp/undo";
+import type { PiSdkInternals } from "@pi-web-desktop/pi-runtime/sdk";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { freshFolderTrustBreadth, getProjectTrustStatus, trustFreshFolderAndWrite } from "@pi-web-desktop/pi-runtime/extensions/project-trust";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
 
 // Settings › MCP (ADR 0006). GET reads files only: it never spawns a server,
 // opens a connection, or runs a `!command` value, so it lists an untrusted
 // project's servers as safely as the global ones. Without `cwd` it lists the
 // global file alone; Settings › MCP does not need a project.
 //
-// POST changes one file through `lib/mcp-config-file.ts` (locked, atomic, the
+// POST changes one file through `runtime/pi/src/mcp/config-file.ts` (locked, atomic, the
 // SDK editor's bytes) and answers with the overview GET would give, so the
 // panel replaces its listing without a second request. Open sessions apply a
 // change at their next message, when their MCP host reads the files again.
 // `sign-out` changes `mcp-auth.json` instead, as `pi mcp logout` does. `add`
 // parses pasted text again with the importer the panel previewed it with
-// (`lib/mcp-add.ts`), and for a fresh folder trusts it in the same step.
+// (`apps/server/src/services/mcp/mcp-add.ts`), and for a fresh folder trusts it in the same step.
 
 type Project = { cwd: string; allowedRoots: Set<string> };
 
@@ -86,7 +87,7 @@ class Refusal {
   }
 }
 
-/** The shared checks of `lib/mcp-entry-request.ts`, as one of this route's refusals. */
+/** The shared checks of `apps/server/src/services/mcp/mcp-entry-request.ts`, as one of this route's refusals. */
 function asRefusal(refused: McpEntryRefusal): Refusal {
   const { error, reason, ...params } = refused.body;
   return new Refusal(refused.status, reason, error, params);
@@ -385,7 +386,7 @@ async function undoRemoval(agentDir: string, project: Project | undefined, token
 
 /**
  * Signs out of a server as `pi mcp logout` does: deletes its URL's tokens and
- * client registration from `mcp-auth.json` (`lib/mcp-sign-in.ts`), after
+ * client registration from `mcp-auth.json` (`runtime/pi/src/mcp/sign-in.ts`), after
  * barring every sign-in run of the URL from writing there again and
  * cancelling the one under way. The URL is read from the entry's file, never
  * taken from the browser, under the checks of any change to that entry: a

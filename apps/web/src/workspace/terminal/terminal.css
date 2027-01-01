@@ -1,0 +1,263 @@
+/* The terminal has its own light/dark choice (apps/web/src/workspace/terminal/terminal-theme.ts), apart
+   from the app theme. Its backgrounds match the xterm palettes there. */
+.terminal-panel {
+  --terminal-bg: #111318;
+  --terminal-header-bg: #181b21;
+  --terminal-border: #2f3540;
+  --terminal-button-border: #343a46;
+  --terminal-hover-bg: #242932;
+  --terminal-muted: #9ca3af;
+  --terminal-strong: #e5e7eb;
+  --terminal-key: #d7dce5;
+  --terminal-accent: #60a5fa;
+  --terminal-error-border: #5f2424;
+  --terminal-error-bg: #321b1b;
+  --terminal-error-text: #fca5a5;
+  --terminal-scrollbar: 156, 163, 175;
+  display: grid;
+  grid-template-rows: 35px auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--terminal-bg);
+  color-scheme: dark;
+}
+
+.terminal-panel[data-terminal-theme="light"] {
+  --terminal-bg: #fbfbfc;
+  --terminal-header-bg: #f3f4f6;
+  --terminal-border: #e5e7eb;
+  --terminal-button-border: #d1d5db;
+  --terminal-hover-bg: #e5e7eb;
+  --terminal-muted: #6b7280;
+  --terminal-strong: #111827;
+  --terminal-key: #1f2937;
+  --terminal-accent: #2563eb;
+  --terminal-error-border: #fecaca;
+  --terminal-error-bg: #fef2f2;
+  --terminal-error-text: #b91c1c;
+  --terminal-scrollbar: 107, 114, 128;
+  color-scheme: light;
+}
+
+.terminal-panel-header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--terminal-border);
+  background: var(--terminal-header-bg);
+  color: var(--terminal-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.terminal-panel-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+/* Cut at its left like the project picker's path (.project-picker-path):
+   the folder name at the end is the part that matters. */
+.terminal-panel-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+}
+
+.terminal-panel-path > span {
+  unicode-bidi: plaintext;
+}
+
+.terminal-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #facc15;
+}
+
+.terminal-status-dot.is-ready { background: #4ade80; }
+.terminal-status-dot.is-exited,
+.terminal-status-dot.is-error { background: #f87171; }
+
+/* The terminal's compact toolbar follows its own theme. */
+.terminal-panel-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  padding: 0;
+  border: 1px solid var(--terminal-button-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--terminal-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.terminal-panel-exit {
+  padding: 7px 12px;
+  color: var(--terminal-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.terminal-panel-header button:not(:disabled):hover {
+  background: var(--terminal-hover-bg);
+  color: var(--terminal-strong);
+}
+
+.terminal-panel-header button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.terminal-panel-header button:focus-visible {
+  outline: 2px solid var(--terminal-accent);
+  outline-offset: -2px;
+}
+
+.terminal-panel-error {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--terminal-error-border);
+  background: var(--terminal-error-bg);
+  color: var(--terminal-error-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.terminal-xterm {
+  grid-row: -2 / -1;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 8px 22px 12px;
+  overflow: hidden;
+}
+
+.terminal-xterm .xterm {
+  height: 100%;
+}
+
+.terminal-extra-keys {
+  grid-row: 4;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 36px;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--terminal-border);
+  background: var(--terminal-header-bg);
+}
+
+.terminal-xterm:has(+ .terminal-extra-keys) {
+  padding-bottom: 6px;
+}
+
+html[data-keyboard-open] .terminal-extra-keys {
+  padding-bottom: 0;
+}
+
+.terminal-extra-keys button {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--terminal-key);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.terminal-extra-keys button:active {
+  background: var(--terminal-hover-bg);
+}
+
+/* The terminal's Paste key or an extension panel's Enter key, two rows tall after the
+   seven columns. */
+.terminal-extra-keys.has-wide-key {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.3fr);
+}
+
+.terminal-extra-keys .terminal-extra-keys-wide {
+  grid-column: 8;
+  grid-row: 1 / span 2;
+  border-left: 1px solid var(--terminal-border);
+}
+
+/* Press-and-hold Paste on a touch screen (apps/web/src/workspace/terminal/terminal-touch-paste.ts). WebKit shows no
+   edit menu for a text box that cannot be selected or is transparent, so xterm's hidden
+   text box is made editable and drawn with nothing visible instead of `opacity: 0`. */
+.terminal-xterm .xterm.touch-paste .xterm-helper-textarea {
+  opacity: 1;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Under the finger while a touch lasts: `!important` beats the inline position xterm
+   gives it at the cursor. */
+.terminal-xterm .xterm.touch-paste.touch-paste-held .xterm-helper-textarea {
+  left: var(--touch-paste-x) !important;
+  top: var(--touch-paste-y) !important;
+  width: 44px !important;
+  height: 44px !important;
+  z-index: 20 !important;
+}
+
+.terminal-extra-keys .is-rotated {
+  display: inline-block;
+  transform: rotate(90deg);
+}
+
+.terminal-extra-keys button.is-active {
+  color: var(--terminal-accent);
+}
+
+/* The same keys as an extension custom panel's last row (ExtensionCustomPanel in
+   ChatWindow.tsx) and a long-lived UI's panel tab (LongLivedUiTab.tsx), in the app
+   theme, not the terminal's. The floating panel sits above the composer, away from
+   the screen's bottom edge; the tab reaches it, so it keeps the safe-area padding. */
+.extension-custom-panel .terminal-extra-keys,
+.long-lived-ui-tab .terminal-extra-keys {
+  --terminal-border: var(--border);
+  --terminal-header-bg: var(--bg);
+  --terminal-hover-bg: var(--bg-hover);
+  --terminal-key: var(--text);
+  --terminal-accent: var(--accent);
+  flex-shrink: 0;
+}
+
+.extension-custom-panel .terminal-extra-keys {
+  padding-bottom: 0;
+}
+
+.terminal-xterm-host {
+  width: 100%;
+  height: 100%;
+}
+
+.terminal-xterm .xterm-viewport {
+  background-color: var(--terminal-bg);
+}

@@ -1,3 +1,4 @@
+import type { SubagentCodemode, SubagentMcp, SubagentScope, SubagentWritableScope, SubagentProfile } from "@pi-web-desktop/contracts/subagents";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { DefaultPackageManager, getAgentDir, type LoadExtensionsResult, type SessionEntry, type SettingsManager } from "@earendil-works/pi-coding-agent";
 import { dump as stringifyYaml } from "js-yaml";
@@ -20,43 +21,7 @@ export const SUBAGENT_RESULT_TYPE = "pi-web:subagent-result";
 export const SUBAGENT_CONTROL_TOOL_NAMES = ["Agent", "get_subagent_result", "steer_subagent", "stop_subagent"] as const;
 
 export type SubagentStatus = SubagentSessionStatus;
-export type SubagentCodemode = "inherit" | "on" | "off";
-export type SubagentMcp = "on" | "off";
-export type SubagentScope = "builtin" | "global" | "workspace" | "project";
-export type SubagentWritableScope = Extract<SubagentScope, "global" | "project">;
-
-export interface SubagentProfile {
-  name: string;
-  displayName: string;
-  description: string;
-  systemPrompt: string;
-  tools: string[];
-  extensionTools?: string[];
-  /** Raw `ext:` deny selectors, resolved against the loaded extensions at spawn time. */
-  disallowedExtensionTools?: string[];
-  /** Omitted = SDK on-demand discovery; [] = explicitly no selected skills. */
-  skills?: string[];
-  /** Omitted = every enabled extension; [] = none. Names only, resolved like `ext:` selectors. */
-  extensions?: string[];
-  loadSkills: boolean;
-  loadExtensions: boolean;
-  /** Whether this profile enables Pi Web's codemode tool. Omitted profiles are disabled. */
-  codemode?: SubagentCodemode;
-  /** Whether its children connect the servers in `mcp.json`. Omitted profiles do not. */
-  mcp?: SubagentMcp;
-  model?: string;
-  thinking?: ThinkingLevel;
-  maxTurns?: number;
-  inheritContext: boolean;
-  runInBackground: boolean;
-  promptMode: "replace" | "append";
-  color?: string;
-  isolation?: "worktree" | "off";
-  persistSession?: boolean;
-  enabled: boolean;
-  scope: SubagentScope;
-  filePath?: string;
-}
+export type { SubagentCodemode, SubagentMcp, SubagentScope, SubagentWritableScope, SubagentProfile } from "@pi-web-desktop/contracts/subagents";
 
 export interface SubagentMetadata {
   version: 1;
@@ -636,14 +601,6 @@ export function deleteSubagentProfile(cwd: string, scope: SubagentWritableScope,
   if (existsSync(filePath)) unlinkSync(filePath);
 }
 
-export function saveProjectSubagentProfile(cwd: string, profile: Omit<SubagentProfile, "scope" | "filePath">): SubagentProfile {
-  return saveSubagentProfile(cwd, "project", profile);
-}
-
-export function deleteProjectSubagentProfile(cwd: string, name: string): void {
-  deleteSubagentProfile(cwd, "project", name);
-}
-
 type ValidSubagentMetadataData = Record<string, unknown> & {
   version: 1;
   parentSessionId: string;
@@ -1000,7 +957,7 @@ export function scopeSubagentExtensions(names: readonly string[], packageRoots?:
 /**
  * The built-ins a child with `mcp: on` loads, by the paths the pi CLI's `-e builtin:<name>`
  * takes: listed there, they load under `noExtensions` too, with the `builtin:mcp` path the MCP
- * host and the read-only policy recognise (`lib/mcp-command.ts`). Their factories come from
+ * host and the read-only policy recognise (`packages/contracts/src/mcp-command.ts`). Their factories come from
  * `createSubagentMcpExtensions()`.
  */
 export const SUBAGENT_MCP_EXTENSION_PATHS: readonly string[] = ["builtin:tool-search", "builtin:mcp"];

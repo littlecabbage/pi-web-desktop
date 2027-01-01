@@ -1,7 +1,7 @@
 // A file's language by its extension: `/api/files ?type=read` names it, and a
 // tool card colors a read or written file with it.
 // The source view highlights every language here but text, pdf and word with
-// the Prism grammar of that name (lib/prism-language-table.ts); a name it lacks renders
+// the Prism grammar of that name (apps/web/src/content/highlighting/prism-language-table.ts); a name it lacks renders
 // plain. "html" and "markdown" also turn on FileViewer's Preview, so templates
 // that are not pages take "markup". `.m` stays plain: Objective-C and MATLAB
 // both use it.

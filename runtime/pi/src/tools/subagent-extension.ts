@@ -1,3 +1,5 @@
+import type { SubagentToolDetails } from "@pi-web-desktop/contracts/subagents";
+export type { SubagentToolDetails } from "@pi-web-desktop/contracts/subagents";
 import { Type } from "typebox";
 import {
   defineTool,
@@ -119,21 +121,6 @@ function waitTimeoutText(run: SubagentRunInfo | undefined, sessionId: string, ti
  * entry carries, so the chat would lose the link to the child session.
  */
 const SUBAGENT_TOOL_EXPOSURE = "model-only" satisfies ToolExposure;
-
-export interface SubagentToolDetails {
-  kind: "pi-web-subagent";
-  sessionId: string;
-  profile: string;
-  description: string;
-  status: SubagentRunInfo["status"];
-  runInBackground: boolean;
-  createdAt: string;
-  completedAt?: string;
-  error?: string;
-  worktreePath?: string;
-  worktreeBranch?: string;
-  worktreeCleanupError?: string;
-}
 
 export interface StartSubagentRequest {
   parentContext: ExtensionContext;

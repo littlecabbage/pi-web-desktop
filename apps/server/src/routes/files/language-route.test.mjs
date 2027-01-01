@@ -16,10 +16,10 @@ const jiti = createJiti(import.meta.url, {
   moduleCache: false,
 });
 const { GET } = await jiti.import("./content.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/allowed-roots.ts");
+const { allowFileRoot } = await jiti.import("../../../../../core/src/security/workspace-roots.ts");
 allowFileRoot(root);
 
-const { EXT_TO_LANGUAGE: extensionMap } = await jiti.import("../../../../../lib/file-languages.ts");
+const { EXT_TO_LANGUAGE: extensionMap } = await jiti.import("../../../../../packages/contracts/src/file-languages.ts");
 // PDF and Word files are streamed by ?type=read, never shown as source.
 const textExtensions = Object.keys(extensionMap)
   .filter((ext) => ext !== "pdf" && ext !== "docx");

@@ -155,13 +155,3 @@ export function describeGitRef(ref: string, currentBranch?: string | null): GitR
   if (/^(?:origin|upstream|remote)\//.test(ref)) return { raw: ref, label: ref, kind: "remote" };
   return { raw: ref, label: ref, kind: "branch" };
 }
-
-export function parseGitRefs(raw: string): string[] {
-  if (!raw.trim()) return [];
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => part.replace(/^HEAD -> /, ""))
-    .filter((part) => part !== "HEAD" && !part.endsWith("/HEAD"));
-}

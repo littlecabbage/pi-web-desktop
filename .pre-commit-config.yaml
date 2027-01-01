@@ -1,0 +1,26 @@
+minimum_pre_commit_version: "4.4.0"
+repos:
+  - repo: local
+    hooks:
+      - id: staged-diff
+        name: Check staged whitespace and conflict markers
+        language: unsupported
+        entry: git diff --cached --check
+        pass_filenames: false
+        always_run: true
+
+      # A rename or deletion can break a guide even when no Markdown is staged.
+      - id: documentation
+        name: Check guides and distribution links
+        language: unsupported
+        entry: node --test tests/agent-docs.test.mjs packaging/distribution.test.mjs
+        pass_filenames: false
+        always_run: true
+
+      - id: eslint
+        name: Lint staged JavaScript and TypeScript
+        language: unsupported
+        entry: node node_modules/eslint/bin/eslint.js --
+        files: '\.(?:[cm]?js|jsx|tsx?)$'
+        exclude: '^\.agents/'
+        require_serial: true

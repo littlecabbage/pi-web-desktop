@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-const { forgetRequestedCursor, loadOlderHistoryPage, onHistorySentinel } = await import("../../../../lib/chat-lazy-load.ts");
+const { forgetRequestedCursor, loadOlderHistoryPage, onHistorySentinel } = await import("../sessions/history/chat-lazy-load.ts");
 
 // Mounts the observer effect with the given history state; `reachTop()` is the
 // sentinel coming into view, `render(cursor)` the next cursor rendering.

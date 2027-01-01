@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { loadPagePart } from "@/lib/page-part";
+import { loadPagePart } from "@web/app/page-part";
 
 // Keep the rest of the workspace visible and mounted while this panel loads.
 export function lazyPanel<Props extends object>(load: () => Promise<ComponentType<Props>>) {

@@ -1,12 +1,9 @@
-"use client";
-
-import { useI18n } from "@/hooks/useI18n";
-import { ModelChoiceField } from "@web/settings/ModelChoiceField";
-import type { ModelOptions } from "@web/settings/model-options";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import type { PersonalizationProps } from "@pi-web-desktop/component-sdk/web";
 import { setTitleModel, useTitleModel } from "./client";
 import { titleModelLabels } from "./labels";
 
-export function TitleModelSettings(models: ModelOptions) {
+export function TitleModelSettings({ ModelChoiceField, ...models }: PersonalizationProps) {
   const { t, locale } = useI18n();
   const labels = titleModelLabels[locale];
   const choice = useTitleModel();

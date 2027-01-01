@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n/types";
+import type { Locale } from "@pi-web-desktop/i18n/types";
 
 const en = {
   test: "Test connection", idle: "Not tested", checking: "Checking", online: "Reachable",

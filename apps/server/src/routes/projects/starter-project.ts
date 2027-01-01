@@ -1,4 +1,4 @@
-import { ensureStarterProject } from "@/lib/starter-project";
+import { ensureStarterProject } from "../../services/files/starter-project.ts";
 
 // POST /api/starter-project
 // Creates ~/pi-cwd/starter with its sample files if it doesn't exist and returns

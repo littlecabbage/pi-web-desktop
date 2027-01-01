@@ -1,5 +1,5 @@
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { isProviderUsageId, queryProviderUsage } from "@/lib/provider-usage";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { isProviderUsageId, queryProviderUsage } from "@pi-web-desktop/pi-runtime/models/provider-usage";
 
 export async function POST(request: Request) {
   if (!isApiRequestAllowed(request)) return Response.json({ error: "Untrusted API request" }, { status: 403 });

@@ -1,9 +1,9 @@
-import type { McpSignInFlowInfo } from "@/lib/api-types";
-import { mcpRefusalResponse } from "@/lib/mcp-entry-request";
-import { cancelMcpSignIn, pasteMcpSignInRedirect, readMcpSignIn } from "@/lib/mcp-sign-in";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
+import type { McpSignInFlowInfo } from "@pi-web-desktop/contracts/api-types";
+import { mcpRefusalResponse } from "../../services/mcp/mcp-entry-request.ts";
+import { cancelMcpSignIn, pasteMcpSignInRedirect, readMcpSignIn } from "@pi-web-desktop/pi-runtime/mcp/sign-in";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
 
-// One Settings › MCP sign-in by its id (`lib/mcp-sign-in.ts`):
+// One Settings › MCP sign-in by its id (`runtime/pi/src/mcp/sign-in.ts`):
 //   GET     where it stands, which the panel polls about once a second;
 //   POST    { redirectUrl }: the address the browser was sent back to, for a
 //           browser that cannot reach Pi Web's loopback listener (another

@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
-import type { HttpProxySettingsResponse } from "@/lib/api-types";
-import { getGlobalSettingsPath, readGlobalSettings, updateGlobalSettings } from "@/lib/global-settings-file";
-import { parseHttpProxy, resolveHttpProxies, setHttpProxy } from "@/lib/http-dispatcher";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
+import type { HttpProxySettingsResponse } from "@pi-web-desktop/contracts/api-types";
+import { getGlobalSettingsPath, readGlobalSettings, updateGlobalSettings } from "@pi-web-desktop/pi-runtime/tools/global-settings-file";
+import { parseHttpProxy, resolveHttpProxies, setHttpProxy } from "../../http/http-dispatcher.ts";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
 
 function proxyResponse(proxyUrl: string | undefined) {
   const url = proxyUrl ? new URL(proxyUrl) : undefined;

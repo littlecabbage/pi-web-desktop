@@ -1,16 +1,16 @@
 import { createRoot } from "react-dom/client";
-import { startBackEntries } from "@/lib/back-entries";
+import { startBackEntries } from "@pi-web-desktop/component-sdk/back-entries";
 import { AppShell } from "./app/AppShell";
-import { PwaRegistration } from "./app/PwaRegistration";
-import { I18nProvider } from "./hooks/useI18n";
+import { PwaRegistration } from "@web/app/bootstrap/PwaRegistration";
+import { I18nProvider } from "@web/platform/I18nProvider";
 import "katex/dist/katex.min.css";
 import "./styles/globals.css";
-import "./styles/settings.css";
-import "./styles/sidebar.css";
-import "./styles/sidebar-menu.css";
-import "./styles/debug-panel.css";
-import "./styles/system-panels.css";
-import "./styles/session-info.css";
+import "./settings/settings.css";
+import "./workspace/sidebar/sidebar.css";
+import "./workspace/sidebar/sidebar-menu.css";
+import "./debug/debug-panel.css";
+import "./chat/system-panels.css";
+import "./app/toolbar/session-info.css";
 
 startBackEntries();
 const root = document.getElementById("root");

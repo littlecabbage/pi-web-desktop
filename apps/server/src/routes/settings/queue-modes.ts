@@ -1,8 +1,8 @@
 import { parseQueueModeUpdate } from "@pi-web-desktop/core/config/queue-modes";
 import { readQueueModes, writeQueueModes } from "@pi-web-desktop/pi-runtime/tools/queue-settings";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { errorMessage } from "@/lib/errors";
-import { applyQueueModesToLiveSessions } from "@/lib/rpc-manager";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { applyQueueModesToLiveSessions } from "../../services/agent/rpc-manager.ts";
 
 function errorResponse(error: unknown) {
   return Response.json({ error: errorMessage(error) }, { status: 500 });

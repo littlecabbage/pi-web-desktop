@@ -98,39 +98,17 @@ test("both platforms get the full source bundle but only four named artifacts en
 
 test("registry writes are opt-in, isolated and bound to the reviewed package or pinned commit", () => {
   assert.deepEqual(Object.keys(publish.on), ["workflow_dispatch"]);
-  const { tag, target } = publish.on.workflow_dispatch.inputs;
-  assert.ok(tag.required && target.required);
-  assert.deepEqual(target.options, ["npm", "ghcr"]);
+  assert.deepEqual(Object.keys(publish.on.workflow_dispatch.inputs), ["tag"]);
+  assert.ok(publish.on.workflow_dispatch.inputs.tag.required);
+  assert.deepEqual(Object.keys(publish.jobs).sort(), ["check-tag", "npm"]);
   assert.deepEqual(publish.permissions, { contents: "read" });
   assert.ok(check.if.includes(`github.repository == '${repo}'`));
   assert.match(check.if, /github.ref == 'refs\/heads\/main'/);
   assert.equal(check.steps[1].with.ref, "${{ steps.release.outputs.commit }}");
-  const { npm, container } = publish.jobs;
+  const { npm } = publish.jobs;
   assert.equal(npm.needs, "check-tag");
-  assert.equal(container.needs, "check-tag");
-  assert.equal(npm.if, "inputs.target == 'npm'");
-  assert.equal(container.if, "inputs.target == 'ghcr'");
   assert.deepEqual(npm.permissions, { contents: "read", "id-token": "write" });
-  assert.deepEqual(container.permissions, { contents: "read", packages: "write" });
   assert.equal(npm.steps.at(-1).run, "npm publish ./pi-web-desktop.tgz --access public --ignore-scripts");
-  assert.equal(container.steps[0].with.ref, "${{ needs.check-tag.outputs.commit }}");
-  assert.equal(container.env.IMAGE, `ghcr.io/${repo}`);
-  assert.equal(container.steps.at(-1).with.platforms, "linux/amd64,linux/arm64");
-});
-
-test("Pages only assembles the site and its scene on a main dispatch", () => {
-  const site = workflow("site-pages");
-  assert.deepEqual(site.on, { workflow_dispatch: null });
-  assert.deepEqual(site.permissions, { contents: "read" });
-  assert.ok(site.jobs.build.if.includes(`github.repository == '${repo}'`));
-  assert.match(site.jobs.build.if, /github.ref == 'refs\/heads\/main'/);
-  assert.equal(site.jobs.deploy.needs, "build");
-  assert.deepEqual(site.jobs.deploy.permissions, { pages: "write", "id-token": "write" });
-  assert.doesNotMatch(JSON.stringify(site), /demo|PAGES_BASE_PATH/);
-  const { steps } = site.jobs.build;
-  assert.ok(steps.some((s) => s["working-directory"] === "site/scene" && s.run.includes("npm run build")));
-  assert.match(steps.at(-2).run, /cp site\/scene\/dist\/scene\.mjs _site\/scene\.mjs/);
-  assert.equal(steps.at(-1).with.path, "_site");
 });
 
 // Execute the actual workflow scripts with fixture files and shell functions.
@@ -390,19 +368,9 @@ test("registry checks reject duplicate or newer versions by numeric components",
     tar() { echo "$MANIFEST"; }
     npm() { [[ "$*" == "view @littlecabbage/pi-web-desktop versions --json" ]] && echo "$VERSIONS"; }
   ` + publish.jobs.npm.steps[1].run;
-  const container = `
-    gh() {
-      case "$3" in
-        *packages\\?*) echo pi-web-desktop ;;
-        */container/pi-web-desktop/versions\\?*) echo "$TAGS" ;;
-        *) return 1 ;;
-      esac
-    }
-  ` + publish.jobs.container.steps[1].run;
   for (const other of ["0.9.0", version, "0.100.0"]) {
     const fail = other !== "0.9.0";
     run(cwd, npm, { DIGEST: "test", MANIFEST: JSON.stringify(manifest), VERSIONS: JSON.stringify([other]) }, fail);
-    run(cwd, container, { GITHUB_REPOSITORY_OWNER: "littlecabbage", OWNER_TYPE: "User", TAGS: `latest\n0.9\n${other}` }, fail);
   }
   run(cwd, npm, { DIGEST: "test", MANIFEST: JSON.stringify({ ...manifest, version: "0.25.0" }), VERSIONS: "[]" }, true);
 });

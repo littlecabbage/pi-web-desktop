@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("keeps the selection toolbar above the session sidebar", async () => {
-  const popoverSource = await readFile(new URL("./QuoteSelectionPopover.tsx", import.meta.url), "utf8");
+  const popoverSource = await readFile(new URL("./composer/QuoteSelectionPopover.tsx", import.meta.url), "utf8");
   const shellSource = await readFile(new URL("../app/AppShell.tsx", import.meta.url), "utf8");
 
   const toolbar = popoverSource.match(/role=\{quoteInputOpen \? "dialog" : "toolbar"\}[\s\S]*?(?:zIndex:\s*(\d+)|z-\[(\d+)\])/);

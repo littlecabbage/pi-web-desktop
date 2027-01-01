@@ -1,8 +1,8 @@
-import { workspaceWorktrees, WorktreeAccessError, WorktreeBranchInUseError, worktreeRemovalRequiresForce } from "@/lib/worktree";
-import { getAllowedFileRoots } from "@/lib/file-access";
-import { projectIdentityKey } from "@/lib/project-identity";
-import { errorMessage } from "@/lib/errors";
-import { cwdMissingBody } from "@/lib/missing-cwd";
+import { workspaceWorktrees, WorktreeAccessError, WorktreeBranchInUseError, worktreeRemovalRequiresForce } from "@pi-web-desktop/core/git/workspace";
+import { getAllowedFileRoots } from "../../security/file-access.ts";
+import { projectIdentityKey } from "@pi-web-desktop/core/git/project-identity";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { cwdMissingBody } from "@pi-web-desktop/contracts/missing-cwd";
 
 // GET /api/worktrees?cwd=  →  { projectRoot, projectKey, isGit, isTopLevel, currentWorktreePath, worktrees, removedWorktree? }
 export async function GET(req: Request) {

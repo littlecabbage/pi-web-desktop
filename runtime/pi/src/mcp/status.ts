@@ -4,8 +4,8 @@ import { samePath } from "@pi-web-desktop/core/security/paths";
 // The last known connection state of each `mcp.json` entry, for the status
 // dots of Settings › MCP (ADR 0006). GET /api/mcp reads files only and never
 // connects, so what a connection did comes from here: a Test writes its
-// result (`lib/mcp-test.ts`), and every open session's MCP host writes what
-// it sees (`lib/mcp-host.ts`), the latest write for the same content winning.
+// result (`runtime/pi/src/mcp/connection-test.ts`), and every open session's MCP host writes what
+// it sees (`runtime/pi/src/mcp/host.ts`), the latest write for the same content winning.
 // Route handlers are bundled separately and hot reload re-evaluates modules,
 // so the maps live on globalThis; a server restart forgets every state, which
 // only shows the servers as untested again.
@@ -58,7 +58,7 @@ export function mcpStatusKey(entry: McpStatusEntry): string {
 }
 
 // Who hears that a test connected: the MCP hosts of open sessions, which connect
-// the tested entry again when they hold it as failed (`lib/mcp-host.ts`). On
+// the tested entry again when they hold it as failed (`runtime/pi/src/mcp/host.ts`). On
 // globalThis like the records: the route that tests and the sessions may be
 // bundled apart.
 const TEST_CONNECTED_LISTENERS_KEY: symbol = Symbol.for("pi-web:mcp-test-connected-listeners");

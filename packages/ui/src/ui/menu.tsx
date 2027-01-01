@@ -1,5 +1,3 @@
-"use client";
-
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import type { ComponentPropsWithoutRef, Ref } from "react";
 import { cn } from "../lib/cn.ts";

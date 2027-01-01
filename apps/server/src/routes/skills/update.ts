@@ -1,8 +1,8 @@
-import { runNpx } from "@/lib/npx";
-import type { SkillInstallScope } from "@/lib/api-types";
-import { buildSkillUpdateArgs } from "@/lib/skill-updates";
-import { loadSkillsWithInstallInfo } from "@/lib/skills-service";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
+import { runNpx } from "../../services/settings/npx.ts";
+import type { SkillInstallScope } from "@pi-web-desktop/contracts/api-types";
+import { buildSkillUpdateArgs } from "@pi-web-desktop/pi-runtime/tools/skill-updates";
+import { loadSkillsWithInstallInfo } from "@pi-web-desktop/pi-runtime/tools/skills-service";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
 
 export async function POST(req: Request) {
   try {

@@ -6,7 +6,7 @@
  * marks where the inherited history ends. Its request sends the parent's
  * full tool list (so its prompt prefix matches the parent's and reuses the
  * parent's cache) but runs only the parent's read-mostly built-in tools,
- * enforced at call time by the policy extension in `lib/side-tool-policy.ts`.
+ * enforced at call time by the policy extension in `runtime/pi/src/tools/side-tool-policy.ts`.
  * It loads pi-web's `codemode` built-in as its parent does, so a Code mode
  * parent's declarations stay the same too. The prompt is not touched, so
  * providers with native mid-conversation updates keep the cached prefix.
@@ -21,7 +21,7 @@ export const SIDE_META_TYPE = "pi-web:side";
 /**
  * The tools a side chat may run of its parent's. Its request still names the
  * parent's full loadout (sideRequestToolNames) to keep the prompt cache warm;
- * the policy extension in `lib/side-tool-policy.ts` blocks calls to the rest.
+ * the policy extension in `runtime/pi/src/tools/side-tool-policy.ts` blocks calls to the rest.
  */
 export const SIDE_TOOLS: readonly string[] = ["read", "bash", "powershell", "grep", "find", "ls"];
 
@@ -131,7 +131,7 @@ export function sideRequestToolNames(
 /**
  * The tools a side chat may run of that loadout: it, cut down to `SIDE_TOOLS`,
  * and `codemode` when the parent's recorded loadout has it and its scripts have
- * one of those to call. The policy extension in `lib/side-tool-policy.ts`
+ * one of those to call. The policy extension in `runtime/pi/src/tools/side-tool-policy.ts`
  * enforces this at call time, scripts' calls included, and sideBoundaryText()
  * names it in the boundary message. Never more than the parent had, so a
  * Read-only parent stays without a shell.

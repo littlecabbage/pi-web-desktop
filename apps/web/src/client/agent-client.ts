@@ -1,6 +1,6 @@
 import { postJson } from "@pi-web-desktop/component-sdk/client";
 import type { AgentReply } from "@pi-web-desktop/contracts/agent";
-import { missingCwdFromBody } from "../../../../lib/missing-cwd";
+import { missingCwdFromBody } from "@pi-web-desktop/contracts/missing-cwd";
 
 export class AgentCommandError extends Error {
   constructor(

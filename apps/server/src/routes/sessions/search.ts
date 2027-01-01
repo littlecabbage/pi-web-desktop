@@ -1,4 +1,4 @@
-import { sessionCatalog } from "@/lib/session-reader";
+import { sessionCatalog } from "@pi-web-desktop/pi-runtime/sessions/session-reader";
 import { MAX_QUERY_LENGTH } from "@pi-web-desktop/core/sessions/search";
 
 export async function GET(request: Request) {

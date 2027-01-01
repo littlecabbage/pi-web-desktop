@@ -19,8 +19,8 @@ test.after(() => {
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { GET } = await jiti.import("./history.ts");
-const { allowFileRoot } = await jiti.import("../../../../../lib/file-access.ts");
-const { readOnlyGitEnvironment } = await jiti.import("../../../../../lib/git-environment.ts");
+const { allowFileRoot } = await jiti.import("../../security/file-access.ts");
+const { readOnlyGitEnvironment } = await jiti.import("../../../../../core/src/git/environment.ts");
 const allowed = join(base, "allowed");
 mkdirSync(allowed);
 allowFileRoot(allowed);

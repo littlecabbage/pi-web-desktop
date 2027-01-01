@@ -1,5 +1,7 @@
 # Independent HTTP service
 
+See [module ownership](../../docs/architecture/boundaries.md) for the API boundary and [runtime](../../docs/architecture/runtime.md) for session lifecycle.
+
 From the repository root, run `npm ci`, then `npm run build`. The production
 service serves the sibling `apps/web/dist` build. Use `npm start` for normal use,
 or launch the service directly for an isolated test.

@@ -1,20 +1,20 @@
 import { projectNameRefusal } from "@pi-web-desktop/core/sessions/ui-state";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
 import {
   readSessionUiState,
   SessionUiStateLockedError,
   updateSessionUiState,
-} from "@/lib/session-ui-state";
+} from "../../services/sessions/session-ui-state.ts";
 import {
   parseSessionUiStateRequest,
   type SessionUiStateErrorResponse,
   type SessionUiStateRefusalReason,
   type SessionUiStateResponse,
-} from "@/lib/session-ui-state-shared";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/contracts/session-ui-state";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // The sidebar's pins, archive, project order, project names and read times
-// (lib/session-ui-state.ts). Ids and projectKeys are not checked against the
+// (apps/server/src/services/sessions/session-ui-state.ts). Ids and projectKeys are not checked against the
 // session list: an entry for a session that is gone is harmless, and deleting
 // a session removes its entry; a project no longer shown keeps its place in
 // the order and its name.

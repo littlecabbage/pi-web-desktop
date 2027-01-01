@@ -1,13 +1,13 @@
-import type { McpErrorResponse, McpSignInFlowInfo } from "@/lib/api-types";
-import { isMcpDisabledByOperator } from "@/lib/builtin-extensions";
-import { isMcpEntryRefusal, mcpEntryRefusalResponse, mcpProjectTrustRefusal, readConnectableMcpEntry } from "@/lib/mcp-entry-request";
-import { createMcpSignInDeps, mcpOAuthUrl, startMcpSignIn } from "@/lib/mcp-sign-in";
-import { errorMessage } from "@/lib/errors";
+import type { McpErrorResponse, McpSignInFlowInfo } from "@pi-web-desktop/contracts/api-types";
+import { isMcpDisabledByOperator } from "@pi-web-desktop/pi-runtime/extensions/builtins";
+import { isMcpEntryRefusal, mcpEntryRefusalResponse, mcpProjectTrustRefusal, readConnectableMcpEntry } from "../../services/mcp/mcp-entry-request.ts";
+import { createMcpSignInDeps, mcpOAuthUrl, startMcpSignIn } from "@pi-web-desktop/pi-runtime/mcp/sign-in";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 // Settings › MCP's sign-in (ADR 0006): starts signing in to one OAuth server
 // of the global `mcp.json` or the panel's project `.pi/mcp.json`, or joins the
 // sign-in already under way for its URL, and answers at once with the flow
-// (`lib/mcp-sign-in.ts`). The browser then polls, pastes and cancels through
+// (`runtime/pi/src/mcp/sign-in.ts`). The browser then polls, pastes and cancels through
 // `/api/mcp/sign-in/[flowId]`; the flow is never tied to this request.
 // Connecting may run a `!command` value (a header, `oauth.clientSecret`), so
 // the entry passes every check a Test makes (`readConnectableMcpEntry()`),

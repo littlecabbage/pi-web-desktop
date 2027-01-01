@@ -1,4 +1,4 @@
-import { readSessionEntryById } from "@/lib/session-entry-read";
+import { readSessionEntryById } from "../../services/sessions/session-entry-read.ts";
 
 export async function GET(
   req: Request,

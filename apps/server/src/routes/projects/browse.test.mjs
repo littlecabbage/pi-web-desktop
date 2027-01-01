@@ -21,7 +21,7 @@ test("the directory picker creates and lists names without granting file access"
   const agent = join(base, "agent");
   mkdirSync(agent);
   process.env.PI_CODING_AGENT_DIR = agent;
-  const { getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../../../../lib/file-access.ts");
+  const { getAllowedFileRoots, isExistingFilePathAllowed } = await jiti.import("../../security/file-access.ts");
   const name = "folder [中文]";
   const url = new URL("http://localhost/api/cwd/browse");
   const get = path => {

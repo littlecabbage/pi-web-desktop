@@ -104,7 +104,8 @@ Restart Pi Web Desktop after repair.
 ## Verification
 
 Run `npm test` for native PTY, lease, output cursor, input queue, and storage
-checks. `npm run test:terminal` starts an isolated development server and runs
-desktop/mobile browser checks using generated session fixtures. Install the
-Playwright Chromium browser first with `npx playwright install chromium`.
+checks. With Google Chrome installed, run `npm run build` followed by
+`npm run test:terminal`. The test starts the built CLI on an isolated port
+and uses generated sessions for desktop and mobile checks. To exercise an
+installed package, set `E2E_SERVER_DIR` to the directory containing its `bin/pi-web.js`.
 The browser check prints the temporary location of its screenshots and log.

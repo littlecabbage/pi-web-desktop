@@ -5,7 +5,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, jsx: { runtime: "automatic" } });
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
 const { SessionTitleAction } = await jiti.import("./SessionTitleAction.tsx");
 
 test("the optional title action keeps its accessible name when the toolbar hides its label", () => {

@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
-import { getGlobalSettingsPath, readGlobalSettings, updateGlobalSettings } from "@/lib/global-settings-file";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { errorMessage } from "@/lib/errors";
-import { isRecord } from "@/lib/is-record";
-import { DEFAULT_NOTICE_SETTINGS, isNoticeSettingKey, type NoticeSettings } from "@/lib/transcript-notices";
-import { migrateNoticeSettings, noticeSettingsOf } from "@/lib/transcript-notices-server";
+import { getGlobalSettingsPath, readGlobalSettings, updateGlobalSettings } from "@pi-web-desktop/pi-runtime/tools/global-settings-file";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
+import { DEFAULT_NOTICE_SETTINGS, isNoticeSettingKey, type NoticeSettings } from "@pi-web-desktop/contracts/transcript-notices";
+import { migrateNoticeSettings, noticeSettingsOf } from "@pi-web-desktop/pi-runtime/sessions/transcript-notices-server";
 
 // Settings › General's switches for pi's own `notices.*` (#1265, pi 1.6.1), in
 // the global settings.json under the lock pi's SettingsManager takes. A save

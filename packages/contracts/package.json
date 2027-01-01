@@ -6,6 +6,8 @@
   "exports": {
     "./agent": "./src/agent.ts",
     "./components": "./src/components.ts",
+    "./terminal": "./src/terminal.ts",
+    "./models": "./src/models.ts",
     "./model-choice": "./src/model-choice.ts",
     "./frontmatter": "./src/frontmatter.ts",
     "./errors": "./src/errors.ts",
@@ -28,6 +30,25 @@
     "./host-env": "./src/host-env.ts",
     "./tool-presets": "./src/tool-presets.ts",
     "./subagents": "./src/subagents.ts",
-    "./thinking-levels": "./src/thinking-levels.ts"
+    "./thinking-levels": "./src/thinking-levels.ts",
+    "./api-types": "./src/api-types.ts",
+    "./brand": "./src/brand.ts",
+    "./debug-types": "./src/debug-types.ts",
+    "./default-cwd-name": "./src/default-cwd-name.ts",
+    "./file-paths": "./src/file-paths.ts",
+    "./file-version": "./src/file-version.ts",
+    "./html-preview-sandbox": "./src/html-preview-sandbox.ts",
+    "./interrupt-key": "./src/interrupt-key.ts",
+    "./missing-cwd": "./src/missing-cwd.ts",
+    "./model-context": "./src/model-context.ts",
+    "./model-image-limits": "./src/model-image-limits.ts",
+    "./model-provider-check": "./src/model-provider-check.ts",
+    "./model-sampling-params": "./src/model-sampling-params.ts",
+    "./provider-listing": "./src/provider-listing.ts",
+    "./provider-usage-ids": "./src/provider-usage-ids.ts",
+    "./session-family": "./src/session-family.ts",
+    "./startup-issues": "./src/startup-issues.ts",
+    "./transcript-notices": "./src/transcript-notices.ts",
+    "./workspace": "./src/workspace.ts"
   }
 }

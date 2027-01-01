@@ -1,9 +1,9 @@
 import type { SessionFamily } from "@pi-web-desktop/contracts/sessions";
 import type { ProjectPinRequest, WorkspaceCatalog } from "@pi-web-desktop/component-sdk/web";
-import { isFamilyArchived, projectNameOf } from "@/lib/session-tree";
-import type { SessionUiState } from "@/lib/session-ui-state-shared";
-import type { SessionInfo } from "@/lib/types";
-import { workspaceKeyOf } from "@/lib/workspace-memory";
+import { isFamilyArchived, projectNameOf } from "@pi-web-desktop/contracts/workspace";
+import type { SessionUiState } from "@pi-web-desktop/contracts/session-ui-state";
+import type { SessionInfo } from "@pi-web-desktop/contracts/sessions";
+import { workspaceKeyOf } from "@pi-web-desktop/contracts/workspace";
 
 const SESSION_LIMIT = 5;
 export const HOME_PROJECT_LIMIT = 4;

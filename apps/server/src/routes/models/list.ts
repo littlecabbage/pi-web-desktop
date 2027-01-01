@@ -8,13 +8,13 @@ import {
   withModelRuntimeError,
   withSafeModelLoadFailure,
   type ModelsData,
-} from "@/lib/models-cache";
-import { orderSelectorModels, resolveVisibleModels, selectInitialModelScope } from "@/lib/model-scope";
-import { getAllowedFileRoots, isExistingFilePathAllowed } from "@/lib/file-access";
-import { createSettingsManagerForCwd, getModelRuntimeForCwd } from "@/lib/model-runtime";
-import { providerDisplayNames, withDeferredProviderModels } from "@/lib/deferred-provider-models";
-import { inferRemovedWorktree } from "@/lib/worktree";
-import { cwdMissingBody } from "@/lib/missing-cwd";
+} from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { orderSelectorModels, resolveVisibleModels, selectInitialModelScope } from "@pi-web-desktop/pi-runtime/models/model-scope";
+import { getAllowedFileRoots, isExistingFilePathAllowed } from "../../security/file-access.ts";
+import { createSettingsManagerForCwd, getModelRuntimeForCwd } from "@pi-web-desktop/pi-runtime/models/model-runtime";
+import { providerDisplayNames, withDeferredProviderModels } from "@pi-web-desktop/pi-runtime/models/deferred-provider-models";
+import { inferRemovedWorktree } from "@pi-web-desktop/core/git/workspace";
+import { cwdMissingBody } from "@pi-web-desktop/contracts/missing-cwd";
 
 async function loadModels(cwd: string, scopeAll = false): Promise<ModelsData> {
   const nameMap = new Map<string, string>();

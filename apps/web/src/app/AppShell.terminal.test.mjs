@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { newTerminalTab, nextTerminalNumber, restoreTerminalTabs, terminalTabLabel } from "../workspace/terminal-tab-state.ts";
+import { newTerminalTab, nextTerminalNumber, restoreTerminalTabs, terminalTabLabel } from "../workspace/tabs/terminal-tab-state.ts";
 
 test("restored workspace tabs retain terminal identity and never request a new shell", () => {
   const first = newTerminalTab("/repo/worktree-a");

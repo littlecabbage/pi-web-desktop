@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes } from "react";
-import { useBackToClose } from "@/hooks/useBackToClose";
+import { useBackToClose } from "@pi-web-desktop/component-sdk/useBackToClose";
 
 // Match the session tree's touch thresholds, without starting a drag.
 const HOLD_MS = 350;

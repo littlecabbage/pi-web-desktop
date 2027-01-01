@@ -1,5 +1,5 @@
-import { validAlias } from "@web/storage/stored-machines";
-import { terminalWidth } from "@/lib/ansi";
+import { validAlias } from "@pi-web-desktop/component-sdk/stored-machines";
+import { terminalWidth } from "@pi-web-desktop/session-content/ansi";
 import type { Machine } from "./machines";
 
 let graphemeSegmenter: Intl.Segmenter | null | undefined;

@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
-import { scrollParent } from "@/lib/scroll-parent";
+import { scrollParent } from "@web/platform/scroll-parent";
 
 /**
  * Keeps the control of a long block where it was clicked when the block folds.

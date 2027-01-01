@@ -6,16 +6,16 @@ import { renderHook } from "../../../apps/web/src/hooks/__fixtures__/react-hook-
 
 const shim = fileURLToPath(new URL("../../../apps/web/src/hooks/__fixtures__/react-hook-shim.mjs", import.meta.url));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true, alias: { react: shim } });
-const { useWorkspaceView, useWorkspaceActions } = await jiti.import("@web/app/use-workspace-view");
+const { useWorkspaceView, useWorkspaceActions } = await jiti.import("@web/app/navigation/use-workspace-view");
 const { homePreference } = await jiti.import("./preference.ts");
-const { getInitialNavigation } = await jiti.import("@/lib/initial-navigation");
+const { getInitialNavigation } = await jiti.import("../../../apps/web/src/app/navigation/initial-navigation.ts");
 
 function useHome() {
   const { sessionId, requestedCwd } = getInitialNavigation(window.location.searchParams);
   return useWorkspaceView(homePreference, !!(sessionId || requestedCwd));
 }
 
-const { getTabOpen, setTabOpenNewSession, setTabOpenSession } = await jiti.import("@/lib/tab-session");
+const { getTabOpen, setTabOpenNewSession, setTabOpenSession } = await jiti.import("../../../apps/web/src/storage/tab-session.ts");
 
 const origin = "http://localhost:30142";
 

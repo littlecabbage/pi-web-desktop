@@ -1,14 +1,11 @@
-"use client";
-
 import { useState } from "react";
-import { useI18n } from "@/hooks/useI18n";
-import { ModelChoiceField } from "@web/settings/ModelChoiceField";
-import type { ModelOptions } from "@web/settings/model-options";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
+import type { PersonalizationProps } from "@pi-web-desktop/component-sdk/web";
 import { modes, type Mode } from "../contract";
 import { labels } from "./labels";
 import { parsePreference, savePreference, usePreference } from "./preference";
 
-function ModeRow({ mode, ...models }: ModelOptions & { mode: Mode }) {
+function ModeRow({ mode, ModelChoiceField, ...models }: PersonalizationProps & { mode: Mode }) {
   const { locale } = useI18n();
   const copy = labels[locale];
   const model = parsePreference(usePreference(mode));
@@ -25,7 +22,7 @@ function ModeRow({ mode, ...models }: ModelOptions & { mode: Mode }) {
   );
 }
 
-export function PromptModelSettings(props: ModelOptions) {
+export function PromptModelSettings(props: PersonalizationProps) {
   const { locale } = useI18n();
   return (
     <section className="settings-general-section">

@@ -1,61 +1,18 @@
 # Pi Web Desktop
 
-[中文文档](./docs/README.zh-CN.md) | [日本語](./docs/README.ja.md) | [Русский](./docs/README.ru.md)
+[简体中文](./docs/README.zh-CN.md) | [日本語](./docs/README.ja.md) | [Русский](./docs/README.ru.md)
 
-Pi Web Desktop is a desktop and browser workspace for the [pi coding agent](https://github.com/earendil-works/pi). Resume a CLI session from Home, review files and Git diffs in adjacent tabs, and run tests in the docked terminal. Switch between local and remote machines from the sidebar. Each machine keeps its own sessions.
+Pick up a [pi coding agent](https://github.com/earendil-works/pi) session where you left it in the CLI. Read the diff beside the conversation, edit a file and run tests in a docked terminal. The desktop app and browser use the same workspace.
 
-**[Latest stable release](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [Run from source](#quick-start) · [Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**[Latest stable release](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [Get started](#quick-start) · [Work remotely](#remote-access) · [Build from source](#development) · [Documentation](./docs/README.md)
 
 ![Pi Web Desktop Home with recent projects, sessions and the local machine sidebar](./docs/screenshot2.png)
 
-## Features
-
-On Apple silicon Macs and Windows PCs, the standalone app starts its own local service and opens the workspace in a Tauri window. To work in your browser instead, use the CLI.
-
-- **Home**: pin projects, resume recent sessions from project cards, search across sessions or open a new folder.
-- **Multiple machines**: add trusted Pi Web Desktop servers in **Settings → Remote machines**. Check reachability in the sidebar and open a server in a new tab or, if it allows embedding, in the current window. Sessions stay on their own machines.
-- **Central file tabs** open files and Git diffs alongside the Session tab. Chats in a project share file tabs. Use **Split view** to keep a file visible as you switch chats.
-- **Dockable terminal**: open multiple shells in the same folder. Dock them below the workspace or on the right, or hide the terminal without stopping your commands.
-- **Prompt optimization**: in the composer, choose **Quick rewrite** to tighten the wording or **Deep rewrite** to refine goals and constraints. Only the draft text goes to the rewrite model, not attachments or chat history. You decide when to send the message.
-- **Custom session title model**: in **Settings → Personalization**, choose a model for **Generate title**. It receives a chat excerpt when you click the command. Your chat model stays the same.
-
-<details>
-<summary>More on sessions, files and settings</summary>
-
-- **Session workspace**: browse, resume, rename, export, and delete conversations grouped by project, with running state, context usage, cost, and compaction details.
-- **Two ways to branch**: **New session** creates an independent session file from an earlier message; **Edit from here** creates a branch inside the current session.
-- **Reference another session**: type `#` in the composer, choose a conversation, and include its bounded transcript as historical context in your message.
-- **Project file tools**: browse and upload files, inspect Git diffs, and preview source, Markdown, images, audio, PDFs, and DOCX files with automatic refresh.
-- **Git worktrees**: switch checkouts from the sidebar while keeping sessions from the same repository grouped together.
-- **Web-based configuration**: manage provider login and API keys, models, model tests, plugin packages, and skills without leaving Pi Web Desktop.
-- **English, Simplified Chinese, Traditional Chinese, Korean, Russian, and Arabic UI**: Pi Web Desktop follows the browser language initially. Change it under Settings → General → Language.
-
-</details>
+*Home with sample projects and recent sessions.*
 
 ## Quick Start
 
-**Run from source** with Git, Node.js 22.19.0 or later and npm. This starts the browser interface, not the packaged desktop app.
-
-> **Before upgrading:** the web interface and API have **no built-in authentication**. Check the listening address and any reverse proxy. If you relied on the old password, restrict the service to loopback and [secure remote access](#remote-access) before starting this version. Model provider and MCP sign-ins are unchanged.
-
-```bash
-git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
-cd pi-web-desktop
-npm ci
-npm run dev
-```
-
-Open [http://127.0.0.1:30141](http://127.0.0.1:30141) and choose a project or resume a session from **Home**. If pi has no model configured, connect a provider under **Settings → Models**. Press `Ctrl+C` in the terminal to stop the development server.
-
-For installation, use the [latest stable release](https://github.com/littlecabbage/pi-web-desktop/releases/latest). The [nightly preview](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly) tracks successful builds of `main`.
-
-- **Desktop:** follow the [Mac DMG](./docs/macos-app.md) or [Windows installer](./docs/windows-app.md) guide.
-- **Browser:** download `pi-web-desktop.tgz` from the same release. With Node.js 22.19.0 or later, run `npm install -g ./pi-web-desktop.tgz` in the download directory, then `pi-web-desktop`.
-
-<details>
-<summary>Stable desktop downloads and CLI installation</summary>
-
-If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-and-rolling-back) and install the latest stable release.
+Install the desktop app for a standalone window or run the CLI to work in a browser. To change the code, [start the development server](#development).
 
 ### Desktop App
 
@@ -64,17 +21,21 @@ If you use preview 0.25.x or 0.26.0, [back up your data](#migrating-from-pi-web-
 | **Mac · Tauri** | [Apple silicon · DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) | macOS 13.5 or later |
 | **Windows · Tauri** | [x64 installer](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) · [Arm64 installer](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) | Windows 10 or 11 |
 
-- **[Mac](./docs/macos-app.md)**: open the DMG and drag `Pi Web Desktop.app` into Applications. The app is ad-hoc signed, not notarized by Apple.
-- **[Windows](./docs/windows-app.md)**: verify the source, run the matching `Setup.exe` installer, then open Pi Web Desktop (`Pi Web Desktop.exe`) from Start. The installers are unsigned and may trigger SmartScreen.
+The desktop app includes Node.js and starts a local service. The [Mac app](./docs/macos-app.md) has an ad hoc signature and no Apple notarization. The unsigned [Windows installer](./docs/windows-app.md) requires administrator approval and may trigger SmartScreen. The Windows guide also covers portable ZIPs.
 
-### CLI from GitHub Releases
+### Browser on Linux, macOS or Windows
 
-With Node.js 22.19.0 or newer, install the published tarball using npm. No npm registry release of this package is required.
+> **Keep the service on `127.0.0.1`.** The web interface and API have no login. Anyone who can connect can read files and run commands. If you relied on a legacy password, [restrict access](#remote-access) before starting.
+
+With Node.js 22.19.0 or later and npm, install the stable CLI from GitHub Releases and start it.
 
 ```bash
 npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
 pi-web-desktop
 ```
+
+<details>
+<summary>Try once, check status, update or uninstall</summary>
 
 Use `npx` to try the same release without installing it globally.
 
@@ -82,15 +43,13 @@ Use `npx` to try the same release without installing it globally.
 npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
 ```
 
-If no browser opens, go to [http://127.0.0.1:30141](http://127.0.0.1:30141).
-
-#### Manage a global installation
+**Manage a global installation**
 
 ```bash
 pi-web-desktop version          # print the installed version
 pi-web-desktop status           # list running servers
-pi-web-desktop stop [--port N]  # stop a running server
-pi-web-desktop open [--port N]  # open a running server in the browser
+pi-web-desktop stop             # stop a running server
+pi-web-desktop open             # open a running server in the browser
 pi-web-desktop update --check   # check for a newer stable GitHub release
 ```
 
@@ -98,13 +57,55 @@ To update, finish active tasks, run `pi-web-desktop stop`, then `pi-web-desktop 
 
 </details>
 
-### Migrating from Pi Web and rolling back
+## From a session to a tested change
+
+1. **Open a project.** In the browser, go to <http://127.0.0.1:30141>. Choose a folder or resume a session. If this is your first time using pi, connect a provider under **Settings → Models**.
+2. **Work in the right checkout.** Pick a [Git worktree](./docs/worktrees.md) to isolate a branch. Open a file or diff beside the chat. File tabs belong to the project, so switching chats keeps them available.
+3. **Verify the result.** Run the project's tests in the [terminal](./docs/terminal.md). Dock it on the right or below the editor. Hiding the panel keeps commands running.
+
+To see your CLI sessions, run the service under the same account and in the same environment as pi, including WSL if applicable. Both use `~/.pi/agent` or `PI_CODING_AGENT_DIR` for sessions, models and credentials. Let only one service write to a session at a time.
+
+<details>
+<summary>Branch a conversation, reference a session or change the interface language</summary>
+
+- At an earlier message, **New session** creates a separate session file. **Edit from here** creates a branch in the current session.
+- Type `#` in the composer to include a limited excerpt from another session as context.
+- To override the browser language, choose **Settings → General → Language**. See [available languages](./docs/i18n.md#current-languages).
+
+</details>
+
+### Optional features
+
+Chats, files, the terminal and settings stay available when all six [optional components](./docs/development/components.md) are disabled.
+
+- **Navigation.** Home shows up to four projects. Pin one to keep its place. You can also switch between trusted machines and preview earlier turns. Each machine keeps its own sessions.
+- **Git history.** Open the commit graph for the current project. File diffs remain available with the graph disabled.
+- **Model actions.** **Quick rewrite** and **Deep rewrite** send only the draft text to the rewrite model. Review the result before sending. Generating a title can send an excerpt to a separate model without changing the chat model.
+
+[pi extensions](./docs/extensions.md) use the same setup as the CLI. An extension can display a tool or command through a [web card](./docs/integrations.md#web-cards-for-extension-tools-and-commands).
+
+## Remote Access
+
+Run the service on the machine that holds the project. Keep it on loopback and grant access through SSH or Tailscale. Never expose the port directly to the internet.
+
+For example, run `pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141` on the server. On the client, replace `user@server` with your SSH destination and open an [SSH tunnel](https://man.openbsd.org/ssh.1#L).
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
+```
+
+Open <http://127.0.0.1:40141> on the client while the tunnel is running. Another option is [Tailscale Serve with restricted access](./docs/http2.md#tailscale-serve). If a proxy forwards a custom hostname, add it to `PI_WEB_DESKTOP_ALLOWED_HOSTS`. This setting checks hostnames only. Configure user access separately.
+
+Once access is restricted, add the server URL under **Settings → Remote machines** to open it from the sidebar.
+
+## Migrating from Pi Web and rolling back
 
 1. Keep the previous app or installer. Finish tasks, disable its login item and quit it, or run the old `pi-web stop`. Back up your pi agent directory securely before switching.
 2. Use the same account and `~/.pi/agent` (or `PI_CODING_AGENT_DIR`). No session import is necessary. Never write to one session from two servers. Browser drafts and preferences may not follow you to another port or the Tauri window.
 3. The new CLI tracks its processes separately under the agent directory. To roll back, quit the new app or run `pi-web-desktop stop`, then reopen the old app or run `pi-web` with its previous settings. Keep the shared pi data.
 
-**Moving browser data across origins**
+<details>
+<summary>Moving browser data across origins</summary>
 
 1. The old app cannot export browser data. Stop it, then run the **new version at the old address** (same scheme, hostname and port). Open it in the original browser profile.
 2. Export JSON under **Settings → General → Transfer browser data**. Keep it private: it contains plain-text drafts, machine shortcuts, Home state and the title model choice, not pi session files or sign-in credentials.
@@ -114,9 +115,14 @@ Import merges machine lists by address without overwriting local entries, drafts
 
 If an earlier build already marked a transfer complete, it did not record which items were skipped. Check the destination before making a fresh export. A new export can bring back drafts you previously cleared.
 
+</details>
+
 ## Configuration
 
 CLI flags take precedence over `PI_WEB_DESKTOP_*`. The corresponding upstream `PI_WEB_*` variables are compatibility fallbacks only. Leave pi's own `PI_CODING_AGENT_DIR` unchanged.
+
+<details>
+<summary>Options, environment variables and examples</summary>
 
 **Listening address:** the CLI accepts the legacy `PI_WEB_HOSTNAME` only for loopback. For any other value, such as `0.0.0.0`, it warns and falls back to `127.0.0.1`. To listen outside loopback, you must explicitly set `PI_WEB_DESKTOP_HOSTNAME` or pass `--hostname` (`-H`). Neither enables web authentication. See [Remote Access](#remote-access).
 
@@ -135,32 +141,15 @@ CLI flags take precedence over `PI_WEB_DESKTOP_*`. The corresponding upstream `P
 | `PI_WEB_DESKTOP_SHUTDOWN_DEADLINE_MS` | Milliseconds extensions get to handle `session_shutdown` | `5000` (5 s) |
 | `PI_CODEMODE_MAX_WORKERS` | Codemode scripts running at once, across all sessions; each may use up to 256 MB | `8` |
 
-For example:
-
 ```bash
 pi-web-desktop -p 8080 --no-open
 PI_WEB_DESKTOP_APP_NAME='Work Pi' pi-web-desktop
 ```
 
-### Remote Access
+</details>
 
-Anyone who can reach the service can run commands on this computer. **Never expose it directly to the internet.** The desktop apps use loopback. Keep the CLI on `127.0.0.1` and restrict access to trusted users.
-
-For example, run `pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141` on the server. On the client, replace `user@server` with your SSH destination and open an [SSH tunnel](https://man.openbsd.org/ssh.1#L).
-
-```bash
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
-```
-
-Open <http://127.0.0.1:40141> on the client while the tunnel is running. Another option is [Tailscale Serve with restricted access](./docs/docker.md#from-a-phone-or-another-computer). If a proxy forwards a custom hostname, add it to `PI_WEB_DESKTOP_ALLOWED_HOSTS`. This setting checks hostnames only. Configure user access separately.
-
-Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi Web Desktop over HTTP/2](./docs/http2.md).
-
-### Docker
-
-[Build locally with Docker Compose](./docs/docker.md). GHCR images are optional and published manually, not on every release.
-
-### HTTP Proxy
+<details>
+<summary>Proxy for model requests</summary>
 
 Model requests go through the proxy in `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`.
 
@@ -182,51 +171,45 @@ $env:NO_PROXY = "localhost,127.0.0.1"
 pi-web-desktop
 ```
 
-## Notes
-
-- **Shared with pi**: Pi Web Desktop uses pi's `~/.pi/agent` (or `PI_CODING_AGENT_DIR`), so sessions, models, settings and provider credentials are the same in both. To share sessions, run Pi Web Desktop where pi runs: the same machine, container or WSL.
-- **File access**: the file browser shows only the project folders Pi Web Desktop knows about, not the whole disk.
-- **Git worktrees**: see [Worktrees in Pi Web Desktop](./docs/worktrees.md).
-- [pi plugins](./docs/extensions.md) share the CLI setup. Optional [web cards](./docs/integrations.md#web-cards-for-extension-tools-and-commands) display tools and commands in the chat or a side tab. See the [examples](./docs/extensions.md#plugins-with-web-cards) and [integration hooks](./docs/integrations.md).
+</details>
 
 ## Development
 
-Follow [Quick Start](#quick-start) to run from source. From the repository root, run the common checks with:
+Use Git, Node.js 22.19.0 or later and npm. The development server runs the React workspace and Node service together.
 
 ```bash
-npm test
-npm run typecheck
-npm run lint
+git clone --branch dev-refactor https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
+npm ci
+npm run dev
 ```
 
-Use `npm run dev` for the local Vite client and Node service. For a production run, use `npm run build` and then `npm start`. The [release guide](docs/release.md) covers building a standalone CLI package.
+Open <http://127.0.0.1:30141>. Stop development with `Ctrl+C` before using `npm run build` and `npm start` to check the production build.
 
-Before starting on a feature, read [Contributing](./CONTRIBUTING.md) for what is in scope and the pull request checklist.
+| Area | Code |
+| --- | --- |
+| React workspace and native window | `apps/web/` · `apps/desktop/` |
+| CLI, HTTP and event streams | `apps/cli/` · `apps/server/` |
+| Application logic and pi SDK adapters | `core/` · `runtime/pi/` |
+| Shared libraries and optional features | `packages/` · `components/` |
+| Test suites and distribution | `tests/` · `packaging/` |
 
-Contributor guides: [Internationalization](./docs/i18n.md) and [Release process](./docs/release.md).
+Read the [design principles](./design-princlple.md) and [contribution guide](./CONTRIBUTING.md). You can enable [pre-commit checks](./CONTRIBUTING.md#pre-commit-checks) locally. Before opening a pull request, run `npm run typecheck`, `npm run lint` and `npm test`.
 
-Pushing a tag alone does not publish. A maintainer must [run Desktop manually](./docs/release.md) on `main` (`workflow_dispatch`), setting `tag` to an existing `vX.Y.Z` tag at the head of `main` and `confirm_sha` to that commit's full SHA. CI must pass for that commit.
+[Documentation](./docs/README.md) · [Development](./docs/development/getting-started.md) · [Architecture](./docs/architecture/overview.md) · [Tests](./tests/README.md) · [Internationalization](./docs/i18n.md) · [Release process](./docs/release.md)
 
-## Repository Layout
+<details>
+<summary>How maintainers publish a stable version</summary>
 
-```text
-apps/web/        React workspace and Vite build
-apps/server/     HTTP, streaming and static assets
-apps/cli/        CLI and service ownership
-core/            Local application services
-runtime/pi/      pi SDK adapters
-packages/        Shared contracts, UI and component SDK
-components/      Optional desktop components
-lib/             Session, agent, model, file, Git, and security logic
-public/          Static assets and PWA files
-bin/             npm CLI entrypoint and launch option parsing
-apps/desktop/    Standalone Tauri app for macOS and Windows
-packaging/       Runtime packaging and distribution checks
-docs/            User and contributor guides
-site/            Static home page (manual Pages deployment)
-```
+Successful Desktop builds of `dev-refactor` update the [nightly preview](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly).
 
-See [AGENTS.md](./AGENTS.md) for the development notes and the topic notes in `docs/agents/`.
+Pushing a tag alone does not publish. A maintainer must [run Desktop manually](./docs/release.md) on `dev-refactor` (`workflow_dispatch`), setting `tag` to an existing `vX.Y.Z` tag at the head of `dev-refactor` and `confirm_sha` to that commit's full SHA. CI must pass for that commit.
+
+Publishing the verified tarball to npm requires a separate manual run of **Publish** on `main`.
+
+</details>
+
+[Changelog](./CHANGELOG.md) · [Report a security issue](./SECURITY.md) · [Issues](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ## License
 

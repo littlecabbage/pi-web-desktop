@@ -1,5 +1,5 @@
 import { isModelRef, type ModelRef } from "@pi-web-desktop/contracts/model-choice";
-import { isRecord } from "@/lib/is-record";
+import { isRecord } from "@pi-web-desktop/contracts/is-record";
 
 export const modes = ["quick", "deep", "clarify"] as const;
 export type Mode = (typeof modes)[number];

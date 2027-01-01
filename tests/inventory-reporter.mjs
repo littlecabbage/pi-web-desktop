@@ -6,9 +6,20 @@ export const testMoves = JSON.parse(readFileSync(new URL("./fixtures/web-test-mo
 
 const renamed = JSON.parse(readFileSync(new URL("./fixtures/renamed-tests.json", import.meta.url), "utf8"));
 
+// A suite may have moved more than once since the baseline was recorded.
+export function currentTestFile(file) {
+  const seen = new Set();
+  while (Object.hasOwn(testMoves, file)) {
+    if (seen.has(file)) throw new Error("Cyclic test move at " + file);
+    seen.add(file);
+    file = testMoves[file];
+  }
+  return file;
+}
+
 export function movedCases(cases) {
   return cases.map(item => {
-    const file = testMoves[item.file] ?? item.file;
+    const file = currentTestFile(item.file);
     return { ...item, file, name: renamed[file]?.[item.name] ?? item.name };
   });
 }
@@ -44,20 +55,21 @@ export function missingCases(baseline, candidate) {
     .filter(item => item.outcome === "pass" || !take({ ...item, outcome: "pass" }));
 }
 
-// Retire only the named framework cases. Require their replacements to run
+// Retire only the named cases. Require their replacements to run
 // and pass, and keep duplicate, skipped and newly added cases visible.
 export function compareInventory(baseline, candidate) {
   const groups = JSON.parse(readFileSync(new URL("./fixtures/retired-tests.json", import.meta.url), "utf8"));
   const retired = new Set();
   const required = [];
   const retained = baseline.filter(item => {
-    const group = groups[item.file];
-    const id = JSON.stringify([item.file, item.name]);
+    const file = currentTestFile(item.file);
+    const group = groups[item.file] ?? groups[file];
+    const id = JSON.stringify([file, item.name]);
     if (item.outcome !== "pass" || !group?.retired.includes(item.name) || retired.has(id)) return true;
     retired.add(id);
     if (!group.checked) {
       group.checked = true;
-      for (const name of group.required) required.push({ file: testMoves[item.file] ?? item.file, name, outcome: "pass" });
+      for (const name of group.required) required.push({ file: group.replacementFile ?? file, name, outcome: "pass" });
     }
     return false;
   });

@@ -6,8 +6,8 @@ import { loadavg, platform, release, tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { chromium } from "playwright";
-import { connectModel, modelFixture, prepareConversation } from "../../e2e/ai-model-fixture.mjs";
-import { openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
+import { connectModel, modelFixture, prepareConversation } from "../e2e/ai-model-fixture.mjs";
+import { openFixtureChat, seedWorkspace, viewport } from "../e2e/web-workspace.mjs";
 import { productionBuild, withProductionCli } from "../production-cli.mjs";
 
 const [, , before, after, mode] = process.argv;

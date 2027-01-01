@@ -20,7 +20,7 @@ const jiti = createJiti(import.meta.url, {
   moduleCache: false,
 });
 const { GET, POST } = await jiti.import("./ui-state.ts");
-const { resetSessionUiStateCacheForTests } = await jiti.import("../../../../../lib/session-ui-state.ts");
+const { resetSessionUiStateCacheForTests } = await jiti.import("../../services/sessions/session-ui-state.ts");
 
 const statePath = path.join(agentDir, "pi-web-desktop-session-state.json");
 const JSON_HEADERS = { host: "localhost", "Content-Type": "application/json" };

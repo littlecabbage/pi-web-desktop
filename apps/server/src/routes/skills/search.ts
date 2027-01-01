@@ -1,6 +1,6 @@
-import { stripAnsi } from "@/lib/ansi";
-import { runNpx } from "@/lib/npx";
-import type { SkillSearchResult } from "@/lib/api-types";
+import { stripAnsi } from "@pi-web-desktop/session-content/ansi";
+import { runNpx } from "../../services/settings/npx.ts";
+import type { SkillSearchResult } from "@pi-web-desktop/contracts/api-types";
 
 const DEFAULT_LIMIT = 50;
 const MIN_LIMIT = 1;

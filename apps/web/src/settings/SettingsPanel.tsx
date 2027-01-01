@@ -1,46 +1,44 @@
-"use client";
-
 import { apiFetch as fetch, readJsonOrThrow } from "@pi-web-desktop/component-sdk/client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AboutSettings } from "./about/AboutSettings";
-import { MigrationSettings } from "../storage/migration/MigrationSettings";
+import { MigrationSettings } from "./general/MigrationSettings";
 import { activeSettingsPages, ComponentBoundary, ComponentGeneralSettings, useComponentSettings } from "../component-host/ComponentHost";
 import { ComponentSettings } from "../component-host/ComponentSettings";
-import { useBackToClose } from "@/hooks/useBackToClose";
-import { dropPageEntries } from "@/lib/back-entries";
-import { useI18n } from "@/hooks/useI18n";
+import { useBackToClose } from "@pi-web-desktop/component-sdk/useBackToClose";
+import { dropPageEntries } from "@pi-web-desktop/component-sdk/back-entries";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useEnterSendMode, setEnterSendMode } from "@/hooks/useEnterSendMode";
+import { useEnterSendMode, setEnterSendMode } from "@web/platform/useEnterSendMode";
 import { sendAgentCommand } from "../client/agent-client";
-import type { ProjectTrustStatus, ToolSettingsResponse } from "@/lib/api-types";
-import { SETTINGS_BUILTIN_TOOLS } from "@/lib/tool-presets";
-import { NOTICE_SETTING_KEYS, type NoticeSettingKey, type NoticeSettings } from "@/lib/transcript-notices";
+import type { ProjectTrustStatus, ToolSettingsResponse } from "@pi-web-desktop/contracts/api-types";
+import { SETTINGS_BUILTIN_TOOLS } from "@pi-web-desktop/contracts/tool-presets";
+import { NOTICE_SETTING_KEYS, type NoticeSettingKey, type NoticeSettings } from "@pi-web-desktop/contracts/transcript-notices";
 import {
   setLastSettingsSection,
   settingsSectionRequiresProject,
   type ModelsSettingsTarget,
   type SettingsSection,
-} from "@/lib/settings-navigation";
-import { focusModalPanel, listenForPanelEscape } from "@/lib/stacked-dialog";
+} from "@pi-web-desktop/component-sdk/settings-navigation";
+import { focusModalPanel, listenForPanelEscape } from "@web/platform/stacked-dialog";
 import {
   isThinkingExpandedByDefault,
   setThinkingExpandedByDefault,
-} from "@/lib/thinking-expansion-preference";
-import { ModelsConfig } from "./ModelsConfig";
-import { setupPushSubscription } from "@/lib/push-client";
-import { setNotificationPreference, useNotificationPreferences } from "@/hooks/useNotificationPreferences";
-import { SkillsConfig } from "./SkillsConfig";
-import { AgentsConfig } from "./AgentsConfig";
-import { PluginsConfig } from "./PluginsConfig";
-import { McpConfig } from "./McpConfig";
+} from "@web/sessions/preferences/thinking-expansion-preference";
+import { ModelsConfig } from "./models/ModelsConfig";
+import { setupPushSubscription } from "@web/client/push-client";
+import { setNotificationPreference, useNotificationPreferences } from "@web/platform/useNotificationPreferences";
+import { SkillsConfig } from "./skills/SkillsConfig";
+import { AgentsConfig } from "./agents/AgentsConfig";
+import { PluginsConfig } from "./plugins/PluginsConfig";
+import { McpConfig } from "./mcp/McpConfig";
 import { ConfigDetailNavigationContext, ConfigSwitch, type ConfigDetailNavigation } from "@pi-web-desktop/ui/SettingsUi";
 import { Button, Dialog, DialogBackdrop, DialogPopup, DialogPortal } from "@pi-web-desktop/ui/ui";
-import { AppearanceSettings } from "./AppearanceSettings";
-import { HttpProxyForm } from "./HttpProxyForm";
+import { AppearanceSettings } from "./appearance/AppearanceSettings";
+import { HttpProxyForm } from "./general/HttpProxyForm";
 import { SettingsSectionIcon } from "./SettingsSectionIcon";
-import { PersonalizationSettings } from "./PersonalizationSettings";
-import { personalizationLabels } from "./personalization-labels";
-import { errorMessage } from "@/lib/errors";
+import { PersonalizationSettings } from "./general/PersonalizationSettings";
+import { personalizationLabels } from "@web/models/selector/personalization-labels";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 interface Props {
   cwd: string | null;
@@ -573,7 +571,7 @@ export function SettingsPanel({
   const [mountedSections, setMountedSections] = useState<ReadonlySet<SettingsSection>>(
     () => new Set([section]),
   );
-  // Which sections need a project is decided once, in lib/settings-navigation.ts.
+  // Which sections need a project is decided once, in packages/component-sdk/src/settings-navigation.ts.
   const sections: { id: SettingsSection; label: string; requiresProject: boolean }[] = ([
     { id: "general", label: t("settings.general") },
     { id: "appearance", label: t("settings.appearanceAndTheme") },

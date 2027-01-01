@@ -28,7 +28,7 @@ const {
   formatTurnTime,
 } = await jiti.import("./turn-preview-utils.ts");
 const { TurnNavRail, TurnPreviewCard } = await jiti.import("./TurnNavRail.tsx");
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
 
 test("centers dots vertically when they fit and compresses evenly when overflowing", () => {
   const centered = computeDotLayout(9, 600, 16, 48);

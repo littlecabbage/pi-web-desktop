@@ -13,14 +13,14 @@ const { name: packageName } = require("../package.json");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { childEnv } = require("./desktop-env");
 
-// The installed CLI ships without lib/brand.ts. npm publication is optional;
+// The installed CLI ships without packages/contracts/src/brand.ts. npm publication is optional;
 // a release tarball must never be silently replaced by a registry package.
 const REPOSITORY = "littlecabbage/pi-web-desktop";
 const TARBALL = "pi-web-desktop.tgz";
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const FETCH_TIMEOUT_MS = 10_000;
 
-// Port of lib/app-update.ts (bin cannot import TypeScript).
+// Port of apps/server/src/services/app-update.ts (bin cannot import TypeScript).
 function parseStableVersion(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) return null;
@@ -59,7 +59,7 @@ async function fetchLatestVersion() {
 }
 
 // npm's own CLI script run through this node, so no shell is needed on
-// Windows (same lookup as lib/node-cli.ts). null: no way to run npm safely.
+// Windows (same lookup as apps/server/src/services/settings/node-cli.ts). null: no way to run npm safely.
 function findNpmInvocation(args, nodeDir = path.dirname(process.execPath), platform = process.platform, exists = fs.existsSync) {
   for (const script of [
     path.join(nodeDir, "node_modules", "npm", "bin", "npm-cli.js"),

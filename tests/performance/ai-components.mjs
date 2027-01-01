@@ -4,8 +4,8 @@ import { createWriteStream, mkdirSync, mkdtempSync, realpathSync, rmSync, writeF
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { chooseModel, connectModel, modelFixture } from "../../e2e/ai-model-fixture.mjs";
-import { openFixtureChat, seedWorkspace, viewport } from "../../e2e/web-workspace.mjs";
+import { chooseModel, connectModel, modelFixture } from "../e2e/ai-model-fixture.mjs";
+import { openFixtureChat, seedWorkspace, viewport } from "../e2e/web-workspace.mjs";
 import { withProductionCli } from "../production-cli.mjs";
 
 const [, , baseline, candidate, output, mode] = process.argv;

@@ -1,10 +1,8 @@
-"use client";
-
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { machineLabel } from "./machine-label";
 import { useMachineDetails } from "./useMachineDetails";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import type { MachineSession } from "./session";
 import { machineCopy, type MachineCopy } from "./copy";
 import { healthLabel } from "./ConnectionCheck";

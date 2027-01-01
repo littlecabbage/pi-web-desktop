@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { APP_NAME } from "../../lib/brand.ts";
-import { webManifestResponse } from "../../lib/web-manifest.ts";
+import { APP_NAME } from "../../packages/contracts/src/brand.ts";
+import { webManifestResponse } from "../server/src/http/web-manifest.ts";
 
 test("the offline fallback names the same app as the installable PWA", async () => {
   const html = await readFile(new URL("../../public/offline.html", import.meta.url), "utf8");

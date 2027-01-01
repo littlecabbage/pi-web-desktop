@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { ESLint } from "eslint";
 import { transformWithOxc } from "vite";
 import config from "./vite.config.ts";
 
@@ -8,6 +9,18 @@ const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import
 
 test("the client build targets Safari and iOS 16.2, Chrome, Edge and Firefox 111", () => {
   assert.deepEqual(packageJson.browserslist, ["chrome 111", "edge 111", "firefox 111", "safari 16.2", "ios_saf 16.2"]);
+});
+
+test("the shared lint rule rejects Safari-incompatible lookbehind in TS and TSX", async () => {
+  const eslint = new ESLint();
+  for (const filePath of ["packages/contracts/src/session-ui-state.ts", "apps/web/src/workspace/sidebar/SessionTree.tsx"]) {
+    const [result] = await eslint.lintText(
+      'export const literal = /(?<=a)b/;\nexport const dynamic = new RegExp("(?<!a)b");',
+      { filePath },
+    );
+    const rejected = result.messages.filter(m => m.ruleId === "no-restricted-syntax" && m.message.includes("lookbehind"));
+    assert.deepEqual(rejected.map(m => m.line), [1, 2], filePath);
+  }
 });
 
 test("mermaid and its parser are transpiled for old Safari", async () => {

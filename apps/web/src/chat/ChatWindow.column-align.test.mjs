@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const chatWindow = await readFile(new URL("./ChatWindow.tsx", import.meta.url), "utf8");
-const chatInput = await readFile(new URL("./ChatInput.tsx", import.meta.url), "utf8");
+const chatWindow = (await Promise.all(["./ChatWindow.tsx", "./navigation/useRailLayout.ts"].map(
+  path => readFile(new URL(path, import.meta.url), "utf8"),
+))).join("\n");
+const chatInput = await readFile(new URL("./composer/ChatInput.tsx", import.meta.url), "utf8");
 
 const constant = (name) => Number(chatWindow.match(new RegExp(`const ${name} = (\\d+);`))[1]);
 

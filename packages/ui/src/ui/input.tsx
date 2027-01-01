@@ -1,5 +1,3 @@
-"use client";
-
 import type { InputHTMLAttributes, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { cn } from "../lib/cn.ts";
 

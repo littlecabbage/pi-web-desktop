@@ -1,5 +1,5 @@
-import { componentRequest } from "@/lib/component-host/http";
-import { componentHost } from "@/lib/component-host/server";
+import { componentRequest } from "../../component-host/http.ts";
+import { componentHost } from "../../component-host/server.ts";
 
 function handle(request: Request) {
   return componentRequest(request, componentHost);

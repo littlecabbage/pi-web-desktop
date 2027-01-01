@@ -18,12 +18,12 @@ const startsWithEllipsis = (text) => typeof text === "string" && text.startsWith
 
 // A text cut by UTF-16 units and given an ellipsis is display text, and a cut
 // through an emoji shows its lone half as U+FFFD (#1980): cut it with
-// lib/text-cut.ts, which never splits a surrogate pair.
+// packages/contracts/src/text-cut.ts, which never splits a surrogate pair.
 const noUnitCutEllipsis = {
   meta: {
     type: "problem",
     messages: {
-      unitCut: "A cut by UTF-16 units can split an emoji: use shortenText() or sliceText() from lib/text-cut.ts.",
+      unitCut: "A cut by UTF-16 units can split an emoji: use shortenText() or sliceText() from packages/contracts/src/text-cut.ts.",
     },
     schema: [],
   },
@@ -47,10 +47,9 @@ const noUnitCutEllipsis = {
 };
 
 const eslintConfig = [
-  // The pstack scripts are separate Node and Bun packages outside the web app.
-  { ignores: [".agents/skills/pstack/*/scripts/**"] },
-  // site/scene/dist/ is the home page scene's generated bundle.
-  { ignores: ["demo/**", ".claude/**", "site/scene/dist/**", "apps/server/dist/**", "apps/cli/dist/**", "apps/web/dist/**", "apps/desktop/out/**", "apps/desktop/src-tauri/target/**", "apps/desktop/src-tauri/gen/**"] },
+  // Skill scripts and their fixtures belong to independent tool packages.
+  { ignores: [".agents/skills/**/scripts/**"] },
+  { ignores: [".worktrees/**", ".claude/**", "apps/server/dist/**", "apps/cli/dist/**", "apps/web/dist/**", "apps/desktop/out/**", "apps/desktop/src-tauri/target/**", "apps/desktop/src-tauri/gen/**"] },
   ...typescript.configs.recommended,
   {
     files: ["**/*.{ts,tsx,jsx,js,mjs,cjs}"],
@@ -89,17 +88,17 @@ const eslintConfig = [
   {
     // `/` renders on the client, and Safari before 16.4 cannot parse a RegExp
     // lookbehind: one in any chunk is a blank page on iOS 16.2. SWC cannot
-    // downlevel it. Emulate a leading one (lib/markdown.ts replaceNotPrecededBy()).
+    // downlevel it. Emulate a leading one (apps/web/src/content/markdown/markdown.ts replaceNotPrecededBy()).
     files: ["**/*.ts", "**/*.tsx"],
     rules: {
       "no-restricted-syntax": ["error",
-        { selector: "Literal[regex.pattern=/\\(\\?<[=!]/]", message: "No RegExp lookbehind: Safari < 16.4 cannot parse it (see replaceNotPrecededBy() in lib/markdown.ts)." },
-        { selector: "NewExpression[callee.name='RegExp'] > Literal.arguments:first-child[value=/\\(\\?<[=!]/]", message: "No RegExp lookbehind: Safari < 16.4 cannot parse it (see replaceNotPrecededBy() in lib/markdown.ts)." },
+        { selector: "Literal[regex.pattern=/\\(\\?<[=!]/]", message: "No RegExp lookbehind: Safari < 16.4 cannot parse it (see replaceNotPrecededBy() in apps/web/src/content/markdown/markdown.ts)." },
+        { selector: "NewExpression[callee.name='RegExp'] > Literal.arguments:first-child[value=/\\(\\?<[=!]/]", message: "No RegExp lookbehind: Safari < 16.4 cannot parse it (see replaceNotPrecededBy() in apps/web/src/content/markdown/markdown.ts)." },
       ],
     },
   },
   {
-    files: ["apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}", "components/*/web/**/*.{ts,tsx}", "packages/{contracts,i18n,session-content,mcp-import,component-sdk}/src/**/*.{ts,tsx}"],
     plugins: { "pi-web": { rules: { "no-unit-cut-ellipsis": noUnitCutEllipsis } } },
     rules: { "pi-web/no-unit-cut-ellipsis": "error" },
   },

@@ -70,7 +70,7 @@ test("parallel starts build one real SDK wrapper and process exit synchronously 
     import assert from "node:assert/strict";
     import { writeSync } from "node:fs";
     import { createJiti } from "jiti";
-    const { startRpcSession, getRpcSessionLifecycle } = await createJiti(import.meta.url).import("./lib/rpc-manager.ts");
+    const { startRpcSession, getRpcSessionLifecycle } = await createJiti(import.meta.url).import("./apps/server/src/services/agent/rpc-manager.ts");
     const starts = await Promise.all(Array.from({ length: 8 }, () =>
       startRpcSession("__new__shared", "", process.env.HOME, { toolNames: [] })
     ));

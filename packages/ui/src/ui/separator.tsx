@@ -1,5 +1,3 @@
-"use client";
-
 import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import type { ComponentPropsWithoutRef, Ref } from "react";
 import { cn } from "../lib/cn.ts";

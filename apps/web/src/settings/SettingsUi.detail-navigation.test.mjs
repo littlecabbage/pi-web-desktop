@@ -1,3 +1,4 @@
+import { readStyles } from "../../../../tests/fixtures/web-styles.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -15,7 +16,7 @@ const h = React.createElement;
 const noop = () => {};
 const uiSource = await readFile(new URL("../../../../packages/ui/src/SettingsUi.tsx", import.meta.url), "utf8");
 const panelSource = await readFile(new URL("./SettingsPanel.tsx", import.meta.url), "utf8");
-const cssSource = await readFile(new URL("../styles/settings.css", import.meta.url), "utf8");
+const cssSource = readStyles(new URL("../settings/settings.css", import.meta.url));
 
 const splitView = (navigation) => renderToStaticMarkup(navigation
   ? h(ConfigDetailNavigationContext.Provider, { value: navigation }, h(ConfigSplitView, null, "rows"))

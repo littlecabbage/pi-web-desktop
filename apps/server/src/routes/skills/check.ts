@@ -1,8 +1,8 @@
-import type { SkillInstallScope } from "@/lib/api-types";
-import { checkSkillUpdates } from "@/lib/skill-updates";
-import { loadSkillsWithInstallInfo } from "@/lib/skills-service";
-import { cwdAccessRefusal } from "@/lib/file-access";
-import { errorMessage } from "@/lib/errors";
+import type { SkillInstallScope } from "@pi-web-desktop/contracts/api-types";
+import { checkSkillUpdates } from "@pi-web-desktop/pi-runtime/tools/skill-updates";
+import { loadSkillsWithInstallInfo } from "@pi-web-desktop/pi-runtime/tools/skills-service";
+import { cwdAccessRefusal } from "../../security/file-access.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 export async function POST(req: Request) {
   try {

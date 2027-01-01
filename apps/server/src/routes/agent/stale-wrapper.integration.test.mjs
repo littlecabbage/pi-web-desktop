@@ -22,7 +22,7 @@ const jiti = createJiti(import.meta.url, {
   interopDefault: true,
   moduleCache: false,
 });
-const { getRpcSession, startRpcSession } = await jiti.import("../../../../../lib/rpc-manager.ts");
+const { getRpcSession, startRpcSession } = await jiti.import("../../services/agent/rpc-manager.ts");
 const { POST } = await jiti.import("./command.ts");
 
 after(async () => {

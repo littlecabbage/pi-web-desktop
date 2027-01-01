@@ -6,17 +6,21 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const jiti = createJiti(import.meta.url, { jsx: { runtime: "automatic" }, tsconfigPaths: true });
-const agent = await jiti.import("@/hooks/useAgentSession");
+const agent = await jiti.import("@web/sessions/useAgentSession");
 // A static render cannot finish the initial history request. Supply just the
 // ready/running flags for the loaded session, preserving the actual hook state.
 const { useAgentSession } = agent;
 agent.useAgentSession = function useWorkspaceSession(options) {
   const state = useAgentSession(options);
-  return options.session?.id === "loading" ? state : { ...state, loading: false, agentRunning: !!options.sessionRunning };
+  return options.session?.id === "loading" ? state : {
+    ...state,
+    history: { ...state.history, loading: false },
+    runtime: { ...state.runtime, agentRunning: !!options.sessionRunning },
+  };
 };
 const { ChatWindow } = await jiti.import("@web/chat/ChatWindow");
-const { I18nProvider } = await jiti.import("@/hooks/useI18n");
-const { setDraft, clearDraft } = await jiti.import("@/lib/draft-store");
+const { I18nProvider } = await jiti.import("@web/platform/I18nProvider");
+const { setDraft, clearDraft } = await jiti.import("@web/storage/draft-store");
 const session = { id: "desktop-file-chat", cwd: "/project", path: "/project/session.jsonl" };
 
 function render(props = {}) {
@@ -62,7 +66,13 @@ test("the terminal toggle reflects its state, skips sound inside the desktop com
 
 test("sound toggle sits at the end of the bottom-left bar and composer stats omit cost", async () => {
   const { readFile } = await import("node:fs/promises");
-  const appShell = await readFile(new URL("../app/AppShell.tsx", import.meta.url), "utf8");
+  const appShell = (await Promise.all([
+  "../app/toolbar/createComposerStats.tsx",
+  "../app/toolbar/createBottomBar.tsx",
+  "../app/toolbar/createMinimapToggle.tsx",
+  "../app/toolbar/AppToolbar.tsx",
+  "../app/layout/ChatWorkspace.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
   const composerStats = appShell.slice(appShell.indexOf("const renderComposerSessionStats"), appShell.indexOf("const renderBottomBarActions"));
   assert.doesNotMatch(composerStats, /costText|formatCostShort|session\.cost/);
   const bottomActions = appShell.slice(appShell.indexOf("const renderBottomBarActions"), appShell.indexOf("const renderMinimapToggle"));
@@ -77,7 +87,13 @@ test("a selected file remains readable while the conversation loads", () => {
 
 test("workspace bar uses a clean session tab and segmented layout switcher beside theme switch", async () => {
   const { readFile } = await import("node:fs/promises");
-  const appShell = await readFile(new URL("../app/AppShell.tsx", import.meta.url), "utf8");
+  const appShell = (await Promise.all([
+  "../app/toolbar/createComposerStats.tsx",
+  "../app/toolbar/createBottomBar.tsx",
+  "../app/toolbar/createMinimapToggle.tsx",
+  "../app/toolbar/AppToolbar.tsx",
+  "../app/layout/ChatWorkspace.tsx",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
   assert.doesNotMatch(appShell, /M19 12H5M12 19l-7-7 7-7/);
   assert.doesNotMatch(appShell, /data-file-scope/);
   assert.match(appShell, /<SingleToggleGroup[^\n]*\s+className="workspace-segments workspace-icons" data-workspace-layout/);

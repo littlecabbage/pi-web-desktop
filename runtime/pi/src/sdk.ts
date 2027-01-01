@@ -20,7 +20,7 @@ import { pathToFileURL } from "node:url";
 // sign-in. They are loaded by file URL from the same SDK copy pi-web runs, so
 // that `instanceof` checks inside the SDK see the classes pi-web constructs.
 // An SDK upgrade that moves or renames any of them turns MCP off with a reason
-// instead of misbehaving; `lib/pi-sdk-internals.test.mjs` pins the contract.
+// instead of misbehaving; `runtime/pi/src/pi-sdk-internals.test.mjs` pins the contract.
 
 const SDK_PACKAGE = "@earendil-works/pi-coding-agent";
 const MCP_PACKAGE = "@earendil-works/pi-mcp";
@@ -257,7 +257,7 @@ function isClass(value: unknown): boolean {
 async function importFile(path: string): Promise<Record<string, unknown>> {
   // Loaded at runtime from the SDK's own files, never bundled: a bundled copy
   // would be a second module instance with its own classes.
-  return import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path).href);
+  return import(pathToFileURL(path).href);
 }
 
 // The conditions Node's resolver enables for an `import` by default.

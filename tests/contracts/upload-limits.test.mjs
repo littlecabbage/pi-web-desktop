@@ -3,9 +3,9 @@ import test from "node:test";
 import { createJiti } from "jiti";
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { MAX_UPLOAD_TOTAL_BYTES } = await jiti.import("../../core/src/files/upload.ts");
-const { MAX_UPLOAD_TOTAL_BYTES: browserLimit } = await jiti.import("../../lib/file-upload-client.ts");
-const { MAX_UPLOAD_REQUEST_BYTES } = await jiti.import("../../lib/bounded-form-data.ts");
-const { parseFormDataWithinLimit, RequestBodyTooLargeError } = await jiti.import("../../lib/bounded-form-data.ts");
+const { MAX_UPLOAD_TOTAL_BYTES: browserLimit } = await jiti.import("../../apps/web/src/client/file-upload-client.ts");
+const { MAX_UPLOAD_REQUEST_BYTES } = await jiti.import("../../apps/server/src/http/bounded-form-data.ts");
+const { parseFormDataWithinLimit, RequestBodyTooLargeError } = await jiti.import("../../apps/server/src/http/bounded-form-data.ts");
 
 test("the multipart envelope accommodates 100 MiB files with bounded metadata", async () => {
   assert.equal(browserLimit, MAX_UPLOAD_TOTAL_BYTES);

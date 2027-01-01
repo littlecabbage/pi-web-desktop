@@ -1,6 +1,6 @@
-import { interpolateMessage } from "@/lib/i18n/format";
-import type { Locale } from "@/lib/i18n/types";
-import { MAX_MACHINES } from "@web/storage/stored-machines";
+import { interpolateMessage } from "@pi-web-desktop/i18n/format";
+import type { Locale } from "@pi-web-desktop/i18n/types";
+import { MAX_MACHINES } from "@pi-web-desktop/component-sdk/stored-machines";
 import { MAX_STORED_DRAFTS } from "./storage";
 import type { ImportResult } from "./transfer";
 

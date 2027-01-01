@@ -1,5 +1,3 @@
-"use client";
-
 import type { WebComponent } from "@pi-web-desktop/component-sdk/web";
 import { GitGraph } from "./GitGraph";
 

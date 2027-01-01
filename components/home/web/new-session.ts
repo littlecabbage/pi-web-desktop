@@ -1,6 +1,6 @@
 import { apiFetch as fetch } from "@pi-web-desktop/component-sdk/client";
-import { missingCwdFromBody } from "@/lib/missing-cwd";
-import type { NewSessionTarget } from "@/lib/new-session-context";
+import { missingCwdFromBody } from "@pi-web-desktop/contracts/missing-cwd";
+import type { NewSessionTarget } from "@pi-web-desktop/contracts/workspace";
 
 interface WorkspaceActions {
   resume: () => void;

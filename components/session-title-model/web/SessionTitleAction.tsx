@@ -1,7 +1,5 @@
-"use client";
-
 import type { SessionTitleActionProps } from "@pi-web-desktop/component-sdk/web";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { useTitleGeneration } from "./useTitleGeneration";
 import { useRequestTitle } from "./client";
 

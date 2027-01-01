@@ -1,12 +1,12 @@
-import { sessionCatalog } from "@/lib/session-reader";
+import { sessionCatalog } from "@pi-web-desktop/pi-runtime/sessions/session-reader";
 import {
   getAwaitingInputRpcSessionIds,
   getCompletionNotificationSuppressedRpcSessionIds,
   getRpcSessionInfos,
   getRunningRpcSessionIds,
   withSubagentDisplayStatus,
-} from "@/lib/rpc-manager";
-import { startServerPerf } from "@/lib/perf";
+} from "../../services/agent/rpc-manager.ts";
+import { startServerPerf } from "../../services/perf.ts";
 
 export async function GET(req: Request) {
   const perf = startServerPerf("GET /api/sessions");

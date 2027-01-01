@@ -3,14 +3,14 @@ import type {
   ProjectMcpListing,
   ProjectTrustResponse,
   ProjectTrustUnreadableResponse,
-} from "@/lib/api-types";
-import { readProjectMcpServers } from "@/lib/mcp-config-read";
-import { isMcpEntryRefusal, mcpEntryRefusalResponse, mcpRefusalResponse, validateMcpProject } from "@/lib/mcp-entry-request";
-import { invalidateModelsCache } from "@/lib/models-cache";
-import { getProjectTrustStatus, trustProject } from "@/lib/project-trust";
-import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
-import { destroyRpcSessionsForCwd, hasBusyRpcSessionForCwd } from "@/lib/rpc-manager";
-import { errorMessage } from "@/lib/errors";
+} from "@pi-web-desktop/contracts/api-types";
+import { readProjectMcpServers } from "@pi-web-desktop/pi-runtime/mcp/overview";
+import { isMcpEntryRefusal, mcpEntryRefusalResponse, mcpRefusalResponse, validateMcpProject } from "../../services/mcp/mcp-entry-request.ts";
+import { invalidateModelsCache } from "@pi-web-desktop/pi-runtime/models/models-cache";
+import { getProjectTrustStatus, trustProject } from "@pi-web-desktop/pi-runtime/extensions/project-trust";
+import { hasJsonContentType, isApiRequestAllowed } from "../../security/request-security.ts";
+import { destroyRpcSessionsForCwd, hasBusyRpcSessionForCwd } from "../../services/agent/rpc-manager.ts";
+import { errorMessage } from "@pi-web-desktop/contracts/errors";
 
 /**
  * The folder, checked as Settings › MCP's routes check theirs

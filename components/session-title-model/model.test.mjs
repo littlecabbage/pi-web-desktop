@@ -4,7 +4,7 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
 const { parseModelRef } = await jiti.import("@pi-web-desktop/contracts/model-choice");
-const { modelOptions } = await jiti.import("@web/settings/model-options");
+const { modelOptions } = await jiti.import("@web/models/selector/model-options");
 const { titleRequestOptions } = await jiti.import("./model.ts");
 
 test("only a valid stored choice changes the original empty title POST", () => {

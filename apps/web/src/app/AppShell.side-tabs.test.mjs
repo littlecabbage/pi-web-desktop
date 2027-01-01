@@ -5,14 +5,18 @@ import test from "node:test";
 import vm from "node:vm";
 import { createJiti } from "jiti";
 
-const source = await readFile(new URL("./AppShell.tsx", import.meta.url), "utf8");
+const source = (await Promise.all([
+  "./navigation/useSideTabRestore.ts",
+  "./panels/useSideChatActions.ts",
+  "./navigation/useFileWorkspace.ts",
+].map(file => readFile(new URL(file, import.meta.url), "utf8")))).join("\n");
 const start = source.indexOf("  const sideTabOwner = activeSessionFamily?.root.id ?? null;");
 const end = source.indexOf("\n  //", start);
 assert.ok(start !== -1 && end > start);
 const effect = stripTypeScriptTypes(source.slice(start, end));
 const jiti = createJiti(import.meta.url, { tsconfigPaths: true });
-const { restoreSideTabs, sideTabsKey } = await jiti.import("../workspace/side-tab-state.ts");
-const { sideChatTitle } = await jiti.import("../../../../lib/session-family.ts");
+const { restoreSideTabs, sideTabsKey } = await jiti.import("../workspace/tabs/side-tab-state.ts");
+const { sideChatTitle } = await jiti.import("../../../../packages/contracts/src/session-family.ts");
 
 const sessions = [
   { id: "side-a", relation: { kind: "side", parentSessionId: "main-a" } },
@@ -104,7 +108,7 @@ test("two unnamed side tabs match the Agents list regardless of open order", () 
     useCallback: (callback) => callback,
     tabs: [],
     setAgentTabs(update) { context.tabs = update(context.tabs); },
-    setActiveFileTabId() {}, setRightPanelOpen() {},
+    setActiveFileTabId() {}, setRightPanelOpen() {}, setSidebarOpen() {},
     isMobile: false,
   });
   const family = [
@@ -119,7 +123,7 @@ test("two unnamed side tabs match the Agents list regardless of open order", () 
 
 test("a project switch still drops subagent tabs but saves the current side tabs", () => {
   const start = source.indexOf("  const changeFileWorkspace = useCallback(");
-  const end = source.indexOf("  // Same path format", start);
+  const end = source.indexOf("  return {", start);
   assert.ok(start !== -1 && end > start);
   const store = new Map();
   const context = vm.createContext({

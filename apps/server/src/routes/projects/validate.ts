@@ -1,8 +1,8 @@
-import { DirectoryInputError, selectDirectory } from "@/lib/directory-browser";
-import { allowFileRoot } from "@/lib/file-access";
-import { cwdMissingBody } from "@/lib/missing-cwd";
-import { projectIdentityKey } from "@/lib/project-identity";
-import { resolveProject } from "@/lib/worktree";
+import { DirectoryInputError, selectDirectory } from "../../services/files/directory-browser.ts";
+import { allowFileRoot } from "../../security/file-access.ts";
+import { cwdMissingBody } from "@pi-web-desktop/contracts/missing-cwd";
+import { projectIdentityKey } from "@pi-web-desktop/core/git/project-identity";
+import { resolveProject } from "@pi-web-desktop/core/git/workspace";
 
 export async function POST(req: Request) {
   try {

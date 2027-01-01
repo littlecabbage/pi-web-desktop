@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { WebComponent } from "@pi-web-desktop/component-sdk/web";
 import { ConfigSwitch } from "@pi-web-desktop/ui/SettingsUi";
-import { useI18n } from "@/hooks/useI18n";
+import { useI18n } from "@pi-web-desktop/component-sdk/i18n";
 import { MACHINE_KEY } from "./machines";
 import { MachineSidebar } from "./MachineSidebar";
 import { MachineSettings } from "./MachineSettings";

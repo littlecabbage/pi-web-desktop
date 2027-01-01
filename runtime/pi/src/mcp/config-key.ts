@@ -2,9 +2,9 @@ import { createHmac, randomBytes } from "node:crypto";
 import { isRecord } from "@pi-web-desktop/contracts/is-record";
 
 // How an `mcp.json` entry is identified across the modules that compare
-// entries: the MCP host (`lib/mcp-host.ts`) diffs what it registered against
-// the files, and Settings › MCP (`lib/mcp-config-read.ts`) lists entries with
-// the key their last known status (`lib/mcp-status.ts`) was recorded under.
+// entries: the MCP host (`runtime/pi/src/mcp/host.ts`) diffs what it registered against
+// the files, and Settings › MCP (`runtime/pi/src/mcp/config-read.ts`) lists entries with
+// the key their last known status (`runtime/pi/src/mcp/status.ts`) was recorded under.
 // The host writes those statuses too, and `mcp-config-read` already imports
 // the host's module chain, so both live here rather than in either of them.
 

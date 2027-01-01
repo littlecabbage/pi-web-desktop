@@ -2,60 +2,17 @@
 
 [English](../README.md) | [简体中文](./README.zh-CN.md) | [Русский](./README.ru.md)
 
-Pi Web Desktop は、デスクトップでもブラウザーでも使える[コーディングエージェント pi](https://github.com/earendil-works/pi) の作業スペースです。CLI で始めた会話を再開し、隣のタブで Git の差分を確認して、そのままテストを実行できます。サイドバーから接続先を切り替えても、セッションは各マシンに残ります。
+[pi coding agent](https://github.com/earendil-works/pi) の CLI で始めたセッションを、デスクトップアプリやブラウザーで再開できます。会話の横で Git の差分を確認し、ファイルを編集して、画面内のターミナルでテストを実行できます。
 
-**[最新の正式版をダウンロード](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [ソースから起動する](#クイックスタート) · [変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
+**[最新の正式版をダウンロード](https://github.com/littlecabbage/pi-web-desktop/releases/latest)** · [クイックスタート](#クイックスタート) · [リモートアクセス](#リモートアクセス) · [ソースから起動](#開発) · [ドキュメント](./README.md)
 
 ![Pi Web Desktop のホーム画面に最近のプロジェクト、セッション、ローカルマシンを表示](./screenshot2.png)
 
-## 機能
-
-Apple シリコン搭載の Mac と Windows PC では、スタンドアロンアプリがローカルサービスを起動し、専用の Tauri ウィンドウにワークスペースを表示します。ブラウザーで使う場合は CLI を選んでください。
-
-- **ホーム**：よく使うプロジェクトをピン留めし、カードから最近のセッションを再開できます。全セッションの検索や新しいフォルダーの選択もできます。
-- **複数のマシン**：「Settings → Remote machines」で信頼できる Pi Web Desktop サーバーを追加します。サイドバーで接続状態を確認し、新しいタブで開けます。接続先が埋め込みを許可していれば、同じウィンドウでも開けます。セッションは各マシンに残ります。
-- **中央のファイルタブ**では「Session」タブの隣でファイルや Git の差分を確認できます。同じプロジェクトのセッションはタブを共有します。「Split view」ではセッションを切り替えてもファイルが表示されたままになります。
-- **ドッキング可能なターミナル**：同じフォルダーで複数のシェルを開けます。作業領域の下や右に移動しても、非表示にしても、実行中のコマンドは止まりません。
-- **プロンプトの最適化**：入力欄の「Quick rewrite」で表現を簡潔にし、「Deep rewrite」で目的や制約を明確にできます。モデルに渡すのは下書きのテキストだけで、添付ファイルや会話履歴は含みません。メッセージは自動送信されません。
-- **セッションタイトル用のモデル**：「Settings → Personalization」でタイトル生成専用のモデルを選べます。「Generate title」をクリックすると、選んだモデルに会話の抜粋が送られます。チャットのモデルは変わりません。
-
-<details>
-<summary>セッション、ファイル、設定の詳細</summary>
-
-- **セッションワークスペース**：プロジェクトごとに会話を閲覧、再開、名前変更、エクスポート、削除し、実行状態、コンテキスト使用量、コスト、コンパクション情報を確認できます。
-- **2 種類の分岐**：**New session** は以前のメッセージから独立したセッションファイルを作成し、**Edit from here** は現在のセッション内にブランチを作成します。
-- **ほかのセッションの参照**：入力欄で `#` を入力して会話を選ぶと、その記録（長さに上限あり）を過去のコンテキストとしてメッセージに含められます。
-- **プロジェクトファイルツール**：ファイルの閲覧とアップロード、Git Diff の確認、ソース、Markdown、画像、音声、PDF、DOCX のプレビューに対応し、変更時は自動更新されます。
-- **Git worktree**：同じリポジトリのセッションをまとめたまま、サイドバーからチェックアウトを切り替えられます。
-- **Web での設定**：Pi Web Desktop を離れずに、Provider のログインと API Key、モデル、モデルテスト、プラグインパッケージ、スキルを管理できます。
-- **英語、簡体字中国語、繁体字中国語、韓国語、ロシア語、アラビア語の UI**：初回はブラウザーの言語に従い、「Settings → General → Language」から切り替えられます。
-
-</details>
+*ホーム画面のプロジェクトとセッションはサンプルです。*
 
 ## クイックスタート
 
-**ソースから起動する**には Git、Node.js 22.19.0 以降、npm が必要です。以下の手順で起動するのはブラウザー版で、パッケージ版のデスクトップアプリではありません。
-
-> **更新前に待ち受けアドレスとリバースプロキシを確認してください。** Web 画面と API には**認証機能がありません**。従来のパスワードでアクセスを制限していた場合は、新版の起動前に待ち受けをループバックに限定し、[リモートアクセス](#リモートアクセス)の権限を別途設定してください。モデルプロバイダーと MCP の認証方法は変わりません。
-
-```bash
-git clone --branch main https://github.com/littlecabbage/pi-web-desktop.git
-cd pi-web-desktop
-npm ci
-npm run dev
-```
-
-ブラウザーで [http://127.0.0.1:30141](http://127.0.0.1:30141) を開き、「Home」からプロジェクトを選ぶか、セッションを再開します。pi で使えるモデルがまだない場合は「Settings → Models」でプロバイダーを設定します。開発サーバーを停止するにはターミナルで `Ctrl+C` を押します。
-
-インストールには[最新の正式版](https://github.com/littlecabbage/pi-web-desktop/releases/latest)をお使いください。[nightly 版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)は `main` のビルドが成功すると更新されます。
-
-- **デスクトップ版**：[Mac 用 DMG](./macos-app.md) または [Windows 用インストーラー](./windows-app.md) のガイドをご覧ください。
-- **ブラウザー版**：同じリリースから `pi-web-desktop.tgz` をダウンロードします。Node.js 22.19.0 以降を用意し、ダウンロード先で `npm install -g ./pi-web-desktop.tgz`、`pi-web-desktop` の順に実行してください。
-
-<details>
-<summary>デスクトップ版のダウンロードと CLI のインストール</summary>
-
-プレビュー版 0.25.x または 0.26.0 から移行する場合は、データをバックアップしてから最新の正式版をインストールしてください。
+専用ウィンドウで使う場合はデスクトップ版を、ブラウザーで使う場合は CLI を選びます。開発する場合は[ソースから起動](#開発)してください。
 
 ### デスクトップアプリ
 
@@ -64,17 +21,21 @@ npm run dev
 | **Mac · Tauri** | [Apple シリコン · DMG](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-macos-arm64.dmg) | macOS 13.5 以降 |
 | **Windows · Tauri** | [x64 インストーラー](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-x64-Setup.exe) · [Arm64 インストーラー](https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/Pi-Web-Desktop-windows-arm64-Setup.exe) | Windows 10 または 11 |
 
-- **[Mac](./macos-app.md)**：DMG を開き、`Pi Web Desktop.app` を「アプリケーション」にドラッグします。アプリはアドホック署名のみで、Apple の公証は受けていません。
-- **[Windows](./windows-app.md)**：配布元を確認してから、対応する `Setup.exe` を実行し、スタートメニューから Pi Web Desktop（`Pi Web Desktop.exe`）を開きます。インストーラーは未署名のため、SmartScreen の警告が出ることがあります。
+デスクトップ版は Node.js を同梱し、ローカルサービスを起動します。[Mac 版](./macos-app.md)はアドホック署名のみで、Apple の公証は受けていません。Windows のインストーラーには管理者の承認が必要です。未署名のため SmartScreen の警告が出る場合があります。ポータブル ZIP と更新方法は [Windows ガイド](./windows-app.md)をご覧ください。
 
-### GitHub Releases から CLI をインストール
+### ブラウザー版（Linux、macOS、Windows）
 
-Node.js 22.19.0 以降で公開済みのファイルをインストールします。npm レジストリへの公開は任意で、手動です。
+> **待ち受けは `127.0.0.1` に限定してください。** Web 画面と API には認証機能がありません。接続できる人はファイルを読み、コマンドを実行できます。旧パスワードを使っていた場合は、起動前に[アクセスを制限](#リモートアクセス)してください。
+
+Node.js 22.19.0 以降と npm を用意し、GitHub Releases から安定版の CLI をインストールして起動します。
 
 ```bash
 npm install -g https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
 pi-web-desktop
 ```
+
+<details>
+<summary>一時的な起動、状態の確認、更新、アンインストール</summary>
 
 グローバルにインストールせずに同じバージョンを試すには、`npx` を使います。
 
@@ -82,15 +43,13 @@ pi-web-desktop
 npx https://github.com/littlecabbage/pi-web-desktop/releases/latest/download/pi-web-desktop.tgz
 ```
 
-ブラウザーが開かない場合は [http://127.0.0.1:30141](http://127.0.0.1:30141) にアクセスしてください。
-
-#### グローバルにインストールした Pi Web Desktop の管理
+**グローバルにインストールした Pi Web Desktop の管理**
 
 ```bash
 pi-web-desktop version          # インストール済みのバージョンを表示
 pi-web-desktop status           # 実行中のサーバーを一覧表示
-pi-web-desktop stop [--port N]  # 実行中のサーバーを停止
-pi-web-desktop open [--port N]  # 実行中のサーバーをブラウザーで開く
+pi-web-desktop stop             # 実行中のサーバーを停止
+pi-web-desktop open             # 実行中のサーバーをブラウザーで開く
 pi-web-desktop update --check   # GitHub で新しい正式版を確認
 ```
 
@@ -98,13 +57,55 @@ pi-web-desktop update --check   # GitHub で新しい正式版を確認
 
 </details>
 
-### Pi Web からの移行とロールバック
+## セッションを再開して変更を確認する
+
+1. **プロジェクトを開く。** ブラウザー版は <http://127.0.0.1:30141> を開きます。フォルダーを選ぶか、既存のセッションを再開します。pi を初めて使う場合は「設定 → モデル」でプロバイダーに接続します。
+2. **作業場所を確認する。** [Git ワークツリー](./worktrees.md)でブランチごとに作業を分けられます。会話の横にファイルや差分を表示できます。同じプロジェクト内で会話を切り替えてもファイルのタブは残ります。
+3. **結果を検証する。** [ターミナル](./terminal.md)を下または右に配置してテストを実行します。パネルを隠してもコマンドは実行を続けます。
+
+CLI のセッションを使うには、pi と同じ環境とユーザーでサービスを起動します。WSL の場合は同じ WSL 環境で起動してください。セッション、モデル設定、認証情報の保存先は共通の `~/.pi/agent` または `PI_CODING_AGENT_DIR` です。同じセッションに複数のサービスから同時に書き込まないでください。
+
+<details>
+<summary>会話の分岐、ほかのセッションの参照、表示言語の変更</summary>
+
+- 以前のメッセージで **New session** を選ぶと独立したセッションファイルが作成されます。**Edit from here** では現在のセッション内に分岐ができます。
+- 入力欄で `#` を入力してセッションを選ぶと、その会話の一部をメッセージに含められます。
+- 初回はブラウザーの言語が使われます。**Settings → General → Language** で[表示言語](./i18n.md#current-languages)を変更できます。
+
+</details>
+
+### 必要に応じて有効にできる機能
+
+[オプションのコンポーネント](./development/components.md)をすべて無効にしても、ローカルでの会話、ファイル編集、ターミナル、設定は利用できます。
+
+- **ナビゲーション。** ホームには最大 4 件のプロジェクトを表示できます。よく使うプロジェクトを固定したり、接続先を切り替えたり、以前のやり取りをプレビューしたりできます。セッションは各マシンに残ります。
+- **Git 履歴。** 現在のプロジェクトのコミットグラフを確認できます。グラフを無効にしてもファイルの差分は表示できます。
+- **モデルを使う操作。** 2 種類の書き換えでモデルに渡すのは下書きの本文だけです。内容を確認してから送信できます。タイトル生成では別のモデルに会話の抜粋を渡せます。チャットのモデルは変わりません。
+
+[pi 拡張機能](./extensions.md)は CLI と設定を共有します。ツールやコマンドの表示には [Web カード](./integrations.md#web-cards-for-extension-tools-and-commands)を利用できます。
+
+## リモートアクセス
+
+プロジェクトがあるマシンでサービスを起動します。待ち受けはループバックに限定し、SSH または Tailscale でアクセスを制限します。ポートをインターネットに直接公開しないでください。
+
+[SSH トンネル](https://man.openbsd.org/ssh.1#L)を使う場合は、サーバーで `pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141` を起動します。クライアントでは `user@server` を実際の SSH 接続先に置き換えて次のコマンドを実行します。
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
+```
+
+トンネルを開いたままクライアントで <http://127.0.0.1:40141> にアクセスします。[Tailscale Serve でアクセスを制限する](./http2.md#tailscale-serve)方法もあります。プロキシが独自のホスト名を転送する場合は、その名前を `PI_WEB_DESKTOP_ALLOWED_HOSTS` に追加してください。この設定で検証するのはホスト名のみです。ユーザーのアクセス権限は別途設定してください。
+
+アクセスを制限したうえで **Settings → Remote machines** にサーバーの URL を追加すると、サイドバーから開けます。
+
+## Pi Web からの移行とロールバック
 
 1. 旧アプリまたはインストーラーを保管します。作業を終え、旧アプリのログイン時の自動起動を無効にして終了します。旧 CLI なら `pi-web stop` を実行します。移行前に pi のデータディレクトリを安全な場所にバックアップしてください。
 2. 同じアカウントで `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を引き続き使えば、セッションのインポートは不要です。複数のサーバープロセスから同じセッションに同時に書き込まないでください。ポートの変更や Tauri への切り替えで、ブラウザーの下書きや設定が引き継がれないことがあります。
 3. 新しい CLI はデータディレクトリ内に自身のプロセス情報を個別に記録します。元に戻すには新アプリを終了するか `pi-web-desktop stop` を実行し、以前の設定で旧アプリまたは `pi-web` を起動します。共有の pi データは残してください。
 
-**別のオリジンへのブラウザーデータの移行**
+<details>
+<summary>別のオリジンへのブラウザーデータの移行</summary>
 
 1. 旧アプリにはエクスポート機能がありません。旧サーバーを停止し、**旧アドレスで新版を起動**します。スキーム、ホスト名、ポートは変えず、元のブラウザープロファイルで開いてください。
 2. 「Settings → General → Transfer browser data」で JSON をエクスポートします。平文の下書き、マシンの一覧、ホームの表示状態、タイトル用モデルの選択を含むので、安全に保管してください。pi のセッションファイルやログイン情報は含まれません。
@@ -114,9 +115,14 @@ pi-web-desktop update --check   # GitHub で新しい正式版を確認
 
 以前のバージョンでインポートが完了扱いになっている場合、どの項目がスキップされたかは記録されていません。再度エクスポートする前に、移行先の内容を確認してください。新しいファイルを使うと、すでに削除した下書きが復元されることがあります。
 
+</details>
+
 ## 設定
 
 CLI ではコマンドラインオプション、`PI_WEB_DESKTOP_*`、上流との互換性のために残した `PI_WEB_*` の順に優先されます。pi 本体の `PI_CODING_AGENT_DIR` はそのまま使います。
+
+<details>
+<summary>起動オプション、環境変数、設定例</summary>
 
 **待ち受けアドレス**：CLI が旧変数 `PI_WEB_HOSTNAME` から引き継ぐのはループバックアドレスだけです。`0.0.0.0` など、それ以外の値の場合は警告を表示し、`127.0.0.1` に戻ります。ループバック以外で待ち受けるには `PI_WEB_DESKTOP_HOSTNAME` または `--hostname`（`-H`）で明示的に指定する必要があります。どちらでも Web 認証は有効になりません。[リモートアクセス](#リモートアクセス)を参照してください。
 
@@ -135,32 +141,15 @@ CLI ではコマンドラインオプション、`PI_WEB_DESKTOP_*`、上流と�
 | `PI_WEB_DESKTOP_SHUTDOWN_DEADLINE_MS` | 拡張機能が `session_shutdown` を処理できるミリ秒 | `5000`（5 秒） |
 | `PI_CODEMODE_MAX_WORKERS` | すべてのセッションで同時に実行できる codemode スクリプト数。各スクリプトは最大 256 MB | `8` |
 
-例：
-
 ```bash
 pi-web-desktop -p 8080 --no-open
 PI_WEB_DESKTOP_APP_NAME='Work Pi' pi-web-desktop
 ```
 
-### リモートアクセス
+</details>
 
-サービスに接続できる人は、このコンピューターでコマンドを実行できます。**インターネットに直接公開しないでください。** デスクトップ版はループバックのみで待ち受けます。CLI でも既定の `127.0.0.1` を維持し、信頼できるユーザーのみに接続を許可してください。
-
-[SSH トンネル](https://man.openbsd.org/ssh.1#L)を使う場合は、サーバーで `pi-web-desktop --no-open --hostname 127.0.0.1 --port 30141` を起動します。クライアントでは `user@server` を実際の SSH 接続先に置き換えて次のコマンドを実行します。
-
-```bash
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:40141:127.0.0.1:30141 user@server
-```
-
-トンネルを開いたままクライアントで <http://127.0.0.1:40141> にアクセスします。[Tailscale Serve でアクセスを制限する](./docker.md#from-a-phone-or-another-computer)方法もあります。プロキシが独自のホスト名を転送する場合は、その名前を `PI_WEB_DESKTOP_ALLOWED_HOSTS` に追加してください。この設定で検証するのはホスト名のみです。ユーザーのアクセス権限は別途設定してください。
-
-平文 HTTP ではブラウザーの接続は 6 本までなので、チャット、ターミナル、プレビューを多数開くとリクエストが待たされます。[Serving Pi Web Desktop over HTTP/2](./http2.md) を参照してください。
-
-### Docker
-
-[Docker Compose でローカルビルド](./docker.md)が可能です。GHCR への公開は任意で、手動です。
-
-### HTTP プロキシ
+<details>
+<summary>モデルへのリクエスト用のプロキシ</summary>
 
 モデルへのリクエストは `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY` のプロキシを経由します。
 
@@ -182,51 +171,45 @@ $env:NO_PROXY = "localhost,127.0.0.1"
 pi-web-desktop
 ```
 
-## 注意事項
-
-- **pi と共有**：Pi Web Desktop は pi の `~/.pi/agent`（または `PI_CODING_AGENT_DIR`）を使うので、セッション、モデル、設定、プロバイダーの認証情報は両方で同じです。セッションを共有するには、pi と同じ場所（同じマシン、コンテナー、WSL）で Pi Web Desktop を実行してください。
-- **ファイルアクセス**：ファイルブラウザーに表示されるのは Pi Web Desktop が知っているプロジェクトフォルダーだけで、ディスク全体ではありません。
-- **Git worktree**：[Worktrees in Pi Web Desktop](./worktrees.md) を参照してください。
-- [pi プラグイン](./extensions.md)は CLI と共通です。[Web カード](./integrations.md#web-cards-for-extension-tools-and-commands)でツールやコマンドをチャットやサイドタブに表示できます。[使用例](./extensions.md#plugins-with-web-cards)と[連携フック](./integrations.md)もご覧ください。
+</details>
 
 ## 開発
 
-[クイックスタート](#クイックスタート)の手順でソースから起動します。リポジトリのルートで次のチェックを実行できます：
+Git、Node.js 22.19.0 以降、npm が必要です。次のコマンドで React の画面と Node サービスを起動します。
 
 ```bash
-npm test
-npm run typecheck
-npm run lint
+git clone --branch dev-refactor https://github.com/littlecabbage/pi-web-desktop.git
+cd pi-web-desktop
+npm ci
+npm run dev
 ```
 
-開発には `npm run dev` を使います。本番版は `npm run build` の後に `npm start` で起動します。
+<http://127.0.0.1:30141> を開きます。`Ctrl+C` で開発サーバーを停止し、`npm run build`、`npm start` の順で本番ビルドを確認できます。
 
-新機能に取りかかる前に、[Contributing](../CONTRIBUTING.md) で対象範囲とプルリクエスト前のチェック項目を確認してください。
+| 役割 | ディレクトリ |
+| --- | --- |
+| React ワークスペースとネイティブウィンドウ | `apps/web/` · `apps/desktop/` |
+| CLI、HTTP、イベントストリーム | `apps/cli/` · `apps/server/` |
+| アプリケーションロジックと pi SDK 連携 | `core/` · `runtime/pi/` |
+| 共有ライブラリとオプション機能 | `packages/` · `components/` |
+| テストと配布 | `tests/` · `packaging/` |
 
-コントリビューター向けガイド：[Internationalization](./i18n.md) と [Release process](./release.md)。
+PR を出す前に[設計原則](../design-princlple.md)と[貢献ガイド](../CONTRIBUTING.md)を読み、必要に応じて[コミット前チェック](../CONTRIBUTING.md#pre-commit-checks)を設定してください。`npm run typecheck`、`npm run lint`、`npm test` を実行します。
 
-タグをプッシュしただけでは公開されません。メンテナーが `main` で [Desktop を手動実行](./release.md)（`workflow_dispatch`）し、`tag` に `main` の先頭を指す既存の `vX.Y.Z` タグ、`confirm_sha` にそのコミットの完全な SHA を入力します。そのコミットの CI に合格することが公開の条件です。
+[ドキュメント一覧](./README.md) · [開発ガイド](./development/getting-started.md) · [アーキテクチャ](./architecture/overview.md) · [テスト](../tests/README.md) · [国際化](./i18n.md) · [リリース手順](./release.md)
 
-## リポジトリ構成
+<details>
+<summary>メンテナー向けの正式版リリース手順</summary>
 
-```text
-apps/web/        React ワークスペースと Vite ビルド
-apps/server/     HTTP とストリーミング、静的ファイル
-apps/cli/        CLI とプロセス管理
-core/            ローカルサービス
-runtime/pi/      pi SDK アダプター
-packages/        共通の契約、UI、コンポーネント SDK
-components/      任意のデスクトップコンポーネント
-lib/             セッション、エージェント、モデル、ファイル、Git、セキュリティのロジック
-public/          静的アセットと PWA ファイル
-bin/             npm CLI エントリポイントと起動オプションの解析
-apps/desktop/    macOS と Windows のスタンドアロンアプリ（Tauri）
-packaging/       ランタイムのパッケージ化と配布の検証
-docs/            ユーザーおよびコントリビューター向けの個別ガイド
-site/            静的サイト（手動公開）
-```
+`dev-refactor` の Desktop ビルドが成功すると [nightly 版](https://github.com/littlecabbage/pi-web-desktop/releases/tag/nightly)が更新されます。
 
-開発メモと `docs/agents/` のトピックノートについては [AGENTS.md](../AGENTS.md) を参照してください。
+タグをプッシュしただけでは公開されません。メンテナーが `dev-refactor` で [Desktop を手動実行](./release.md)（`workflow_dispatch`）し、`tag` に `dev-refactor` の先頭を指す既存の `vX.Y.Z` タグ、`confirm_sha` にそのコミットの完全な SHA を入力します。そのコミットの CI に合格することが公開の条件です。
+
+検証済みのパッケージを npm に公開するには、`main` で **Publish** を別途手動実行します。
+
+</details>
+
+[変更履歴](../CHANGELOG.md) · [脆弱性の報告](../SECURITY.md) · [不具合の報告・機能の提案](https://github.com/littlecabbage/pi-web-desktop/issues) · [GitHub Releases](https://github.com/littlecabbage/pi-web-desktop/releases)
 
 ## ライセンス
 

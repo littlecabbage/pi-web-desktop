@@ -1,0 +1,122 @@
+/* The frame uses bg-panel. All three workspace panes share the canvas. */
+:root, [data-theme="light"], [data-theme="dark"] {
+  --sidebar: var(--bg);
+  --sidebar-hover: var(--bg-hover);
+  --sidebar-selected: var(--bg-selected-row);
+  --git-modified: var(--warning);
+  --git-added: var(--success);
+  --git-deleted: var(--danger);
+  --git-renamed: var(--info);
+  --git-untracked: var(--success);
+  --git-conflict: var(--danger);
+  --workspace-control-size: calc(12px + var(--ui-font-size-offset, 0px));
+  --workspace-row-inset: 6px;
+  --workspace-row-radius: var(--radius-md);
+  --workspace-row-size: calc(13px + var(--ui-font-size-offset, 0px));
+  --workspace-meta-size: calc(11px + var(--ui-font-size-offset, 0px));
+}
+
+.workspace-segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  height: var(--workspace-tab-height);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+}
+
+.workspace-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--workspace-tab-height) - 6px);
+  padding-inline: 8px;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--workspace-control-size);
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace-icons {
+  flex: none;
+}
+
+.workspace-icons .workspace-segment {
+  width: var(--workspace-tab-height);
+  padding: 0;
+}
+
+.workspace-segment:hover {
+  color: var(--text);
+}
+
+.workspace-segment[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--elevated);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.workspace-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--workspace-tab-height);
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--workspace-control-size);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace-tab:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.workspace-tab[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--text);
+}
+
+.workspace-segment:focus-visible,
+.workspace-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.workspace-nav-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--row-height);
+  box-sizing: border-box;
+  border-radius: var(--workspace-row-radius);
+  font-size: var(--workspace-row-size);
+  color: var(--text-muted);
+  line-height: 18px;
+}
+
+.workspace-nav-row:hover {
+  background: var(--sidebar-hover);
+}
+
+.workspace-nav-row[aria-current="true"] {
+  background: var(--sidebar-selected);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.workspace-nav-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

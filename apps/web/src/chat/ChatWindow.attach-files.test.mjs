@@ -3,7 +3,7 @@ import test from "node:test";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url);
-const { attachFilesToChat, dropIntoChat } = await jiti.import("../../../../lib/chat-drop.ts");
+const { attachFilesToChat, dropIntoChat } = await jiti.import("./composer/chat-drop.ts");
 
 const photo = new File(["x"], "photo.png", { type: "image/png" });
 const report = new File(["x"], "report.pdf", { type: "application/pdf" });

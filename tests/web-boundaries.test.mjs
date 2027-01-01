@@ -16,7 +16,7 @@ function imports(file) {
   const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
   const values = [];
   const browserTransport = pathOf(file) === "packages/component-sdk/src/client.ts";
-  const pageProbe = pathOf(file) === "lib/page-part.ts"; // HEAD of the active document after a chunk error.
+  const pageProbe = pathOf(file) === "apps/web/src/app/page-part.ts"; // HEAD of the active document after a chunk error.
   const client = source.statements.find(node => ts.isImportDeclaration(node)
     && node.moduleSpecifier.text === "@pi-web-desktop/component-sdk/client");
   const importsFetch = client?.importClause?.namedBindings?.elements?.some(item =>
@@ -71,7 +71,7 @@ test("web code and lazy panels remain browser-safe and only the web app owns App
       const target = ts.resolveModuleName(name, path, options, ts.sys).resolvedModule;
       assert.ok(target, edge);
       const dest = pathOf(target.resolvedFileName);
-      assert.ok(!/^(app\/api|core|runtime|desktop|apps\/server)\//.test(dest), edge);
+      assert.ok(!/^(core|runtime|apps\/(?:desktop|server|cli))\//.test(dest), edge);
       if (file.startsWith(ui)) assert.ok(dest.startsWith(ui), edge);
       if (dest.startsWith("components/")) {
         const samePackage = file.startsWith(dest.split("/").slice(0, 2).join("/") + "/");
