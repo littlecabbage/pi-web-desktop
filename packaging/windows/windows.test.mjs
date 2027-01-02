@@ -120,6 +120,46 @@ test("setup shares the single-instance mutex and limits recursive cleanup to own
   }
 });
 
+test("Windows shutdown tracks surviving descendants without adopting reused process IDs", (t) => {
+  const shell = process.platform === "win32" ? "powershell.exe" : "pwsh";
+  const result = spawnSync(shell, ["-NoProfile", "-NonInteractive", "-Command", `
+    $ErrorActionPreference = 'Stop'
+    . ./process-tree.ps1
+    function Row([uint32]$id, [uint32]$parent, [int]$start) {
+      [pscustomobject]@{ ProcessId = $id; ParentProcessId = $parent; CreationDate = [datetime]::new(2026, 1, 1).AddSeconds($start) }
+    }
+    $before = @(
+      Row 12 11 12  # Server listed before its launcher
+      Row 10 1 10   # Desktop
+      Row 11 10 11  # Launcher
+      Row 13 10 11  # WebView2
+      Row 14 13 11  # Renderer created in the same clock tick
+      Row 20 10 2   # Old parent had the desktop PID
+      Row 21 20 15  # New child of that unrelated process
+      Row 22 11 10  # Older than its apparent parent, but not the desktop
+    )
+    $tree = Get-DesktopProcessTree $before 10
+    $after = @(
+      Row 11 1 20   # A different process reused the launcher's ID
+      Row 12 11 12  # Original server survived the launcher
+      Row 14 13 11  # Original renderer survived WebView2
+      Row 21 20 15
+    )
+    [pscustomobject]@{
+      tracked = @($tree.Keys | Sort-Object)
+      survivors = @(Get-DesktopSurvivors $tree $after | ForEach-Object { $_.ProcessId })
+      replaced = @(Get-DesktopSurvivors $tree $after[0]).Count
+      exited = @(Get-DesktopSurvivors $tree $null).Count
+    } | ConvertTo-Json -Compress
+  `], { cwd: dirname(fileURLToPath(import.meta.url)), encoding: "utf8" });
+  if (result.error?.code === "ENOENT" && process.platform !== "win32") return t.skip("PowerShell unavailable");
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    tracked: [10, 11, 12, 13, 14], survivors: [12, 14], replaced: 0, exited: 0,
+  });
+});
+
 test("native and smoke tests gate one installer and portable ZIP per architecture", () => {
   const { steps, env } = workflow.jobs.build;
   assert.ok(workflow.on.pull_request.paths.includes("apps/desktop/**"));

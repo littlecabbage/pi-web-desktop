@@ -1,6 +1,7 @@
 # Only for a clean, disposable x64 or arm64 Windows runner. Test both distributions
 # with their own node.exe before and after installation.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'process-tree.ps1')
 $nativeArch = (& node -p 'process.arch')
 if ($nativeArch -notin 'x64', 'arm64') { throw 'Use a native x64 or arm64 Node runtime' }
 $setup = Join-Path $PSScriptRoot "out\Pi-Web-Desktop-windows-$nativeArch-Setup.exe"
@@ -151,19 +152,22 @@ function Test-Launch([switch]$CheckSingleton, $executable = $exe) {
     if ($CheckSingleton) { Test-SingleInstance $app $executable $record.pid }
     # Capture descendants before their parents disappear, including WebView2.
     # Kill only the original GUI; the entire tree must go with it.
-    $snapshot = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId
-    $tree = @($app.Id)
-    do {
-      $children = @($snapshot | Where-Object { $_.ParentProcessId -in $tree -and $_.ProcessId -notin $tree } |
-        ForEach-Object { $_.ProcessId })
-      $tree += $children
-    } while ($children.Count)
-    if ($record.pid -notin $tree -or $record.serverPid -notin $tree) { throw 'Lost the original server tree' }
-    Stop-Process -Id $app.Id -Force
+    $snapshot = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate
+    $tree = Get-DesktopProcessTree $snapshot $app.Id
+    if ($record.pid -notin $tree.Keys -or $record.serverPid -notin $tree.Keys) { throw 'Lost the original server tree' }
+    if ($app.HasExited) { throw 'Desktop exited before the forced shutdown check' }
+    Stop-Process -InputObject $app -Force
     if (!$app.WaitForExit(15000)) { throw 'Desktop did not exit' }
     $deadline = [datetime]::UtcNow.AddSeconds(30)
-    while ($left = @(Get-Process -Id $tree -ErrorAction SilentlyContinue)) {
-      if ([datetime]::UtcNow -ge $deadline) { throw "Desktop left processes running: $($left.Id -join ', ')" }
+    $filter = 'ProcessId = ' + ($tree.Keys -join ' OR ProcessId = ')
+    while ($true) {
+      $current = Get-CimInstance Win32_Process -Filter $filter -Property ProcessId, CreationDate, Name
+      $left = @(Get-DesktopSurvivors $tree $current)
+      if (!$left.Count) { break }
+      if ([datetime]::UtcNow -ge $deadline) {
+        $details = $left | ForEach-Object { "$($_.Name) (PID $($_.ProcessId))" }
+        throw "Desktop left processes running: $($details -join ', ')"
+      }
       Start-Sleep -Milliseconds 250
     }
     if (Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq $port }) { throw "Port $port still listening" }
